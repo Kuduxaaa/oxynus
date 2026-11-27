@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.exceptions import (
     ConflictError,
     InvalidStateError,
+    InvalidValueError,
     NotFoundError,
     PhantomError,
     ScopeViolationError,
@@ -29,6 +30,7 @@ STATUS_BY_ERROR: Dict[Type[PhantomError], int] = {
     NotFoundError:           status.HTTP_404_NOT_FOUND,
     ConflictError:           status.HTTP_409_CONFLICT,
     InvalidStateError:       status.HTTP_409_CONFLICT,
+    InvalidValueError:       status.HTTP_422_UNPROCESSABLE_CONTENT,
     ScopeViolationError:     status.HTTP_422_UNPROCESSABLE_CONTENT,
     SignatureInvalidError:   status.HTTP_422_UNPROCESSABLE_CONTENT,
     UnknownEngineError:      status.HTTP_422_UNPROCESSABLE_CONTENT,

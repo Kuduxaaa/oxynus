@@ -15,3 +15,5 @@ aiohttp>=3.9.0
 multidict>=6.0.0
 cryptography>=42.0.0
 mcp[cli]>=1.0.0
+brotli>=1.2.0
+zstandard>=0.23.0

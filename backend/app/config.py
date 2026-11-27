@@ -38,7 +38,10 @@ class Settings(BaseSettings):
         SCAN_CONCURRENCY: Maximum number of scans executing at once.
         PROXY_HOST: Interface the intercepting proxy binds to.
         PROXY_PORT: Port the intercepting proxy listens on.
-        PROXY_BODY_LIMIT: Maximum stored bytes per request/response body.
+        PROXY_BODY_LIMIT: Maximum stored bytes per request/response body;
+            also the largest body that can be edited in intercept.
+        PROXY_INTERCEPT_TIMEOUT: Seconds a message is held in intercept
+            before it is forwarded unchanged.
         PROXY_CA_DIR: Directory holding the interception CA certificate.
         PROXY_ADVERTISE_HOST: Address users should configure in their
             browser when it differs from the bind address (Docker).
@@ -78,6 +81,7 @@ class Settings(BaseSettings):
     PROXY_HOST: str = '127.0.0.1'
     PROXY_PORT: int = Field(default=8080, ge=1, le=65535)
     PROXY_BODY_LIMIT: int = Field(default=512 * 1024, ge=0)
+    PROXY_INTERCEPT_TIMEOUT: float = Field(default=300.0, gt=0, le=86_400)
     PROXY_CA_DIR: Path = Path.home() / '.ph-proxy'
     PROXY_ADVERTISE_HOST: Optional[str] = None
     PROXY_ADVERTISE_PORT: Optional[int] = Field(default=None, ge=1, le=65535)

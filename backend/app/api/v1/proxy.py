@@ -1,16 +1,34 @@
 """
-Proxy control, HTTP history and replay endpoints.
+Proxy control, intercept, HTTP history and replay endpoints.
 """
 
 from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
-from app.api.deps import ContainerDep, Proxy
+from app.api.deps import ContainerDep, Intercept, Proxy
 from app.repositories import FlowFilter
-from app.schemas.proxy import FlowDetail, FlowSummary, HostSummary, ProxyControl, ProxyStatus, ReplayRequest
+from app.schemas.intercept import (
+    InterceptEdit,
+    InterceptItemDetail,
+    InterceptReleased,
+    InterceptReleaseResult,
+    InterceptState,
+    InterceptUpdate,
+)
+from app.schemas.proxy import (
+    BodyPart,
+    FlowDetail,
+    FlowSummary,
+    HostSummary,
+    ProxyControl,
+    ProxyListenSettings,
+    ProxyListenUpdate,
+    ProxyStatus,
+    ReplayRequest,
+)
 
 
 router = APIRouter(tags=['proxy'])
@@ -50,6 +68,84 @@ async def set_proxy_vault(payload: ProxyControl, container: ContainerDep) -> Pro
     """
 
     return await container.proxy.set_vault(payload.vault_id)
+
+
+@router.get('/proxy/settings', response_model=ProxyListenSettings)
+async def proxy_settings(container: ContainerDep) -> ProxyListenSettings:
+    """
+    Listener address and the local interfaces it may bind to.
+    """
+
+    return container.proxy.listen_settings()
+
+
+@router.put('/proxy/settings', response_model=ProxyListenSettings)
+async def update_proxy_settings(payload: ProxyListenUpdate, container: ContainerDep) -> ProxyListenSettings:
+    """
+    Change the listener address; a running proxy moves to it immediately.
+    """
+
+    return await container.proxy.configure(payload.host, payload.port)
+
+
+@router.get('/proxy/intercept', response_model=InterceptState)
+async def intercept_state(intercept: Intercept) -> InterceptState:
+    """
+    Intercept switch, options and the messages waiting for a decision.
+    """
+
+    return intercept.state()
+
+
+@router.put('/proxy/intercept', response_model=InterceptState)
+async def update_intercept(payload: InterceptUpdate, intercept: Intercept) -> InterceptState:
+    """
+    Turn interception on or off and change its options.
+
+    Turning it off forwards every held message unchanged.
+    """
+
+    return await intercept.update(payload)
+
+
+@router.post('/proxy/intercept/release', response_model=InterceptReleaseResult)
+async def release_intercepted(intercept: Intercept) -> InterceptReleaseResult:
+    """
+    Forward every held message unchanged.
+    """
+
+    return await intercept.release()
+
+
+@router.get('/proxy/intercept/items/{item_id}', response_model=InterceptItemDetail)
+async def intercepted_item(item_id: int, intercept: Intercept) -> InterceptItemDetail:
+    """
+    One held message with headers and body.
+    """
+
+    return intercept.item(item_id)
+
+
+@router.post('/proxy/intercept/items/{item_id}/forward', response_model=InterceptReleased)
+async def forward_intercepted(
+    item_id:   int,
+    intercept: Intercept,
+    payload:   Optional[InterceptEdit] = None,
+) -> InterceptReleased:
+    """
+    Forward a held message, optionally edited.
+    """
+
+    return await intercept.forward(item_id, payload)
+
+
+@router.post('/proxy/intercept/items/{item_id}/drop', response_model=InterceptReleased)
+async def drop_intercepted(item_id: int, intercept: Intercept) -> InterceptReleased:
+    """
+    Drop a held message; the client receives a 502.
+    """
+
+    return await intercept.drop(item_id)
 
 
 @router.get('/proxy/ca.pem', response_class=FileResponse)
@@ -108,6 +204,36 @@ async def get_flow(vault_id: int, flow_id: int, proxy: Proxy) -> FlowDetail:
     """
 
     return await proxy.get(vault_id, flow_id)
+
+
+@router.get('/vaults/{vault_id}/flows/{flow_id}/body/{part}', response_class=Response)
+async def download_body(
+    vault_id: int,
+    flow_id:  int,
+    part:     BodyPart,
+    proxy:    Proxy,
+    decoded:  bool = False,
+) -> Response:
+    """
+    Raw stored bytes of a body, or their decoded copy, as a download.
+
+    Captured content is attacker-controlled, so it is always served as an
+    attachment with nosniff and a sandbox CSP: it can never render or run
+    in the workstation's origin.
+    """
+
+    body = await proxy.body(vault_id, flow_id, part, decoded)
+
+    return Response(
+        content    = body.data,
+        media_type = body.media_type,
+        headers    = {
+            'Content-Disposition':     f'attachment; filename="{body.filename}"',
+            'X-Content-Type-Options':  'nosniff',
+            'Content-Security-Policy': "sandbox; default-src 'none'",
+            'Cache-Control':           'no-store',
+        },
+    )
 
 
 @router.delete('/vaults/{vault_id}/flows')

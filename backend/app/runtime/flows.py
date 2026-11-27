@@ -6,14 +6,17 @@ schemas. Shared by the proxy runtime (captured traffic) and the replay tool.
 """
 
 import base64
-import zlib
+import codecs
+import mimetypes
 
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.proxy.capture import CapturedExchange
+from app.core.proxy.content import content_codings, decode_content, is_textual, media_type, sniff_mime
 from app.core.scope import ScopePolicy
 from app.models import FlowSource, ProxyFlow
-from app.schemas.proxy import FlowDetail, FlowSummary, MessageBody
+from app.schemas.proxy import BodyKind, BodyPart, FlowDetail, FlowSummary, MessageBody
 
 
 def flow_values(
@@ -58,6 +61,8 @@ def flow_values(
         'duration_ms':        exchange.duration_ms,
         'in_scope':           policy.allows(exchange.host),
         'error':              exchange.error,
+        'intercepted':        exchange.intercepted,
+        'edited':             exchange.edited,
     }
 
 
@@ -80,34 +85,48 @@ def _header(headers: List[Tuple[str, str]], name: str) -> Optional[str]:
     return None
 
 
-def _decode_content(data: bytes, encoding: Optional[str]) -> bytes:
+def _as_text(data: bytes, mime: Optional[str], partial: bool) -> Optional[str]:
     """
-    Undo gzip/deflate content encoding for display when possible.
+    Decode a body as UTF-8 text when its media type allows it.
 
     Args:
-        data: Stored body bytes.
-        encoding: Content-Encoding header value.
+        data: Body bytes.
+        mime: Declared or sniffed media type, None when unknown.
+        partial: The bytes may end inside a multi-byte character.
 
     Returns:
-        Decoded bytes, or the input unchanged if decoding is not possible.
+        Text, or None for binary content.
     """
 
-    if not encoding:
-        return data
-
-    token = encoding.lower().strip()
+    if mime is not None and not is_textual(mime):
+        return None
 
     try:
-        if token in ('gzip', 'x-gzip'):
-            return zlib.decompress(data, 16 + zlib.MAX_WBITS)
+        if partial:
+            return codecs.getincrementaldecoder('utf-8')().decode(data, final=False)
 
-        if token == 'deflate':
-            return zlib.decompress(data)
+        return data.decode('utf-8')
 
-    except zlib.error:
-        return data
+    except UnicodeDecodeError:
+        return None
 
-    return data
+
+def _kind(mime: str, text: Optional[str]) -> BodyKind:
+    """
+    Choose how a body is displayed.
+
+    Args:
+        mime: Media type.
+        text: Text content, None when binary.
+
+    Returns:
+        'image' for image/* (SVG included), 'text' for text, else 'binary'.
+    """
+
+    if mime.startswith('image/'):
+        return 'image'
+
+    return 'text' if text is not None else 'binary'
 
 
 def present_body(
@@ -119,28 +138,106 @@ def present_body(
     """
     Prepare a stored body for display.
 
+    The stored bytes are not modified. Content codings are removed on a
+    bounded copy (see `app.core.proxy.content`); a body whose coding is
+    unknown or invalid is shown as stored. The media type comes from
+    Content-Type, or is sniffed from the bytes when the header is missing.
+    A body is text when it decodes as UTF-8 and its media type is textual
+    or unknown; anything else is returned as base64.
+
     Args:
         data: Stored bytes.
         size: Original size on the wire.
         truncated: Whether storage truncated the body.
-        headers: Message headers (for Content-Encoding).
+        headers: Message headers.
 
     Returns:
-        MessageBody as UTF-8 text when possible, base64 otherwise.
+        MessageBody, or None for an empty body.
     """
 
     if not data:
         return None
 
-    content = data if truncated else _decode_content(data, _header(headers, 'content-encoding'))
+    coding = _header(headers, 'content-encoding')
+    result = decode_content(data, coding)
+    content = result.data
 
-    try:
-        return MessageBody(encoding='utf-8', content=content.decode('utf-8'), size=size, truncated=truncated)
+    mime = media_type(_header(headers, 'content-type')) or sniff_mime(content)
+    text = _as_text(content, mime, partial=truncated or result.truncated)
+    mime = mime or ('text/plain' if text is not None else 'application/octet-stream')
 
-    except UnicodeDecodeError:
-        encoded = base64.b64encode(content).decode('ascii')
+    return MessageBody(
+        encoding          = 'utf-8' if text is not None else 'base64',
+        content           = text if text is not None else base64.b64encode(content).decode('ascii'),
+        size              = size,
+        truncated         = truncated,
+        mime              = mime,
+        kind              = _kind(mime, text),
+        content_encoding  = coding,
+        decoded           = result.decoded,
+        decoded_truncated = result.truncated,
+    )
 
-        return MessageBody(encoding='base64', content=encoded, size=size, truncated=truncated)
+
+@dataclass
+class BodyContent:
+    """
+    A stored body prepared for download.
+
+    Attributes:
+        data: Raw stored bytes, or their decoded copy.
+        media_type: Content type to serve the bytes with.
+        filename: Suggested download file name.
+    """
+
+    data:       bytes
+    media_type: str
+    filename:   str
+
+
+def body_content(flow: ProxyFlow, part: BodyPart, decoded: bool) -> Optional[BodyContent]:
+    """
+    Raw or decoded bytes of one side of a flow.
+
+    Bytes that still carry a content coding are served as
+    application/octet-stream, because their declared media type describes
+    the decoded representation.
+
+    Args:
+        flow: ProxyFlow entity.
+        part: 'request' or 'response'.
+        decoded: Remove content codings (bounded) before returning.
+
+    Returns:
+        BodyContent, or None when that side has no body.
+    """
+
+    data = flow.request_body if part == 'request' else flow.response_body
+    headers = [tuple(pair) for pair in (flow.request_headers if part == 'request' else flow.response_headers) or []]
+
+    if not data:
+        return None
+
+    coding = _header(headers, 'content-encoding')
+    coded = bool(content_codings(coding))
+
+    if decoded and coded:
+        result = decode_content(data, coding)
+        data = result.data
+        coded = not result.decoded
+
+    mime = 'application/octet-stream'
+
+    if not coded:
+        mime = media_type(_header(headers, 'content-type')) or sniff_mime(data) or mime
+
+    extension = mimetypes.guess_extension(mime) or '.bin'
+
+    return BodyContent(
+        data       = data,
+        media_type = mime,
+        filename   = f'flow-{flow.id}-{part}{extension}',
+    )
 
 
 def summary(flow: ProxyFlow) -> FlowSummary:

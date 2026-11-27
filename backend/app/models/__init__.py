@@ -9,6 +9,7 @@ from app.models.signature import Signature, SignatureType, SignatureLanguage, Si
 from app.models.workflow import Workflow, WorkflowStatus
 from app.models.notes import Note, NoteType
 from app.models.proxy_flow import ProxyFlow, FlowSource
+from app.models.app_setting import AppSetting
 
 __all__ = [
     'BaseModel',
@@ -41,4 +42,5 @@ __all__ = [
     'NoteType',
     'ProxyFlow',
     'FlowSource',
+    'AppSetting',
 ]

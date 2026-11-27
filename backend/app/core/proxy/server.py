@@ -16,6 +16,7 @@ from app.core.proxy.capture import FlowSink
 from app.core.proxy.certs import CertManager
 from app.core.proxy.config import ProxySettings
 from app.core.proxy.handler import ProxyHandler
+from app.core.proxy.intercept import Interceptor
 
 
 logger = logging.getLogger('ph-proxy.server')
@@ -32,15 +33,22 @@ class ProxyServer:
 
     def __init__(
         self,
-        settings: ProxySettings,
-        certs:    Optional[CertManager] = None,
-        sink:     Optional[FlowSink] = None,
-        verbose:  bool = False,
+        settings:    ProxySettings,
+        certs:       Optional[CertManager] = None,
+        sink:        Optional[FlowSink] = None,
+        verbose:     bool = False,
+        interceptor: Optional[Interceptor] = None,
     ):
         self.settings = settings
         self.certs = certs or CertManager()
 
-        self._handler = ProxyHandler(settings, verbose=verbose, certs=self.certs, sink=sink)
+        self._handler = ProxyHandler(
+            settings,
+            verbose     = verbose,
+            certs       = self.certs,
+            sink        = sink,
+            interceptor = interceptor,
+        )
         self._runner: Optional[web.ServerRunner] = None
 
     @property

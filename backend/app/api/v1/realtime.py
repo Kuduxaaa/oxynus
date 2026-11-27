@@ -3,7 +3,8 @@ Realtime channel.
 
 One WebSocket per client. The client chooses the vault it is looking at;
 it receives that vault's events plus global events (vault list changes,
-proxy status, signatures).
+proxy status, intercept, signatures). Global events that concern a vault,
+such as `intercept.held`, carry its id in their payload.
 
 Protocol (JSON text frames):
 

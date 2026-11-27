@@ -15,8 +15,8 @@ from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
 from app.core.scope import extract_host
 from app.models import FlowSource, ProxyFlow
 from app.repositories import FlowFilter, ProxyFlowRepository
-from app.runtime.flows import detail, flow_values, summary
-from app.schemas.proxy import FlowDetail, FlowSummary, HostSummary, ReplayRequest
+from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
+from app.schemas.proxy import BodyPart, FlowDetail, FlowSummary, HostSummary, ReplayRequest
 from app.services.base import BaseService
 from app.services.vault_service import VaultService
 
@@ -55,6 +55,28 @@ class ProxyService(BaseService):
 
         return [summary(flow) for flow in await self.flows.page_for_vault(vault_id, criteria)]
 
+    async def _flow(self, vault_id: int, flow_id: int) -> ProxyFlow:
+        """
+        Load a flow of a vault.
+
+        Args:
+            vault_id: Owning vault.
+            flow_id: Flow primary key.
+
+        Returns:
+            ProxyFlow entity.
+
+        Raises:
+            NotFoundError: If the flow is not in this vault.
+        """
+
+        flow = await self.flows.get(flow_id)
+
+        if flow is None or flow.vault_id != vault_id:
+            raise NotFoundError('Flow', flow_id)
+
+        return flow
+
     async def get(self, vault_id: int, flow_id: int) -> FlowDetail:
         """
         Full exchange for one flow.
@@ -70,12 +92,31 @@ class ProxyService(BaseService):
             NotFoundError: If the flow is not in this vault.
         """
 
-        flow = await self.flows.get(flow_id)
+        return detail(await self._flow(vault_id, flow_id))
 
-        if flow is None or flow.vault_id != vault_id:
-            raise NotFoundError('Flow', flow_id)
+    async def body(self, vault_id: int, flow_id: int, part: BodyPart, decoded: bool) -> BodyContent:
+        """
+        Stored bytes of a request or response body, for download.
 
-        return detail(flow)
+        Args:
+            vault_id: Owning vault.
+            flow_id: Flow primary key.
+            part: 'request' or 'response'.
+            decoded: Remove content codings (bounded) before returning.
+
+        Returns:
+            Body bytes with media type and file name.
+
+        Raises:
+            NotFoundError: If the flow is not in this vault or has no such body.
+        """
+
+        content = body_content(await self._flow(vault_id, flow_id), part, decoded)
+
+        if content is None:
+            raise NotFoundError(f'{part.capitalize()} body of flow', flow_id)
+
+        return content
 
     async def hosts(self, vault_id: int) -> List[HostSummary]:
         """
@@ -122,6 +163,14 @@ class ProxyService(BaseService):
         Network failures are recorded on the flow (error field) rather than
         raised, exactly like captured traffic.
 
+        The response is read with `aiter_raw()`, so the stored body is the
+        wire representation (transfer framing removed, content codings kept)
+        and agrees with the stored Content-Encoding header, exactly like a
+        flow captured by the proxy. `response.content` would hold httpx's
+        decoded body next to the original header, which is inconsistent.
+        Decoding happens only for display. The whole response is read so the
+        recorded size is exact; only the first body-limit bytes are kept.
+
         Args:
             vault_id: Owning vault.
             payload: Request to send.
@@ -165,16 +214,18 @@ class ProxyService(BaseService):
 
         try:
             async with httpx.AsyncClient(verify=False, follow_redirects=False, timeout=payload.timeout, trust_env=False) as client:
-                response = await client.request(
+                async with client.stream(
                     payload.method.upper(),
                     url,
                     headers = request_headers,
                     content = body or None,
-                )
+                ) as response:
+                    exchange.status_code = response.status_code
+                    exchange.response_headers = header_pairs(response.headers.multi_items())
 
-            exchange.status_code = response.status_code
-            exchange.response_headers = header_pairs(response.headers.multi_items())
-            exchange.response.feed(response.content)
+                    async for chunk in response.aiter_raw():
+                        exchange.response.feed(chunk)
+
             exchange.finish()
 
         except httpx.HTTPError as error:

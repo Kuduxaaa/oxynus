@@ -66,12 +66,13 @@ class Container:
         )
 
         proxy = ProxyRuntime(
-            session_factory = session_factory,
-            bus             = bus,
-            ca_dir          = str(settings.PROXY_CA_DIR),
-            advertise_host  = settings.PROXY_ADVERTISE_HOST,
-            advertise_port  = settings.PROXY_ADVERTISE_PORT,
-            settings        = ProxySettings(
+            session_factory   = session_factory,
+            bus               = bus,
+            ca_dir            = str(settings.PROXY_CA_DIR),
+            advertise_host    = settings.PROXY_ADVERTISE_HOST,
+            advertise_port    = settings.PROXY_ADVERTISE_PORT,
+            intercept_timeout = settings.PROXY_INTERCEPT_TIMEOUT,
+            settings          = ProxySettings(
                 host       = settings.PROXY_HOST,
                 port       = settings.PROXY_PORT,
                 body_limit = settings.PROXY_BODY_LIMIT,

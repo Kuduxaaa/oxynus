@@ -86,6 +86,8 @@ class CapturedExchange:
         response_headers: Ordered response headers.
         response: Response body buffer.
         error: Error description when the exchange failed.
+        intercepted: A side of the exchange was held by the interceptor.
+        edited: A held side was edited before it was sent.
         started: Monotonic start time.
         duration_ms: Total duration once finished.
     """
@@ -103,6 +105,8 @@ class CapturedExchange:
     status_code:      Optional[int] = None
     response_headers: Headers = field(default_factory=list)
     error:            Optional[str] = None
+    intercepted:      bool = False
+    edited:           bool = False
     started:          float = field(default_factory=time.monotonic)
     duration_ms:      Optional[int] = None
 
@@ -123,6 +127,25 @@ class CapturedExchange:
         self.duration_ms = int((time.monotonic() - self.started) * 1000)
 
         return self
+
+    @property
+    def url(self) -> str:
+        """
+        Absolute request URL.
+
+        Returns:
+            URL including a non-default port and the query string.
+        """
+
+        default_port = 443 if self.scheme == 'https' else 80
+        netloc = self.host if self.port == default_port else f'{self.host}:{self.port}'
+
+        if ':' in self.host:
+            netloc = f'[{self.host}]' if self.port == default_port else f'[{self.host}]:{self.port}'
+
+        query = f'?{self.query}' if self.query else ''
+
+        return f'{self.scheme}://{netloc}{self.path}{query}'
 
     @property
     def mime_type(self) -> Optional[str]:

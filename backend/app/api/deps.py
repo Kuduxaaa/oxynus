@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
 from app.services.finding_service import FindingService
+from app.services.intercept_service import InterceptService
 from app.services.proxy_service import ProxyService
 from app.services.scan_service import ScanService
 from app.services.signature_service import SignatureService
@@ -103,9 +104,18 @@ def proxy_service(session: SessionDep, container: ContainerDep) -> ProxyService:
     return ProxyService(session, container.bus)
 
 
+def intercept_service(session: SessionDep, container: ContainerDep) -> InterceptService:
+    """
+    Provide an InterceptService.
+    """
+
+    return InterceptService(session, container.bus, container.proxy.intercept)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
 Signatures = Annotated[SignatureService, Depends(signature_service)]
 Scans = Annotated[ScanService, Depends(scan_service)]
 Proxy = Annotated[ProxyService, Depends(proxy_service)]
+Intercept = Annotated[InterceptService, Depends(intercept_service)]

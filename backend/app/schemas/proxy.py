@@ -21,6 +21,9 @@ HeaderPair = Tuple[
 class FlowSummary(ReadSchema):
     """
     One row of HTTP history.
+
+    `intercepted` is True when a side of the exchange was held in intercept,
+    `edited` when a held side was changed before it was sent.
     """
 
     id:            int
@@ -38,20 +41,47 @@ class FlowSummary(ReadSchema):
     duration_ms:   Optional[int] = None
     in_scope:      bool
     error:         Optional[str] = None
+    intercepted:   bool = False
+    edited:        bool = False
     created_at:    Optional[UTCDateTime] = None
+
+
+BodyKind = Literal['text', 'image', 'binary']
+
+BodyPart = Literal['request', 'response']
 
 
 class MessageBody(ReadSchema):
     """
     A request or response body prepared for display.
 
-    Text bodies are returned as UTF-8; binary bodies as base64.
+    `content` holds the body with its content codings removed when that was
+    possible. Text is returned as UTF-8, everything else as base64. SVG is
+    reported as kind 'image' (it can be previewed) but its content is UTF-8
+    text, so it can also be shown as source.
+
+    Attributes:
+        encoding: Representation of `content`.
+        content: Body for display.
+        size: Original size on the wire.
+        truncated: Storage kept only the first part of the body.
+        mime: Media type from Content-Type, or sniffed when it is missing.
+        kind: How to display the body: text, image preview or hex view.
+        content_encoding: Original Content-Encoding header value.
+        decoded: True when a content coding was removed.
+        decoded_truncated: The decoded content is incomplete, because the
+            decode cap was reached or the stored bytes were truncated.
     """
 
-    encoding:  Literal['utf-8', 'base64']
-    content:   str
-    size:      int
-    truncated: bool
+    encoding:          Literal['utf-8', 'base64']
+    content:           str
+    size:              int
+    truncated:         bool
+    mime:              Optional[str] = None
+    kind:              Optional[BodyKind] = None
+    content_encoding:  Optional[str] = None
+    decoded:           bool = False
+    decoded_truncated: bool = False
 
 
 class FlowDetail(FlowSummary):
@@ -92,14 +122,76 @@ class ReplayRequest(Schema):
 class ProxyStatus(ReadSchema):
     """
     Runtime state of the intercepting proxy.
+
+    Attributes:
+        running: Whether the listener is active.
+        host: Address users configure in their browser (advertised address,
+            or 127.0.0.1 when bound to all interfaces).
+        port: Port users configure.
+        bind_host: Address the listener actually binds to.
+        bind_port: Port the listener actually binds to.
+        vault_id: Vault receiving captured traffic.
+        ca_cert_url: Download URL of the interception CA.
+        error: Last start failure.
+        intercepting: The intercept switch is on (messages are held only
+            while the listener runs).
+        held: Number of messages waiting for a decision.
     """
 
-    running:     bool
-    host:        str
-    port:        int
-    vault_id:    Optional[int] = None
-    ca_cert_url: str
-    error:       Optional[str] = None
+    running:      bool
+    host:         str
+    port:         int
+    bind_host:    str
+    bind_port:    int
+    vault_id:     Optional[int] = None
+    ca_cert_url:  str
+    error:        Optional[str] = None
+    intercepting: bool = False
+    held:         int = 0
+
+
+class ProxyInterface(ReadSchema):
+    """
+    A local address the proxy listener can bind to.
+    """
+
+    address: str
+    label:   str
+
+
+class ProxyListenSettings(ReadSchema):
+    """
+    Listener configuration and the addresses it may use.
+
+    Attributes:
+        host: Configured bind address.
+        port: Configured bind port.
+        configurable: False when the deployment fixes the bind address
+            (PROXY_ADVERTISE_HOST is set, as in Docker).
+        exposed: True when the bind address is reachable from other
+            machines (all interfaces or a LAN address). Anyone who can
+            reach an exposed MITM proxy can relay traffic through it.
+        interfaces: Addresses offered for binding.
+        advertise_host: Fixed address users configure, if any.
+        advertise_port: Fixed port users configure, if any.
+    """
+
+    host:           str
+    port:           int
+    configurable:   bool
+    exposed:        bool
+    interfaces:     List[ProxyInterface]
+    advertise_host: Optional[str] = None
+    advertise_port: Optional[int] = None
+
+
+class ProxyListenUpdate(Schema):
+    """
+    New listener address.
+    """
+
+    host: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    port: int = Field(ge=1, le=65535)
 
 
 class ProxyControl(Schema):

@@ -11,6 +11,7 @@ from sqlalchemy import (
     LargeBinary,
     String,
     Text,
+    false,
 )
 
 from sqlalchemy.orm import relationship, backref
@@ -37,6 +38,9 @@ class ProxyFlow(BaseModel):
     Bodies are stored as raw bytes, truncated to the configured body limit;
     the `*_truncated` flags record when that happened. Headers are stored as
     ordered lists of [name, value] pairs so duplicates (Set-Cookie) survive.
+    `intercepted` and `edited` record that a side of the exchange was held in
+    intercept and edited before it was sent; the stored messages are always
+    the ones that were actually sent.
     """
 
     __tablename__ = 'proxy_flows'
@@ -69,6 +73,9 @@ class ProxyFlow(BaseModel):
     duration_ms = Column(Integer, nullable=True)
     in_scope = Column(Boolean, default=False, nullable=False, index=True)
     error = Column(Text, nullable=True)
+
+    intercepted = Column(Boolean, default=False, server_default=false(), nullable=False)
+    edited = Column(Boolean, default=False, server_default=false(), nullable=False)
 
     __table_args__ = (
         Index('ix_flow_vault_id_desc', 'vault_id', 'id'),

@@ -64,6 +64,14 @@ class ScopeViolationError(PhantomError):
         self.vault_name = vault_name
 
 
+class InvalidValueError(PhantomError):
+    """
+    Raised when a value is well-formed but not acceptable here.
+    """
+
+    code = 'invalid_value'
+
+
 class InvalidStateError(PhantomError):
     """
     Raised when a lifecycle transition is not allowed.
