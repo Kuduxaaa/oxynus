@@ -1,15 +1,18 @@
 <script setup lang="ts">
 /**
- * The open note: header, tags, and the body in write, split or read
- * view. Read view renders the Markdown safely, lets task items be ticked
- * (saved like any edit) and masks credentials until revealed for this
- * note. Editing autosaves.
+ * The open note: header, tags, and the body in live, source or read
+ * view. Live renders the Markdown as you type; source shows it raw; read
+ * renders it safely, lets task items be ticked (saved like any edit) and
+ * masks credentials until revealed for this note. Editing autosaves, and
+ * Ctrl/Cmd+S saves at once from anywhere on the page.
  */
 
 import { computed, ref, watch } from 'vue'
-import { useLocalStorage } from '@vueuse/core'
+import { useEventListener, useLocalStorage } from '@vueuse/core'
 import type { Note, NoteLink } from '@/api/notesTypes'
 import { useNoteAutosave } from '@/composables/useNoteAutosave'
+import { useOpenObject } from '@/composables/useOpenObject'
+import { isLinkKind } from '@/utils/notes/links'
 import { parseMarkdown } from '@/utils/notes/markdown'
 import type { NoteMode } from '@/utils/notes/objects'
 import { toggleTask } from '@/utils/notes/tasks'
@@ -18,7 +21,7 @@ import PNoteHeader from './PNoteHeader.vue'
 import PNoteMarkdown from './PNoteMarkdown.vue'
 import PNoteRail from './PNoteRail.vue'
 import PNoteTags from './PNoteTags.vue'
-import PNoteWriter from './PNoteWriter.vue'
+import PNoteLiveEditor from './PNoteLiveEditor.vue'
 
 interface Props {
   note: Note
@@ -26,10 +29,17 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const mode = useLocalStorage<NoteMode>('phantom.notes.mode', 'write')
+const MODES: NoteMode[] = ['live', 'source', 'read']
+
+const stored = useLocalStorage<NoteMode>('phantom.notes.view', 'live')
+const mode = computed<NoteMode>({
+  get: () => (MODES.includes(stored.value) ? stored.value : 'live'),
+  set: (value) => (stored.value = value),
+})
 const rail = useLocalStorage<boolean>('phantom.notes.rail', true)
 
-const { title, body, state, dirty, save } = useNoteAutosave()
+const { title, body, state, savedAt, dirty, save, saveNow } = useNoteAutosave()
+const openObject = useOpenObject()
 
 const reveal = ref<boolean>(false)
 
@@ -42,17 +52,30 @@ watch(() => props.note.id, () => (reveal.value = false))
 function toggle(line: number): void {
   body.value = toggleTask(body.value, line)
 }
+
+function open(kind: string, id: number): void {
+  if (isLinkKind(kind)) {
+    openObject(kind, id)
+  }
+}
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    void saveNow()
+  }
+})
 </script>
 
 <template>
   <div class="p-note-editor" :class="{ 'has-rail': rail }">
     <article class="p-note-editor__page">
-      <PNoteHeader v-model:title="title" v-model:mode="mode" v-model:rail="rail" :note="note" :state="state" :dirty="dirty" />
+      <PNoteHeader v-model:title="title" v-model:mode="mode" v-model:rail="rail" :note="note" :state="state" :saved-at="savedAt" :dirty="dirty" :flush="save" />
 
       <PNoteTags :note="note" />
 
       <div v-if="secrets" class="p-note-editor__secrets">
-        <span v-if="mode === 'write'">{{ secrets }} {{ secrets === 1 ? 'credential is' : 'credentials are' }} shown while writing; masked when reading and in exports</span>
+        <span v-if="mode !== 'read'">{{ secrets }} {{ secrets === 1 ? 'credential is' : 'credentials are' }} shown while writing; masked when reading and in exports</span>
         <template v-else>
           <span>{{ secrets }} {{ secrets === 1 ? 'credential' : 'credentials' }} masked in the reading view</span>
           <button type="button" @click="reveal = !reveal">{{ reveal ? 'Mask again' : 'Reveal' }}</button>
@@ -60,9 +83,9 @@ function toggle(line: number): void {
       </div>
 
       <div class="p-note-editor__body" :class="`is-${mode}`">
-        <PNoteWriter v-if="mode !== 'read'" v-model="body" :note-id="note.id" />
+        <PNoteLiveEditor v-if="mode !== 'read'" v-model="body" :note-id="note.id" :mode="mode === 'source' ? 'source' : 'live'" :links="note.links" @open="open" />
 
-        <div v-if="mode !== 'write'" class="p-note-editor__preview" aria-label="Reading view">
+        <div v-else class="p-note-editor__preview" aria-label="Reading view">
           <PNoteMarkdown v-if="body.trim()" :blocks="blocks" :reveal="reveal" :links="links" @toggle="toggle" />
           <p v-else class="p-note-editor__empty">Nothing written yet.</p>
         </div>
@@ -100,12 +123,6 @@ function toggle(line: number): void {
   margin: 0 auto;
 }
 
-.p-note-editor__body.is-split {
-  max-width: 1200px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px;
-}
 
 .p-note-editor__preview {
   font-size: 15px;
@@ -114,10 +131,6 @@ function toggle(line: number): void {
   overflow-wrap: anywhere;
 }
 
-.p-note-editor__body.is-split .p-note-editor__preview {
-  padding-left: 32px;
-  box-shadow: inset 1px 0 0 var(--line-soft);
-}
 
 .p-note-editor__empty {
   margin: 0;

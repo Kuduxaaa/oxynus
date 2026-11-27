@@ -11,7 +11,7 @@ import { LINK_KINDS } from './links'
  * How the open note is shown: the writer, writer and preview side by
  * side, or the preview alone.
  */
-export type NoteMode = 'write' | 'split' | 'read'
+export type NoteMode = 'live' | 'source' | 'read'
 
 export interface ObjectRoute {
   path:  string

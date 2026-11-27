@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { NoteSummary } from '@/api/notesTypes'
 import { useNotesStore } from '@/stores/notes'
+import { plainExcerpt } from '@/utils/notes/inline'
 import { maskText } from '@/utils/secrets'
 import { fmtRel } from '@/utils/time'
 
@@ -48,7 +49,7 @@ function drag(event: DragEvent, note: NoteSummary): void {
         <PIcon v-if="note.pinned" name="star" :size="11" />
         {{ maskText(note.title) }}
       </span>
-      <span class="p-note-list__excerpt">{{ maskText(note.excerpt) || 'Empty note' }}</span>
+      <span class="p-note-list__excerpt">{{ maskText(plainExcerpt(note.excerpt)) || 'Empty note' }}</span>
       <span class="p-note-list__meta">
         <span>{{ note.updated_at ? fmtRel(new Date(note.updated_at)) : '' }}</span>
         <span v-if="note.tasks_total">{{ note.tasks_done }}/{{ note.tasks_total }} done</span>
@@ -93,13 +94,17 @@ function drag(event: DragEvent, note: NoteSummary): void {
   transition: background-color var(--dur-fast) var(--ease);
 }
 
-.p-note-list__row:hover,
-.p-note-list__row.is-active {
+.p-note-list__row:hover {
   background: var(--hover);
 }
 
-.p-note-list__row.is-active {
-  box-shadow: inset 2px 0 0 var(--accent);
+.p-note-list__row.is-active,
+.p-note-list__row.is-active:hover {
+  background: var(--selected);
+}
+
+.p-note-list__row.is-active .p-note-list__excerpt {
+  color: var(--fg-muted);
 }
 
 .p-note-list__title {

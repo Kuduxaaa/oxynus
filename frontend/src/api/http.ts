@@ -142,6 +142,26 @@ export async function probe(url: string): Promise<Headers> {
   return response.headers
 }
 
+/**
+ * Download a text export (with the API's error handling), for exports
+ * the interface renders further, such as a note's HTML and PDF.
+ */
+export async function fetchText(url: string): Promise<{ text: string; headers: Headers }> {
+  let response: Response
+
+  try {
+    response = await fetch(url)
+  } catch {
+    throw new ApiError(0, 'network', 'Cannot reach the Phantom backend')
+  }
+
+  if (!response.ok) {
+    throw await toError(response)
+  }
+
+  return { text: await response.text(), headers: response.headers }
+}
+
 export const http = {
   get: <T>(path: string, query?: Query, signal?: AbortSignal) => request<T>('GET', path, { query, signal }),
   post: <T>(path: string, body?: unknown, query?: Query) => request<T>('POST', path, { body: body ?? {}, query }),

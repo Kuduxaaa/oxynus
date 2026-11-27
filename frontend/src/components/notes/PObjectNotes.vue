@@ -16,6 +16,7 @@ import type { NoteLinkKind, NoteSummary } from '@/api/notesTypes'
 import { useNotesStore } from '@/stores/notes'
 import { useVaultsStore } from '@/stores/vaults'
 import { formatRef } from '@/utils/notes/links'
+import { plainExcerpt } from '@/utils/notes/inline'
 import { maskText } from '@/utils/secrets'
 
 interface Props {
@@ -100,7 +101,7 @@ onBeforeUnmount(() => {
       <li v-for="note in items" :key="note.id">
         <button type="button" @click="open(note.id)">
           <strong>{{ maskText(note.title) }}</strong>
-          <span>{{ maskText(note.excerpt) }}</span>
+          <span>{{ maskText(plainExcerpt(note.excerpt)) }}</span>
         </button>
       </li>
     </ul>

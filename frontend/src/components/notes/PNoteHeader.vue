@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Top of the open note: the title written in place, save state, the
- * write / split / read switch, pin, archive and delete (confirmed in
- * place), and the side panel toggle.
+ * live / source / read switch, export, pin, archive and delete
+ * (confirmed in place), and the side panel toggle.
  */
 
 import { ref, watch } from 'vue'
@@ -12,11 +12,14 @@ import type { SaveState } from '@/composables/useNoteAutosave'
 import { useNotesStore } from '@/stores/notes'
 import type { NoteMode } from '@/utils/notes/objects'
 import { useUiStore } from '@/stores/ui'
+import PNoteExport from './PNoteExport.vue'
 
 interface Props {
-  note:  Note
-  state: SaveState
-  dirty: boolean
+  note:    Note
+  state:   SaveState
+  savedAt: number
+  dirty:   boolean
+  flush:   () => Promise<void>
 }
 
 const props = defineProps<Props>()
@@ -31,9 +34,9 @@ const ui = useUiStore()
 const confirming = ref<boolean>(false)
 
 const MODES: { value: NoteMode; label: string }[] = [
-  { value: 'write', label: 'Write' },
-  { value: 'split', label: 'Split' },
-  { value: 'read',  label: 'Read' },
+  { value: 'live',   label: 'Live' },
+  { value: 'source', label: 'Source' },
+  { value: 'read',   label: 'Read' },
 ]
 
 watch(() => props.note.id, () => (confirming.value = false))
@@ -55,13 +58,15 @@ function stateLabel(): string {
     <div class="p-note-head__bar">
       <span v-if="note.template" class="p-note-head__template">{{ note.template }}</span>
       <span v-if="note.archived_at" class="p-note-head__template is-archived">Archived</span>
-      <span class="p-note-head__state" :class="`is-${state}`" aria-live="polite">{{ stateLabel() }}</span>
+      <span :key="savedAt" class="p-note-head__state" :class="[`is-${state}`, { 'is-flash': savedAt && state === 'saved' }]" aria-live="polite">{{ stateLabel() }}</span>
 
       <div class="p-note-head__modes" role="tablist" aria-label="View">
         <button v-for="item in MODES" :key="item.value" type="button" role="tab" :aria-selected="mode === item.value" :class="{ 'is-on': mode === item.value }" @click="mode = item.value">
           {{ item.label }}
         </button>
       </div>
+
+      <PNoteExport :note="note" :flush="flush" />
 
       <button type="button" class="p-note-head__icon" :class="{ 'is-on': note.pinned }" :aria-pressed="note.pinned" :aria-label="note.pinned ? 'Unpin' : 'Pin'" :title="note.pinned ? 'Unpin' : 'Pin'" @click="pin">
         <PIcon name="star" :size="14" />
@@ -88,6 +93,21 @@ function stateLabel(): string {
 </template>
 
 <style scoped>
+.p-note-head__state.is-flash {
+  animation: p-note-saved 1.1s var(--ease-out);
+}
+
+@keyframes p-note-saved {
+  0% {
+    color: var(--ok);
+    transform: translateY(-1px);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
 .p-note-head {
   display: flex;
   flex-direction: column;

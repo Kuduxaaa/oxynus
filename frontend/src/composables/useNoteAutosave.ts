@@ -20,6 +20,7 @@ export function useNoteAutosave() {
   const title = ref<string>('')
   const body = ref<string>('')
   const state = ref<SaveState>('idle')
+  const savedAt = ref<number>(0)
   const synced = ref<{ id: number; title: string; body: string } | null>(null)
 
   let timer: number | undefined
@@ -53,8 +54,22 @@ export function useNoteAutosave() {
       }
 
       state.value = 'saved'
+      savedAt.value = Date.now()
     } catch {
       state.value = 'error'
+    }
+  }
+
+  /**
+   * Save now (Ctrl/Cmd+S): pending edits are written at once, and with
+   * nothing pending the state still confirms that the note is saved.
+   */
+  async function saveNow(): Promise<void> {
+    if (dirty.value) {
+      await save()
+    } else if (synced.value) {
+      state.value = 'saved'
+      savedAt.value = Date.now()
     }
   }
 
@@ -82,5 +97,5 @@ export function useNoteAutosave() {
 
   onBeforeUnmount(() => void save())
 
-  return { title, body, state, dirty, save }
+  return { title, body, state, savedAt, dirty, save, saveNow }
 }

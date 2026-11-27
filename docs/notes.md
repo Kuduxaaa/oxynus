@@ -277,13 +277,21 @@ opens a note.
   Drag a note or a folder onto a folder, or onto Unfiled for the top
   level; a folder never moves into its own subtree. "+" starts a blank
   note or one of the templates; the empty page shows them as a gallery.
-- **Editor.** The title is written in place; the body is a plain text
-  surface in the mono face that grows with the text. Edits save 0.7 s
-  after typing stops ("Saving… / Saved / Not saved"); changes from an
-  agent or another window replace the text only while nothing is
-  unsaved, and switching notes saves first. Write, Split and Read views
-  (a preference). Pin, archive and restore, delete with an in-place
-  confirmation, tags through the shared tag picker.
+- **Editor.** The title is written in place. The body is a CodeMirror 6
+  editor in three views (a preference): **Live** (default) renders the
+  Markdown as you type, the way Obsidian's live preview does: headings,
+  emphasis, code, quotes, lists, task checkboxes, rules and `[[links]]`
+  are drawn in place and their marks appear only on the line with the
+  cursor; **Source** shows the raw Markdown in the mono face; **Read** is
+  the safe reading view. Enter continues lists and quotes, and Enter on
+  an empty item or quote line ends it. Ctrl/Cmd+B and Ctrl/Cmd+I wrap
+  the selection. Edits save 0.7 s after typing stops; **Ctrl/Cmd+S**
+  saves at once from anywhere on the page (the browser's own save dialog
+  never opens) and the state flashes "Saved". Changes from an agent or
+  another window replace the text only while nothing is unsaved, and
+  switching notes saves first. Pin, archive and restore, delete with an
+  in-place confirmation, tags through the shared tag picker. List and
+  backlink excerpts are plain text (the backend strips Markdown).
 - **Links.** Typing `[[` suggests kinds, then objects of the chosen kind
   (requests through the history search, notes through note search,
   findings, targets and scans from their lists, payload collections,
@@ -297,11 +305,16 @@ opens a note.
   `noopener noreferrer nofollow`). Credentials are masked with the shared
   rules until "Reveal" for this note; while writing they are shown, with
   a line saying so. Task items are checkboxes that tick the source line.
-- **Side panel.** Notes linking here, this note's links, the revision
+- **Side panel.** Notes linking here, this note's links and the revision
   history (open one for a line diff against the current text, Restore;
-  pending edits are saved first), and export (this note or a zip of all
-  notes, portable, masked unless the export policy allows "as written";
-  probed before downloading).
+  pending edits are saved first).
+- **Export** (header). This note as Markdown, an HTML page or a PDF
+  (through the browser's print dialog), or every note as a zip. HTML and
+  PDF are rendered from the backend's Markdown export, so the export
+  redaction policy applies to every format; the HTML escapes everything
+  and keeps only `http(s)` and `mailto` links. Credentials are masked
+  unless the policy allows including them and "Include credentials" is
+  ticked; Markdown exports are probed before downloading.
 - **Elsewhere.** The target page, the finding inspector and the History
   request panel list the notes that mention the object, with "New note
   about this", which opens a note already linking to it (the request

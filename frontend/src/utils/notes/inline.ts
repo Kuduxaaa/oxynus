@@ -104,3 +104,19 @@ export function parseInline(source: string): Inline[] {
 
   return nodes
 }
+
+/**
+ * A plain-text line from Markdown for lists and previews: heading,
+ * quote, list and task markers, emphasis and code marks are dropped,
+ * links keep their text and references show their alias or `kind id`.
+ */
+export function plainExcerpt(markdown: string): string {
+  return markdown
+    .replace(/\[\[([a-z]+):(\d+)(?:\|([^\]\n]+))?\]\]/g, (_match, kind: string, id: string, alias?: string) => alias ?? `${kind} ${id}`)
+    .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
+    .replace(/^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/gm, '')
+    .replace(/^\s*(?:[-*_]\s*){3,}$/gm, '')
+    .replace(/(\*\*|__|\*|_|~~|`+)(?=\S)([\s\S]*?\S)\1/g, '$2')
+    .replace(/\s+/g, ' ')
+    .trim()
+}

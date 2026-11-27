@@ -7,7 +7,6 @@
 
 import type { Note } from '@/api/notesTypes'
 import { useNotesStore } from '@/stores/notes'
-import PNoteExport from './PNoteExport.vue'
 import PNoteRefChip from './PNoteRefChip.vue'
 import PNoteRevisions from './PNoteRevisions.vue'
 
@@ -48,7 +47,6 @@ const notes = useNotesStore()
 
     <PNoteRevisions :note="note" :body="body" :flush="flush" />
 
-    <PNoteExport :note="note" />
   </aside>
 </template>
 

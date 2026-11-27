@@ -110,5 +110,5 @@ def test_summaries_carry_excerpt_and_counts_but_no_body(client: TestClient, vaul
 
     row = page(client, vault['id'])['items'][0]
 
-    assert 'body' not in row and row['excerpt'].startswith('First line - [x] one')
+    assert 'body' not in row and row['excerpt'].startswith('First line one two')
     assert row['tasks_total'] == 2 and row['tasks_done'] == 1 and row['link_count'] == 2

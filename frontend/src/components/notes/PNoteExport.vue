@@ -1,20 +1,34 @@
 <script setup lang="ts">
 /**
- * Export the note, or every note, as portable Markdown under the export
- * redaction policy: masked is always offered, as written only when the
- * policy allows it. The export is probed first so a refusal shows as a
- * message instead of a broken download.
+ * Export the open note as Markdown, an HTML page or a PDF (through the
+ * browser's print dialog), or every note as a zip. Exports follow the
+ * export redaction policy: credentials are masked unless the policy
+ * allows including them and the user ticks the option. HTML and PDF are
+ * rendered from the backend's Markdown export, so the policy applies to
+ * every format.
  */
 
-import { computed, onMounted, ref } from 'vue'
-import { API_BASE, probe } from '@/api/http'
+import { computed, ref } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { API_BASE, fetchText, probe } from '@/api/http'
 import type { Note } from '@/api/notesTypes'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
+import { noteHtmlDocument, withoutFrontMatter } from '@/utils/notes/exportHtml'
 
 interface Props {
-  note: Note
+  note:  Note
+  flush: () => Promise<void>
 }
 
 const props = defineProps<Props>()
@@ -23,36 +37,35 @@ const redaction = useRedactionStore()
 const vaults = useVaultsStore()
 const ui = useUiStore()
 
+const reveal = ref<boolean>(false)
 const busy = ref<boolean>(false)
 
 const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
-function exportUrl(all: boolean, reveal: boolean): string {
-  const path = all ? `${API_BASE}/vaults/${vaults.activeId}/notes/export` : `${API_BASE}/vaults/${vaults.activeId}/notes/${props.note.id}/export`
+function url(all: boolean): string {
+  const base = `${API_BASE}/vaults/${vaults.activeId}/notes`
 
-  return `${path}?portable=true&reveal=${reveal}`
+  return `${all ? `${base}/export` : `${base}/${props.note.id}/export`}?portable=true&reveal=${reveal.value && canReveal.value}`
 }
 
-async function run(all: boolean, reveal: boolean): Promise<void> {
+function fileStem(): string {
+  return props.note.title.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'note'
+}
+
+function meta(): string {
+  return `${vaults.active?.name ?? 'Phantom'} · exported ${new Date().toLocaleDateString()}`
+}
+
+async function run(action: () => Promise<void>): Promise<void> {
   if (vaults.activeId === null || busy.value) {
     return
   }
 
-  const url = exportUrl(all, reveal)
-
   busy.value = true
 
   try {
-    const headers = await probe(url)
-    const masked = headers.get('x-phantom-redacted') === 'true'
-    const link = document.createElement('a')
-
-    link.href = url
-    link.download = ''
-    link.rel = 'noopener'
-    link.click()
-
-    ui.notify(`${all ? 'Exporting every note' : `Exporting ${props.note.title}`}${masked ? ', credentials masked' : ''}`)
+    await props.flush()
+    await action()
   } catch (error) {
     ui.fail(error)
   } finally {
@@ -60,54 +73,113 @@ async function run(all: boolean, reveal: boolean): Promise<void> {
   }
 }
 
-onMounted(() => void redaction.ensure())
+function linkDownload(href: string, name = ''): void {
+  const link = document.createElement('a')
+
+  link.href = href
+  link.download = name
+  link.rel = 'noopener'
+  link.click()
+}
+
+async function markdown(all: boolean): Promise<void> {
+  const headers = await probe(url(all))
+
+  linkDownload(url(all))
+  ui.notify(`${all ? 'Exporting every note' : 'Exporting Markdown'}${headers.get('x-phantom-redacted') === 'true' ? ', credentials masked' : ''}`)
+}
+
+async function htmlDocument(): Promise<string> {
+  const { text } = await fetchText(url(false))
+
+  return noteHtmlDocument(props.note.title, withoutFrontMatter(text), meta())
+}
+
+async function html(): Promise<void> {
+  const blob = new Blob([await htmlDocument()], { type: 'text/html;charset=utf-8' })
+  const href = URL.createObjectURL(blob)
+
+  linkDownload(href, `${fileStem()}.html`)
+  window.setTimeout(() => URL.revokeObjectURL(href), 10_000)
+  ui.notify('Exporting HTML')
+}
+
+/**
+ * Print the rendered note from a hidden frame; the browser's print
+ * dialog saves it as PDF. The frame is sandboxed without scripts.
+ */
+async function pdf(): Promise<void> {
+  const frame = document.createElement('iframe')
+
+  frame.setAttribute('sandbox', 'allow-modals allow-same-origin')
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0'
+  frame.srcdoc = await htmlDocument()
+  frame.addEventListener('load', () => {
+    frame.contentWindow?.print()
+    window.setTimeout(() => frame.remove(), 60_000)
+  }, { once: true })
+
+  document.body.appendChild(frame)
+}
 </script>
 
 <template>
-  <section class="p-note-export">
-    <h2>Export</h2>
-    <div class="p-note-export__row">
-      <button type="button" :disabled="busy" @click="run(false, false)">This note</button>
-      <button type="button" :disabled="busy" @click="run(true, false)">All notes (zip)</button>
-    </div>
-    <div v-if="canReveal" class="p-note-export__row">
-      <button type="button" class="is-quiet" :disabled="busy" @click="run(false, true)">This note as written</button>
-    </div>
-    <p>Portable Markdown: links become their text, no ids. Credentials are masked{{ canReveal ? ' unless you export as written' : ' (Settings › Privacy)' }}.</p>
-  </section>
+  <DropdownMenu @update:open="(open) => open && redaction.ensure()">
+    <DropdownMenuTrigger as-child>
+      <button type="button" class="p-note-export" :disabled="busy" aria-label="Export note">
+        <PIcon name="external" :size="13" />
+        Export
+      </button>
+    </DropdownMenuTrigger>
+
+    <DropdownMenuContent align="end" :side-offset="6" class="w-60">
+      <DropdownMenuLabel class="p-note-export__label">This note</DropdownMenuLabel>
+      <DropdownMenuItem @select="run(() => markdown(false))">Markdown (.md)</DropdownMenuItem>
+      <DropdownMenuItem @select="run(html)">HTML page (.html)</DropdownMenuItem>
+      <DropdownMenuItem @select="run(pdf)">PDF (print dialog)</DropdownMenuItem>
+
+      <DropdownMenuSeparator class="bg-hair" />
+      <DropdownMenuItem @select="run(() => markdown(true))">All notes (.zip)</DropdownMenuItem>
+
+      <DropdownMenuSeparator class="bg-hair" />
+      <DropdownMenuCheckboxItem v-if="canReveal" v-model="reveal" @select.prevent>Include credentials</DropdownMenuCheckboxItem>
+      <p v-else class="p-note-export__hint">Credentials are masked in exports (Settings › Privacy).</p>
+    </DropdownMenuContent>
+  </DropdownMenu>
 </template>
 
 <style scoped>
-.p-note-export__row {
-  display: flex;
-  flex-wrap: wrap;
+.p-note-export {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  margin-bottom: 8px;
-}
-
-.p-note-export button {
   height: 28px;
   padding: 0 10px;
   border-radius: var(--r-2);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
+  color: var(--fg-muted);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.p-note-export:hover:not(:disabled) {
   color: var(--fg);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.p-note-export button.is-quiet {
-  font-weight: 500;
-  color: var(--fg-subtle);
-}
-
-.p-note-export button:hover:not(:disabled) {
   background: var(--hover);
 }
 
-.p-note-export p {
+.p-note-export__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-faint);
+}
+
+.p-note-export__hint {
   margin: 0;
+  padding: 6px 8px 4px;
   font-size: 11.5px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--fg-faint);
 }
 </style>
