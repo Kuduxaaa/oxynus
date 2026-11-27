@@ -131,16 +131,17 @@
 ### Proxy
 - [ ] Match & replace rules
 - [ ] Query language for HTTP history filtering
-- [ ] Saved filters, bookmarks and request tags (stored on the backend)
-      — backend done (`cd904ee`), interface in progress
-- [ ] Automate / intruder-style fuzzing from a captured request — backend uncommitted
-      (`docs/intruder.md`), interface in progress
-- [ ] HAR import and export, with optional redaction of cookies, tokens and
-      credentials
-- [ ] WebSocket message history — backend uncommitted (`docs/websocket.md`), interface in progress;
-      intercept, edit and replay of messages planned
+- [x] Saved filters, bookmarks and request tags (stored on the backend)
+      — backend `cd904ee`, interface `5c0de7f`, targets and findings
+      `3973282`, tag page `204acd8`
+- [x] Automate / intruder-style fuzzing from a captured request — backend
+      `b17a509`, interface `f6748ac` (`docs/intruder.md`)
+- [x] HAR import and export, with optional redaction of cookies, tokens and
+      credentials — backend `7f20bab`, interface `8248c63` (`docs/har.md`)
+- [x] WebSocket message history — backend `48866e8`, interface `14873fe`
+      (`docs/websocket.md`); intercept, edit and replay of messages planned
 - [x] Capture size limits, retention policy and storage quota as settings
-      — backend `15ce3c5`, interface uncommitted (Proxy → Settings, `docs/capture.md`)
+      — backend `15ce3c5`, interface `bd08433` (Proxy → Settings, `docs/capture.md`)
 - [ ] CA management: regenerate the CA, show its fingerprint and expiry in
       the interface
 - [ ] HTTP/2 interception; HTTP/3 (QUIC) evaluation
