@@ -142,8 +142,10 @@
       on scroll. Filters run on the backend, except "Failed requests",
       which filters the loaded rows (failures have no status code).
 - [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/proxy-protocols.md`.
-- [ ] Comparer slots live for the browser session only (Repeater tabs
-      are kept by the backend, `docs/repeater.md`).
+- [ ] Comparer byte comparison is positional (an insertion shifts later
+      bytes), and Intruder results not saved to history are compared for
+      the session only; comparisons themselves are kept by the backend
+      (`docs/comparer.md`, `edfb9b9`).
 - [ ] MCP redaction relies on the loopback-only, unauthenticated API: a
       local process with shell access can still change the policy through
       REST. History search and intercept rules match stored values, so an
