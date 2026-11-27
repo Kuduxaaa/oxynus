@@ -19,6 +19,7 @@ from app.models.saved_view import SavedView, ViewModule
 from app.models.attack import Attack, AttackResult, AttackStatus
 from app.models.repeater import RepeaterSend, RepeaterTab, SendStatus
 from app.models.report import Report, ReportComment, ReportSection, ReportSnapshot
+from app.models.comparison import Comparison
 
 __all__ = [
     'BaseModel',
@@ -78,6 +79,7 @@ __all__ = [
     'RepeaterTab',
     'SendStatus',
     'Report',
+    'Comparison',
     'ReportComment',
     'ReportSection',
     'ReportSnapshot',

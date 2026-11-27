@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
 from app.services.capture import RetentionService
+from app.services.comparer import ComparerService
 from app.services.finding_service import FindingService
 from app.services.flow_delete_service import FlowDeleteService
 from app.services.har import HarExportService, HarImportService
@@ -192,3 +193,11 @@ class Services:
         """
 
         return ReportServices(self.session, self.container.bus)
+
+    @property
+    def comparer(self) -> ComparerService:
+        """
+        Saved comparisons of two flows.
+        """
+
+        return ComparerService(self.session, self.container.bus)

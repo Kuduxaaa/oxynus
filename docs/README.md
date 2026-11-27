@@ -6,6 +6,7 @@
 | [PhProxy_Guide.md](PhProxy_Guide.md) | The intercepting proxy: running it in the workstation or as `ph proxy`, its modules, what is captured and how it is displayed, CA setup and security notes |
 | [capture.md](capture.md) | Capture filters, per-body and in-flight memory limits, history retention, pruning and storage statistics |
 | [websocket.md](websocket.md) | WebSocket sessions: what is recorded per message, limits, frame API and export, MCP tools, HAR `_webSocketMessages`, retention |
+| [comparer.md](comparer.md) | Comparer: working and saved comparisons per vault, flows by reference (missing when deleted), Split / Unified / Bytes views, masking, limits, REST, events, MCP tools and note references |
 | [repeater.md](repeater.md) | Persistent Repeater: tabs per vault, drafts and targets, sending through the replay path, revision history, cancellation, limits, REST, events and MCP tools |
 | [notes.md](notes.md) | Research notebook: Markdown notes per vault, folders, tags, `[[kind:id]]` references and backlinks, autosaved revisions, templates, search, portable Markdown export, events and MCP tools |
 | [reports.md](reports.md) | Report Studio: templates, reports built from chosen findings and evidence by reference, sections, Markdown and printable HTML (PDF via print), executive and technical views, validation, review, snapshots, export redaction, events and MCP tools |

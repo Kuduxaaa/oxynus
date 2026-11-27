@@ -89,13 +89,7 @@ export const useFlowDeleteStore = defineStore('flowDelete', () => {
     proxy.items = withoutIds(proxy.items, removed)
     history.remove(removed)
 
-    if (comparer.left && removed.has(comparer.left.id)) {
-      comparer.clear('left')
-    }
-
-    if (comparer.right && removed.has(comparer.right.id)) {
-      comparer.clear('right')
-    }
+    comparer.forgetFlows(removed)
 
     if (next !== proxy.selectedId) {
       if (next === null) {

@@ -4,7 +4,7 @@
 
 export type NoteTemplateName = 'journal' | 'hypothesis' | 'checklist' | 'timeline' | 'finding'
 
-export type NoteLinkKind = 'flow' | 'target' | 'finding' | 'scan' | 'asset' | 'note' | 'payloads' | 'attack' | 'repeater'
+export type NoteLinkKind = 'flow' | 'target' | 'finding' | 'scan' | 'asset' | 'note' | 'payloads' | 'attack' | 'repeater' | 'comparison'
 
 export interface NoteLink {
   kind:   NoteLinkKind

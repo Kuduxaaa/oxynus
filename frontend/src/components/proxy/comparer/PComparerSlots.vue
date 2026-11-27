@@ -3,12 +3,15 @@
  * The two Comparer slots, A and B, with the swap button between them.
  *
  * A filled slot shows the method, the masked URL and the status of its
- * flow, and can be cleared. An empty slot explains how to fill it.
+ * flow, and can be cleared. A slot whose flow was deleted from history
+ * shows what it was, marked deleted. An empty slot explains how to fill
+ * it. Swap is also on the S key.
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useComparerStore } from '@/stores/comparer'
 import { flowLabel } from '@/utils/comparer'
+import { sideLabel } from '@/utils/comparerOptions'
 import { maskUrl } from '@/utils/secrets'
 
 const comparer = useComparerStore()
@@ -16,7 +19,7 @@ const comparer = useComparerStore()
 
 <template>
   <div class="p-compare__slots">
-    <div v-for="side in (['left', 'right'] as const)" :key="side" class="p-compare__slot" :class="{ 'is-empty': !comparer[side] }">
+    <div v-for="side in (['left', 'right'] as const)" :key="side" class="p-compare__slot" :class="{ 'is-empty': !comparer[side] && !comparer.missing[side] }">
       <span class="p-compare__side">{{ side === 'left' ? 'A' : 'B' }}</span>
 
       <template v-if="comparer[side]">
@@ -33,7 +36,7 @@ const comparer = useComparerStore()
       <span v-else class="p-compare__hint">Right-click a request → Compare</span>
     </div>
 
-    <button type="button" class="p-compare__swap" aria-label="Swap A and B" title="Swap A and B" :disabled="!comparer.left && !comparer.right" @click="comparer.swap()">
+    <button type="button" class="p-compare__swap" aria-label="Swap A and B" title="Swap A and B (S)" :disabled="!comparer.ids.left && !comparer.ids.right && !comparer.left && !comparer.right" @click="comparer.swap()">
       ⇄
     </button>
   </div>
@@ -94,6 +97,17 @@ const comparer = useComparerStore()
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg);
+}
+
+.is-gone {
+  color: var(--fg-faint);
+  text-decoration: line-through;
+}
+
+.p-compare__gone {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--warn);
 }
 
 .p-compare__hint {

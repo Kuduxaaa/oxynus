@@ -4,7 +4,7 @@
  *
  * Switches between the proxy tools, the scope view (all traffic, only
  * in-scope hosts, bookmarked requests or a saved view, pinned views first)
- * the vault's Intruder attacks, and the hosts seen in history, busiest
+ * the vault's Intruder attacks and comparisons, and the hosts seen in history, busiest
  * first. Picking a scope, view or
  * host jumps back to History; picking the selected host again clears the
  * host filter. `tool`, `scope` and `host` are bound with `v-model`.
@@ -16,8 +16,10 @@ import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PProxyHostList from './PProxyHostList.vue'
 import PProxyViewList from './PProxyViewList.vue'
 import PIntruderList from './intruder/PIntruderList.vue'
+import PComparisonList from './comparer/PComparisonList.vue'
 import type { ProxyScope, ProxyTool, ToolItem } from '@/composables/useProxyTools'
 import { useAnnotationsStore } from '@/stores/annotations'
+import { useComparisonsStore } from '@/stores/comparisons'
 import { useIntruderStore } from '@/stores/intruder'
 import { useProxyStore } from '@/stores/proxy'
 import { viewIdOf } from '@/utils/historyQuery'
@@ -35,6 +37,7 @@ const host = defineModel<string | null>('host', { required: true })
 const proxy = useProxyStore()
 const annotations = useAnnotationsStore()
 const intruder = useIntruderStore()
+const comparisons = useComparisonsStore()
 
 const activeView = computed<number | null>(() => viewIdOf(scope.value))
 
@@ -118,6 +121,12 @@ function removed(id: number): void {
       <div class="p-proxy-group__label">Attacks <span>{{ intruder.attacks.length }}</span></div>
 
       <PIntruderList @pick="pickAttack" />
+    </div>
+
+    <div v-if="comparisons.items.length || tool === 'comparer'" class="p-proxy-group">
+      <div class="p-proxy-group__label">Comparisons <span v-if="comparisons.items.length">{{ comparisons.items.length }}</span></div>
+
+      <PComparisonList @pick="tool = 'comparer'" />
     </div>
 
     <PProxyHostList v-if="sortedHosts.length" :hosts="sortedHosts" :active="host" @pick="pickHost" />

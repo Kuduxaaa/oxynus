@@ -39,7 +39,7 @@ export function useHistoryRowActions(on: HistoryRowHandlers) {
    */
   async function compare(row: ProxyEntry): Promise<void> {
     try {
-      const side = comparer.place(await actions.load(row))
+      const side = await comparer.place(await actions.load(row))
 
       ui.notify(side === 'left' ? 'Added as A — pick a second request to compare' : 'Added as B')
       on.compared(side === 'right')

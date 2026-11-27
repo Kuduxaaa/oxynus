@@ -26,6 +26,7 @@ Each model is marked with how it is exposed today:
 | [Module](#module) | `modules` | Schema only, not exposed yet |
 | [Workflow](#workflow) | `workflows` | Schema only, not exposed yet |
 | [Note, NoteFolder, NoteRevision, NoteLink](#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/vaults/{id}/notes` ([notes.md](notes.md)) |
+| Comparison | `comparisons` | API: `/vaults/{id}/comparisons` ([comparer.md](comparer.md)) |
 | [SystemConfig](#systemconfig) | `system_configs` | Not in the schema: no migration creates the table |
 
 ---

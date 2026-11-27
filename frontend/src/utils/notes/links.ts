@@ -15,6 +15,7 @@ export const LINK_KINDS: { kind: NoteLinkKind; label: string }[] = [
   { kind: 'payloads', label: 'Payloads' },
   { kind: 'attack',   label: 'Attack' },
   { kind: 'repeater', label: 'Repeater tab' },
+  { kind: 'comparison', label: 'Comparison' },
   { kind: 'asset',    label: 'Asset' },
 ]
 

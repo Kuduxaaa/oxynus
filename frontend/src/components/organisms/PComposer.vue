@@ -61,6 +61,19 @@ function close(): void {
 }
 
 /**
+ * On open, focus the field marked `autofocus` (the browser ignores the
+ * attribute on content inserted later); otherwise keep the default.
+ */
+function focusFirst(event: Event): void {
+  const field = (event.target as HTMLElement | null)?.querySelector<HTMLElement>('[autofocus]')
+
+  if (field) {
+    event.preventDefault()
+    field.focus()
+  }
+}
+
+/**
  * Close on a click whose press also began on the backdrop.
  */
 function backdrop(): void {
@@ -84,6 +97,7 @@ function backdrop(): void {
         :class="{ 'is-dragging': panel.dragging.value }"
         :style="{ width: `${panel.width.value}px` }"
         @interact-outside.prevent
+        @open-auto-focus="focusFirst"
         @close-auto-focus="restore"
       >
         <PResizeHandle :panel="panel" edge="start" label="Resize panel" />

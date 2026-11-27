@@ -9,6 +9,7 @@ from app.mcp.toolkit import Toolkit
 from app.mcp.tools import (
     annotations,
     capture,
+    comparisons,
     findings,
     flow_delete,
     flow_har,
@@ -56,6 +57,7 @@ GROUPS = (
     intruder_results,
     repeater,
     repeater_sends,
+    comparisons,
     tags,
     annotations,
     views,

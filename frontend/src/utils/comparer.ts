@@ -8,13 +8,14 @@
  * only happens when a cell is drawn.
  */
 
+import type { ComparerPart } from '@/api/comparerTypes'
 import type { FlowDetail, HeaderPair, MessageBody } from '@/api/types'
 import { inlineDiff, type DiffRow, type InlinePart } from '@/utils/diff'
 import { requestTarget, wireVersion } from '@/utils/httpMessage'
 import { prettyJson } from '@/utils/httpSyntax'
 import { findSecrets, maskText, maskUrl } from '@/utils/secrets'
 
-export type ComparerPart = 'request' | 'response'
+export type { ComparerPart }
 
 export type DiffSide = 'left' | 'right'
 
@@ -107,6 +108,24 @@ export function comparerBody(body: MessageBody | null, pretty: boolean): string 
 }
 
 /**
+ * Start line and the headers that are not ignored, one per line.
+ */
+export function comparerHead(flow: FlowDetail, options: Pick<ComparerTextOptions, 'part' | 'ignored'>): string[] {
+  const line =
+    options.part === 'request'
+      ? `${flow.method} ${requestTarget(flow)} ${wireVersion(flow.http_version)}`
+      : flow.status_code === null
+        ? ''
+        : `${wireVersion(flow.http_version)} ${flow.status_code}`
+
+  const headers = headersOf(flow, options.part)
+    .filter(([name]) => !options.ignored.has(name.toLowerCase()))
+    .map(([name, value]) => `${name}: ${value}`)
+
+  return [line, ...headers].filter(Boolean)
+}
+
+/**
  * The whole compared text of one side: start line, headers that are not
  * ignored, and the body.
  */
@@ -121,18 +140,7 @@ export function comparerText(flow: FlowDetail | null, options: ComparerTextOptio
     return body
   }
 
-  const line =
-    options.part === 'request'
-      ? `${flow.method} ${requestTarget(flow)} ${wireVersion(flow.http_version)}`
-      : flow.status_code === null
-        ? ''
-        : `${wireVersion(flow.http_version)} ${flow.status_code}`
-
-  const headers = headersOf(flow, options.part)
-    .filter(([name]) => !options.ignored.has(name.toLowerCase()))
-    .map(([name, value]) => `${name}: ${value}`)
-
-  const head = [line, ...headers].filter(Boolean).join('\n')
+  const head = comparerHead(flow, options).join('\n')
 
   return body ? `${head}\n\n${body}` : head
 }

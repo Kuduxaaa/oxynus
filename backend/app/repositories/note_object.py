@@ -13,7 +13,7 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.notes.links import LinkKind
-from app.models import Asset, Attack, Finding, Note, PayloadCollection, ProxyFlow, RepeaterTab, Scan, Target
+from app.models import Asset, Attack, Comparison, Finding, Note, PayloadCollection, ProxyFlow, RepeaterTab, Scan, Target
 
 
 LABEL_CHARS = 200
@@ -65,6 +65,9 @@ def label_query(kind: LinkKind, vault_id: int) -> Tuple[Select, Any]:
     if kind == LinkKind.ATTACK:
         return select(Attack.id, Attack.name).where(Attack.vault_id == vault_id), Attack.id
 
+    if kind == LinkKind.COMPARISON:
+        return select(Comparison.id, Comparison.title).where(Comparison.vault_id == vault_id), Comparison.id
+
     return select(RepeaterTab.id, RepeaterTab.name).where(RepeaterTab.vault_id == vault_id), RepeaterTab.id
 
 
@@ -84,6 +87,9 @@ def label_of(kind: LinkKind, object_id: int, parts: Tuple[Any, ...]) -> str:
 
     if kind == LinkKind.REPEATER:
         return parts[0] or f'Repeater tab {object_id}'
+
+    if kind == LinkKind.COMPARISON:
+        return parts[0] or 'Working comparison'
 
     return str(parts[0])
 

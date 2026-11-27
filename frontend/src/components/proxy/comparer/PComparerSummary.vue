@@ -2,8 +2,10 @@
 /**
  * Diff summary at the end of the Comparer controls.
  *
- * Shows "Identical" or the added, removed and changed line counts, and
- * the buttons that jump to the previous or next change.
+ * Shows "Identical", the added, removed and changed line counts, or in
+ * the bytes view the number of 16-byte rows that differ, and the buttons
+ * that jump to the previous or next change (also P / N and Shift+F7 /
+ * F7).
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -14,23 +16,27 @@ interface Props {
   removed:   number
   changed:   number
   changes:   number
+  byteRows?: number | null
 }
 
-defineProps<Props>()
+withDefaults(defineProps<Props>(), { byteRows: null })
 
 const emit = defineEmits<{ jump: [step: number] }>()
 </script>
 
 <template>
   <span v-if="identical" class="p-compare__same"><PIcon name="check" :size="12" /> Identical</span>
+  <span v-else-if="byteRows !== null" class="p-compare__stats">
+    <b class="is-chg">{{ byteRows.toLocaleString() }} {{ byteRows === 1 ? 'row differs' : 'rows differ' }}</b>
+  </span>
   <span v-else class="p-compare__stats">
     <b class="is-add">+{{ added }}</b>
     <b class="is-del">−{{ removed }}</b>
     <b class="is-chg">~{{ changed }}</b>
   </span>
 
-  <button type="button" class="p-compare__nav" aria-label="Previous change" :disabled="!changes" @click="emit('jump', -1)">↑</button>
-  <button type="button" class="p-compare__nav" aria-label="Next change" :disabled="!changes" @click="emit('jump', 1)">↓</button>
+  <button type="button" class="p-compare__nav" aria-label="Previous change" title="Previous change (P)" :disabled="!changes" @click="emit('jump', -1)">↑</button>
+  <button type="button" class="p-compare__nav" aria-label="Next change" title="Next change (N)" :disabled="!changes" @click="emit('jump', 1)">↓</button>
 </template>
 
 <style scoped>

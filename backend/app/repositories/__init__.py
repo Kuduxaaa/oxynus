@@ -8,6 +8,7 @@ from app.repositories.annotation_object import AnnotationObjectRepository, findi
 from app.repositories.app_setting import AppSettingRepository
 from app.repositories.attack import AttackRepository
 from app.repositories.attack_result import AttackResultRepository, ResultFilter
+from app.repositories.comparison import ComparisonRepository
 from app.repositories.finding import FindingFilter, FindingRepository
 from app.repositories.flow_delete import FlowDeleteRepository
 from app.repositories.flow_match import FlowMatch
@@ -46,6 +47,7 @@ __all__ = [
     'AttackRepository',
     'AttackResultRepository',
     'CollectionFilter',
+    'ComparisonRepository',
     'FindingFilter',
     'FindingRepository',
     'FlowDeleteRepository',

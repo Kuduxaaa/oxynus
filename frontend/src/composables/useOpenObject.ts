@@ -9,6 +9,7 @@ import { useFindingsStore } from '@/stores/findings'
 import { useIntruderStore } from '@/stores/intruder'
 import { useNotesStore } from '@/stores/notes'
 import { usePayloadsStore } from '@/stores/payloads'
+import { useComparerStore } from '@/stores/comparer'
 import { useRepeaterStore } from '@/stores/repeater'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
@@ -23,6 +24,7 @@ export function useOpenObject() {
   const payloads = usePayloadsStore()
   const intruder = useIntruderStore()
   const repeater = useRepeaterStore()
+  const comparer = useComparerStore()
   const notes = useNotesStore()
   const ui = useUiStore()
 
@@ -34,6 +36,7 @@ export function useOpenObject() {
       payloads: () => payloads.open(id),
       attack:   () => intruder.open(id),
       repeater: () => repeater.select(id),
+      comparison: () => comparer.open(id),
       note:     () => notes.open(id),
     }
 

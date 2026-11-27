@@ -7,7 +7,7 @@
  */
 
 import { ref, watch, type Ref } from 'vue'
-import { intruderApi, notesApi, payloadsApi, proxyApi, repeaterApi } from '@/api/resources'
+import { comparerApi, intruderApi, notesApi, payloadsApi, proxyApi, repeaterApi } from '@/api/resources'
 import type { NoteLinkKind } from '@/api/notesTypes'
 import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
@@ -81,6 +81,10 @@ export function useLinkSuggestions(context: Ref<LinkQuery | null>, currentNoteId
         return (await repeaterApi.tabs(vaultId))
           .filter((tab) => matches(`${tab.name ?? ''} ${tab.request_line ?? ''}`, query))
           .map((tab) => item('repeater', tab.id, tab.name ?? tab.request_line ?? `Repeater tab ${tab.id}`, 'Repeater'))
+      case 'comparison':
+        return (await comparerApi.list(vaultId))
+          .filter((comparison) => matches(comparison.title ?? '', query))
+          .map((comparison) => item('comparison', comparison.id, comparison.title ?? `Comparison ${comparison.id}`, 'Comparison'))
       default:
         return local(kind, query)
     }

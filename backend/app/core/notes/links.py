@@ -27,15 +27,16 @@ class LinkKind(str, enum.Enum):
     The research objects a note can reference.
     """
 
-    FLOW     = 'flow'
-    TARGET   = 'target'
-    FINDING  = 'finding'
-    SCAN     = 'scan'
-    ASSET    = 'asset'
-    NOTE     = 'note'
-    PAYLOADS = 'payloads'
-    ATTACK   = 'attack'
-    REPEATER = 'repeater'
+    FLOW       = 'flow'
+    TARGET     = 'target'
+    FINDING    = 'finding'
+    SCAN       = 'scan'
+    ASSET      = 'asset'
+    NOTE       = 'note'
+    PAYLOADS   = 'payloads'
+    ATTACK     = 'attack'
+    REPEATER   = 'repeater'
+    COMPARISON = 'comparison'
 
 
 KINDS = '|'.join(kind.value for kind in LinkKind)

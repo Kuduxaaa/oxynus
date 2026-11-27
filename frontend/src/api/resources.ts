@@ -15,6 +15,7 @@ import type {
   Report, ReportComment, ReportCreate, ReportRender, ReportSection, ReportSummary, ReportTemplate, ReportUpdate,
   ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, SnapshotSummary,
 } from './reportTypes'
+import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
@@ -232,6 +233,20 @@ export const repeaterApi = {
   noteSend: (vaultId: number, id: number, sendId: number, note: string | null) =>
     http.patch<SendRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}`, { note }),
   restore: (vaultId: number, id: number, sendId: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}/restore`),
+}
+
+/**
+ * Comparer: the working comparison the interface fills and saved
+ * comparisons. Diffs are computed in the interface from the two flows.
+ */
+export const comparerApi = {
+  list: (vaultId: number) => http.get<Comparison[]>(`/vaults/${vaultId}/comparisons`),
+  create: (vaultId: number, input: ComparisonCreate) => http.post<Comparison>(`/vaults/${vaultId}/comparisons`, input),
+  working: (vaultId: number) => http.get<Comparison | null>(`/vaults/${vaultId}/comparisons/working`),
+  saveWorking: (vaultId: number, input: WorkingUpdate) => http.put<Comparison>(`/vaults/${vaultId}/comparisons/working`, input),
+  get: (vaultId: number, id: number) => http.get<Comparison>(`/vaults/${vaultId}/comparisons/${id}`),
+  update: (vaultId: number, id: number, input: ComparisonUpdate) => http.patch<Comparison>(`/vaults/${vaultId}/comparisons/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/comparisons/${id}`),
 }
 
 export const notesApi = {

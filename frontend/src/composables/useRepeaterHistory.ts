@@ -135,8 +135,8 @@ export function useRepeaterHistory() {
       return false
     }
 
-    comparer.place(left, 'left')
-    comparer.place(right, 'right')
+    await comparer.place(left, 'left')
+    await comparer.place(right, 'right')
 
     return true
   }

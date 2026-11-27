@@ -430,6 +430,29 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Comparer (persistent and saved comparisons)',
+        rest   = (
+            'GET /vaults/{vault_id}/comparisons',
+            'POST /vaults/{vault_id}/comparisons',
+            'GET /vaults/{vault_id}/comparisons/working',
+            'PUT /vaults/{vault_id}/comparisons/working',
+            'GET /vaults/{vault_id}/comparisons/{comparison_id}',
+            'PATCH /vaults/{vault_id}/comparisons/{comparison_id}',
+            'DELETE /vaults/{vault_id}/comparisons/{comparison_id}',
+        ),
+        mcp    = ('comparison_list', 'comparison_get', 'comparison_create'),
+        gui    = (
+            'comparerApi.list', 'comparerApi.create', 'comparerApi.working', 'comparerApi.saveWorking',
+            'comparerApi.get', 'comparerApi.update', 'comparerApi.remove',
+        ),
+        tests  = ('test_comparisons_api.py', 'test_comparisons_isolation.py', 'test_mcp_comparisons.py', 'comparer.spec.ts', 'comparerViews.spec.ts'),
+        policy = 'Vault-isolated; flows by reference (a deleted flow reads as missing); limits enforced on backend; diff computed in the interface',
+        notes  = (
+            ('mcp', 'redacted titles, notes and paths, actor agent; no bodies (read them with flow_get); change and delete are user actions'),
+            ('gui', 'Proxy > Comparer: working comparison restored on reload, Split / Unified / Bytes views, N / P next and previous change, X swap, Save as panel, saved list in the sidebar with open, rename, pin, note and delete (confirmed)'),
+        ),
+    ),
+    Capability(
         name   = 'Signature validation',
         rest   = ('POST /signatures/validate',),
         mcp    = ('signature_validate',),

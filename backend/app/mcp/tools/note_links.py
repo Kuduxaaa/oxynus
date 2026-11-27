@@ -12,7 +12,7 @@ from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import VaultId
 
 
-Kind = Annotated[LinkKind, Field(description='Object kind: flow, target, finding, scan, asset, note, payloads, attack or repeater.')]
+Kind = Annotated[LinkKind, Field(description='Object kind: flow, target, finding, scan, asset, note, payloads, attack, repeater or comparison.')]
 
 
 def register(toolkit: Toolkit) -> None:

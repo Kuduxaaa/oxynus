@@ -15,15 +15,16 @@ import type { NoteLinkKind } from '@/api/notesTypes'
 import { endKey, type GraphLine, type GraphPoint, type GraphView } from '@/utils/notes/graph'
 
 export const KIND_COLOUR: Record<NoteLinkKind, string> = {
-  note:     '--fg',
-  finding:  '--accent',
-  flow:     '--sev-info',
-  target:   '--ok',
-  scan:     '--warn',
-  asset:    '--sev-low',
-  payloads: '--fg-muted',
-  attack:   '--sev-high',
-  repeater: '--fg-subtle',
+  note:       '--fg',
+  finding:    '--accent',
+  flow:       '--sev-info',
+  target:     '--ok',
+  scan:       '--warn',
+  asset:      '--sev-low',
+  payloads:   '--fg-muted',
+  attack:     '--sev-high',
+  repeater:   '--fg-subtle',
+  comparison: '--sev-medium',
 }
 
 interface Options {

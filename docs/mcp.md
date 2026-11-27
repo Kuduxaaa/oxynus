@@ -146,6 +146,10 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   their send history ([repeater.md](repeater.md)). Drafts are redacted;
   masked values an agent leaves unchanged in a draft are restored before
   saving, and a placeholder is never sent.
+- `comparison_list`, `comparison_get`, `comparison_create`: saved
+  comparisons of two flows ([comparer.md](comparer.md)). They hold flow
+  ids and options, never bodies; read the flows with `flow_get`. Titles,
+  notes and paths are redacted; changing and deleting are user actions.
 - `flow_clear`: delete the vault's history. Refused for agents
   (`permission_denied`); clearing history is a user decision.
 - `flow_delete`: delete chosen flows. Listed so agents know it exists;
@@ -275,7 +279,8 @@ the interface):
 Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
 `repeater_tab_list`, `repeater_tab_get`, `repeater_tab_create`,
 `repeater_tab_update`, `repeater_send`, `repeater_sends_list`,
-`repeater_send_get`, `ws_frames_list`, `ws_frame_get`,
+`repeater_send_get`, `comparison_list`, `comparison_get`,
+`comparison_create`, `ws_frames_list`, `ws_frame_get`,
 `intercept_get`, `intercept_update`, `intercept_rules_set`,
 `intercept_list`, `intercept_get_item`, `finding_list`, `finding_get`,
 `finding_create`, `finding_update`, `scan_list`, `scan_start`, `scan_get`,

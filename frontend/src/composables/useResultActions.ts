@@ -65,13 +65,13 @@ export function useResultActions(attack: Ref<Attack | null>, handlers: ResultAct
 
     if (current.source_flow_id !== null) {
       try {
-        comparer.place(await proxyApi.flow(intruder.requireVault(), current.source_flow_id), 'left')
+        await comparer.place(await proxyApi.flow(intruder.requireVault(), current.source_flow_id), 'left')
       } catch {
         ui.notify('The base request is no longer in history; compare it with another result')
       }
     }
 
-    comparer.place(resultAsFlow(detail, current), current.source_flow_id !== null ? 'right' : undefined)
+    await comparer.place(resultAsFlow(detail, current), current.source_flow_id !== null ? 'right' : undefined)
     handlers.compared()
   }
 

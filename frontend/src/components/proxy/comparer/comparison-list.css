@@ -1,0 +1,124 @@
+.p-cmp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.p-cmp-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.p-cmp-item svg {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+}
+
+.p-cmp-item:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-cmp-item.is-active,
+.p-cmp-row.is-active .p-cmp-item {
+  color: var(--fg);
+  background: var(--surface-2);
+}
+
+.p-cmp-item__dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--fg-faint);
+}
+
+.p-cmp-item__dot.is-gone {
+  background: var(--warn);
+}
+
+.p-cmp-item__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-cmp-item__name.is-working {
+  color: var(--fg-subtle);
+}
+
+.p-cmp-item .p-cmp-item__pin {
+  color: var(--accent);
+}
+
+.p-cmp-row__rename input {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-2);
+  outline: none;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--focus);
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.p-cmp-row__confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  animation: p-cmp-in var(--dur) var(--ease-out);
+}
+
+.p-cmp-row__confirm span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-cmp-row__confirm button {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-1);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.p-cmp-row__confirm button:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.p-cmp-row__confirm .is-danger {
+  color: var(--err);
+}
+
+.p-cmp-row__danger {
+  color: var(--err);
+}
+
+@keyframes p-cmp-in {
+  from {
+    opacity: 0;
+  }
+}
