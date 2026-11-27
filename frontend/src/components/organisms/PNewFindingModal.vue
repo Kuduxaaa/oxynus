@@ -18,8 +18,9 @@ import { useUiStore } from '@/stores/ui'
 import type { Severity, Target } from '@/types'
 
 interface Props {
-  open: boolean
+  open:      boolean
   targetId?: number
+  prefill?:  Partial<Record<'title' | 'affectedUrl' | 'description' | 'poc', string>>
 }
 
 const props = defineProps<Props>()
@@ -56,18 +57,19 @@ const target = computed<Target | undefined>(() => targets.items.find((t) => Stri
 const canSubmit = computed<boolean>(() => !!target.value && title.value.trim() !== '' && !submitting.value)
 
 /**
- * Restore defaults and preselect the requested (or active) target.
+ * Restore defaults, preselect the requested (or active) target and apply
+ * any prefill (from an Intruder result, for example).
  */
 function reset(): void {
   const preferred = targets.byId(props.targetId ?? -1) ?? targets.active ?? targets.items[0]
 
   targetId.value = preferred ? String(preferred.id) : ''
-  title.value = ''
   severity.value = 'MEDIUM'
-  affectedUrl.value = ''
-  description.value = ''
-  poc.value = ''
   error.value = ''
+  title.value = props.prefill?.title ?? ''
+  affectedUrl.value = props.prefill?.affectedUrl ?? ''
+  description.value = props.prefill?.description ?? ''
+  poc.value = props.prefill?.poc ?? ''
 }
 
 watch(

@@ -12,6 +12,7 @@ import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PSettingsAgents from '@/components/settings/PSettingsAgents.vue'
 import PSettingsExports from '@/components/settings/PSettingsExports.vue'
+import PSettingsIntruder from '@/components/settings/PSettingsIntruder.vue'
 import { useRedactionStore } from '@/stores/redaction'
 
 const redaction = useRedactionStore()
@@ -41,6 +42,7 @@ onMounted(() => {
         <template v-if="redaction.policy">
           <PSettingsAgents />
           <PSettingsExports />
+          <PSettingsIntruder />
         </template>
 
         <div v-else-if="redaction.loadError" class="p-settings-view__error">

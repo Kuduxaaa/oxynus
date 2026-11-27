@@ -1,0 +1,107 @@
+<script setup lang="ts">
+/**
+ * Attack results as a windowed table (only rows in view render): index, payloads, status, length,
+ * time, matched matchers and errors. Clicking a sortable header sorts on
+ * the backend; scrolling near the end loads the next page; each row has
+ * the result menu.
+ */
+
+import { ref, watch } from 'vue'
+import PResultRowMenu from './PResultRowMenu.vue'
+import { useRowWindow } from '@/composables/useRowWindow'
+import type { AttackResult, ResultSort } from '@/api/intruderTypes'
+import type { AttackResultsState } from '@/composables/useAttackResults'
+import type { ResultActions } from '@/composables/useResultActions'
+import { payloadSummary } from '@/utils/intruderResults'
+
+interface Props {
+  state:   AttackResultsState
+  actions: ResultActions
+}
+
+const props = defineProps<Props>()
+
+const ROW_HEIGHT = 32
+
+const COLUMNS: { key: ResultSort | null; label: string }[] = [
+  { key: 'index',  label: '#' },
+  { key: null,     label: 'Payloads' },
+  { key: 'status', label: 'Status' },
+  { key: 'length', label: 'Length' },
+  { key: 'time',   label: 'Time' },
+  { key: null,     label: 'Matched' },
+]
+
+const scroller = ref<HTMLElement | null>(null)
+const menuRow = ref<AttackResult | null>(null)
+
+const { items, total } = useRowWindow(scroller, () => props.state.rows.value.length, ROW_HEIGHT)
+
+watch(items, (visible) => {
+  const last = visible[visible.length - 1]
+
+  if (last && last.index >= props.state.rows.value.length - 20) {
+    void props.state.more()
+  }
+})
+
+function arrow(key: ResultSort | null): string {
+  return key && props.state.sort.value === key ? (props.state.order.value === 'asc' ? '↑' : '↓') : ''
+}
+</script>
+
+<template>
+  <div class="p-results">
+    <div class="p-results__head" role="row">
+      <button
+        v-for="column in COLUMNS"
+        :key="column.label"
+        type="button"
+        role="columnheader"
+        :disabled="!column.key"
+        @click="column.key && state.sortBy(column.key)"
+      >
+        {{ column.label }} <span>{{ arrow(column.key) }}</span>
+      </button>
+    </div>
+
+    <PResultRowMenu :row="menuRow" :actions="actions">
+      <div class="p-results__area">
+        <div ref="scroller" class="p-results__scroll">
+          <div :style="{ height: `${total}px`, position: 'relative' }">
+            <div
+              v-for="item in items"
+              :key="state.rows.value[item.index]?.index ?? item.index"
+              class="p-results__row"
+              :class="{
+                'is-active': state.selected.value === state.rows.value[item.index]?.index,
+                'is-hit':    state.rows.value[item.index]?.matched.length,
+                'is-error':  state.rows.value[item.index]?.error,
+              }"
+              :style="{ transform: `translateY(${item.start}px)`, height: `${ROW_HEIGHT}px` }"
+              role="row"
+              @click="state.select(state.rows.value[item.index]!.index)"
+              @contextmenu="menuRow = state.rows.value[item.index] ?? null"
+            >
+              <template v-if="state.rows.value[item.index]">
+                <span class="is-num">{{ state.rows.value[item.index]!.index }}</span>
+                <span class="is-payload">{{ payloadSummary(state.rows.value[item.index]!) }}</span>
+                <span class="is-num" :class="`is-s${String(state.rows.value[item.index]!.status_code ?? 0).charAt(0)}`">{{ state.rows.value[item.index]!.status_code || '—' }}</span>
+                <span class="is-num">{{ state.rows.value[item.index]!.length.toLocaleString() }}</span>
+                <span class="is-num">{{ state.rows.value[item.index]!.duration_ms ?? '—' }}</span>
+                <span class="is-matched">
+                  <i v-for="id in state.rows.value[item.index]!.matched" :key="id">{{ id }}</i>
+                  <em v-if="state.rows.value[item.index]!.error" :title="state.rows.value[item.index]!.error!">{{ state.rows.value[item.index]!.error }}</em>
+                </span>
+              </template>
+            </div>
+          </div>
+
+          <p v-if="!state.rows.value.length && !state.loading.value" class="p-results__empty">No results yet.</p>
+        </div>
+      </div>
+    </PResultRowMenu>
+  </div>
+</template>
+
+<style scoped src="./result-table.css"></style>

@@ -3,7 +3,7 @@
  * Proxy page.
  *
  * The sidebar switches between the proxy tools (History, Intercept,
- * Repeater, Comparer, Timeline, Settings), the scope view and the hosts seen in
+ * Repeater, Intruder, Comparer, Timeline, Settings), the scope view and the hosts seen in
  * history. The sheet has one compact header with two independent
  * switches, capture and intercept, then the active tool. The repeater stays mounted (hidden with `v-show`) so its tabs
  * survive switching tools; requests reach it through its `open` method.
@@ -19,25 +19,29 @@ import PProxySidebar from '@/components/proxy/PProxySidebar.vue'
 import PProxyComparerPane from '@/components/proxy/comparer/PProxyComparerPane.vue'
 import PProxyHistoryPane from '@/components/proxy/history/PProxyHistoryPane.vue'
 import PProxyInterceptPane from '@/components/proxy/intercept/PProxyInterceptPane.vue'
+import PProxyIntruderPane from '@/components/proxy/intruder/PProxyIntruderPane.vue'
 import PProxyRepeaterPane from '@/components/proxy/repeater/PProxyRepeaterPane.vue'
 import PProxySettings from '@/components/proxy/settings/PProxySettings.vue'
 import PProxyTimelinePane from '@/components/proxy/timeline/PProxyTimelinePane.vue'
 import { useProxyTools, type ProxyScope, type ProxyTool } from '@/composables/useProxyTools'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useInterceptStore } from '@/stores/intercept'
+import { useIntruderStore } from '@/stores/intruder'
 import { useProxyStore } from '@/stores/proxy'
 import { useRoute } from 'vue-router'
 import { useVaultsStore } from '@/stores/vaults'
 import { viewIdOf } from '@/utils/historyQuery'
 import { idParam } from '@/utils/tagPage'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
+import type { FlowDetail } from '@/api/types'
 
 const proxy = useProxyStore()
 const intercept = useInterceptStore()
+const intruder = useIntruderStore()
 const annotations = useAnnotationsStore()
 const vaults = useVaultsStore()
 
-const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'comparer', 'timeline', 'settings']
+const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'comparer', 'timeline', 'settings']
 
 const route = useRoute()
 
@@ -77,13 +81,19 @@ onMounted(() => {
  * Load the selected flow into the repeater, optionally sending it at once.
  */
 function repeat(send: boolean): void {
-  if (!proxy.detail || !repeater.value) {
-    return
+  if (proxy.detail) {
+    openInRepeater(proxy.detail, send)
   }
-
-  repeater.value.open(proxy.detail, send)
-  tool.value = 'repeater'
 }
+
+function openInRepeater(flow: FlowDetail, send = false): void {
+  if (repeater.value) {
+    repeater.value.open(flow, send)
+    tool.value = 'repeater'
+  }
+}
+
+watch(() => intruder.focusTick, () => (tool.value = 'intruder'))
 </script>
 
 <template>
@@ -102,6 +112,8 @@ function repeat(send: boolean): void {
     />
 
     <PProxyInterceptPane v-else-if="tool === 'intercept'" />
+
+    <PProxyIntruderPane v-else-if="tool === 'intruder'" @repeat="openInRepeater" @compared="tool = 'comparer'" />
 
     <PProxyComparerPane v-else-if="tool === 'comparer'" />
 

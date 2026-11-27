@@ -163,7 +163,7 @@ export interface ProxyEntry {
   is_https: boolean
   in_scope: boolean
   error: string | null
-  source: 'proxy' | 'replay' | 'import'
+  source: 'proxy' | 'replay' | 'import' | 'intruder'
   import_batch: string | null
   intercepted: boolean
   edited: boolean

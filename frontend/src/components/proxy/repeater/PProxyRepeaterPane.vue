@@ -21,10 +21,36 @@ import PRepeaterTabs from './PRepeaterTabs.vue'
 import PRepeaterRequestCard from './PRepeaterRequestCard.vue'
 import PRepeaterResponseCard from './PRepeaterResponseCard.vue'
 import { useRepeaterTabs } from '@/composables/useRepeaterTabs'
+import { useIntruderStore } from '@/stores/intruder'
+import { escapeTemplate } from '@/utils/intruder'
 
 const { tabs, activeId, renamingId, active, parsed, count, addTab, closeTab, startRename, finishRename, open, send } = useRepeaterTabs()
 
 const ratio = useLocalStorage<number>('phantom.repeater.ratio', 0.5)
+
+const intruder = useIntruderStore()
+
+/**
+ * Start an Intruder draft from the open tab: its raw request, escaped, to
+ * the endpoint the tab resolves to.
+ */
+function toIntruder(): void {
+  const input = parsed.value.input
+
+  if (!active.value || !input) {
+    return
+  }
+
+  const url = new URL(input.url)
+
+  void intruder.fromTemplate({
+    name:     `${input.method} ${url.host}${url.pathname}`,
+    scheme:   url.protocol === 'http:' ? 'http' : 'https',
+    host:     url.hostname,
+    port:     Number(url.port) || (url.protocol === 'http:' ? 80 : 443),
+    template: escapeTemplate(active.value.raw),
+  })
+}
 
 defineExpose({ open, count })
 </script>
@@ -48,6 +74,11 @@ defineExpose({ open, count })
       </button>
 
       <span class="p-repeater__spacer" />
+
+      <PButton v-if="active" variant="ghost" :disabled="!parsed.input" title="Send to Intruder" @click="toIntruder">
+        <template #icon><PIcon name="crosshair" :size="12" /></template>
+        Intruder
+      </PButton>
 
       <PButton v-if="active" variant="accent" :disabled="active.sending || !parsed.input" @click="send">
         <template #icon><PIcon name="play" :size="12" /></template>

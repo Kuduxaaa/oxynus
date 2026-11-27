@@ -247,3 +247,45 @@ payload taken from a collection item lifted from captured traffic is
 masked whole wherever it appears. A template or payload that contains a
 redaction placeholder is refused; pass `flow_id` to use the stored
 request.
+
+## Interface
+
+Intruder is a Proxy tool next to Repeater (`components/proxy/intruder/`).
+
+- **Entry points:** "Send to Intruder" in the History row menu, the
+  Intruder button of the request panel (both create a draft from the
+  flow with `flow_id` and Auto marking) and of Repeater (the tab's raw
+  request, escaped, to the endpoint the tab resolves to). The vault's
+  attacks are listed in the Proxy sidebar with a status dot and progress;
+  "Blank attack" starts one from scratch.
+- **Setup (drafts):** the endpoint and the template, with positions
+  highlighted in the accent colour. Select text and press `§` (or Add §)
+  to mark it; Auto replaces the marks with the backend's suggestions;
+  Clear removes them. The strategy is a segmented control with a one-line
+  explanation; sniper and battering ram get one shared payload set,
+  pitchfork and cluster bomb one per position. Each set picks a
+  collection (searchable, with counts), an inline list, a number range or
+  empty payloads, plus processing steps as chips (add, edit, reorder,
+  remove). Matchers are written as sentences in the rule style; options
+  are clamped to the backend ranges. Changes save after a short pause and
+  the backend estimate (total, time, warnings, problems, quota) follows
+  every save; Start stays disabled with the reasons while the estimate
+  says it cannot start. An attack that ran is read-only, with "New draft
+  from this".
+- **Run:** Start, Pause, Resume (enabled once requests in flight are
+  written), Cancel and Delete (confirmed in place) in the header, with
+  sent of total, rate, errors and matched over a progress bar, live from
+  `attack.updated`.
+- **Results:** a windowed table (index, payloads, status, length, time,
+  matched, error) sorted and filtered on the backend (status codes,
+  matched only, errors only, payload search) and reloaded at most once a
+  second on `attack.results`. The selected result shows its request and
+  response in the shared message viewer with the payload values marked.
+  The row menu opens the result in Repeater, compares it with the base
+  request in the Comparer, saves it to history, adds its payloads to a
+  collection, or opens "Record finding" prefilled. Export offers CSV or
+  JSON lines of the filtered results, masked always and as captured only
+  when the export policy allows it; it is probed first, so policy and
+  limit errors show as a toast.
+- **Settings > Privacy > Agents and Intruder:** `intruder.agents`
+  (`allowed` or `preview`), saved at once.

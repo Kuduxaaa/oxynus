@@ -35,7 +35,7 @@ export type ScanStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancel
 
 export type SignatureSource = 'builtin' | 'user'
 
-export type FlowSource = 'proxy' | 'replay' | 'import'
+export type FlowSource = 'proxy' | 'replay' | 'import' | 'intruder'
 
 export interface ScopeRules {
   in: string[]

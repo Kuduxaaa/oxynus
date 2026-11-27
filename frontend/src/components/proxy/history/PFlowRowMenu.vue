@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Right-click actions of one row in the HTTP history table: send to the
- * repeater, replay, compare, scan the host, bookmark, tag or annotate
+ * repeater, Intruder, replay, compare, scan the host, bookmark, tag or annotate
  * (for every selected row when several are selected), copy as URL or
  * cURL, export as HAR (the row, or the selection), and change or filter by the host's scope. Must sit inside the
  * table's `ContextMenu`.
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/context-menu'
 import { useFlowActions } from '@/composables/useFlowActions'
 import { useHarExport } from '@/composables/useHarExport'
+import { useIntruderStore } from '@/stores/intruder'
 import type { ProxyEntry } from '@/types'
 
 interface Props {
@@ -37,6 +38,7 @@ const emit = defineEmits<{
 
 const actions = useFlowActions()
 
+const intruder = useIntruderStore()
 const har = useHarExport(() => ({ query: {}, ids: props.targets.map((entry) => entry.id) }))
 
 void har.loadPolicy()
@@ -56,6 +58,11 @@ void har.loadPolicy()
       <PIcon name="refresh" :size="14" />
       Replay now
       <ContextMenuShortcut>⇧R</ContextMenuShortcut>
+    </ContextMenuItem>
+
+    <ContextMenuItem :disabled="row.kind === 'websocket'" @select="intruder.fromFlow(row.id)">
+      <PIcon name="crosshair" :size="14" />
+      Send to Intruder
     </ContextMenuItem>
 
     <ContextMenuItem @select="emit('compare', row)">

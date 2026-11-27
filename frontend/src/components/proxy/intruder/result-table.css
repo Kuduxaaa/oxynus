@@ -1,0 +1,143 @@
+/*
+ * Intruder results table: sticky header, virtualized rows, status tints,
+ * matched chips.
+ */
+
+.p-results {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.p-results__head,
+.p-results__row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px 84px 64px minmax(90px, 0.5fr);
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.p-results__head {
+  height: 32px;
+  box-shadow: inset 0 -1px 0 var(--line-soft);
+}
+
+.p-results__head button {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-results__head button:not(:disabled):hover {
+  color: var(--fg);
+}
+
+.p-results__head button span {
+  color: var(--accent);
+}
+
+.p-results__area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.p-results__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.p-results__row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  cursor: default;
+  box-shadow: inset 0 -1px 0 var(--line-soft);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.p-results__row:hover {
+  background: var(--hover);
+}
+
+.p-results__row.is-active {
+  background: var(--surface-3);
+  box-shadow: inset 2px 0 0 var(--accent), inset 0 -1px 0 var(--line-soft);
+}
+
+.p-results__row.is-hit .is-payload {
+  color: var(--fg);
+}
+
+.p-results__row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-payload {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.is-s2 {
+  color: var(--ok);
+}
+
+.is-s3 {
+  color: var(--sev-low);
+}
+
+.is-s4 {
+  color: var(--sev-medium);
+}
+
+.is-s5,
+.is-s0 {
+  color: var(--err);
+}
+
+.is-matched {
+  display: flex;
+  gap: 4px;
+}
+
+.is-matched i {
+  padding: 0 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-style: normal;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.is-matched em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--err);
+}
+
+.p-results__empty {
+  margin: 0;
+  padding: 24px;
+  font-size: 12.5px;
+  color: var(--fg-faint);
+}

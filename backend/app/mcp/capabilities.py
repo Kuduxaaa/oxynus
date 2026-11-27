@@ -274,14 +274,18 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/attacks/{attack_id}/estimate',
         ),
         mcp    = ('attack_create', 'attack_estimate', 'attack_get'),
+        gui    = (
+            'intruderApi.list', 'intruderApi.create', 'intruderApi.positions', 'intruderApi.get',
+            'intruderApi.update', 'intruderApi.remove', 'intruderApi.estimate',
+        ),
         tests  = (
             'test_intruder_template.py', 'test_intruder_strategies.py', 'test_intruder_processing.py',
-            'test_intruder_api.py', 'test_intruder_isolation.py', 'test_mcp_intruder.py',
+            'test_intruder_api.py', 'test_intruder_isolation.py', 'test_mcp_intruder.py', 'intruder.spec.ts',
         ),
         policy = 'Vault-isolated; collections reachable by the payload rules; limits enforced on backend',
         notes  = (
             ('mcp', 'redacted; masked placeholders refused'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Proxy > Intruder: template editor with § marking and Auto, strategies, payload sets, processing, matchers, options, live estimate; Send to Intruder from History, the request panel and Repeater'),
         ),
     ),
     Capability(
@@ -293,11 +297,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/attacks/{attack_id}/cancel',
         ),
         mcp    = ('attack_start', 'attack_pause', 'attack_cancel'),
+        gui    = ('intruderApi.start', 'intruderApi.pause', 'intruderApi.resume', 'intruderApi.cancel'),
         tests  = ('test_intruder_executor.py', 'test_intruder_control.py', 'test_intruder_payloads.py', 'test_mcp_intruder.py'),
         policy = 'Scope checked per request; upstream TLS policy; quotas and rate limits on backend; agent quotas',
         notes  = (
             ('mcp', 'agent quotas (10,000 requests, 10/s); refused in preview mode; resume is a user action'),
-            ('gui', 'interface in progress'),
+            ('gui', 'header controls with live progress, rate, errors and matched'),
         ),
     ),
     Capability(
@@ -309,21 +314,26 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/attacks/{attack_id}/results/{index}/save',
         ),
         mcp    = ('attack_results', 'attack_result_get'),
+        gui    = (
+            'intruderApi.results', 'intruderApi.result', 'intruderApi.saveResult',
+            'link:intruderQuery:/vaults/{}/attacks/{}/results/export',
+        ),
         tests  = ('test_intruder_results.py', 'test_intruder_isolation.py', 'test_mcp_intruder.py'),
         policy = 'Export redaction policy (REST export); MCP redaction policy (MCP); saved to history on demand only',
         notes  = (
             ('mcp', 'redacted, captured payloads masked whole, bounded bodies'),
-            ('gui', 'interface in progress'),
+            ('gui', 'live virtualized table, server sort and filters, detail with payloads marked, Repeater, Comparer, save, payloads, finding, export'),
         ),
     ),
     Capability(
         name   = 'Intruder agent policy',
         rest   = ('GET /settings/intruder', 'PUT /settings/intruder'),
+        gui    = ('intruderApi.settings', 'intruderApi.saveSettings'),
         tests  = ('test_intruder_api.py', 'test_mcp_intruder.py'),
         policy = 'User only; agents refused',
         notes  = (
             ('mcp', 'not writable by agents; its effect is reported by attack_start'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Settings > Privacy > Agents and Intruder'),
         ),
     ),
     Capability(

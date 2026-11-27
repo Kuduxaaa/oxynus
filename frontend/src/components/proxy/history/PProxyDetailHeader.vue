@@ -2,12 +2,13 @@
 /**
  * Summary on top of the exchange detail: method and URL, status, timing,
  * size and how the request was made, with the actions that reuse it
- * (Repeater, Replay, copy as cURL with secrets redacted).
+ * (Repeater, Intruder, Replay, copy as cURL with secrets redacted).
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PButton from '@/components/atoms/PButton.vue'
+import { useIntruderStore } from '@/stores/intruder'
 import { useUiStore } from '@/stores/ui'
 import { formatBytes } from '@/utils/format'
 import { curlCommand } from '@/utils/httpMessage'
@@ -25,6 +26,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ repeat: [send: boolean] }>()
 
 const ui = useUiStore()
+const intruder = useIntruderStore()
 
 const statusClass = computed<string>(() => `tok-status-${String(props.request.status)[0] ?? '0'}`)
 
@@ -61,13 +63,16 @@ async function copyCurl(): Promise<void> {
       <span v-else-if="request.status" class="p-detail__badge tok-status" :class="statusClass">{{ request.status }}</span>
       <span>{{ request.dur }} ms</span>
       <span>{{ formatBytes(request.size) }}</span>
-      <span v-if="request.source === 'replay'" class="p-detail__badge">Replay</span>
+      <span v-if="request.source === 'replay' || request.source === 'intruder'" class="p-detail__badge">{{ request.source === 'replay' ? 'Replay' : 'Intruder' }}</span>
       <span v-if="request.intercepted" class="p-detail__badge is-held">{{ request.edited ? 'Intercepted · edited' : 'Intercepted' }}</span>
     </div>
 
     <div class="p-detail__actions">
       <PButton size="sm" variant="secondary" :disabled="!flow" @click="emit('repeat', false)">
         <template #icon><PIcon name="arrow-right" :size="12" /></template>Repeater
+      </PButton>
+      <PButton size="sm" variant="ghost" :disabled="!flow || flow.kind === 'websocket'" @click="flow && intruder.fromFlow(flow.id)">
+        <template #icon><PIcon name="crosshair" :size="12" /></template>Intruder
       </PButton>
       <PButton size="sm" variant="ghost" :disabled="!flow" @click="emit('repeat', true)">
         <template #icon><PIcon name="refresh" :size="12" /></template>Replay

@@ -4,7 +4,8 @@
  *
  * Switches between the proxy tools, the scope view (all traffic, only
  * in-scope hosts, bookmarked requests or a saved view, pinned views first)
- * and the hosts seen in history, busiest first. Picking a scope, view or
+ * the vault's Intruder attacks, and the hosts seen in history, busiest
+ * first. Picking a scope, view or
  * host jumps back to History; picking the selected host again clears the
  * host filter. `tool`, `scope` and `host` are bound with `v-model`.
  */
@@ -14,8 +15,10 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PProxyHostList from './PProxyHostList.vue'
 import PProxyViewList from './PProxyViewList.vue'
+import PIntruderList from './intruder/PIntruderList.vue'
 import type { ProxyScope, ProxyTool, ToolItem } from '@/composables/useProxyTools'
 import { useAnnotationsStore } from '@/stores/annotations'
+import { useIntruderStore } from '@/stores/intruder'
 import { useProxyStore } from '@/stores/proxy'
 import { viewIdOf } from '@/utils/historyQuery'
 
@@ -31,6 +34,7 @@ const host = defineModel<string | null>('host', { required: true })
 
 const proxy = useProxyStore()
 const annotations = useAnnotationsStore()
+const intruder = useIntruderStore()
 
 const activeView = computed<number | null>(() => viewIdOf(scope.value))
 
@@ -51,6 +55,11 @@ function pickScope(value: ProxyScope): void {
   scope.value = value
   host.value = null
   tool.value = 'history'
+}
+
+function pickAttack(id: number): void {
+  intruder.activeId = id
+  tool.value = 'intruder'
 }
 
 function removed(id: number): void {
@@ -103,6 +112,12 @@ function removed(id: number): void {
       <div class="p-proxy-group__label">Saved views <span>{{ annotations.otherViews.length }}</span></div>
 
       <PProxyViewList :views="annotations.otherViews" :active="activeView" @pick="(id: number) => pickScope(`view:${id}`)" @removed="removed" />
+    </div>
+
+    <div v-if="intruder.attacks.length" class="p-proxy-group">
+      <div class="p-proxy-group__label">Attacks <span>{{ intruder.attacks.length }}</span></div>
+
+      <PIntruderList @pick="pickAttack" />
     </div>
 
     <PProxyHostList v-if="sortedHosts.length" :hosts="sortedHosts" :active="host" @pick="pickHost" />

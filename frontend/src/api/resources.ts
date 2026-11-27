@@ -3,8 +3,13 @@
  */
 
 import { http } from './http'
+import type {
+  Attack, AttackCreate, AttackEstimate, AttackSummary, AttackResultDetail, AttackUpdate, IntruderSettings,
+  PositionsPreview, ResultPage, ResultQuery,
+} from './intruderTypes'
+import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
-import type { FlowKind, WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
+import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
 import type {
   Annotation, AnnotationBatchInput, AnnotationBatchResult, AnnotationInput, AnnotationKind, SavedView,
@@ -16,12 +21,14 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, FindingPatch, FindingStatus, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, FindingPatch, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus,
-  ReplayInput, Scan, ScanDetail, ScanInput, Severity, Signature, SignatureDetail, SignatureSource,
+  ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
   SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
 } from './types'
+
+export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
 
 export const systemApi = {
   info: () => http.get<SystemInfo>('/system/info'),
@@ -43,13 +50,6 @@ export const targetsApi = {
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/targets/${id}`),
 }
 
-export interface FindingQuery {
-  severity?: Severity[]
-  status?: FindingStatus[]
-  target_id?: number
-  search?: string
-}
-
 export const findingsApi = {
   list: (vaultId: number, query: FindingQuery = {}) =>
     http.get<Finding[]>(`/vaults/${vaultId}/findings`, { ...query }),
@@ -68,13 +68,6 @@ export const scansApi = {
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scans/${id}`),
 }
 
-export interface SignatureQuery {
-  search?: string
-  category?: string
-  source?: SignatureSource
-  active?: boolean
-}
-
 export const signaturesApi = {
   list: (query: SignatureQuery = {}) => http.get<Signature[]>('/signatures', { ...query }),
   get: (id: number) => http.get<SignatureDetail>(`/signatures/${id}`),
@@ -85,34 +78,9 @@ export const signaturesApi = {
   remove: (id: number) => http.delete(`/signatures/${id}`),
 }
 
-export interface FlowQuery {
-  before_id?:    number
-  in_scope?:     boolean
-  host?:         string | string[]
-  method?:       string | string[]
-  status_class?: number | number[]
-  search?:       string
-  tag?:          number[]
-  bookmarked?:   boolean
-  view_id?:      number
-  kind?:         FlowKind
-  limit?:        number
-}
-
 export const settingsApi = {
   redaction: () => http.get<RedactionSettings>('/settings/redaction'),
   saveRedaction: (input: RedactionSettingsInput) => http.put<RedactionSettings>('/settings/redaction', input),
-}
-
-/**
- * Multipart body with one file in field `file`.
- */
-function fileForm(file: File): FormData {
-  const form = new FormData()
-
-  form.append('file', file)
-
-  return form
 }
 
 export const proxyApi = {
@@ -143,14 +111,6 @@ export const interceptApi = {
   drop: (id: number) => http.post<InterceptReleased>(`/proxy/intercept/items/${id}/drop`),
   release: () => http.post<{ released: number }>('/proxy/intercept/release'),
   saveRules: (rules: InterceptRule[]) => http.put<InterceptState>('/proxy/intercept/rules', { rules }),
-}
-
-export interface PayloadListQuery {
-  visibility?: 'all' | 'vault' | 'global'
-  search?:     string
-  category?:   string
-  tag?:        string
-  archived?:   'exclude' | 'include' | 'only'
 }
 
 /**
@@ -221,4 +181,26 @@ export const annotationsApi = {
   createView: (vaultId: number, input: SavedViewInput) => http.post<SavedView>(`/vaults/${vaultId}/views`, { module: 'history', ...input }),
   updateView: (vaultId: number, id: number, input: SavedViewInput) => http.patch<SavedView>(`/vaults/${vaultId}/views/${id}`, input),
   deleteView: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/views/${id}`),
+}
+
+export const intruderApi = {
+  list: (vaultId: number) => http.get<AttackSummary[]>(`/vaults/${vaultId}/attacks`),
+  create: (vaultId: number, input: AttackCreate) => http.post<Attack>(`/vaults/${vaultId}/attacks`, input),
+  positions: (vaultId: number, template: string) => http.post<PositionsPreview>(`/vaults/${vaultId}/attacks/positions`, { template }),
+  get: (vaultId: number, id: number) => http.get<Attack>(`/vaults/${vaultId}/attacks/${id}`),
+  update: (vaultId: number, id: number, input: AttackUpdate) => http.patch<Attack>(`/vaults/${vaultId}/attacks/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/attacks/${id}`),
+  estimate: (vaultId: number, id: number) => http.post<AttackEstimate>(`/vaults/${vaultId}/attacks/${id}/estimate`),
+  start: (vaultId: number, id: number) => http.post<Attack>(`/vaults/${vaultId}/attacks/${id}/start`),
+  pause: (vaultId: number, id: number) => http.post<Attack>(`/vaults/${vaultId}/attacks/${id}/pause`),
+  resume: (vaultId: number, id: number) => http.post<Attack>(`/vaults/${vaultId}/attacks/${id}/resume`),
+  cancel: (vaultId: number, id: number) => http.post<Attack>(`/vaults/${vaultId}/attacks/${id}/cancel`),
+  results: (vaultId: number, id: number, query: ResultQuery = {}) =>
+    http.get<ResultPage>(`/vaults/${vaultId}/attacks/${id}/results`, { ...query }),
+  result: (vaultId: number, id: number, index: number) =>
+    http.get<AttackResultDetail>(`/vaults/${vaultId}/attacks/${id}/results/${index}`),
+  saveResult: (vaultId: number, id: number, index: number) =>
+    http.post<FlowDetail>(`/vaults/${vaultId}/attacks/${id}/results/${index}/save`),
+  settings: () => http.get<IntruderSettings>('/settings/intruder'),
+  saveSettings: (input: IntruderSettings) => http.put<IntruderSettings>('/settings/intruder', input),
 }
