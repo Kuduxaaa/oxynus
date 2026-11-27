@@ -32,6 +32,8 @@ would take.
 - Because the upstream side is always TLS, a CONNECT to a service that does
   not speak TLS fails.
 - The upstream certificate is not verified (`CERT_NONE`, no hostname check).
+  The plain HTTP path and the replay tool (`httpx`, `verify=False`) do not
+  verify upstream certificates either.
 - Only the CONNECT connect timeout applies; reads inside the tunnel have
   no timeout.
 - If the server closed the upstream connection while the tunnel was idle
@@ -168,8 +170,37 @@ flow with a held side, `edited` a flow whose held side was changed.
 
 Realtime (global events; the capture vault is in the payload):
 `intercept.held` (item summary), `intercept.released` (`id`, `direction`,
-`decision`, `reason`, `edited`), `intercept.updated` (switch and options).
-`proxy.status` also carries `intercepting` and `held`.
+`decision`, `reason`, `edited`), `intercept.updated` (switch, options and
+rules). `proxy.status` also carries `intercepting` and `held`.
 
-Not yet: host, method or path filter rules beyond the in-scope switch, and
-match-and-replace rules.
+### Filter rules
+
+Rules decide what is held, on top of the switch, the direction options and
+the in-scope option. An item is held only if it matches no enabled **Skip**
+(exclude) rule and, when any enabled **Hold** (include) rule targets its
+direction, at least one of them.
+
+- Fields: `host`, `method`, `path`, `url`, `query` (from the request line;
+  for a response, from the request that produced it), `header` (named),
+  `body`, and for responses only `status` and `mime` (Content-Type without
+  parameters).
+- Operators: `equals`, `contains`, `starts_with`, `ends_with`, `wildcard`
+  (fnmatch, whole value, case-insensitive), `regex` (search; anchor with
+  `^`/`$`); `negate` inverts the result (a negated header rule matches when
+  the header is absent).
+- Case: host, method, header names and type ignore case; path, URL, query,
+  header values, body and status are case-sensitive.
+- Body rules see the held body only (at most `PROXY_BODY_LIMIT`), decoded as
+  UTF-8 with replacement; compressed bodies are not decoded for matching.
+- Regex is bounded: patterns are compiled when saved, values are capped at
+  512 characters, regex and wildcard see the first 64 KiB of a value, and
+  each regex search stops after 50 ms (counted as no match). Plain operators
+  see the whole value.
+- At most 200 rules, saved as one ordered list (`PUT
+  /api/v1/proxy/intercept/rules` with `{"rules": [...]}`); invalid rules are
+  rejected with the rule index and field. Changing rules releases held
+  items the new rules no longer select.
+- `POST /api/v1/proxy/intercept/rules/test` evaluates a sample message
+  against given or saved rules without saving anything.
+
+Not yet: match-and-replace rules.

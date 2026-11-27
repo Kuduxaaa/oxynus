@@ -1,6 +1,31 @@
-# Phantom Framework — Data Models
+# Phantom: data models
 
-This document catalogs every SQLAlchemy model in `backend/app/models/`. All models inherit from `BaseModel`, which provides `id`, `created_at`, and `updated_at`.
+This document lists every SQLAlchemy model in `backend/app/models/`. Concrete
+models inherit from `BaseModel`, which provides `id`, `created_at` and
+`updated_at`. The schema is managed by Alembic (`backend/migrations/`), and
+`migrations/env.py` imports `app.models` to collect the metadata.
+
+Each model is marked with how it is exposed today:
+
+- **API**: has REST endpoints under `/api/v1` (and the matching MCP tools)
+  and is used by the UI.
+- **Schema only, not exposed yet**: the table exists, but no router,
+  service or UI reads or writes it.
+
+| Model | Table | Exposure |
+|---|---|---|
+| [Vault](#vault) | `vaults` | API: `/vaults` |
+| [Target](#target) | `targets` | API: `/vaults/{id}/targets` |
+| [Scan](#scan) | `scans` | API: `/vaults/{id}/scans`, `/engines` |
+| [Finding](#finding) | `findings` | API: `/findings` |
+| [Signature](#signature) | `signatures` | API: `/signatures` |
+| [ProxyFlow](#proxyflow) | `proxy_flows` | API: `/vaults/{id}/flows`, `/vaults/{id}/replay` |
+| [AppSetting](#appsetting) | `app_settings` | Indirect: through `/proxy/settings`, `/proxy/intercept` and `/proxy/intercept/rules` |
+| [Asset](#asset) | `assets` | Schema only, not exposed yet |
+| [Module](#module) | `modules` | Schema only, not exposed yet |
+| [Workflow](#workflow) | `workflows` | Schema only, not exposed yet |
+| [Note](#note) | `notes` | Schema only, not exposed yet |
+| [SystemConfig](#systemconfig) | `system_configs` | Not in the schema: no migration creates the table |
 
 ---
 
@@ -8,355 +33,522 @@ This document catalogs every SQLAlchemy model in `backend/app/models/`. All mode
 
 **File:** `base.py` · **Abstract:** yes
 
-Common fields shared by every concrete model.
-
-| Field        | Type     | Notes                          |
-|--------------|----------|--------------------------------|
-| `id`         | Integer  | Primary key, indexed           |
-| `created_at` | DateTime | Server-set on insert           |
-| `updated_at` | DateTime | Server-set on update           |
+| Field | Type | Notes |
+|---|---|---|
+| `id` | Integer | Primary key, indexed |
+| `created_at` | DateTime (tz) | `server_default=now()` on insert |
+| `updated_at` | DateTime (tz) | Set to `now()` on update; null until the first update |
 
 ---
 
 ## Vault
 
-**File:** `vault.py` · **Table:** `vaults`
+**File:** `vault.py` · **Table:** `vaults` · **Exposure:** API
 
-A bug bounty program container. Holds scope rules and groups all targets, workflows, and notes for one program.
+A research program (bug bounty program or engagement). It is the context of
+the workstation: targets, scans, findings, proxy traffic and notes belong to
+one vault.
 
-| Field           | Type           | Notes                                                  |
-|-----------------|----------------|--------------------------------------------------------|
-| `name`          | String(255)    | Indexed, not null                                      |
-| `platform`      | Enum           | `PlatformType` — defaults to `CUSTOM`                  |
-| `target_domain` | String(255)    | Not null                                               |
-| `program_url`   | String(255)    | Optional — URL to bounty program page                  |
-| `scope_rules`   | JSON           | `{"in": [...], "out": [...]}` — fnmatch wildcards      |
+| Field | Type | Notes |
+|---|---|---|
+| `name` | String(255) | Not null, indexed |
+| `platform` | Enum `PlatformType` | Not null, default `CUSTOM` |
+| `target_domain` | String(255) | Not null |
+| `program_url` | String(255) | Nullable |
+| `scope_rules` | JSON | Not null, default `{"in": [], "out": []}`: wildcard pattern lists |
 
-**Relationships:** `targets` (1→N), `workflows` (1→N), `notes` (1→N)
+**Relationships (backrefs defined on the child models):** `targets` (1→N,
+`cascade='all, delete-orphan'`), `proxy_flows` (1→N, `cascade='all,
+delete-orphan'`), `workflows` (1→N), `notes` (1→N).
 
-**Methods:** `is_in_scope(domain)`, `is_out_scope(domain)` — fnmatch-based scope checks; out-patterns override in-patterns.
+**Methods:** `scope` (property) builds an immutable `ScopePolicy`
+(`app/core/scope.py`) from `scope_rules`. `is_in_scope(domain)` is
+`scope.allows(domain)`, so it is true when an in-pattern matches and no
+out-pattern does. `is_out_scope(domain)` is its negation.
 
-### `PlatformType` enum
-`HACKERONE`, `BUGCROWD`, `INTIGRITI`, `YESWEHACK`, `CUSTOM`
+### `PlatformType`
+`HACKERONE`, `BUGCROWD`, `INTIGRITI`, `YESWEHACK`, `CUSTOM` (stored as
+lowercase values, for example `hackerone`).
 
 ---
 
 ## Target
 
-**File:** `target.py` · **Table:** `targets`
+**File:** `target.py` · **Table:** `targets` · **Exposure:** API
 
-A specific asset inside a Vault. Self-referential — supports hierarchical relationships (Domain → Subdomain → Endpoint).
+A specific asset inside a Vault. It is self-referential, so it supports
+hierarchies such as Domain → Subdomain → Endpoint.
 
-| Field             | Type        | Notes                                       |
-|-------------------|-------------|---------------------------------------------|
-| `identifier`      | String(512) | Indexed, not null                           |
-| `target_type`     | Enum        | `TargetType` — defaults to `WEB`            |
-| `vault_id`        | FK → vaults | `SET NULL` on delete                        |
-| `parent_id`       | FK → targets| Self-referential, `SET NULL` on delete      |
-| `status`          | Enum        | `TargetStatus` — defaults to `ACTIVE`       |
-| `is_wildcard`     | Boolean     | Default `False`                             |
-| `ip_address`      | String(45)  | IPv4/IPv6                                   |
-| `tech_stack`      | JSON        |                                             |
-| `risk_score`      | Integer     | Default `0`                                 |
-| `description`     | Text        |                                             |
-| `last_scanned_at` | DateTime    |                                             |
+| Field | Type | Notes |
+|---|---|---|
+| `identifier` | String(512) | Not null, indexed |
+| `target_type` | Enum `TargetType` | Not null, default `WEB` |
+| `vault_id` | FK → `vaults.id` | Nullable, indexed, `ON DELETE CASCADE` |
+| `parent_id` | FK → `targets.id` | Nullable, `ON DELETE SET NULL` |
+| `status` | Enum `TargetStatus` | Not null, default `ACTIVE` |
+| `is_wildcard` | Boolean | Default `False` |
+| `ip_address` | String(45) | Nullable, IPv4 or IPv6 |
+| `tech_stack` | JSON | Nullable |
+| `risk_score` | Integer | Default `0` |
+| `description` | Text | Nullable |
+| `last_scanned_at` | DateTime | Nullable, naive UTC |
 
-**Relationships:** `vault`, `children`/`parent`, `assets` (1→N), `scans` (1→N), `findings` (1→N), `notes` (1→N)
+**Relationships:** `vault` (backref `Vault.targets`), `children` / `parent`
+(self, `children` has `cascade='all, delete-orphan'`), and the backrefs
+`assets`, `scans`, `findings` (1→N, each `cascade='all, delete-orphan'`)
+and `notes` (1→N).
 
-**Methods:** `mark_scanned()` — updates `last_scanned_at`.
+**Methods:** `mark_scanned()` sets `last_scanned_at` to `datetime.utcnow()`.
 
-### `TargetType` enum
+### `TargetType`
 `WEB`, `API`, `MOBILE`, `NETWORK`, `CLOUD`, `OTHER`
 
-### `TargetStatus` enum
+### `TargetStatus`
 `ACTIVE`, `ARCHIVED`, `BLACKLISTED`, `VULNERABLE`
-
----
-
-## Asset
-
-**File:** `asset.py` · **Table:** `assets`
-
-Universal intelligence storage — every piece of discovered information becomes an Asset. Self-referential and deduplicated via SHA256 hash.
-
-| Field              | Type        | Notes                                                |
-|--------------------|-------------|------------------------------------------------------|
-| `target_id`        | FK → targets| `CASCADE` on delete, indexed                         |
-| `asset_type`       | Enum        | `AssetType`, indexed                                 |
-| `status`           | Enum        | `AssetStatus` — defaults to `NEW`                    |
-| `value`            | Text        | Not null                                             |
-| `asset_metadata`   | JSON        | Default `{}`                                         |
-| `asset_source`     | String(100) | E.g., scanner module name                            |
-| `asset_confidence` | Integer     | Default `100`                                        |
-| `asset_hash`       | String(64)  | Unique, indexed — SHA256 for dedup                   |
-| `is_active`        | Boolean     | Default `True`                                       |
-| `is_sensitive`     | Boolean     | Default `False`                                      |
-| `first_seen_at`    | DateTime    | Not null                                             |
-| `last_seen_at`     | DateTime    | Not null                                             |
-| `last_verified_at` | DateTime    |                                                      |
-| `parent_asset_id`  | FK → assets | Self-referential, `SET NULL` on delete               |
-
-**Indexes:** `(target_id, asset_type)`, `(status, is_active)`
-
-**Relationships:** `target`, `parent`/`children`
-
-**Methods:** `mark_seen()`, `mark_verified()`, `mark_changed()`, `create_hash(target_id, asset_type, value)` (classmethod). Uses a `before_insert` event to auto-generate `asset_hash`.
-
-### `AssetType` enum
-`SUBDOMAIN`, `IP_ADDRESS`, `PORT`, `SERVICE`, `URL`, `ENDPOINT`, `PARAMETER`, `HEADER`, `COOKIE`, `JAVASCRIPT`, `TECHNOLOGY`, `SSL_CERT`, `DNS_RECORD`, `EMAIL`, `CREDENTIAL`, `API_KEY`, `FORM`, `WEBSOCKET`, `GRAPHQL_SCHEMA`, `S3_BUCKET`, `CLOUD_RESOURCE`
-
-### `AssetStatus` enum
-`NEW`, `VERIFIED`, `CHANGED`, `REMOVED`, `MONITORED`
 
 ---
 
 ## Scan
 
-**File:** `scan.py` · **Table:** `scans`
+**File:** `scan.py` · **Table:** `scans` · **Exposure:** API
 
-A scan operation execution — links a Target to the Module that ran against it.
+One execution of an engine pipeline against a target. The lifecycle is an
+explicit state machine. A transition it does not allow raises
+`InvalidStateError`.
 
-| Field               | Type        | Notes                                            |
-|---------------------|-------------|--------------------------------------------------|
-| `target_id`         | FK → targets| `CASCADE` on delete, indexed                     |
-| `module_id`         | FK → modules| `SET NULL` on delete                             |
-| `scan_type`         | Enum        | `ScanType`, not null                             |
-| `status`            | Enum        | `ScanStatus` — defaults to `QUEUED`              |
-| `config`            | JSON        | Per-scan config, default `{}`                    |
-| `result_summary`    | JSON        | Default `{}`                                     |
-| `error_message`     | Text        |                                                  |
-| `assets_discovered` | Integer     | Default `0`                                      |
-| `findings_count`    | Integer     | Default `0`                                      |
-| `started_at`        | DateTime    | Not null                                         |
-| `completed_at`      | DateTime    |                                                  |
-| `duration_seconds`  | Integer     |                                                  |
-| `triggered_by`      | String(50)  | Default `'manual'`                               |
+| Field | Type | Notes |
+|---|---|---|
+| `target_id` | FK → `targets.id` | Not null, indexed, `ON DELETE CASCADE` |
+| `module_id` | FK → `modules.id` | Nullable, `ON DELETE SET NULL` |
+| `scan_type` | Enum `ScanType` | Not null |
+| `status` | Enum `ScanStatus` | Not null, default `QUEUED` |
+| `config` | JSON | Default `{}` |
+| `result_summary` | JSON | Default `{}` |
+| `error_message` | Text | Nullable |
+| `assets_discovered` | Integer | Default `0` |
+| `findings_count` | Integer | Default `0` |
+| `started_at` | DateTime (tz) | Nullable; set by `start()` |
+| `completed_at` | DateTime (tz) | Nullable |
+| `duration_seconds` | Integer | Nullable |
+| `triggered_by` | String(50) | Default `'manual'` |
 
-**Indexes:** `(target_id, status)`, `(module_id, scan_type)`
+**Indexes:** `ix_scan_target_status (target_id, status)`,
+`ix_scan_module_type (module_id, scan_type)`.
 
-**Relationships:** `target`, `module`, `findings` (1→N)
+**Relationships:** `target` (backref `Target.scans`), `module` (backref
+`Module.scans`), `findings` (backref from `Finding.scan`,
+`passive_deletes=True`).
 
-**Methods:** `start()`, `complete()` (sets duration), `fail(error)` (records error + duration).
+**State machine (`TRANSITIONS`):**
 
-### `ScanType` enum
-`SUBDOMAIN_ENUM`, `JAVASCRIPT_ANALYSIS`, `SERVICE_DETECTION`, `DNS_RESOLUTION`, `PORT_SCAN`, `WEB_CRAWL`, `TECHNOLOGY_DETECTION`, `SSL_ANALYSIS`, `VULNERABILITY_SCAN`, `CUSTOM_SIGNATURE`, `FULL_RECON`
+| From | Allowed to |
+|---|---|
+| `QUEUED` | `RUNNING`, `CANCELLED`, `FAILED` |
+| `RUNNING` | `COMPLETED`, `CANCELLED`, `FAILED` |
+| `PAUSED` | `RUNNING`, `CANCELLED`, `FAILED` |
 
-### `ScanStatus` enum
+No transition leads into `PAUSED`, so it cannot be reached through the model
+today. Terminal statuses have no outgoing transitions.
+
+**Methods:** `is_active` (property: status in `ACTIVE_STATUSES`),
+`start()` (to `RUNNING`, sets `started_at`), `complete()`, `cancel()`,
+`fail(error)`. The last three set `completed_at` and `duration_seconds`, and
+`fail` also records `error_message`.
+
+**Module constants:** `ACTIVE_STATUSES = {QUEUED, RUNNING, PAUSED}`,
+`TERMINAL_STATUSES = {COMPLETED, CANCELLED, FAILED}` (both exported from
+`app.models`).
+
+### `ScanType`
+`SUBDOMAIN_ENUM` (`subdomain_enumeration`), `JAVASCRIPT_ANALYSIS`,
+`SERVICE_DETECTION`, `DNS_RESOLUTION`, `PORT_SCAN`, `WEB_CRAWL`,
+`TECHNOLOGY_DETECTION`, `SSL_ANALYSIS`, `VULNERABILITY_SCAN`,
+`CUSTOM_SIGNATURE`, `FULL_RECON`
+
+### `ScanStatus`
 `QUEUED`, `RUNNING`, `PAUSED`, `COMPLETED`, `CANCELLED`, `FAILED`
 
 ---
 
 ## Finding
 
-**File:** `finding.py` · **Table:** `findings`
+**File:** `finding.py` · **Table:** `findings` · **Exposure:** API
 
-A discovered vulnerability or security issue. Tracks triage lifecycle, evidence, and bounty info.
+A discovered vulnerability or security issue, with triage status, evidence
+and bounty information.
 
-| Field                 | Type           | Notes                                       |
-|-----------------------|----------------|---------------------------------------------|
-| `scan_id`             | FK → scans     | `CASCADE` on delete, indexed                |
-| `target_id`           | FK → targets   | `CASCADE` on delete, indexed                |
-| `signature_id`        | FK → signatures| `SET NULL` on delete                        |
-| `title`               | String(500)    | Not null                                    |
-| `description`         | Text           |                                             |
-| `severity`            | Enum           | `Severity`, indexed, defaults to `INFO`     |
-| `status`              | Enum           | `FindingStatus`, defaults to `NEW`          |
-| `cvss_score`          | String(10)     |                                             |
-| `cve_id`              | String(50)     |                                             |
-| `cwe_id`              | String(50)     |                                             |
-| `evidence`            | JSON           | Default `{}`                                |
-| `remediation`         | Text           |                                             |
-| `affected_url`        | Text           |                                             |
-| `affected_parameter`  | String(255)    |                                             |
-| `poc`                 | Text           | Proof-of-concept                            |
-| `is_duplicate`        | Boolean        | Default `False`                             |
-| `duplicate_of_id`     | FK → findings  | Self-referential, `SET NULL` on delete      |
-| `reported_at`         | DateTime       |                                             |
-| `bounty_amount`       | Integer        |                                             |
+| Field | Type | Notes |
+|---|---|---|
+| `scan_id` | FK → `scans.id` | Nullable, indexed, `ON DELETE SET NULL` (findings survive scan deletion; manual findings have no scan) |
+| `target_id` | FK → `targets.id` | Not null, indexed, `ON DELETE CASCADE` |
+| `signature_id` | FK → `signatures.id` | Nullable, `ON DELETE SET NULL` |
+| `title` | String(500) | Not null |
+| `description` | Text | Nullable |
+| `severity` | Enum `Severity` | Not null, indexed, default `INFO` |
+| `status` | Enum `FindingStatus` | Not null, default `NEW` |
+| `cvss_score` | String(10) | Nullable |
+| `cve_id` | String(50) | Nullable |
+| `cwe_id` | String(50) | Nullable |
+| `evidence` | JSON | Default `{}` |
+| `remediation` | Text | Nullable |
+| `affected_url` | Text | Nullable |
+| `affected_parameter` | String(255) | Nullable |
+| `poc` | Text | Nullable, proof of concept |
+| `is_duplicate` | Boolean | Default `False` |
+| `duplicate_of_id` | FK → `findings.id` | Nullable, `ON DELETE SET NULL`; no ORM relationship is defined |
+| `reported_at` | DateTime | Nullable |
+| `bounty_amount` | Integer | Nullable |
 
-**Relationships:** `scan`, `target`, `signature`
+**Relationships:** `scan` (backref `Scan.findings`), `target` (backref
+`Target.findings`), `signature` (backref `Signature.findings`).
 
-**Methods:** `mark_false_positive()`, `mark_reported()`.
+**Methods:** `mark_false_positive()`, `mark_reported()`. `mark_reported()`
+calls `datetime.utcnow()`, but `finding.py` does not import `datetime`, so
+it currently raises `NameError`.
 
-### `Severity` enum
+### `Severity`
 `INFO`, `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`
 
-### `FindingStatus` enum
-`NEW`, `TRIAGING`, `VALIDATED`, `REPORTED`, `ACCEPTED`, `RESOLVED`, `DUPLICATE`, `FALSE_POSITIVE`, `WONT_FIX`
-
----
-
-## Module
-
-**File:** `module.py` · **Table:** `modules`
-
-A reusable scanner module — the building blocks of the scanning engine. Dynamically loaded by `python_class`.
-
-| Field               | Type        | Notes                                       |
-|---------------------|-------------|---------------------------------------------|
-| `name`              | String(255) | Unique, indexed, not null                   |
-| `display_name`      | String(255) | Not null                                    |
-| `module_type`       | Enum        | `ModuleType`, not null                      |
-| `version`           | String(50)  | Not null                                    |
-| `description`       | Text        |                                             |
-| `author`            | String(100) |                                             |
-| `icon`              | String(50)  |                                             |
-| `python_class`      | String(255) | Dotted path to implementation class         |
-| `default_config`    | JSON        | Default `{}`                                |
-| `required_config`   | JSON        | Default `[]`                                |
-| `outputs`           | JSON        | Default `[]`                                |
-| `dependencies`      | JSON        | Default `[]`                                |
-| `tags`              | JSON        | Default `[]`                                |
-| `is_active`         | Boolean     | Default `True`                              |
-| `status`            | Enum        | `ModuleStatus`, defaults to `ACTIVE`        |
-| `execution_count`   | Integer     | Default `0`                                 |
-| `average_duration`  | Integer     | Default `0`                                 |
-| `success_rate`      | Integer     | 0–100, default `100`                        |
-| `documentation_url` | String(500) |                                             |
-
-**Relationships:** `scans` (1→N)
-
-**Methods:** `increment_execution()`, `activate()`, `deactivate()`, `record_execution(duration, success)` — running average duration + success rate.
-
-### `ModuleType` enum
-`RECONNAISSANCE`, `VULNERABILITY`, `EXPLOITATION`, `INTELLIGENCE`, `NETWORK`, `UTILITY`, `CUSTOM`, `WEB`
-
-### `ModuleStatus` enum
-`ACTIVE`, `INACTIVE`, `DEPRECATED`, `TESTING`
+### `FindingStatus`
+`NEW`, `TRIAGING`, `VALIDATED`, `REPORTED`, `ACCEPTED`, `RESOLVED`,
+`DUPLICATE`, `FALSE_POSITIVE`, `WONT_FIX`
 
 ---
 
 ## Signature
 
-**File:** `signature.py` · **Table:** `signatures`
+**File:** `signature.py` · **Table:** `signatures` · **Exposure:** API
 
-User-editable detection signatures. Define **what** to look for and **how** to detect it. Created and managed from the dashboard.
+Detection signatures (templates): what to look for and how to detect it.
+Built-in signatures are synced from the bundled template directory and are
+read-only. User signatures are created and edited in the workstation.
 
-| Field                 | Type        | Notes                                          |
-|-----------------------|-------------|------------------------------------------------|
-| `name`                | String(255) | Unique, indexed, not null                      |
-| `signature_id`        | String(100) | Unique, indexed, not null                      |
-| `signature_type`      | Enum        | `SignatureType`, not null                      |
-| `version`             | String(50)  | Default `'1.0'`                                |
-| `author`              | String(100) |                                                |
-| `description`         | Text        |                                                |
-| `icon`                | String(50)  |                                                |
-| `severity`            | String(20)  | Default `'info'`                               |
-| `language`            | Enum        | `SignatureLanguage`, defaults to `YAML`        |
-| `template`            | Text        | The signature body, not null                   |
-| `matchers`            | JSON        | Default `[]`                                   |
-| `extractors`          | JSON        | Default `[]`                                   |
-| `references`          | JSON        | Default `[]`                                   |
-| `tags`                | JSON        | Default `[]`                                   |
-| `cve_id`              | String(50)  |                                                |
-| `cwe_id`              | String(50)  |                                                |
-| `is_active`           | Boolean     | Indexed, default `True`                        |
-| `is_verified`         | Boolean     | Default `False`                                |
-| `false_positive_rate` | Integer     | Default `0`                                    |
-| `execution_count`     | Integer     | Default `0`                                    |
-| `success_count`       | Integer     | Default `0`                                    |
-| `category`            | String(100) | Indexed                                        |
-| `requires_auth`       | Boolean     | Default `False`                                |
-| `signature_metadata`  | JSON        | Default `{}`                                   |
+| Field | Type | Notes |
+|---|---|---|
+| `name` | String(255) | Not null, indexed (not unique) |
+| `signature_id` | String(100) | Not null, unique, indexed |
+| `signature_type` | Enum `SignatureType` | Not null |
+| `version` | String(50) | Not null, default `'1.0'` |
+| `author` | String(100) | Nullable |
+| `description` | Text | Nullable |
+| `icon` | String(50) | Nullable |
+| `severity` | String(20) | Default `'info'` (a plain string, not the `Severity` enum) |
+| `language` | Enum `SignatureLanguage` | Not null, default `YAML` |
+| `template` | Text | Not null, the signature body |
+| `matchers` | JSON | Default `[]` |
+| `extractors` | JSON | Default `[]` |
+| `references` | JSON | Default `[]` |
+| `tags` | JSON | Default `[]` |
+| `cve_id` | String(50) | Nullable |
+| `cwe_id` | String(50) | Nullable |
+| `is_active` | Boolean | Indexed, default `True` |
+| `is_verified` | Boolean | Default `False` |
+| `false_positive_rate` | Integer | Default `0` |
+| `execution_count` | Integer | Default `0` |
+| `success_count` | Integer | Default `0` |
+| `category` | String(100) | Nullable, indexed |
+| `requires_auth` | Boolean | Default `False` |
+| `source` | Enum `SignatureSource` | Not null, indexed, default `USER` |
+| `source_path` | String(500) | Nullable, template file of a built-in signature |
+| `signature_metadata` | JSON | Default `{}` |
 
-**Indexes:** `(signature_type, is_active)`
+**Indexes:** `ix_signature_type_active (signature_type, is_active)`.
 
-**Relationships:** `findings` (1→N)
+**Relationships:** `findings` (backref from `Finding.signature`).
 
-**Methods:** `increment_execution()`, `increment_success()`, `activate()`, `deactivate()`, `success_rate` (computed property).
+**Methods:** `increment_execution()`, `increment_success()`, `activate()`,
+`deactivate()`, `success_rate` (property, integer percentage, `0` when never
+executed).
 
-### `SignatureType` enum
-`VULNERABILITY`, `CONFIGURATION`, `INFORMATION_DISCLOSURE`, `TECHNOLOGY_DETECTION`, `CUSTOM`
+### `SignatureType`
+`VULNERABILITY`, `CONFIGURATION`, `INFORMATION_DISCLOSURE`,
+`TECHNOLOGY_DETECTION`, `CUSTOM`
 
-### `SignatureLanguage` enum
+### `SignatureSource`
+`BUILTIN` (synced from templates, read-only), `USER`
+
+### `SignatureLanguage`
 `YAML`, `JSON`
+
+---
+
+## ProxyFlow
+
+**File:** `proxy_flow.py` · **Table:** `proxy_flows` · **Exposure:** API
+
+One HTTP request/response exchange in a vault's history, captured by the
+proxy or sent from the replay tool. See
+[PhProxy_Guide.md](PhProxy_Guide.md#what-is-captured) for how flows are
+captured and displayed.
+
+| Field | Type | Notes |
+|---|---|---|
+| `vault_id` | FK → `vaults.id` | Not null, indexed, `ON DELETE CASCADE` |
+| `source` | Enum `FlowSource` | Not null, default `PROXY` |
+| `method` | String(16) | Not null |
+| `scheme` | String(8) | Not null, `http` or `https` |
+| `host` | String(255) | Not null, indexed |
+| `port` | Integer | Not null |
+| `path` | Text | Not null |
+| `query` | Text | Nullable, raw query without `?` |
+| `http_version` | String(16) | Nullable |
+| `request_headers` | JSON | Default `[]`, ordered `[name, value]` pairs |
+| `request_body` | LargeBinary | Nullable, raw bytes up to `PROXY_BODY_LIMIT`, content codings kept |
+| `request_size` | Integer | Default `0`, full size seen on the wire |
+| `request_truncated` | Boolean | Default `False` |
+| `status_code` | Integer | Nullable, indexed; null when no response arrived |
+| `response_headers` | JSON | Default `[]`, ordered `[name, value]` pairs |
+| `response_body` | LargeBinary | Nullable, as for the request |
+| `response_size` | Integer | Default `0` |
+| `response_truncated` | Boolean | Default `False` |
+| `mime_type` | String(255) | Nullable, response `Content-Type` without parameters |
+| `duration_ms` | Integer | Nullable |
+| `in_scope` | Boolean | Not null, indexed, default `False`; set from the vault scope at capture time |
+| `error` | Text | Nullable, for example `Dropped in intercept` |
+| `intercepted` | Boolean | Not null, default `False` (server default `false`): a side was held in intercept |
+| `edited` | Boolean | Not null, default `False` (server default `false`): a held side was edited before sending |
+
+The stored messages are always the ones that were actually sent.
+
+**Indexes:** `ix_flow_vault_id_desc (vault_id, id)` for newest-first paging.
+
+**Relationships:** `vault` (backref `Vault.proxy_flows`, `cascade='all,
+delete-orphan'`, `passive_deletes=True`).
+
+**Properties:** `url`, the absolute URL with a non-default port and the
+query string.
+
+### `FlowSource`
+`PROXY` (`proxy`, captured by the intercepting proxy), `REPLAY` (`replay`,
+sent from the replay tool)
+
+---
+
+## AppSetting
+
+**File:** `app_setting.py` · **Table:** `app_settings` · **Exposure:**
+indirect
+
+A persisted workstation setting, stored as a JSON value under a dotted key.
+Saved values take precedence over environment defaults. It is read and
+written through `SettingService` (`app/services/setting_service.py`) and
+`AppSettingRepository`. There is no generic settings endpoint.
+
+| Field | Type | Notes |
+|---|---|---|
+| `key` | String(128) | Not null, unique, indexed |
+| `value` | JSON | Not null |
+
+Keys in use:
+
+| Key | Written by | Value |
+|---|---|---|
+| `proxy.listen` | `PUT /api/v1/proxy/settings` | `{"host": str, "port": int}` |
+| `proxy.intercept` | `PUT /api/v1/proxy/intercept` | `{"requests", "responses", "in_scope_only"}` booleans (the switch itself is not persisted) |
+| `proxy.intercept.rules` | `PUT /api/v1/proxy/intercept/rules` | Ordered list of intercept filter rules |
+
+---
+
+## Asset
+
+**File:** `asset.py` · **Table:** `assets` · **Exposure:** schema only, not
+exposed yet
+
+Intended as universal storage for discovered intelligence, deduplicated
+by a SHA-256 hash. Self-referential.
+
+| Field | Type | Notes |
+|---|---|---|
+| `target_id` | FK → `targets.id` | Not null, indexed, `ON DELETE CASCADE` |
+| `asset_type` | Enum `AssetType` | Not null, indexed |
+| `status` | Enum `AssetStatus` | Not null, default `NEW` |
+| `value` | Text | Not null |
+| `asset_metadata` | JSON | Default `{}` |
+| `asset_source` | String(100) | Nullable, for example the scanner module name |
+| `asset_confidence` | Integer | Default `100` |
+| `asset_hash` | String(64) | Unique, indexed, SHA-256 for deduplication |
+| `is_active` | Boolean | Default `True` |
+| `is_sensitive` | Boolean | Default `False` |
+| `first_seen_at` | DateTime | Not null, default `datetime.utcnow` |
+| `last_seen_at` | DateTime | Not null, default `datetime.utcnow` |
+| `last_verified_at` | DateTime | Nullable |
+| `parent_asset_id` | FK → `assets.id` | Nullable, `ON DELETE SET NULL` |
+
+**Indexes:** `ix_asset_target_type (target_id, asset_type)`,
+`ix_asset_status (status, is_active)`.
+
+**Relationships:** `target` (backref `Target.assets`), `parent` / `children`
+(self).
+
+**Methods:** `mark_seen()`, `mark_verified()` (also sets status
+`VERIFIED`), `mark_changed()`, `create_hash(target_id, asset_type, value)`
+(classmethod). A `before_insert` listener fills `asset_hash` when it is
+empty. `create_hash` currently passes `data.encode` (the method, not its
+result) to `hashlib.sha256`, so it raises `TypeError` and an Asset cannot be
+inserted without an explicit `asset_hash`.
+
+### `AssetType`
+`SUBDOMAIN`, `IP_ADDRESS`, `PORT`, `SERVICE`, `URL`, `ENDPOINT`, `PARAMETER`,
+`HEADER`, `COOKIE`, `JAVASCRIPT`, `TECHNOLOGY`, `SSL_CERT`, `DNS_RECORD`,
+`EMAIL`, `CREDENTIAL`, `API_KEY`, `FORM`, `WEBSOCKET`, `GRAPHQL_SCHEMA`,
+`S3_BUCKET`, `CLOUD_RESOURCE`
+
+### `AssetStatus`
+`NEW`, `VERIFIED`, `CHANGED`, `REMOVED`, `MONITORED`
+
+---
+
+## Module
+
+**File:** `module.py` · **Table:** `modules` · **Exposure:** schema only, not
+exposed yet
+
+A reusable scanner module, meant to be loaded dynamically by `python_class`.
+Scans run through the engine registry (`GET /api/v1/engines`) and do not
+create Module rows today, so `Scan.module_id` stays null.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | String(255) | Not null, unique, indexed |
+| `display_name` | String(255) | Not null |
+| `module_type` | Enum `ModuleType` | Not null |
+| `version` | String(50) | Not null |
+| `description` | Text | Nullable |
+| `author` | String(100) | Nullable |
+| `icon` | String(50) | Nullable |
+| `python_class` | String(255) | Not null, dotted path to the implementation |
+| `default_config` | JSON | Default `{}` |
+| `required_config` | JSON | Default `[]` |
+| `outputs` | JSON | Default `[]` |
+| `dependencies` | JSON | Default `[]` |
+| `tags` | JSON | Default `[]` |
+| `is_active` | Boolean | Default `True` |
+| `status` | Enum `ModuleStatus` | Nullable, default `ACTIVE` |
+| `execution_count` | Integer | Default `0` |
+| `average_duration` | Integer | Default `0` |
+| `success_rate` | Integer | Not null, default `100`, range 0 to 100 |
+| `documentation_url` | String(500) | Nullable |
+
+**Relationships:** `scans` (backref from `Scan.module`).
+
+**Methods:** `increment_execution()`, `activate()`, `deactivate()`,
+`record_execution(duration, success)`, which updates the running average
+duration and moves `success_rate` up or down by 1 (clamped to 0 to 100).
+
+### `ModuleType`
+`RECONNAISSANCE`, `VULNERABILITY`, `EXPLOITATION`, `INTELLIGENCE`, `NETWORK`,
+`UTILITY`, `CUSTOM`, `WEB`
+
+### `ModuleStatus`
+`ACTIVE`, `INACTIVE`, `DEPRECATED`, `TESTING`
 
 ---
 
 ## Workflow
 
-**File:** `workflow.py` · **Table:** `workflows`
+**File:** `workflow.py` · **Table:** `workflows` · **Exposure:** schema only,
+not exposed yet
 
-Automated scan chains. Define multi-step scanning pipelines (e.g., Subdomain Enum → DNS Resolution → Port Scan → Vuln Scan).
+Automated scan chains, for example Subdomain Enum → DNS Resolution → Port
+Scan → Vuln Scan.
 
-| Field              | Type        | Notes                                  |
-|--------------------|-------------|----------------------------------------|
-| `name`             | String(255) | Unique, not null                       |
-| `description`     | Text        |                                        |
-| `vault_id`         | FK → vaults | `CASCADE` on delete                    |
-| `steps`            | JSON        | Step graph definition, not null        |
-| `triggers`         | JSON        | Default `[]`                           |
-| `schedule`         | String(100) | Cron or similar                        |
-| `is_active`        | Boolean     | Default `True`                         |
-| `status`           | Enum        | `WorkflowStatus`, defaults to `DRAFT`  |
-| `execution_count`  | Integer     | Default `0`                            |
-| `last_executed_at` | DateTime    |                                        |
+| Field | Type | Notes |
+|---|---|---|
+| `name` | String(255) | Not null, unique |
+| `description` | Text | Nullable |
+| `vault_id` | FK → `vaults.id` | Nullable, `ON DELETE CASCADE` |
+| `steps` | JSON | Not null, step definitions |
+| `triggers` | JSON | Default `[]` |
+| `schedule` | String(100) | Nullable |
+| `is_active` | Boolean | Default `True` |
+| `status` | Enum `WorkflowStatus` | Nullable, default `DRAFT` |
+| `execution_count` | Integer | Default `0` |
+| `last_executed_at` | DateTime | Nullable |
 
-**Relationships:** `vault`
+**Relationships:** `vault` (backref `Vault.workflows`).
 
-### `WorkflowStatus` enum
+### `WorkflowStatus`
 `DRAFT`, `ACTIVE`, `PAUSED`, `ARCHIVED`
 
 ---
 
 ## Note
 
-**File:** `notes.py` · **Table:** `notes`
+**File:** `notes.py` · **Table:** `notes` · **Exposure:** schema only, not
+exposed yet
 
-Free-form notes scoped to a Vault, a Target, or globally. Tag- and pin-aware.
+Free-form notes attached to a Vault, to a Target, or to neither (global).
 
-| Field        | Type        | Notes                                |
-|--------------|-------------|--------------------------------------|
-| `title`      | String(255) |                                      |
-| `content`    | Text        | Not null                             |
-| `note_type`  | Enum        | `NoteType`, defaults to `GENERAL`    |
-| `note_tags`  | JSON        | Default `[]`                         |
-| `is_pinned`  | Boolean     | Default `False`                      |
-| `vault_id`   | FK → vaults | `CASCADE` on delete                  |
-| `target_id`  | FK → targets| `CASCADE` on delete                  |
+| Field | Type | Notes |
+|---|---|---|
+| `title` | String(255) | Nullable |
+| `content` | Text | Not null |
+| `note_type` | Enum `NoteType` | Not null, default `GENERAL` |
+| `note_tags` | JSON | Default `[]` |
+| `is_pinned` | Boolean | Default `False` |
+| `vault_id` | FK → `vaults.id` | Nullable, `ON DELETE CASCADE` |
+| `target_id` | FK → `targets.id` | Nullable, `ON DELETE CASCADE` |
 
-**Relationships:** `vault`, `target`
+**Relationships:** `vault` (backref `Vault.notes`), `target` (backref
+`Target.notes`).
 
-**Methods:** `add_tag(tag)`, `remove_tag(tag)`, `context` (computed — `Target: …` / `Vault: …` / `Global`).
+**Methods:** `add_tag(tag)`, `remove_tag(tag)` (both change the JSON list in
+place), `context` (property: `Target: …`, `Vault: …` or `Global`).
 
-### `NoteType` enum
+### `NoteType`
 `GENERAL`, `FINDING`, `TODO`, `METHODOLOGY`, `PERSONAL`
 
 ---
 
 ## SystemConfig
 
-**File:** `system_config.py` · **Table:** `system_configs`
+**File:** `system_config.py` · **Table:** `system_configs` · **Exposure:**
+not in the schema
 
-Dynamic key/value configuration store with optional Fernet encryption (for API keys and secrets).
+A key/value configuration store with optional Fernet encryption. It is not
+exported from `app/models/__init__.py` and nothing imports it, so Alembic
+does not see it and no migration creates `system_configs`. Settings the
+workstation actually persists use [AppSetting](#appsetting).
 
-| Field           | Type        | Notes                                 |
-|-----------------|-------------|---------------------------------------|
-| `key`           | String(255) | Unique, indexed, not null             |
-| `value`         | Text        | Not null (encrypted if flagged)       |
-| `description`   | String(500) |                                       |
-| `is_encrypted`  | Boolean     | Default `False`                       |
-| `group`         | String(100) | Default `'general'`                   |
-| `created_at`    | DateTime    | Server-set                            |
-| `updated_at`    | DateTime    | Server-set, auto on update            |
+| Field | Type | Notes |
+|---|---|---|
+| `key` | String(255) | Not null, unique, indexed |
+| `value` | Text | Not null, encrypted when `is_encrypted` |
+| `description` | String(500) | Nullable |
+| `is_encrypted` | Boolean | Default `False` |
+| `group` | String(100) | Default `'general'` |
+| `created_at` | DateTime (tz) | Overrides the base column: not null, `server_default=now()` |
+| `updated_at` | DateTime (tz) | Overrides the base column: not null, `server_default=now()`, `onupdate=now()` |
 
-**Methods:** `set_value(raw_value, encrypt=False)`, `get_value()` — transparent Fernet encryption/decryption.
+**Methods:** `set_value(raw_value, encrypt=False)`, `get_value()`.
 
-> Not exported via `app/models/__init__.py`.
+The Fernet key is `os.environ.get(settings.SECRET_KEY, Fernet.generate_key())`.
+That looks up an environment variable named after the secret's value, so in
+practice a new random key is generated on every start. Values encrypted in
+one process cannot be decrypted after a restart.
 
 ---
 
-## Relationship Map
+## Relationship map
 
 ```
-Vault ──┬── Target ──┬── Asset ── (self: parent/children)
-        │            ├── Scan ── Finding
+Vault ──┬── Target ──┬── Asset ── (self: parent / children)
+        │            ├── Scan ──── Finding
+        │            ├── Finding
         │            ├── Note
-        │            └── (self: parent/children)
+        │            └── (self: parent / children)
+        ├── ProxyFlow
         ├── Workflow
         └── Note
 
-Module ── Scan
+Module ──── Scan
 Signature ── Finding
-SystemConfig (standalone)
+Finding ──── (self: duplicate_of_id, FK only)
+AppSetting   (standalone key/value)
+SystemConfig (standalone, not migrated)
 ```
+
+Delete behaviour: deleting a Vault removes its Targets, ProxyFlows,
+Workflows and Notes (database `CASCADE`). Deleting a Target removes its
+Assets, Scans, Findings and Notes. Deleting a Scan keeps its Findings and
+sets their `scan_id` to null.

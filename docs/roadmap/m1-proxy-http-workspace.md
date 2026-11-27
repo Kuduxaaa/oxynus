@@ -1,0 +1,58 @@
+# M1 — Proxy & HTTP workspace
+
+### PX — Proxy service & capture [P0/P1]
+
+- [ ] Verify HTTP/1.1 and HTTP/2 behavior, connection reuse, streaming and protocol negotiation.
+- [ ] Validate HTTP CONNECT, TLS interception, CA installation and certificate errors.
+- [x] Provide configurable listener interface, port, lifecycle and public CA download in Proxy Settings. — persisted, restarts the listener and restores it on bind failure (`f768853`, `952c330`, `tests/test_proxy_settings.py`).
+- [x] Keep proxy start/stop distinct from interception enable/disable. — separate switches in API, UI header and MCP (`f768853`, `952c330`).
+- [ ] Verify binary capture, multipart bodies, large transfers and compressed responses (gzip, deflate, Brotli, Zstandard). — *Progress:* binary bodies, stacked codings and large chunked/Content-Length bodies are tested (`f768853`); multipart fixtures are open.
+- [x] Store original captured bytes separately from decoded/pretty representations; indicate truncation and decoding failures. — raw bytes stored; decoding only for display with `decoded`/`decoded_truncated` flags; raw or decoded download (`f768853`).
+- [ ] Verify WebSocket capture including directional frame metadata, binary frames and session history.
+- [ ] Document unsupported transport features; evaluate HTTP/3/QUIC and gRPC compatibility separately. — *Progress:* HTTP/1.1-only behaviour, ALPN, WebSocket relay and no QUIC documented in `docs/proxy-protocols.md` (`f768853`); gRPC evaluation open.
+- [ ] Add capture inclusion/exclusion settings, bounded buffering, disk limits and retention controls.
+- [ ] Support per-vault capture assignment, session labels, bookmarks and annotations.
+
+### HISTORY — Traffic explorer [P1]
+
+- [ ] Virtualized DataTable with server-side filtering, sorting, pagination and live updates.
+- [x] Configurable columns, resizing, ordering, hiding, persisted layouts and keyboard navigation. — TanStack table with ↑/↓, R and Shift+R (`006ee60`).
+- [ ] Search by host, path, method, status, content type, time, tag and supported message content.
+- [ ] Saved filters, quick filter presets, multi-selection and batch organizational actions.
+- [x] Optional in-scope highlighting (off by default); do not conflate visual highlighting with enforcement. (`006ee60`)
+- [ ] Host list/tree, host counts, search, expand/collapse, and responsive scrolling. — *Progress:* full host list with counts and scope dot (`006ee60`); search and tree grouping open.
+- [ ] Context menu: inspect, bookmark, annotate, copy sanitized URL/cURL, export, associate with finding, compare, and open in the appropriate authorized workspace.
+- [ ] HAR import/export with validation, optional sensitive-field redaction and clear limitations.
+- [x] Timeline with zoom, time-range filtering, request count, status distribution and latency summaries. — range selection drives the summaries and host table (`006ee60`).
+
+### EDITOR — Universal HTTP message viewer [P1]
+
+- [ ] Reuse one message viewer across History, Intercept, Repeater, Findings, Reports and other modules. — *Progress:* `PMessageView` used by History, Intercept, Repeater and finding evidence (`006ee60`, `952c330`); Reports do not exist yet.
+- [x] Clear separation between Request and Response with adjustable split, side-by-side or stacked layout. — segmented switch or split cards with a draggable divider (`952c330`).
+- [ ] Raw, Pretty, Headers, Cookies, Params, Hex and safe Preview modes where applicable.
+- [ ] Syntax highlighting, line numbers, folding, search, word wrap and copy/export controls.
+- [ ] JSON, XML, HTML, form data, multipart and text formatting; do not silently modify original evidence.
+- [ ] Image preview, binary metadata, byte size and original-body download with explicit confirmation where sensitive.
+- [x] Distinguish editable messages from read-only captured evidence. — captured messages are read-only; Repeater and Intercept use the editor (`952c330`).
+- [ ] Show decoding pipeline, original/decoded sizes and any unavailable content.
+- [ ] Accessibility, large-body performance and secret-masking regression tests.
+
+### REPEATER — Manual authorized request workspace [P1]
+
+- [ ] Modern multi-tab layout with rename, reorder, duplicate, close/reopen and per-vault persistence.
+- [ ] Request/response history, timing, cancellation, error states and per-tab settings.
+- [ ] Safe URL, headers, parameters and body editing with consistent serialization.
+- [ ] Preserve original captured requests and record edits as separate revisions.
+- [ ] Provide comparison between response versions and notes linked to evidence.
+- [x] Apply the active engagement policy before sending; surface blocked requests without side effects. — replay is scope-checked on the backend; the error is shown in the tab (`92f8f7b`, `952c330`).
+
+### INTERCEPT — Traffic review [P1]
+
+- [x] Implement a clear pending-message queue with actual state synchronization. — backend queue mirrored over `intercept.held/released/updated` events (`f768853`, `952c330`).
+- [x] Review, edit, forward or drop authorized intercepted messages with explicit lifecycle feedback. — browser-verified end to end; flows record `intercepted`/`edited` (`f768853`, `952c330`, `tests/test_proxy_intercept.py`).
+- [x] Configure interception rules and distinguish request versus response interception. — hold/skip rules on host, method, path, URL, query, header, body, status and type; separate request and response options; bounded regex (`badadb1`, `tests/test_intercept_rules.py`, `tests/test_proxy_intercept_rules.py`, browser-verified).
+- [x] Define queue bounds, timeout behavior and safe release/stop behavior. — hold timeout (300 s default), release on disable, stop and shutdown; a client disconnect marks the item `cancelled` (`f768853`).
+- [ ] Ensure no queued traffic crosses vault or actor boundaries.
+- [ ] Add tests for race conditions, disconnect, cancellation and restart behavior.
+
+**Exit gate:** Test against controlled local fixtures for HTTP/1.1, HTTP/2, binary and compressed bodies, certificate verification and WebSocket behavior. All enabled UI actions have real backend implementations; show explicit unsupported states where applicable.

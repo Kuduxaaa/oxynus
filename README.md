@@ -1,13 +1,23 @@
 # Phantom Framework
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.109.0-009688.svg)](https://fastapi.tiangolo.com)
-[![Status](https://img.shields.io/badge/status-alpha-orange.svg)](https://github.com/Kuduxaaa/phantom)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-async-009688.svg)](https://fastapi.tiangolo.com)
+[![Vue 3](https://img.shields.io/badge/Vue-3-42b883.svg)](https://vuejs.org)
+[![Status](https://img.shields.io/badge/status-alpha-orange.svg)](https://github.com/Kuduxaaa/phantom-framework)
 
-> **A modern, extensible security testing framework for bug bounty hunters and penetration testers.**
+> **A local-first security research workstation — and a framework for how
+> security research is done.**
 
-Phantom is a comprehensive reconnaissance and vulnerability assessment platform designed to streamline the bug bounty workflow. Built with modern async Python, it provides a unified interface for asset discovery, vulnerability detection, and intelligence gathering.
+Phantom brings an intercepting proxy, a manual HTTP workspace, a template
+scanner and findings triage into one workspace organised around **vaults**
+(one per program or engagement), with scope enforced by the backend for
+every interface. People and AI agents work in the same context: the web
+interface and the built-in MCP server share one service layer.
+
+The direction is larger than a toolset: a Research Abstraction Layer where
+assets, traffic, tests, evidence and findings are connected objects. See
+[docs/research-framework.md](docs/research-framework.md).
 
 ---
 
@@ -25,7 +35,7 @@ docker compose up --build
 ```
 
 Open http://127.0.0.1:3000 and point your browser's proxy at 127.0.0.1:8080.
-Download the interception CA from Settings to inspect HTTPS.
+Download the interception CA from **Proxy → Settings** to inspect HTTPS.
 
 ### Local development
 
@@ -72,30 +82,63 @@ and safety notes.
 ### Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && python -m pytest
+cd backend && pip install -r requirements-dev.txt && python -m pytest   # API, proxy, intercept, MCP
+cd frontend && npm test                                               # Vitest unit tests
+cd frontend && npm run type-check
 ```
 
 ---
 
 ## What works today
 
-- **Vaults** with in/out scope rules, enforced by the backend on target
-  creation, scan start, replay and every request an engine sends.
-- **HTTP history**: the embedded MITM proxy captures traffic into the active
-  vault and streams it to the interface live; inspect requests and responses
-  and resend them from the replay tool.
-- **Scans** with a real lifecycle (queued, running, completed, failed,
-  cancelled), live progress and activity log over WebSocket.
-- **Engines**: a crawler that discovers parameters and forms, and the
-  signature engine running YAML templates against them. New engines plug
-  into a registry.
-- **Signatures**: 26 built-in templates plus your own, validated by the
-  backend parser and validator.
-- **Findings** with evidence and triage status.
-- **MCP server** inside the backend with the same tools as the interface
-  ([docs/mcp.md](docs/mcp.md)), and the `ph` CLI.
+Verified by tests and recorded with commit references in the
+[verification log](docs/roadmap/verification-log.md).
 
-Everything that is not built yet is listed in [ROADMAP.md](ROADMAP.md).
+**Workspace**
+- **Vaults** with in/out scope rules, enforced by the backend on target
+  creation, scan start, replay, every request an engine sends and every
+  MCP call.
+- Realtime updates over WebSocket with reconnect and resync.
+- Kuro interface: resizable, collapsible panels; command palette
+  (Ctrl/⌘ K); keyboard navigation; self-hosted fonts.
+
+**Proxy & HTTP workspace**
+- Embedded MITM proxy (HTTP/1.1, CONNECT/TLS) capturing into the active
+  vault; listener interface and port configurable in Proxy → Settings;
+  public CA certificate download.
+- **History**: virtualized table with sortable, resizable, reorderable and
+  hideable columns, filters, host list, right-click actions, optional
+  in-scope highlighting.
+- **Message viewer** shared by every module: Pretty, Raw, Hex and sandboxed
+  Preview with syntax highlighting; original bytes stored untouched,
+  gzip/deflate/Brotli/Zstandard decoded for display only (bounded).
+- **Intercept**: hold requests and/or responses, edit, forward or drop;
+  switch independent of capture; in-scope option; hold/skip filter rules
+  with bounded regex; hold timeout.
+- **Repeater** with tabs and an editable raw request; **Comparer** with
+  inline character diff, ignored headers and folding; **Timeline** with
+  zoom and range selection.
+- **Secret masking** in every view, log and copy: credential headers,
+  cookie values, sensitive parameters and JSON fields, common token
+  formats. Reveal is explicit and per view; captured data is never changed.
+
+**Scanning & findings**
+- Scans with a real lifecycle (queued, running, completed, failed,
+  cancelled), live progress and activity log.
+- Engines: a crawler and the signature engine running YAML templates; new
+  engines plug into a registry.
+- Signatures: 26 built-in templates plus your own, validated by the
+  backend parser.
+- Findings with evidence and triage status.
+
+**Programmatic access**
+- MCP server inside the backend with tools for everything the interface
+  does ([docs/mcp.md](docs/mcp.md)); the `ph` CLI for scanning and a
+  standalone proxy.
+
+Everything not built yet, and known limitations, are in
+[docs/roadmap/status.md](docs/roadmap/status.md) (index: [ROADMAP.md](ROADMAP.md)). Protocol support and limits are in
+[docs/proxy-protocols.md](docs/proxy-protocols.md).
 
 ---
 
@@ -115,15 +158,31 @@ phantom-framework/
 │   │   ├── engines/       # pluggable scan engines (crawler, signature)
 │   │   ├── runtime/       # scan runner, embedded proxy, container
 │   │   ├── core/          # scope policy, event bus, signature engine, proxy core
-│   │   ├── cli/ mcp/      # ph CLI and MCP server
+│   │   ├── cli/           # ph CLI
+│   │   └── mcp/           # MCP server (tools over the same services)
 │   ├── migrations/        # Alembic
 │   ├── templates/         # built-in signatures
 │   └── tests/
-└── frontend/              # Vue 3 + Pinia + TypeScript
+├── frontend/
+│   └── src/
+│       ├── api/           # typed REST client, realtime channel, adapters
+│       ├── stores/        # Pinia stores (backend is the source of truth)
+│       ├── components/    # atoms, molecules, organisms, ui (shadcn-vue)
+│       ├── composables/   # panels, table preferences, flow actions
+│       ├── utils/         # HTTP syntax, diff, secret masking (+ tests)
+│       └── views/         # pages
+└── docs/                  # see docs/README.md; roadmap/ holds the split roadmap
 ```
 
 **Stack:** FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL (SQLite for
-local development), aiohttp proxy with MITM TLS, httpx; Vue 3, Pinia, Vite.
+local development), aiohttp proxy with MITM TLS, httpx, MCP Python SDK;
+Vue 3, Pinia, TypeScript, Vite, Tailwind CSS v4, shadcn-vue (reka-ui),
+TanStack Table/Virtual, Motion, Vitest.
+
+**Principles:** the backend is the source of truth (localStorage holds
+interface preferences only); no mock or simulated functionality; scope is
+checked on the backend for every client; GUI and MCP share one service
+layer.
 
 ---
 
@@ -245,9 +304,10 @@ Inspired by industry-leading tools:
 - [Burp Suite](https://portswigger.net/burp) - Attack pattern concepts
 
 Built with amazing open-source technologies:
-- [FastAPI](https://fastapi.tiangolo.com/) - Modern web framework
-- [Playwright](https://playwright.dev/) - Browser automation
+- [FastAPI](https://fastapi.tiangolo.com/) - Web framework
 - [SQLAlchemy](https://www.sqlalchemy.org/) - Database ORM
+- [aiohttp](https://docs.aiohttp.org/) - Proxy server
+- [Vue](https://vuejs.org/) and [reka-ui](https://reka-ui.com/) - Interface
 - [PyYAML](https://pyyaml.org/) - Template parsing
 
 ---

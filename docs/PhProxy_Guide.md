@@ -1,176 +1,278 @@
-# ph-proxy — Phantom Intercepting Proxy
+# ph-proxy: Phantom's intercepting proxy
 
-## What is ph-proxy?
+ph-proxy is the forward HTTP/HTTPS proxy inside Phantom. It decrypts HTTPS
+with per-host certificates signed by a local CA, and inside the workstation
+it records every exchange into the active vault's HTTP history, where the
+Repeater, Comparer, Intercept and MCP tools work from it.
 
-ph-proxy is a forward intercepting proxy built into Phantom Framework. It sits between the tester and the target, capturing HTTP and HTTPS traffic for analysis, replay, and fuzzing as part of the security testing workflow.
+Protocol-level behaviour (HTTP/1.x framing, CONNECT, WebSocket, missing
+HTTP/2 and HTTP/3 support) and the full intercept reference live in
+[proxy-protocols.md](proxy-protocols.md). This guide covers how the proxy is
+run, how it is built and what it stores.
 
-HTTPS traffic is decrypted via MITM (Man-in-the-Middle) TLS interception — the proxy generates per-domain certificates on the fly, signed by its own CA. This gives full visibility into encrypted request/response data.
+## Two ways to run it
 
-## Purpose
+| | Workstation (embedded) | Standalone CLI (`ph proxy`) |
+|---|---|---|
+| Owner | `ProxyRuntime` (`backend/app/runtime/proxy_runtime.py`) | `run()` in `backend/app/core/proxy/server.py` |
+| Started by | `POST /api/v1/proxy/start` (UI, MCP) | `ph proxy` or `make proxy` |
+| Capture | Into a vault, persisted as `ProxyFlow` rows | None: requests are only logged |
+| Live view | `proxy.flow` events on the realtime channel | Log lines on stdout |
+| Intercept | Yes | No |
+| Bind address | `PROXY_HOST`/`PROXY_PORT`, overridden by the saved `proxy.listen` setting | `--host`/`--port` |
+| CA directory | `PROXY_CA_DIR` (default `~/.ph-proxy`) | `~/.ph-proxy` |
 
-ph-proxy serves as the traffic interception layer in Phantom's bug bounty and penetration testing pipeline:
+Both default to `127.0.0.1:8080`.
 
-- **MITM TLS interception** — Decrypt HTTPS traffic using on-the-fly certificate generation signed by a local CA
-- **Request capturing** — Log all HTTP/HTTPS requests and responses passing through the proxy
-- **HTTPS CONNECT handling** — Intercept CONNECT tunnels, perform TLS handshake with the client, and proxy decrypted traffic
-- **WebSocket proxying** — Bidirectional WebSocket tunnel with full message forwarding (TEXT, BINARY, PING/PONG)
-- **Chunked streaming** — 64KB buffered response streaming with backpressure handling
-- **Verbose mode** — Full request/response header logging with `-v` flag
+### Inside the workstation
+
+The backend creates one `ProxyRuntime` at startup. It does not start the
+listener on its own.
+
+- **Start and stop.** `POST /api/v1/proxy/start` with `{"vault_id": N}`
+  binds the listener and sends captured traffic to vault `N`.
+  `POST /api/v1/proxy/stop` closes the listener and keeps the history.
+  `PUT /api/v1/proxy/vault` sends future traffic to another vault without
+  restarting. `GET /api/v1/proxy/status` returns `running`, the address to
+  configure in the browser (`host`, `port`), the actual bind address
+  (`bind_host`, `bind_port`), `vault_id`, `ca_cert_url`, the last bind
+  `error`, `intercepting` and the number of `held` messages.
+- **Capture pipeline.** The handler passes each finished exchange to
+  `ProxyRuntime.submit()`, which queues it without blocking (queue limit
+  10,000; if the queue is full the flow is dropped and a warning is logged).
+  A background writer stores up to 100 flows per batch, flags each one
+  `in_scope` against the vault's scope rules, and emits `proxy.flow` (a
+  `FlowSummary`) for that vault. Status changes are emitted as
+  `proxy.status`.
+- **Realtime.** Events go over the WebSocket at `/api/v1/ws`. Vault events
+  such as `proxy.flow` reach clients subscribed to that vault. `proxy.status`
+  and the `intercept.*` events go to every client.
+- **Listener settings.** `GET /api/v1/proxy/settings` returns the bind
+  `host` and `port`, the offered `interfaces` (`127.0.0.1`, `::1` when
+  IPv6 is available, `0.0.0.0`, then the machine's network addresses;
+  see `core/proxy/interfaces.py`),
+  `configurable` and `exposed`. `PUT /api/v1/proxy/settings` with
+  `{"host", "port"}` accepts only an offered address. If the proxy is
+  running, it is moved to the new address: held messages are forwarded
+  first, and if the new address cannot be bound the previous listener is
+  restored and nothing is saved. The value is stored by
+  `app/services/setting_service.py` under the `proxy.listen` key
+  (`AppSetting`) and takes precedence over `PROXY_HOST`/`PROXY_PORT` on the
+  next start.
+- **Docker.** When `PROXY_ADVERTISE_HOST` is set (as in
+  `docker-compose.yml`), the deployment fixes the bind address:
+  `configurable` is false and `PUT /proxy/settings` is rejected. The
+  container binds `0.0.0.0:8080`, the compose file publishes it only on the
+  host's `127.0.0.1`, and status reports the advertised address.
+- **CA download.** `GET /api/v1/proxy/ca.pem` serves the public CA
+  certificate as `phantom-ca.pem`.
+
+Related settings in `backend/app/config.py`:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `PROXY_HOST` | `127.0.0.1` | Bind interface |
+| `PROXY_PORT` | `8080` | Bind port |
+| `PROXY_BODY_LIMIT` | `524288` (512 KiB) | Stored bytes per body; also the largest body editable in intercept |
+| `PROXY_INTERCEPT_TIMEOUT` | `300` s | Hold time before a message is forwarded unchanged |
+| `PROXY_CA_DIR` | `~/.ph-proxy` | CA certificate and key directory |
+| `PROXY_ADVERTISE_HOST` / `PROXY_ADVERTISE_PORT` | unset | Address users should configure when it differs from the bind address |
+
+### Standalone CLI
+
+```bash
+cd backend
+./ph proxy                 # 127.0.0.1:8080
+./ph proxy -p 9090         # another port
+./ph proxy --host 0.0.0.0  # all interfaces: exposes the proxy to your network
+./ph proxy -v              # log full request and response headers
+make proxy                 # from the repo root, same as ph proxy with defaults
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `-p`, `--port` | `8080` | Listening port |
+| `--host` | `127.0.0.1` | Interface to bind |
+| `-v`, `--verbose` | off | Log request and response headers |
+| `--no-color` | off | Disable colored output |
+
+The standalone proxy has no sink and no interceptor: it relays and logs
+traffic but stores nothing. Typical log lines:
+
+```
+GET http://example.com/ -> 200
+CONNECT example.com:443 -> MITM tunnel established
+GET /search?q=test (via example.com) -> HTTP/1.1 200 OK
+```
+
+To watch what the scanner sends, route a scan through it:
+
+```bash
+./ph proxy -v
+./ph scan https://target.example --proxy http://127.0.0.1:8080
+```
 
 ## Architecture
 
 ```
-Browser / CLI Scanner
-        |
-        |  (configure proxy: localhost:8080)
-        v
-  +-------------+
-  |  ph-proxy   |
-  |  :8080      |
-  |             |
-  |  HTTP    ---+--> forward request, log, stream response
-  |             |
-  |  CONNECT ---+--> TLS handshake (fake cert signed by CA)
-  |             +--> decrypt traffic
-  |             +--> forward to upstream over real TLS
-  |             +--> log decrypted request/response
-  |             |
-  |  WS      ---+--> bidirectional WebSocket tunnel
-  +-------------+
-        |
-        v
-   Target Server
+Browser / scanner
+      |  HTTP proxy 127.0.0.1:8080
+      v
+ProxyServer (aiohttp web.Server, raw handler)
+      |
+ProxyHandler
+  |-- absolute-form HTTP --> aiohttp ClientSession --> upstream
+  |-- CONNECT -------------> MITM TLS (CertManager) --> UpstreamConnection (TLS)
+  |                          HTTP/1.x relayed and parsed by the handler
+  |-- WebSocket upgrade ---> transport.tunnel
+  |
+  |-- Interceptor (optional): hold request / response   -> InterceptRuntime
+  '-- FlowSink (optional): CapturedExchange when done   -> ProxyRuntime -> ProxyFlow
 ```
 
-### Components
+`core/proxy/` has no knowledge of the database, vaults or the API. The
+runtime layer (`app/runtime/`) connects it to storage and the event bus.
 
-| Module | Location | Purpose |
-|--------|----------|---------|
-| **ProxyHandler** | `core/proxy/handler.py` | Request entry point — HTTP, CONNECT/MITM, WebSocket branching |
-| **CertManager** | `core/proxy/certs.py` | CA generation, per-domain cert creation, SSL context caching |
-| **ProxySettings** | `core/proxy/config.py` | Port and timeout configuration |
-| **Headers** | `core/proxy/headers.py` | Hop-by-hop header stripping |
-| **Streamer** | `core/proxy/transport/streamer.py` | 64KB chunked response streaming |
-| **WebSocket** | `core/proxy/transport/websocket.py` | Bidirectional WebSocket tunnel |
-| **Server** | `core/proxy/server.py` | Raw aiohttp server factory and listener |
+### Modules in `backend/app/core/proxy/`
 
-## Setup
+| Module | Purpose |
+|---|---|
+| `capture.py` | Capture primitives: `BodyBuffer` (size-capped body copy), `CapturedExchange`, and the non-blocking `FlowSink` contract |
+| `certs.py` | `CertManager`: creates or loads the root CA and generates per-host certificates and TLS contexts on the fly |
+| `config.py` | `ProxySettings`: bind host and port, upstream timeouts, body limit |
+| `constants.py` | Buffer size, timeouts, default host and port, body, decode and hold limits, hop-by-hop header set |
+| `content.py` | Removes content codings (gzip, deflate, br, zstd, stacked) and classifies media types for display only, with bounded decoders |
+| `errors.py` | Helpers for the proxy's own 400, 502 and 504 responses |
+| `framing.py` | HTTP/1.x framing used when relaying inside a CONNECT tunnel and when re-serialising a message edited in intercept |
+| `handler.py` | `ProxyHandler`: dispatches plain HTTP, CONNECT (MITM) and WebSocket upgrades, captures exchanges, applies intercept holds |
+| `headers.py` | Strips hop-by-hop headers |
+| `intercept.py` | Intercept types: editable request and response messages, decisions, release reasons and the `InterceptQueue` |
+| `intercept_rules.py` | Intercept filter rules: pure matching logic that decides which messages are held |
+| `interfaces.py` | Lists local addresses the listener may bind to, and tells whether an address is exposed beyond loopback |
+| `server.py` | `ProxyServer` lifecycle for embedding, and the blocking `run()` used by the CLI |
+| `upstream.py` | Upstream TLS connection of a CONNECT tunnel, reopened when the server closed it while idle |
+| `transport/streamer.py` | Streams an upstream response body to the client in 64 KiB chunks, with an optional tap for capture |
+| `transport/websocket.py` | Detects WebSocket upgrades and tunnels messages in both directions on the plain `ws://` path |
 
-### 1. Install dependencies
+## What is captured
 
-```bash
-make install
-```
+Each exchange becomes one `ProxyFlow` row (see [models.md](models.md#proxyflow)).
 
-This installs `aiohttp`, `cryptography`, and other required packages.
+- **Raw bytes.** Bodies are stored as they crossed the wire after transfer
+  framing was removed. Content codings are kept: a gzip response is stored
+  gzipped. The stored messages are the ones actually sent, so a request
+  edited in intercept is stored with the edit.
+- **Body limit.** Each body is stored up to `PROXY_BODY_LIMIT` bytes.
+  `request_size`/`response_size` record the full size seen and
+  `request_truncated`/`response_truncated` are set when bytes were
+  discarded.
+- **Headers** are stored as ordered `[name, value]` pairs, so order and
+  duplicates (several `Set-Cookie`) are preserved.
+- **Metadata.** `mime_type` is the response `Content-Type` without
+  parameters. Each flow also stores `duration_ms`, `status_code`, `error`
+  (for example a timeout or `Dropped in intercept`), `in_scope`, `source`
+  (`proxy` or `replay`), and the `intercepted`/`edited` flags.
 
-### 2. Start the proxy
+### Display decoding
 
-```bash
-ph proxy          # default port 8080
-ph proxy -p 9090  # custom port
-ph proxy -v       # verbose: show full headers
-make proxy        # via Makefile
-```
+`GET /api/v1/vaults/{vault_id}/flows/{flow_id}` returns the flow with
+bodies prepared for display by `present_body()` in `app/runtime/flows.py`.
+The stored bytes are never changed.
 
-### 3. Install the CA certificate
+- Content codings `gzip`, `x-gzip`, `deflate` (zlib or raw), `br` and
+  `zstd`, including stacked codings, are removed on a copy capped at
+  `DECODE_LIMIT` (8 MiB, `core/proxy/constants.py`). Output beyond the cap
+  is cut and `decoded_truncated` is set, so a decompression bomb cannot use
+  more memory than that. `br` needs the `brotli` package; `zstd` uses the
+  standard library module or the `zstandard` package. If neither is
+  available, the body is shown undecoded.
+- The media type comes from `Content-Type`, or is sniffed from magic
+  numbers when that header is missing. A body is returned as UTF-8 text
+  when its type is textual or unknown and it decodes. Otherwise it is
+  returned as base64. `kind` is `text`, `image` or `binary`.
 
-On first run, ph-proxy generates a root CA certificate at `~/.ph-proxy/ca.pem`. Install it in your browser to avoid certificate warnings:
+### Body download
 
-**Firefox:** Settings > Privacy & Security > Certificates > View Certificates > Authorities > Import > select `~/.ph-proxy/ca.pem` > check "Trust this CA to identify websites"
+`GET /api/v1/vaults/{vault_id}/flows/{flow_id}/body/{request|response}`
+returns the stored bytes as an attachment. With `?decoded=true` it returns
+the bounded decoded copy instead. Bytes that still carry a content coding
+are served as `application/octet-stream`. Every download has
+`X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox;
+default-src 'none'` and `Cache-Control: no-store`, so captured content
+cannot render in the workstation's origin.
 
-**Chrome / Edge:** Settings > Privacy and security > Security > Manage certificates > Trusted Root Certification Authorities > Import > select `~/.ph-proxy/ca.pem`
+Other history endpoints: `GET /vaults/{id}/flows` (paged, newest first,
+filters `in_scope`, `host`, `method`, `status_class`, `search`),
+`GET /vaults/{id}/flows/hosts`, `DELETE /vaults/{id}/flows`, and
+`POST /vaults/{id}/replay`, which sends a request and records it with
+`source = replay`.
 
-**System-wide (Windows):** `certutil -addstore Root %USERPROFILE%\.ph-proxy\ca.pem`
+## Intercept
 
-### 4. Configure your browser
+Intercept is available only in the workstation. Details are in
+[proxy-protocols.md](proxy-protocols.md#intercept).
 
-Set HTTP proxy to `127.0.0.1:8080`. All traffic (HTTP and HTTPS) will pass through ph-proxy.
+- **Separate switch.** `PUT /api/v1/proxy/intercept` turns holding on or
+  off independently of start and stop. The switch is not persisted and is
+  always off after a restart.
+- **Options**, saved under `proxy.intercept`: `requests` (default on),
+  `responses` (default off), `in_scope_only` (default on).
+- **Decisions.** `POST .../intercept/items/{id}/forward` sends the message,
+  edited or unchanged. `.../drop` drops it, and the client gets a `502`.
+  `POST .../intercept/release` forwards everything that is held.
+- **Timeout.** A message nobody decides on is forwarded unchanged after
+  `PROXY_INTERCEPT_TIMEOUT` seconds (300 by default).
+- **Release on stop.** Stopping or moving the listener, and shutting down,
+  forward held messages unchanged first.
+- Filter rules (`core/proxy/intercept_rules.py`, `PUT
+  /api/v1/proxy/intercept/rules`) further narrow which messages are held.
 
-## Usage
+## Browser and CA setup
 
-### With Phantom Scanner
+1. Start the proxy: open the workstation and press Start in the proxy view,
+   or run `ph proxy`.
+2. Get the CA certificate: download it from
+   `http://127.0.0.1:8000/api/v1/proxy/ca.pem` (Docker:
+   `http://127.0.0.1:3000/api/v1/proxy/ca.pem`) or with the
+   "Download phantom-ca.pem" link in the proxy settings screen, or use `ca.pem` in the CA directory (`~/.ph-proxy` by
+   default). The CA is created on first use. It is a 2048-bit RSA
+   certificate named `PhProxy CA`, valid for ten years. Per-host
+   certificates are valid for one year.
+3. Trust it:
+   - **Firefox:** Settings > Privacy & Security > Certificates > View
+     Certificates > Authorities > Import, then check "Trust this CA to
+     identify websites".
+   - **Chrome / Edge:** Settings > Privacy and security > Security >
+     Manage certificates > Trusted Root Certification Authorities > Import.
+   - **Windows, system-wide:** `certutil -addstore Root phantom-ca.pem`
+     (from an elevated prompt).
+4. Set the browser's HTTP and HTTPS proxy to the address shown in the
+   proxy status, `127.0.0.1:8080` by default.
 
-Route scan traffic through ph-proxy to inspect what the scanner sends:
+A dedicated browser profile used only for testing is the safest place to
+trust the CA.
 
-```bash
-# Terminal 1: start the proxy with verbose logging
-ph proxy -v
+## Security notes
 
-# Terminal 2: scan through the proxy
-ph https://target.com --proxy http://127.0.0.1:8080
-```
-
-### CLI Output
-
-**Normal mode** (`ph proxy`):
-```
-GET http://example.com/ -> 200
-CONNECT google.com:443 -> MITM tunnel established
-GET /search?q=test (via google.com) -> HTTP/1.1 200 OK
-```
-
-**Verbose mode** (`ph proxy -v`):
-```
-GET /search?q=test (via google.com) -> HTTP/1.1 200 OK
-  >> GET /search?q=test HTTP/1.1
-  >> Host: google.com
-  >> User-Agent: Mozilla/5.0 ...
-  >> Cookie: NID=...
-  >>
-  << HTTP/1.1 200 OK
-  << Content-Type: text/html; charset=UTF-8
-  << Set-Cookie: ...
-  <<
-```
-
-## How MITM Works
-
-1. Browser sends `CONNECT google.com:443 HTTP/1.1`
-2. ph-proxy connects to the real `google.com:443` over TLS
-3. ph-proxy sends `200 Connection Established` to the browser
-4. ph-proxy performs a TLS handshake with the browser as server, using a certificate for `google.com` signed by the PhProxy CA
-5. Browser sends decrypted HTTP request through the TLS tunnel
-6. ph-proxy reads the plaintext request, logs it, forwards it to the real upstream
-7. Upstream responds, ph-proxy logs the response, sends it back to the browser
-
-The browser trusts the fake certificate because the PhProxy CA is installed in its trust store.
-
-## Roadmap
-
-### Request Interception
-
-- **Intercept mode** — Pause requests/responses before forwarding, allowing manual inspection
-- **Break rules** — Trigger interception based on URL patterns, methods, or headers
-- **Scope filtering** — Only intercept in-scope traffic based on Vault scope rules
-
-### Request Editor
-
-- **Header editor** — Add, remove, or modify request headers before forwarding
-- **Body editor** — Edit request body (JSON, form-data, raw)
-- **Encoding tools** — Built-in base64, URL encoding, and hex converters
-
-### Repeater
-
-- **Request replay** — Resend any captured request with modifications
-- **Tabbed interface** — Manage multiple repeater sessions in parallel
-- **Response diff** — Compare responses across replayed requests
-
-### Intruder
-
-- **Attack modes** — Integration with Phantom's template engine (batteringram, pitchfork, clusterbomb)
-- **Payload positions** — Mark injection points in captured requests
-- **Result analysis** — Detect anomalies by response length, status code, and timing
-- **Finding integration** — Save discovered vulnerabilities to Phantom's Finding model
-
-### HTTP History
-
-- **Full traffic logging** — Record all proxied requests/responses to the database
-- **Search & filter** — Query by URL, status, method, content-type, or size
-- **Export** — Export history in HAR and JSON formats
-
-### Web Interface
-
-- **Proxy dashboard** — Real-time traffic monitor in the Phantom Vue.js frontend
-- **Visual request editor** — Point-and-click request modification
-- **History browser** — Searchable, filterable traffic log with request/response viewer
+- **Loopback by default.** Both modes bind `127.0.0.1` unless told
+  otherwise.
+- **Exposure.** Binding to `0.0.0.0`, `::` or a LAN address makes the
+  proxy reachable by other machines. The proxy has no authentication, so
+  anyone who can reach it can relay traffic through it. In the workstation,
+  `exposed` in the listener settings reports this so the UI can warn. The
+  CLI help states it for `--host`.
+- **CA private key.** `ca-key.pem` stays in the CA directory. The API
+  serves only `ca.pem`, and no endpoint exports the key. The key is stored
+  unencrypted, with the directory's default file permissions. Anyone who
+  can read it can impersonate any site to a browser that trusts the CA, so
+  protect the CA directory and do not trust the CA in your everyday
+  browser profile.
+- **Upstream TLS is not verified.** The CONNECT upstream context uses
+  `CERT_NONE` with no hostname check, the plain HTTP session uses
+  `ssl=False`, and replay uses `httpx` with `verify=False`. This is on
+  purpose, so self-signed and misconfigured targets can be tested, but it
+  means the proxy will not detect a man-in-the-middle between itself and
+  the target. A browser behind the proxy only sees Phantom's certificate.
+- **Captured data is sensitive.** History stores cookies, tokens and
+  bodies in plain form in the database. Clearing a vault's history
+  (`DELETE /vaults/{id}/flows`) or deleting the vault removes its flows.

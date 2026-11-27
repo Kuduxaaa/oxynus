@@ -1,0 +1,60 @@
+# M0 — Core integrity, architecture & UX foundation
+
+### CORE — Shared application services [P0]
+
+- [ ] Inventory the current GUI, CLI, REST and MCP features; reconcile mock versus implemented behavior.
+- [ ] Extract or consolidate shared domain services for vaults, assets, captures, scans, templates, findings and settings.
+- [ ] Version public API contracts and use generated or validated frontend types.
+- [ ] Define stable resource identifiers, pagination, filtering, sorting and structured errors.
+- [ ] Implement explicit long-running job states: queued, running, paused where supported, cancelled, failed and completed.
+- [ ] Add cancellation, timeout, retry, idempotency and restart recovery semantics.
+- [x] Stream real events and progress with reconnect/resume support; never simulate production activity. — realtime channel with reconnect, resync and stale-socket guards (`92f8f7b`, `fb462bc`); stores keep data across reconnects (`5a51ca1`).
+- [ ] Provide consistent service health, capability discovery and diagnostic information.
+- [x] Introduce database migrations, transactional writes and backward-compatible project upgrades. — Alembic migrations applied by `run.py` (`92f8f7b`, `f768853`); services own the commit.
+- [ ] Store binary artifacts separately from metadata; provide integrity checks and bounded storage.
+- [ ] Define retention, deletion, archival, backup and restore policies.
+- [ ] Add per-vault isolation and prohibit accidental cross-vault data access.
+
+### POLICY — Authorization & research scope [P0]
+
+- [ ] Separate asset discovery, explicit testing authorization, scope membership and bounty eligibility in the data model.
+- [ ] Support typed scope entries: host/domain, URL/path, IP/CIDR, application identifiers and other platform-specific asset types.
+- [ ] Preserve exact provider rules, exceptions, restrictions, effective dates and provenance.
+- [ ] Normalize domains, internationalized names, IPs, ports and URLs without silently widening scope.
+- [x] Apply explicit exclusions before allowances and reject ambiguous authorization. — `ScopePolicy`: out rules win (`92f8f7b`, `tests/test_scope.py`).
+- [ ] Re-evaluate authorization on destination changes, redirects and newly resolved endpoints. — *Progress:* every redirect hop is re-checked for engine traffic (`92f8f7b`, `tests/test_engines.py`); resolved-IP checks are open (see Known limitations).
+- [ ] Define permitted operations, test windows, request budgets and engagement-specific rules.
+- [x] Enforce controls at the backend execution boundary for every relevant interface, not only in the frontend. — REST and MCP call the same services and scope checks (`92f8f7b`, `7fafb8f`, `tests/test_mcp.py`).
+- [ ] Prevent automatic expansion of active testing permission from discovered assets or imported traffic.
+- [ ] Treat provider scope changes, stale rules and expired authorization as explicit events requiring revalidation.
+- [ ] Provide an immutable-enough audit trail of authorization decisions, actor, policy version and outcome.
+- [ ] Add an emergency stop, revocation propagation and safe cancellation for running jobs.
+- [ ] Ensure capture, read-only inspection and active testing are distinct permissions.
+
+### SECURITY — Product hardening [P0]
+
+- [ ] Default local services to loopback, authenticate any intentionally exposed control plane and prevent open-proxy operation.
+- [ ] Verify upstream TLS by default; surface exceptions clearly and restrict them to deliberate, authorized configuration.
+- [ ] Protect CA private keys with restrictive permissions; export only public CA certificates.
+- [ ] Store API tokens and credentials in an OS keychain or encrypted secret store; use secret references in records.
+- [ ] Mask credentials, cookies, authorization headers and sensitive fields in views, logs, previews and exports. — *Progress:* shared frontend redaction service across all views, scan logs, previews and copy/cURL exports (`74d4400`, `src/utils/__tests__/secrets.spec.ts`); MCP output and server-side export policies are open.
+- [x] Require explicit reveal and distinguish display masking from data encryption and actual deletion. — per-view reveal; editors read-only while secrets are hidden; captured bytes never changed (`74d4400`).
+- [x] Isolate untrusted content previews from application privileges, scripts and external resource loading. — HTML preview in a `sandbox=""` iframe (no scripts), images via data URLs (`006ee60`).
+- [ ] Apply bounds to request bodies, decompression, parsing, files, queues and background resources. — *Progress:* body capture limit, 8 MiB decompression cap per coding, bounded capture queue and scan client body cap (`92f8f7b`, `f768853`, `tests/test_proxy_content.py`).
+- [ ] Add dependency scanning, secret scanning, SBOM and release integrity checks.
+- [ ] Define a security disclosure policy and document the supported deployment threat model.
+
+### UX — Phantom design system [P0/P1]
+
+- [x] Preserve the current black/neutral Phantom visual identity and vermillion Torii mark. — Kuro theme (`006ee60`).
+- [x] Consolidate theme tokens, spacing, typography, focus styles, semantic colors and iconography. — `styles/tokens.css` mapped into Tailwind/shadcn-vue in `styles/app.css`; self-hosted fonts (`006ee60`).
+- [ ] Validate contrast, font rendering, keyboard navigation and accessibility across all states.
+- [ ] Use restrained rounded controls and panels; favor legibility over excessive density or decoration.
+- [x] Implement resizable/collapsible panes, persisted layout preferences and compact workspace tabs. — sidebar, request panel, inspector, comparer and repeater splits; preferences only in localStorage (`006ee60`, `952c330`).
+- [ ] Build a consistent command palette, shortcut registry and contextual actions.
+- [ ] Standardize virtualized tables, filters, sorting, loading, errors, empty states and confirmations.
+- [ ] Provide accessible light/dark or additional themes if supported by the design system, without hardcoded colors.
+- [x] Use motion only when it improves clarity; respect reduced-motion preferences. — global `prefers-reduced-motion` rule plus per-component fallbacks (`006ee60`).
+- [ ] Keep actual service state visible through compact indicators and diagnostics rather than decorative status elements.
+
+**Exit gate:** Real backend data is the source of truth. Authorization, isolation, migrations, cancellation and secret-redaction tests pass. No fake enabled controls or simulated scan progress remain in release-ready screens.

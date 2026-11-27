@@ -136,6 +136,10 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   or base64).
 - `intercept_drop`: the client receives a 502.
 - `intercept_release_all`.
+- `intercept_rules_get`: the ordered filter rules.
+- `intercept_rules_set`: replace the rule list (same validation as REST).
+- `intercept_rules_test`: evaluate a sample message against given or saved
+  rules; nothing is saved.
 
 ## Safety
 

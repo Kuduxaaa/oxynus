@@ -1,0 +1,33 @@
+# M2 — Research utilities & browser integration
+
+### UTIL — Message and data utilities [P1]
+
+- [ ] Decoder: common encodings, text/binary transformations, format detection and reversible transformation history.
+- [ ] Comparer: text, bytes, headers and structured JSON differences with side-by-side and unified views. — *Progress:* side-by-side text diff with inline character changes, ignored headers, whitespace option, JSON formatting and folding (`bc6787a`, `5a51ca1`, `src/utils/__tests__/diff.spec.ts`); byte and unified views open.
+- [ ] Token Inspector: offline JWT structure inspection, expiry and claim visualization; no secret guessing or automatic credential acquisition.
+- [ ] Randomness Analyzer (Sequencer-style): statistical evaluation of authorized sample sets, confidence and clear interpretation limitations.
+- [ ] HTTP Logger: distinguish tool-generated requests, browser traffic and scan activity by source.
+- [ ] Request collections: organize, name, export and import reusable authorized request definitions.
+- [ ] Intruder workspace: review existing bounded parameter-test capability, results presentation, pause/cancel, resource quotas and authorization controls; enable only after policy and rate-limit tests pass.
+
+### BROWSER — Botonomus integration [P1]
+
+- [ ] Audit the current Botonomus code and licensing before reusing it.
+- [ ] Define a browser adapter with explicit user-granted sessions and permitted origins.
+- [ ] Launch a dedicated research browser profile with the selected Phantom proxy configuration.
+- [ ] Provide optional isolated browser contexts per vault and clear session ownership.
+- [ ] Link observed navigation, network activity, screenshots and user-selected evidence to research records.
+- [ ] Handle disconnect/reconnect, cleanup, profile deletion and certificate lifecycle.
+- [ ] Support manual user interaction and review of browser activity; do not access unrelated profiles by default.
+- [ ] Block unauthorized destinations and require review for actions with external effects.
+
+### SESSION — Authenticated research [P1]
+
+- [ ] Per-vault session profiles, user-provided test accounts and scoped cookie jars.
+- [ ] Session expiry detection and visible authentication health.
+- [ ] User-approved login/refresh workflows with secrets stored by reference.
+- [ ] Multiple authorized test identities with clear isolation and role labels.
+- [ ] Record reusable session steps without capturing plaintext credentials in project artifacts.
+- [ ] Detect authentication failures and stop or request user intervention instead of retrying indefinitely.
+
+**Exit gate:** Manual workflows operate reliably with controlled authenticated test applications; browser and session data never leak across vaults or into external AI services without consent.

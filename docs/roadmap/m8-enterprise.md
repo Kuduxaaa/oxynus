@@ -1,0 +1,42 @@
+# M8 — Enterprise research capabilities
+
+### TEAM — Organizations & collaboration [P3]
+
+- [ ] Organization, workspace, team, membership and engagement ownership models.
+- [ ] Role-based permissions, custom roles, invitations, access expiration and least-privilege defaults.
+- [ ] Shared findings, notes, report review, assignments, comments and mentions.
+- [ ] Conflict resolution, revision history and controlled sharing of selected evidence.
+- [ ] Tenant isolation across database, storage, cache, queues, credentials and logs.
+- [ ] Offboarding, data export and organization deletion workflows.
+
+### GOV — Governance & risk management [P3]
+
+- [ ] SSO via OIDC/SAML; evaluate SCIM and directory synchronization based on customer demand.
+- [ ] Organization policy profiles and engagement-specific permission overrides within approved boundaries.
+- [ ] Append-only or tamper-evident audit logs with export, search and actor attribution.
+- [ ] Finding ownership, remediation SLA, exceptions, risk acceptance and approval workflows.
+- [ ] Executive reporting: trends, remediation progress, coverage, scope and risk summaries.
+- [ ] Compliance-oriented report mappings for OWASP, PCI DSS and other relevant frameworks; do not claim certification or compliance from mappings alone.
+- [ ] Data residency, retention, encryption and access logging requirements.
+- [ ] Incident handling, access revocation, backup verification and disaster recovery exercises.
+
+### DEPLOY — Deployment options [P3]
+
+- [ ] Document local, self-hosted and optional managed deployment models.
+- [ ] Support approved private execution environments with scoped identities and restrictive network policies.
+- [ ] Implement job ownership, resource quotas, fair scheduling and observable resource consumption.
+- [ ] Require tenant and network isolation before any multi-tenant execution is exposed publicly.
+- [ ] Provide health checks, metrics, tracing, upgrade/rollback paths and backup/restore instructions.
+- [ ] Evaluate private storage and regional deployment only against customer requirements.
+
+### CONNECT — Business & engineering integrations [P2/P3]
+
+- [ ] GitHub / GitLab: link findings to authorized repositories and synchronize explicitly selected issues.
+- [ ] Jira / Linear: create or update remediation tickets after user review.
+- [ ] Slack / Microsoft Teams / email: scoped notifications with redacted payloads.
+- [ ] CI/CD: ingest approved security results and report regression status through documented interfaces.
+- [ ] SIEM / vulnerability management: structured, authenticated export and ingestion adapters.
+- [ ] Webhooks: signature verification, replay protection, retries, event filtering and delivery logs.
+- [ ] Optional standards-based integrations for approved external evidence, asset inventories and compliance workflows.
+
+**Exit gate:** Independent security review of tenant isolation, access control, secrets, audit and disaster recovery. No shared hosted release before isolation and abuse-prevention controls are verified.

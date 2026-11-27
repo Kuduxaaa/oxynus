@@ -1,0 +1,124 @@
+# Status: available, limitations, planned
+
+## Available
+
+### Engines and tooling
+- **Signature engine**: YAML templates, parser, validator, DSL, matchers
+  (word, regex, status, size, binary, dsl), extractors, multi-step requests,
+  batteringram / pitchfork / clusterbomb payload modes.
+- **26 built-in templates**: SQLi, XSS, SSTI, XXE, LFI, SSRF, CRLF, RCE,
+  403 bypass, open redirect, host header injection, exposures.
+- **Crawler**: same-origin link, parameter and form discovery.
+- **CLI** (`ph scan`, `ph template list|validate|info`, `ph proxy`).
+- **MCP server** inside the backend with the same tools as the interface
+  (`docs/mcp.md`).
+
+### Workstation
+- REST API and WebSocket realtime channel with reconnect and resync.
+- Vaults as system context, with scope enforced on the backend.
+- Targets, findings with triage status, scans with a real lifecycle.
+- Signatures stored server-side, validated by the backend parser.
+- Proxy capture into the active vault with live HTTP history, listener
+  settings and public CA download.
+- History table, shared message viewer, Intercept, Repeater, Comparer and
+  Timeline (see M1 above for details and commits).
+- Intercept: hold requests and/or responses, edit, forward or drop; the
+  switch is separate from starting the proxy, can be limited to in-scope
+  hosts, and held messages continue unchanged after a timeout (5 minutes
+  by default). History marks intercepted and edited flows and stores what
+  was actually sent. See `docs/proxy-protocols.md`.
+- Intercept filter rules (hold/skip by host, method, path, URL, query,
+  header, body, status, type) with bounded regex.
+- Secret masking in every human-facing view, log and copy action.
+- Docker Compose deployment, loopback-only by default.
+
+---
+
+## Known limitations
+
+- [ ] Scope patterns use shell wildcards; `*example.com` also matches
+      `evilexample.com`. Validate patterns on save (only `*.` prefixes).
+- [ ] Scope is checked by host name, not by resolved IP; an in-scope name
+      that resolves to 127.0.0.1 or 169.254.169.254 is still reachable.
+      Planned as an opt-in guard for scans and replay.
+- [ ] IPv6 loopback (`[::1]`) is rejected by the trusted-host check.
+- [ ] HTTP history keeps at most 5000 rows in memory; older pages load on
+      scroll. Filtering runs on the loaded rows, not server-side.
+- [ ] A request's in-scope flag is set at capture time; changing the vault
+      scope does not re-flag history that is already stored.
+- [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/proxy-protocols.md`.
+- [ ] Repeater tabs and Comparer slots live for the browser session only.
+- [ ] MCP tool results are not redacted yet; agents see captured secrets.
+- [ ] MCP has no event push; agents poll (`scan_get`, `intercept_list`).
+- [ ] The backend has no authentication (local, single-user, loopback only).
+- [ ] Docker images and the PostgreSQL path are not yet covered by CI.
+- [ ] Upstream TLS certificates are not verified (proxy, replay, scans);
+      see `docs/proxy-protocols.md`.
+- [ ] Per-host certificates always use a DNS SAN, so CONNECT to a bare IP
+      address is likely rejected by browsers.
+- [ ] The CA private key is written unencrypted with default file
+      permissions.
+- [ ] Schema-only models have defects that surface once they are exposed:
+      `Finding.mark_reported()` (missing import), `Asset.create_hash()`
+      (does not call `encode`), `SystemConfig` encryption key (new key on
+      every start), and no transition into `Scan.PAUSED`. See
+      `docs/models.md`.
+
+---
+
+## Planned
+
+### Proxy
+- [ ] Match & replace rules
+- [ ] Query language for HTTP history filtering
+- [ ] Saved filters, bookmarks and request tags (stored on the backend)
+- [ ] Automate / intruder-style fuzzing from a captured request
+- [ ] HAR import and export, with optional redaction of cookies, tokens and
+      credentials
+- [ ] WebSocket message history (frames are relayed today, not recorded)
+- [ ] Capture size limits, retention policy and storage quota as settings
+- [ ] CA management: regenerate the CA, show its fingerprint and expiry in
+      the interface
+- [ ] HTTP/2 interception; HTTP/3 (QUIC) evaluation
+- [ ] Upstream proxy and SOCKS support
+
+### Security & programmatic access
+- [ ] Server-side redaction service with independent policies for MCP
+      results and exports; agents cannot widen their own access
+- [ ] Generated GUI/CLI/REST/MCP parity matrix checked in CI
+- [ ] MCP resources with subscriptions and notifications; polling as the
+      fallback
+
+### Scanning
+- [ ] Pause and resume (needs checkpointing in the signature engine)
+- [ ] Scheduled and recurring scans
+- [ ] Remote scan workers (queue-backed executor)
+- [ ] Out-of-band interaction server for blind SSRF / XXE / RCE
+- [ ] Authenticated scanning (session handling, macros)
+
+### Reconnaissance modules
+- [ ] Subdomain enumeration (passive + active)
+- [ ] DNS resolution and record enumeration
+- [ ] Port scanning and service detection
+- [ ] Technology fingerprinting
+- [ ] JavaScript analysis (endpoints, secrets)
+- [ ] API discovery (REST, GraphQL, WebSocket)
+- [ ] Asset inventory and change tracking
+
+### Research workflow
+- [ ] Research Object Model: provenance-linked assets, traffic, tests,
+      evidence and findings (`docs/research-framework.md`)
+- [ ] Notes (per vault and per target, markdown)
+- [ ] Workflows: chain engines and modules into reusable pipelines
+- [ ] Reporting: export findings to Markdown / PDF / platform formats
+- [ ] Bug bounty platform integration (scope import, report submission)
+- [ ] Settings screen for scanner defaults and the rest of the app (proxy
+      settings are under Proxy → Settings)
+
+### Platform
+- [ ] Authentication and user accounts
+- [ ] Multi-user workspaces and roles
+- [ ] Plugin system for third-party engines and UI panels
+- [ ] Encrypted secrets storage
+- [ ] Licensing and editions
+- [ ] Desktop packaging

@@ -1,0 +1,22 @@
+# M9 — Distribution, community & optional commercial services
+
+### RELEASE — Developer and researcher experience [P1/P2]
+
+- [ ] Reproducible setup and upgrades on supported operating systems.
+- [ ] Package dependencies with pinned, documented versions; evaluate desktop packaging after core service contracts stabilize.
+- [ ] Provide first-run setup, sample lab workspace and contextual onboarding.
+- [ ] Publish user guides for Proxy, Scanner, Vaults, Programs, Reports, MCP and supported integrations.
+- [ ] Add migration guides, changelogs, release notes, compatibility matrix and known limitations.
+- [ ] Establish contribution guidelines, issue templates, code style and test requirements.
+- [ ] Provide signed release artifacts where feasible and a security update process.
+- [ ] Document support channels and optional privacy-respecting, opt-in diagnostics.
+
+### HOSTED — Optional paid services [P3]
+
+- [ ] Validate demand with design partners before introducing recurring infrastructure costs.
+- [ ] Evaluate paid collaboration, secure synchronization, managed research data storage and bounded AI assistance as independent value propositions.
+- [ ] Measure real cost per user and task, storage, provider usage and support burden.
+- [ ] Provide metering, explicit quotas, usage visibility and cancellation controls before any paid beta.
+- [ ] Document data handling, retention, acceptable use, support and refund policies.
+- [ ] Keep the existing MIT-licensed core available; separately review licensing for new components and dependencies.
+- [ ] Introduce subscriptions only after usage economics, reliability and security requirements have been validated.
