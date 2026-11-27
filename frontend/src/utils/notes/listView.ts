@@ -1,6 +1,7 @@
 /**
- * Pure helpers for the notes list: the filters the backend has no
- * parameter for (open tasks, written by an agent), sorting, the Pinned
+ * Pure helpers for the notes list: the open-task and agent filters
+ * (also sent to the backend; applied here too so notes changed live
+ * leave the list when they stop matching), sorting, the Pinned
  * group, search-word highlighting and the payload of a duplicate.
  *
  * Highlighting works on the text as shown (already masked), so it can

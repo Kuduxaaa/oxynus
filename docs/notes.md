@@ -161,7 +161,7 @@ standard body `{"error": {"code", "message", "details"}}`.
 
 | Route | Body / query | Response |
 |---|---|---|
-| `GET` (the list) | `folder_id`, `recursive`, `unfiled`, repeated `tag`, `pinned`, `template`, `search`, `archived`, `cursor`, `limit` | `{items: [NoteSummary], next_cursor}` |
+| `GET` (the list) | `folder_id`, `recursive`, `unfiled`, repeated `tag`, `pinned`, `template`, `open_tasks` (unticked task items), `actor` (`user` or `agent`, who last wrote it), `search`, `archived`, `cursor`, `limit` | `{items: [NoteSummary], next_cursor}` |
 | `POST` (the list) | `{title?, body?, folder_id?, pinned?, template?, tag_ids?}` | `201 Note` |
 | `GET /templates` | | `[{name, title, description, body}]` |
 | `GET /{note_id}` | | `Note` |
@@ -282,9 +282,9 @@ opens a note.
 - **Sidebar filters.** One bar: Pinned and Archived as toggles, a Filter
   menu (tags with their colours, several at once; template; has open
   tasks; written by an agent) and a Sort menu (Last edited, Created,
-  Title A–Z, Open tasks; kept as a UI preference). Tags, template, pinned
-  and archived filter on the backend; open tasks, agent and sort apply to
-  the loaded notes. Active filters show as removable chips with "Clear
+  Title A–Z, Open tasks; kept as a UI preference). Every filter runs on
+  the backend (`open_tasks`, `actor=agent` among them); the sort orders
+  the loaded pages. Active filters show as removable chips with "Clear
   all".
 - **Sidebar list.** Pinned notes come first as their own group; notes an
   agent wrote carry an "Agent" badge; the relative time shows the exact

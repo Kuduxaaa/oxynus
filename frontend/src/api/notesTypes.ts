@@ -61,16 +61,18 @@ export interface NoteInput {
 }
 
 export interface NoteListQuery {
-  folder_id?: number
-  recursive?: boolean
-  unfiled?:   boolean
-  tag?:       number[]
-  pinned?:    boolean
-  template?:  NoteTemplateName
-  search?:    string
-  archived?:  boolean
-  cursor?:    string
-  limit?:     number
+  folder_id?:  number
+  recursive?:  boolean
+  unfiled?:    boolean
+  tag?:        number[]
+  pinned?:     boolean
+  template?:   NoteTemplateName
+  open_tasks?: boolean
+  actor?:      'user' | 'agent'
+  search?:     string
+  archived?:   boolean
+  cursor?:     string
+  limit?:      number
 }
 
 export interface NoteTemplate {

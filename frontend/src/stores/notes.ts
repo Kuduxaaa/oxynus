@@ -59,14 +59,16 @@ export const useNotesStore = defineStore('notes', () => {
 
   function query(): NoteListQuery {
     return {
-      search:    filter.search.trim() || undefined,
-      folder_id: typeof filter.folder === 'number' ? filter.folder : undefined,
-      unfiled:   filter.folder === 'unfiled' || undefined,
-      tag:       filter.tags.length ? [...filter.tags] : undefined,
-      template:  filter.template ?? undefined,
-      pinned:    filter.pinned || undefined,
-      archived:  filter.archived || undefined,
-      limit:     100,
+      search:     filter.search.trim() || undefined,
+      folder_id:  typeof filter.folder === 'number' ? filter.folder : undefined,
+      unfiled:    filter.folder === 'unfiled' || undefined,
+      tag:        filter.tags.length ? [...filter.tags] : undefined,
+      template:   filter.template ?? undefined,
+      pinned:     filter.pinned || undefined,
+      archived:   filter.archived || undefined,
+      open_tasks: filter.openTasks || undefined,
+      actor:      filter.agent ? 'agent' : undefined,
+      limit:      100,
     }
   }
 
@@ -244,7 +246,7 @@ export const useNotesStore = defineStore('notes', () => {
     void load()
   })
 
-  watch(() => [filter.search, filter.folder, filter.tags.join(','), filter.template, filter.pinned, filter.archived], () => void load())
+  watch(() => [filter.search, filter.folder, filter.tags.join(','), filter.template, filter.pinned, filter.archived, filter.openTasks, filter.agent], () => void load())
 
   return { notes, pinned, cursor, loading, error, templates, active, filter, load, loadTemplates, open, create, update, change, duplicate, setArchived, remove, upsert }
 })

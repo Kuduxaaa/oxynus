@@ -1,12 +1,13 @@
 """
 Note list tests: search terms and ranking, literal wildcards, keyset
-pages, and the folder, tag, pin and template filters.
+pages, and the folder, tag, pin, template, open-task and author filters.
 """
 
 from fastapi.testclient import TestClient
 
 from tests.annotations_support import tag
 from tests.notes_support import create, folder, page, patch, titles
+from tests.test_mcp import tool
 
 
 def test_search_needs_every_term_case_insensitively(client: TestClient, vault: dict) -> None:
@@ -112,3 +113,26 @@ def test_summaries_carry_excerpt_and_counts_but_no_body(client: TestClient, vaul
 
     assert 'body' not in row and row['excerpt'].startswith('First line one two')
     assert row['tasks_total'] == 2 and row['tasks_done'] == 1 and row['link_count'] == 2
+
+
+def test_open_tasks_and_author_filter_on_the_server(client: TestClient, vault: dict) -> None:
+    """
+    `open_tasks` keeps notes with unticked items; `actor` keeps notes last
+    written by the user or by an agent; both combine with paging.
+    """
+
+    create(client, vault['id'], title='Open', body='- [ ] check reset\n- [x] done')
+    create(client, vault['id'], title='Finished', body='- [x] all done')
+    create(client, vault['id'], title='Plain', body='no tasks')
+
+    shared = create(client, vault['id'], title='Shared', body='- [ ] agent will look')
+
+    tool(client, 'note_update', vault_id=vault['id'], note_id=shared['id'], append='agent text')
+
+    assert sorted(titles(client, vault['id'], open_tasks=True)) == ['Open', 'Shared']
+    assert titles(client, vault['id'], actor='agent') == ['Shared']
+    assert 'Shared' not in titles(client, vault['id'], actor='user')
+    assert titles(client, vault['id'], open_tasks=True, actor='user') == ['Open']
+    assert page(client, vault['id'], open_tasks=True, limit=1)['next_cursor'] is not None
+
+    page(client, vault['id'], 422, actor='robot')

@@ -43,6 +43,8 @@ class NoteFilter:
         tag_ids: Notes carrying any of these tags.
         pinned: Only pinned (True) or unpinned (False) notes.
         template: Only notes made from this template.
+        open_tasks: Only notes with unticked task items.
+        actor: Only notes last written by this actor (`user` or `agent`).
         terms: Search terms, lower-case.
         archived: Archived notes instead of active ones.
         cursor: Continue after this row.
@@ -54,6 +56,8 @@ class NoteFilter:
     tag_ids:    List[int] = field(default_factory=list)
     pinned:     Optional[bool] = None
     template:   Optional[str] = None
+    open_tasks: bool = False
+    actor:      Optional[str] = None
     terms:      List[str] = field(default_factory=list)
     archived:   bool = False
     cursor:     Optional[NoteCursor] = None
@@ -107,6 +111,12 @@ def filter_conditions(vault_id: int, criteria: NoteFilter) -> List[Any]:
 
     if criteria.template is not None:
         found.append(Note.template == criteria.template)
+
+    if criteria.open_tasks:
+        found.append(Note.tasks_done < Note.tasks_total)
+
+    if criteria.actor is not None:
+        found.append(Note.actor == criteria.actor)
 
     for term in criteria.terms:
         pattern = like_pattern(term)

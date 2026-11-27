@@ -3,7 +3,7 @@ Note endpoints: list and search, create, read, change, archive, restore
 and delete.
 """
 
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, Query, Response, status as http
 
@@ -21,36 +21,41 @@ router = APIRouter(prefix='/vaults/{vault_id}/notes', tags=['notes'])
 
 @router.get('', response_model=NotePage)
 async def list_notes(
-    vault_id:  int,
-    notes:     Notes,
-    folder_id: Optional[int] = None,
-    recursive: bool = False,
-    unfiled:   bool = False,
-    tag:       Annotated[Optional[List[int]], Query(max_length=MAX_QUERY_TAGS)] = None,
-    pinned:    Optional[bool] = None,
-    template:  Optional[NoteTemplate] = None,
-    search:    Annotated[Optional[str], Query(max_length=MAX_SEARCH_CHARS)] = None,
-    archived:  bool = False,
-    cursor:    Optional[str] = None,
-    limit:     int = Query(default=DEFAULT_PAGE, ge=1, le=MAX_PAGE),
+    vault_id:   int,
+    notes:      Notes,
+    folder_id:  Optional[int] = None,
+    recursive:  bool = False,
+    unfiled:    bool = False,
+    tag:        Annotated[Optional[List[int]], Query(max_length=MAX_QUERY_TAGS)] = None,
+    pinned:     Optional[bool] = None,
+    template:   Optional[NoteTemplate] = None,
+    open_tasks: bool = False,
+    actor:      Optional[Literal['user', 'agent']] = None,
+    search:     Annotated[Optional[str], Query(max_length=MAX_SEARCH_CHARS)] = None,
+    archived:   bool = False,
+    cursor:     Optional[str] = None,
+    limit:      int = Query(default=DEFAULT_PAGE, ge=1, le=MAX_PAGE),
 ) -> NotePage:
     """
     A page of notes without bodies, newest change first; with `search`,
     notes whose title holds more of the words come first. `folder_id`
     (with `recursive` for subfolders) or `unfiled` (top level only),
-    repeated `tag` (any of), `pinned`, `template` and `archived` (archived
+    repeated `tag` (any of), `pinned`, `template`, `open_tasks` (unticked
+    task items), `actor` (who last wrote it) and `archived` (archived
     notes instead of active ones) all must hold. Continue with
     `cursor=next_cursor`.
     """
 
     criteria = NoteFilter(
-        unfiled  = unfiled,
-        tag_ids  = tag or [],
-        pinned   = pinned,
-        template = template.value if template else None,
-        archived = archived,
-        cursor   = decode_cursor(cursor),
-        limit    = limit,
+        unfiled    = unfiled,
+        tag_ids    = tag or [],
+        pinned     = pinned,
+        template   = template.value if template else None,
+        open_tasks = open_tasks,
+        actor      = actor,
+        archived   = archived,
+        cursor     = decode_cursor(cursor),
+        limit      = limit,
     )
 
     return await notes.notes.list(vault_id, criteria, folder_id, recursive, search)
