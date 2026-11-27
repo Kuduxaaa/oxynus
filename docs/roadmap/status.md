@@ -53,7 +53,7 @@
   sequences), CSV and JSON with optional trim / drop empty / dedupe; bulk
   edit and delete; TXT, JSON and CSV export; backend-enforced limits; REST
   and MCP (redacted). Interface still to be built. See `docs/payloads.md`.
-- Research annotations (uncommitted, backend): vault tags with a fixed
+- Research annotations (`cd904ee`, backend): vault tags with a fixed
   palette, bookmarks, Markdown notes and tags on flows, targets and
   findings (single upsert and 1,000-object batch), saved history views
   with a versioned query, and server-side history filtering by repeated
@@ -101,7 +101,7 @@
 - [ ] Match & replace rules
 - [ ] Query language for HTTP history filtering
 - [ ] Saved filters, bookmarks and request tags (stored on the backend)
-      — backend done (uncommitted), interface in progress
+      — backend done (`cd904ee`), interface in progress
 - [ ] Automate / intruder-style fuzzing from a captured request
 - [ ] HAR import and export, with optional redaction of cookies, tokens and
       credentials

@@ -1,6 +1,6 @@
 # Design: research annotations and saved views
 
-Status: backend implemented (uncommitted): tags, annotations on flows,
+Status: backend implemented (`cd904ee`): tags, annotations on flows,
 targets and findings, saved views, server-side history filters, REST, MCP
 and events; reference in `docs/annotations.md`. Interface in progress.
 Part of the Research Object Model (`docs/research-framework.md`).

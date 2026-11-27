@@ -1,6 +1,6 @@
 # Design: Intruder payloads
 
-Status: backend built (uncommitted) as a first-class payload collection
+Status: built (backend `5e60241`, interface `65054d0`) as a first-class payload collection
 resource shared by every tool: model, REST (global and vault trees), MCP
 and tests; see `docs/payloads.md`. The list editor, the import row and the
 "Add to payloads" selection action are still to be built in the interface
