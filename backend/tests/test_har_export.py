@@ -8,7 +8,7 @@ import base64
 import gzip
 import json
 
-from datetime import date
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 from fastapi.testclient import TestClient
@@ -131,7 +131,7 @@ def test_download_headers_and_log_fields(client: TestClient, vault: dict) -> Non
     response, document = exported(client, vault['id'])
     item = entries(document)[0]
 
-    assert response.headers['content-disposition'] == f'attachment; filename="phantom-lab-{date.today():%Y-%m-%d}.har"'
+    assert response.headers['content-disposition'] == f'attachment; filename="phantom-lab-{datetime.now(timezone.utc):%Y-%m-%d}.har"'
     assert response.headers['x-content-type-options'] == 'nosniff' and response.headers['cache-control'] == 'no-store'
     assert response.headers['x-phantom-entries'] == '1'
     assert document['log']['version'] == '1.2' and document['log']['creator']['name'] == 'Phantom'
