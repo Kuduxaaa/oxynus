@@ -10,6 +10,7 @@
 import { computed, ref, toRef, watch } from 'vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
+import PObjectNotes from '@/components/notes/PObjectNotes.vue'
 import PTargetDetails from './PTargetDetails.vue'
 import PTargetFindings from './PTargetFindings.vue'
 import PTargetHero from './PTargetHero.vue'
@@ -68,6 +69,10 @@ const tabs = computed<TargetTab<TabId>[]>(() => [
           </div>
 
           <div class="p-target__card">
+            <PObjectNotes kind="target" :id="target.id" :label="target.identifier" />
+          </div>
+
+          <div class="p-target__card">
             <PTargetDetails :target="target" />
           </div>
         </div>
@@ -98,6 +103,7 @@ const tabs = computed<TargetTab<TabId>[]>(() => [
       <div v-else key="notes" class="p-target__card" data-region="target-notes">
         <h2 class="p-target__label">Bookmark, tags and note</h2>
         <PObjectAnnotations kind="target" :object-id="target.id" />
+        <PObjectNotes class="p-target__notes" kind="target" :id="target.id" :label="target.identifier" />
       </div>
     </Transition>
   </div>
@@ -171,5 +177,8 @@ const tabs = computed<TargetTab<TabId>[]>(() => [
   .p-target__grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.p-target__notes {
+  margin-top: 20px;
 }
 </style>

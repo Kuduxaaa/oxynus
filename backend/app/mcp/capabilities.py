@@ -643,13 +643,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'DELETE /vaults/{vault_id}/notes/{note_id}',
         ),
         mcp    = ('note_list', 'note_get', 'note_create', 'note_update', 'note_templates'),
+        gui    = (
+            'notesApi.list', 'notesApi.create', 'notesApi.templates', 'notesApi.get', 'notesApi.update',
+            'notesApi.archive', 'notesApi.restore', 'notesApi.remove',
+        ),
         tests  = (
-            'test_notes_api.py', 'test_notes_search.py', 'test_notes_isolation.py', 'test_mcp_notes.py',
+            'test_notes_api.py', 'test_notes_search.py', 'test_notes_isolation.py', 'test_mcp_notes.py', 'notes.spec.ts',
         ),
         policy = 'Vault-isolated; actor recorded; limits enforced on backend',
         notes  = (
             ('mcp', 'redacted by policy, placeholders refused, append for journals; archive and delete are user actions'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Notes: sidebar search and filters, templates, autosaving editor with [[ links, safe preview, tags, pin, archive'),
         ),
     ),
     Capability(
@@ -659,11 +663,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /vaults/{vault_id}/notes/{note_id}/revisions/{revision_id}',
             'POST /vaults/{vault_id}/notes/{note_id}/revisions/{revision_id}/restore',
         ),
+        gui    = ('notesApi.revisions', 'notesApi.revision', 'notesApi.restoreRevision'),
         tests  = ('test_notes_revisions.py', 'test_notes_isolation.py'),
         policy = 'Autosaves coalesced; bounded history',
         notes  = (
             ('mcp', 'not exposed: restoring history is left to the user'),
-            ('gui', 'interface in progress'),
+            ('gui', 'side panel history with a line diff against the current text and restore'),
         ),
     ),
     Capability(
@@ -675,32 +680,35 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'DELETE /vaults/{vault_id}/notes/folders/{folder_id}',
         ),
         mcp    = ('note_folder_list',),
-        tests  = ('test_notes_folders.py', 'test_notes_isolation.py', 'test_mcp_notes.py'),
+        gui    = ('notesApi.folders', 'notesApi.createFolder', 'notesApi.updateFolder', 'notesApi.removeFolder'),
+        tests  = ('test_notes_folders.py', 'test_notes_isolation.py', 'test_mcp_notes.py', 'notes.spec.ts'),
         policy = 'Vault-isolated; deleting a folder keeps its notes',
         notes  = (
             ('mcp', 'read-only; agents file notes with folder_id'),
-            ('gui', 'interface in progress'),
+            ('gui', 'folder tree: create, rename, delete in place, drag notes and folders to move'),
         ),
     ),
     Capability(
         name   = 'Note references, backlinks and graph',
         rest   = ('GET /vaults/{vault_id}/notes/backlinks', 'GET /vaults/{vault_id}/notes/graph'),
         mcp    = ('note_backlinks', 'note_graph'),
-        tests  = ('test_notes_links.py', 'test_notes_isolation.py', 'test_mcp_notes.py'),
+        gui    = ('notesApi.backlinks',),
+        tests  = ('test_notes_links.py', 'test_notes_isolation.py', 'test_mcp_notes.py', 'notes.spec.ts'),
         policy = 'Resolved on read, never copied; missing objects flagged',
         notes  = (
             ('mcp', 'labels redacted by policy'),
-            ('gui', 'interface in progress'),
+            ('gui', 'reference chips (missing shown), backlinks in the note and on target, finding and request panels; graph view planned'),
         ),
     ),
     Capability(
         name   = 'Note export (portable Markdown)',
         rest   = ('GET /vaults/{vault_id}/notes/export', 'GET /vaults/{vault_id}/notes/{note_id}/export'),
+        gui    = ('link:PNoteExport:/vaults/{}/notes/export', 'link:PNoteExport:/vaults/{}/notes/{}/export'),
         tests  = ('test_notes_export.py', 'test_notes_isolation.py'),
         policy = 'Export redaction policy; portable mode drops references and ids',
         notes  = (
             ('mcp', 'not exposed: exports are downloads for the user'),
-            ('gui', 'interface in progress'),
+            ('gui', 'side panel export, masked always, as written when the policy allows, probed first'),
         ),
     ),
     Capability(

@@ -113,8 +113,10 @@
   (gone objects read as missing), backlinks and a reference graph,
   ranked search with keyset pages, and Markdown / ZIP export (portable
   mode, export redaction policy); MCP tools with redaction, agent actor,
-  placeholders refused and append for journals. Interface in progress.
-  See `docs/notes.md`.
+  placeholders refused and append for journals. Interface (uncommitted):
+  Notes page with folders, templates, an autosaving writer with `[[`
+  link autocomplete, a safe reading view, revisions, export, and
+  backlinks on target, finding and request panels. See `docs/notes.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---

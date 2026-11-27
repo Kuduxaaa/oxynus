@@ -10,6 +10,7 @@ import type {
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { FlowDeleteResult } from './proxyTypes'
+import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
@@ -223,10 +224,27 @@ export const repeaterApi = {
   cancel: (vaultId: number, id: number) => http.post<CancelResult>(`/vaults/${vaultId}/repeater/tabs/${id}/cancel`),
   sends: (vaultId: number, id: number, beforeId?: number) =>
     http.get<SendPage>(`/vaults/${vaultId}/repeater/tabs/${id}/sends`, { before_id: beforeId, limit: 50 }),
-  sendDetail: (vaultId: number, id: number, sendId: number) =>
-    http.get<SendRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}`),
+  sendDetail: (vaultId: number, id: number, sendId: number) => http.get<SendRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}`),
   noteSend: (vaultId: number, id: number, sendId: number, note: string | null) =>
     http.patch<SendRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}`, { note }),
-  restore: (vaultId: number, id: number, sendId: number) =>
-    http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}/restore`),
+  restore: (vaultId: number, id: number, sendId: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}/restore`),
+}
+
+export const notesApi = {
+  list: (vaultId: number, query: NoteListQuery = {}) => http.get<NotePage>(`/vaults/${vaultId}/notes`, { ...query }),
+  create: (vaultId: number, input: NoteInput) => http.post<Note>(`/vaults/${vaultId}/notes`, input),
+  templates: (vaultId: number) => http.get<NoteTemplate[]>(`/vaults/${vaultId}/notes/templates`),
+  get: (vaultId: number, id: number) => http.get<Note>(`/vaults/${vaultId}/notes/${id}`),
+  update: (vaultId: number, id: number, input: NoteInput) => http.patch<Note>(`/vaults/${vaultId}/notes/${id}`, input),
+  archive: (vaultId: number, id: number) => http.post<Note>(`/vaults/${vaultId}/notes/${id}/archive`),
+  restore: (vaultId: number, id: number) => http.post<Note>(`/vaults/${vaultId}/notes/${id}/restore`),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/notes/${id}`),
+  revisions: (vaultId: number, id: number) => http.get<NoteRevisionSummary[]>(`/vaults/${vaultId}/notes/${id}/revisions`),
+  revision: (vaultId: number, id: number, revisionId: number) => http.get<NoteRevision>(`/vaults/${vaultId}/notes/${id}/revisions/${revisionId}`),
+  restoreRevision: (vaultId: number, id: number, revisionId: number) => http.post<Note>(`/vaults/${vaultId}/notes/${id}/revisions/${revisionId}/restore`),
+  backlinks: (vaultId: number, kind: string, id: number) => http.get<NoteBacklinks>(`/vaults/${vaultId}/notes/backlinks`, { kind, id }),
+  folders: (vaultId: number) => http.get<NoteFolder[]>(`/vaults/${vaultId}/notes/folders`),
+  createFolder: (vaultId: number, input: NoteFolderInput) => http.post<NoteFolder>(`/vaults/${vaultId}/notes/folders`, input),
+  updateFolder: (vaultId: number, id: number, input: NoteFolderInput) => http.patch<NoteFolder>(`/vaults/${vaultId}/notes/folders/${id}`, input),
+  removeFolder: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/notes/folders/${id}`),
 }

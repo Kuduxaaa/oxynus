@@ -4,7 +4,7 @@ The research notebook: Markdown notes that belong to a vault, in folders,
 with the vault's research tags, autosaved revisions, references to any
 research object and backlinks from it, built-in research templates, and
 portable Markdown export. One backend service (`app/services/notes/`)
-serves REST and MCP; the interface is in progress (rail entry "Notes").
+serves REST, MCP and the Notes page (see Interface below).
 
 Everything is vault-scoped. A note, folder or tag of another vault answers
 exactly like one that does not exist.
@@ -263,10 +263,51 @@ write records `actor: agent`.
 - Revisions and restore, archive, delete, export and folder changes are
   user actions and have no tools.
 
+## Interface
+
+Rail entry **Notes** (`G N`, also in the command palette); `?note=<id>`
+opens a note.
+
+- **Sidebar.** Search on the backend (every word in title or body),
+  Pinned and Archived filters, a tag filter, the folder tree (All notes,
+  Unfiled, then folders: create, rename by double click, delete with an
+  in-place confirmation that says notes move up) and the matching notes.
+  Drag a note or a folder onto a folder, or onto Unfiled for the top
+  level; a folder never moves into its own subtree. "+" starts a blank
+  note or one of the templates; the empty page shows them as a gallery.
+- **Editor.** The title is written in place; the body is a plain text
+  surface in the mono face that grows with the text. Edits save 0.7 s
+  after typing stops ("Saving… / Saved / Not saved"); changes from an
+  agent or another window replace the text only while nothing is
+  unsaved, and switching notes saves first. Write, Split and Read views
+  (a preference). Pin, archive and restore, delete with an in-place
+  confirmation, tags through the shared tag picker.
+- **Links.** Typing `[[` suggests kinds, then objects of the chosen kind
+  (requests through the history search, notes through note search,
+  findings, targets and scans from their lists, payload collections,
+  attacks and Repeater tabs); Enter or Tab inserts `[[kind:id]]`. In the
+  reading view a reference is a chip that opens the object (requests
+  open History on that request); a missing object is struck through and
+  marked missing.
+- **Reading view.** Markdown is parsed into a tree and rendered as
+  elements and text, never as HTML: raw HTML in a note shows as text,
+  and only `http(s)` and `mailto` links become links (new tab,
+  `noopener noreferrer nofollow`). Credentials are masked with the shared
+  rules until "Reveal" for this note; while writing they are shown, with
+  a line saying so. Task items are checkboxes that tick the source line.
+- **Side panel.** Notes linking here, this note's links, the revision
+  history (open one for a line diff against the current text, Restore;
+  pending edits are saved first), and export (this note or a zip of all
+  notes, portable, masked unless the export policy allows "as written";
+  probed before downloading).
+- **Elsewhere.** The target page, the finding inspector and the History
+  request panel list the notes that mention the object, with "New note
+  about this", which opens a note already linking to it (the request
+  panel shows only that line until a note exists).
+
 ## Not yet
 
-The interface (editor with autosave, folders, tag chips, backlinks
-panel, graph view, revision browser, export menu); evidence objects as a
-reference kind (`[[evidence:id]]`) once the evidence store exists;
-report drafting from notes; full-text indexes; note templates defined by
-the user.
+A graph view of `GET /notes/graph`; evidence objects as a reference kind
+(`[[evidence:id]]`) once the evidence store exists; report drafting from
+notes; full-text indexes; note templates defined by the user; keyboard
+moves for notes between folders (dragging only today).

@@ -67,11 +67,7 @@ const routes: RouteRecordRaw[] = [
     path: '/notes',
     name: 'notes',
     meta: { title: 'Notes' },
-    component: () => import('@/views/PlaceholderView.vue'),
-    props: {
-      title: 'Notes are planned',
-      hint: 'Markdown notes attached to a vault or a target, stored with the rest of the vault. Not built yet; tracked in ROADMAP.md.',
-    },
+    component: () => import('@/views/NotesView.vue'),
   },
   {
     path: '/settings',

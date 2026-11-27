@@ -22,11 +22,11 @@ export const PRIMARY: NavItem[] = [
   { id: 'findings',   icon: 'bug',       label: 'Findings',   path: '/findings',   shortcut: 'G F' },
   { id: 'signatures', icon: 'signature', label: 'Signatures', path: '/signatures', shortcut: 'G I' },
   { id: 'payloads',   icon: 'payload',   label: 'Payloads',   path: '/payloads',   shortcut: 'G L' },
+  { id: 'notes',      icon: 'note',      label: 'Notes',      path: '/notes',      shortcut: 'G N' },
 ]
 
 export const PLANNED: NavItem[] = [
   { id: 'workflows', icon: 'workflow', label: 'Workflows', path: '/workflows', shortcut: 'G W' },
-  { id: 'notes',     icon: 'note',     label: 'Notes',     path: '/notes',     shortcut: 'G N' },
 ]
 
 export const SETTINGS: NavItem = { id: 'settings', icon: 'settings', label: 'Settings', path: '/settings', shortcut: 'G ,' }

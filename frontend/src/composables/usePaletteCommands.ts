@@ -61,6 +61,7 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-sigs', group: 'Navigate', label: 'Go to Signatures', kbd: 'G I', icon: 'signature', run: nav('/signatures') },
       { id: 'go-decoder', group: 'Navigate', label: 'Open Decoder', sub: 'Offline encoding and JWT inspection', icon: 'decoder', run: openDecoder },
       { id: 'go-payloads', group: 'Navigate', label: 'Go to Payloads', kbd: 'G L', icon: 'payload', run: nav('/payloads') },
+      { id: 'go-notes', group: 'Navigate', label: 'Go to Notes', kbd: 'G N', icon: 'note', run: nav('/notes') },
       { id: 'go-settings', group: 'Navigate', label: 'Go to Settings', kbd: 'G ,', icon: 'settings', run: nav('/settings') },
       { id: 'go-proxy', group: 'Navigate', label: 'Go to Proxy', kbd: 'G P', icon: 'proxy', run: nav('/proxy') },
       { id: 'new-vault', group: 'Actions', label: 'Create vault…', icon: 'vault', run: () => ui.open('vault') },

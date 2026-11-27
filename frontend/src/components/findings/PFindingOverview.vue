@@ -10,6 +10,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PEditableProse from '@/components/molecules/PEditableProse.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
+import PObjectNotes from '@/components/notes/PObjectNotes.vue'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 import { SEVERITY_OPTIONS, STATUS_OPTIONS } from '@/utils/findingView'
@@ -39,6 +40,10 @@ defineProps<Props>()
 
     <section class="p-finding-overview__annotations" data-region="finding-annotations">
       <PObjectAnnotations kind="finding" :object-id="finding.id" />
+    </section>
+
+    <section>
+      <PObjectNotes kind="finding" :id="finding.id" :label="finding.title" />
     </section>
 
     <section>

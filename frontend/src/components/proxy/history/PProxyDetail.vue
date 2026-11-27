@@ -17,6 +17,7 @@ import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
 import PRequestFailure from '@/components/proxy/PRequestFailure.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import PFlowAnnotations from './PFlowAnnotations.vue'
+import PObjectNotes from '@/components/notes/PObjectNotes.vue'
 import PProxyCookieTable from './PProxyCookieTable.vue'
 import PProxyDetailHeader from './PProxyDetailHeader.vue'
 import PProxyDetailSwitch from './PProxyDetailSwitch.vue'
@@ -96,6 +97,8 @@ function bodyUrl(part: 'request' | 'response'): string | null {
     <PProxyDetailHeader :request="request" :flow="flow" @repeat="(send: boolean) => emit('repeat', send)" />
 
     <PFlowAnnotations v-model:tags-open="tagsOpen" :request="request" :note="flow?.note" :loaded="Boolean(flow)" :note-focus="noteFocus" />
+
+    <PObjectNotes class="p-detail__notes" kind="flow" :id="request.id" :label="`${request.method} ${request.host}${request.path}`" compact />
 
     <PProxyDetailSwitch v-model:view="view" v-model:split="split" :active="activeView" :status="request.status" :cookies="cookies.length" :messages="messages" />
 
@@ -190,5 +193,8 @@ function bodyUrl(part: 'request' | 'response'): string | null {
 
 .p-detail__bone {
   height: 12px;
+}
+.p-detail__notes {
+  margin: 0 14px 6px;
 }
 </style>
