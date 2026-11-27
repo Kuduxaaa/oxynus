@@ -12,6 +12,10 @@ import type {
   FlowDetail,
   FlowSummary,
   HostSummary,
+  InterceptEdit,
+  InterceptItemDetail,
+  InterceptReleased,
+  InterceptState,
   ProxySettings,
   ProxySettingsInput,
   ProxyStatus,
@@ -117,4 +121,14 @@ export const proxyApi = {
   hosts: (vaultId: number) => http.get<HostSummary[]>(`/vaults/${vaultId}/flows/hosts`),
   clear: (vaultId: number) => http.delete<{ deleted: number }>(`/vaults/${vaultId}/flows`),
   replay: (vaultId: number, input: ReplayInput) => http.post<FlowDetail>(`/vaults/${vaultId}/replay`, input),
+}
+
+export const interceptApi = {
+  state: () => http.get<InterceptState>('/proxy/intercept'),
+  update: (input: Partial<Pick<InterceptState, 'enabled' | 'requests' | 'responses' | 'in_scope_only'>>) =>
+    http.put<InterceptState>('/proxy/intercept', input),
+  item: (id: number) => http.get<InterceptItemDetail>(`/proxy/intercept/items/${id}`),
+  forward: (id: number, edit?: InterceptEdit) => http.post<InterceptReleased>(`/proxy/intercept/items/${id}/forward`, edit ?? {}),
+  drop: (id: number) => http.post<InterceptReleased>(`/proxy/intercept/items/${id}/drop`),
+  release: () => http.post<{ released: number }>('/proxy/intercept/release'),
 }

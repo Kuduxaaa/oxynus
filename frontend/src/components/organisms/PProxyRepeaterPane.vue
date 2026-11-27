@@ -19,9 +19,9 @@ import PButton from '../atoms/PButton.vue'
 import PEmptyTorii from '../atoms/PEmptyTorii.vue'
 import PMessageView from './PMessageView.vue'
 import { formatBytes } from '@/utils/format'
-import { responseHead, wireVersion } from '@/utils/httpMessage'
+import { parseRawRequest, responseHead, wireVersion } from '@/utils/httpMessage'
 import { useProxyStore } from '@/stores/proxy'
-import type { FlowDetail, HeaderPair, ReplayInput } from '@/api/types'
+import type { FlowDetail, ReplayInput } from '@/api/types'
 
 interface RepeaterTab {
   id:       number
@@ -65,62 +65,34 @@ const parsed = computed<Parsed>(() => (active.value ? parse(active.value) : { in
 const count = computed<number>(() => tabs.value.length)
 
 /**
- * Parse a tab's raw HTTP text into a replay request.
+ * Parse a tab's raw HTTP text into a replay request. A relative target is
+ * resolved with the tab's scheme and the Host header.
  */
 function parse(tab: RepeaterTab): Parsed {
-  const lines = tab.raw.replace(/\r\n/g, '\n').split('\n')
-  const start = lines.findIndex((line) => line.trim() !== '')
+  const { value, error } = parseRawRequest(tab.raw)
 
-  if (start === -1) {
-    return { input: null, error: null }
+  if (!value) {
+    return { input: null, error }
   }
 
-  const [method = '', target = ''] = (lines[start] ?? '').trim().split(/\s+/)
+  let url = value.target
 
-  if (!method || !target) {
-    return { input: null, error: 'The first line must be "METHOD URL HTTP/1.1"' }
-  }
-
-  const headers: HeaderPair[] = []
-
-  let index = start + 1
-
-  for (; index < lines.length; index++) {
-    const line = lines[index] ?? ''
-
-    if (line.trim() === '') {
-      break
-    }
-
-    const colon = line.indexOf(':')
-
-    if (colon <= 0) {
-      return { input: null, error: `Line ${index + 1} is not a "Name: value" header` }
-    }
-
-    headers.push([line.slice(0, colon).trim(), line.slice(colon + 1).trim()])
-  }
-
-  const body = lines.slice(index + 1).join('\n')
-
-  let url = target
-
-  if (!/^https?:\/\//i.test(target)) {
-    const host = headers.find(([key]) => key.toLowerCase() === 'host')?.[1]
+  if (!/^https?:\/\//i.test(url)) {
+    const host = value.headers.find(([key]) => key.toLowerCase() === 'host')?.[1]
 
     if (!host) {
       return { input: null, error: 'Use an absolute URL or add a Host header' }
     }
 
-    url = `${tab.scheme}://${host}${target.startsWith('/') ? '' : '/'}${target}`
+    url = `${tab.scheme}://${host}${url.startsWith('/') ? '' : '/'}${url}`
   }
 
   return {
     input: {
-      method:  method.toUpperCase(),
+      method:  value.method,
       url,
-      headers: headers.filter(([key]) => key.toLowerCase() !== 'content-length'),
-      body:    body === '' ? null : body,
+      headers: value.headers.filter(([key]) => key.toLowerCase() !== 'content-length'),
+      body:    value.body === '' ? null : value.body,
     },
     error: null,
   }

@@ -79,3 +79,95 @@ export function curlCommand(flow: FlowDetail): { command: string; binary: boolea
 
   return { command: parts.join(' \\\n  '), binary: Boolean(binary) }
 }
+
+export interface ParsedRequest {
+  method:  string
+  target:  string
+  version: string
+  headers: HeaderPair[]
+  body:    string
+}
+
+export interface ParsedResponse {
+  status:  number
+  reason:  string
+  version: string
+  headers: HeaderPair[]
+  body:    string
+}
+
+export type ParseResult<T> = { value: T; error: null } | { value: null; error: string | null }
+
+/**
+ * Split raw message text into its first line, header pairs and body.
+ * Returns an error naming the first line that is not a valid header.
+ */
+function splitMessage(raw: string): ParseResult<{ first: string; headers: HeaderPair[]; body: string }> {
+  const lines = raw.replace(/\r\n/g, '\n').split('\n')
+  const start = lines.findIndex((line) => line.trim() !== '')
+
+  if (start === -1) {
+    return { value: null, error: null }
+  }
+
+  const headers: HeaderPair[] = []
+
+  let index = start + 1
+
+  for (; index < lines.length; index++) {
+    const line = lines[index] ?? ''
+
+    if (line.trim() === '') {
+      break
+    }
+
+    const colon = line.indexOf(':')
+
+    if (colon <= 0) {
+      return { value: null, error: `Line ${index + 1} is not a "Name: value" header` }
+    }
+
+    headers.push([line.slice(0, colon).trim(), line.slice(colon + 1).trim()])
+  }
+
+  return { value: { first: (lines[start] ?? '').trim(), headers, body: lines.slice(index + 1).join('\n') }, error: null }
+}
+
+/**
+ * Parse an edited raw request: "METHOD target HTTP/x", headers, body.
+ */
+export function parseRawRequest(raw: string): ParseResult<ParsedRequest> {
+  const split = splitMessage(raw)
+
+  if (!split.value) {
+    return split
+  }
+
+  const [method = '', target = '', version = 'HTTP/1.1'] = split.value.first.split(/\s+/)
+
+  if (!method || !target) {
+    return { value: null, error: 'The first line must be "METHOD target HTTP/1.1"' }
+  }
+
+  return { value: { method: method.toUpperCase(), target, version, headers: split.value.headers, body: split.value.body }, error: null }
+}
+
+/**
+ * Parse an edited raw response: "HTTP/x status reason", headers, body.
+ */
+export function parseRawResponse(raw: string): ParseResult<ParsedResponse> {
+  const split = splitMessage(raw)
+
+  if (!split.value) {
+    return split
+  }
+
+  const [version = '', code = '', ...reason] = split.value.first.split(/\s+/)
+  const status = Number(code)
+
+  if (!/^HTTP\//i.test(version) || !Number.isInteger(status) || status < 100 || status > 999) {
+    return { value: null, error: 'The first line must be "HTTP/1.1 200 OK"' }
+  }
+
+  return { value: { status, reason: reason.join(' '), version, headers: split.value.headers, body: split.value.body }, error: null }
+}

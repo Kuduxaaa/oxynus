@@ -286,6 +286,8 @@ export interface ProxyStatus {
   port: number
   bind_host?: string
   bind_port?: number
+  intercepting?: boolean
+  held?: number
   vault_id: number | null
   ca_cert_url: string
   error: string | null
@@ -323,4 +325,70 @@ export interface RealtimeMessage<T = unknown> {
   vault_id: number | null
   ts?: number
   data: T
+}
+
+export type InterceptDirection = 'request' | 'response'
+
+export interface InterceptItemSummary {
+  id: number
+  direction: InterceptDirection
+  vault_id: number | null
+  method: string
+  url: string
+  scheme: string
+  host: string
+  port: number
+  in_scope: boolean
+  status_code: number | null
+  body_size: number
+  body_editable: boolean
+  created_at: string
+  expires_at: string
+}
+
+export interface RawBody {
+  encoding: 'utf-8' | 'base64'
+  content: string
+  size: number
+}
+
+export interface InterceptItemDetail extends InterceptItemSummary {
+  http_version: string | null
+  reason: string | null
+  headers: HeaderPair[]
+  body: MessageBody | null
+  raw_body: RawBody | null
+  request_headers: HeaderPair[]
+  request_body: MessageBody | null
+}
+
+export interface InterceptOptions {
+  enabled: boolean
+  requests: boolean
+  responses: boolean
+  in_scope_only: boolean
+  timeout: number
+}
+
+export interface InterceptState extends InterceptOptions {
+  held: InterceptItemSummary[]
+}
+
+export interface InterceptEdit {
+  method?: string
+  url?: string
+  status_code?: number
+  reason?: string
+  headers?: HeaderPair[]
+  body?: string
+  body_encoding?: 'utf-8' | 'base64'
+}
+
+export interface InterceptReleased {
+  id: number
+  direction: InterceptDirection
+  vault_id: number | null
+  decision: 'forward' | 'drop'
+  reason: 'user' | 'release' | 'disabled' | 'timeout' | 'stopped' | 'cancelled'
+  edited: boolean
 }

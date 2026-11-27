@@ -2,39 +2,43 @@
 /**
  * Proxy page.
  *
- * The sidebar switches between the proxy tools (History, Repeater,
- * Timeline, Settings), the scope view and the hosts seen in history. The
- * sheet has one compact header with the capture switch, then the active
- * tool. The repeater stays mounted (hidden with `v-show`) so its tabs
+ * The sidebar switches between the proxy tools (History, Intercept,
+ * Repeater, Timeline, Settings), the scope view and the hosts seen in
+ * history. The sheet has one compact header with two independent
+ * switches, capture and intercept, then the active tool. The repeater stays mounted (hidden with `v-show`) so its tabs
  * survive switching tools; requests reach it through its `open` method.
  */
 
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PProxyHistoryPane from '@/components/organisms/PProxyHistoryPane.vue'
+import PProxyInterceptPane from '@/components/organisms/PProxyInterceptPane.vue'
 import PProxyRepeaterPane from '@/components/organisms/PProxyRepeaterPane.vue'
 import PProxySettings from '@/components/organisms/PProxySettings.vue'
 import PProxyTimelinePane from '@/components/organisms/PProxyTimelinePane.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import type { IconName } from '@/components/icons/icon-paths'
+import { useInterceptStore } from '@/stores/intercept'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
-type ProxyTool = 'history' | 'repeater' | 'timeline' | 'settings'
+type ProxyTool = 'history' | 'intercept' | 'repeater' | 'timeline' | 'settings'
 
 interface ToolItem {
-  id:     ProxyTool
-  label:  string
-  icon:   IconName
-  count?: number
+  id:      ProxyTool
+  label:   string
+  icon:    IconName
+  count?:  number
+  urgent?: boolean
 }
 
 const CONFIRM_MS = 4000
 
 const proxy = useProxyStore()
+const intercept = useInterceptStore()
 const ui = useUiStore()
 const vaults = useVaultsStore()
 
@@ -49,8 +53,9 @@ const repeater = ref<InstanceType<typeof PProxyRepeaterPane> | null>(null)
 let confirmTimer: number | undefined
 
 const tools = computed<ToolItem[]>(() => [
-  { id: 'history',  label: 'History',  icon: 'layers',   count: proxy.items.length },
-  { id: 'repeater', label: 'Repeater', icon: 'refresh',  count: repeater.value?.count ?? 0 },
+  { id: 'history',   label: 'History',   icon: 'layers',   count: proxy.items.length },
+  { id: 'intercept', label: 'Intercept', icon: 'pause',    count: intercept.held.length, urgent: intercept.held.length > 0 },
+  { id: 'repeater',  label: 'Repeater',  icon: 'refresh',  count: repeater.value?.count ?? 0 },
   { id: 'timeline', label: 'Timeline', icon: 'scan' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ])
@@ -83,7 +88,17 @@ const captureAction = computed<string>(() => {
   return runningElsewhere.value ? 'Capture here' : 'Start'
 })
 
+onMounted(() => void intercept.load())
+
 onBeforeUnmount(() => window.clearTimeout(confirmTimer))
+
+async function toggleIntercept(): Promise<void> {
+  try {
+    await intercept.setOptions({ enabled: !intercept.enabled })
+  } catch (error) {
+    ui.fail(error)
+  }
+}
 
 async function toggleCapture(): Promise<void> {
   toggling.value = true
@@ -161,14 +176,9 @@ function repeat(send: boolean): void {
       >
         <PIcon :name="item.icon" :size="15" />
         <span>{{ item.label }}</span>
-        <span v-if="item.count" class="p-proxy-nav__count">{{ item.count.toLocaleString() }}</span>
+        <span v-if="item.urgent" class="p-proxy-nav__badge">{{ item.count }}</span>
+        <span v-else-if="item.count" class="p-proxy-nav__count">{{ item.count.toLocaleString() }}</span>
       </button>
-
-      <span class="p-proxy-nav__item is-planned" title="Holding and editing requests in flight is planned">
-        <PIcon name="pause" :size="15" />
-        <span>Intercept</span>
-        <span class="p-proxy-nav__planned">planned</span>
-      </span>
     </nav>
 
     <div class="p-proxy-group">
@@ -222,6 +232,20 @@ function repeat(send: boolean): void {
         <span class="p-proxy-head__action">{{ captureAction }}</span>
       </button>
 
+      <button
+        type="button"
+        class="p-proxy-head__capture"
+        :class="{ 'is-on': intercept.enabled }"
+        :disabled="!intercept.options"
+        :title="intercept.enabled ? 'Stop holding traffic' : 'Hold traffic for editing'"
+        @click="toggleIntercept"
+      >
+        <span class="p-proxy-head__dot" />
+        <span>Intercept {{ intercept.enabled ? 'on' : 'off' }}</span>
+        <span v-if="intercept.held.length" class="p-proxy-head__held">{{ intercept.held.length }} held</span>
+        <span class="p-proxy-head__action">{{ intercept.enabled ? 'Turn off' : 'Turn on' }}</span>
+      </button>
+
       <span v-if="proxy.status?.error" class="p-proxy-head__error" :title="proxy.status.error">
         {{ proxy.status.error }}
       </span>
@@ -244,6 +268,8 @@ function repeat(send: boolean): void {
       :in-scope-only="scope === 'in-scope'"
       @repeat="repeat"
     />
+
+    <PProxyInterceptPane v-else-if="tool === 'intercept'" />
 
     <PProxyTimelinePane v-else-if="tool === 'timeline'" />
 
@@ -305,12 +331,32 @@ function repeat(send: boolean): void {
   font-variant-numeric: tabular-nums;
 }
 
-.p-proxy-nav__planned {
+.p-proxy-nav__badge {
   margin-left: auto;
-  font-size: 10.5px;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.05);
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: p-proxy-badge 1.8s var(--ease-in-out) infinite;
+}
+
+@keyframes p-proxy-badge {
+  50% {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+}
+
+.p-proxy-head__held {
+  font-size: 11.5px;
+  color: var(--accent);
+  font-weight: 500;
 }
 
 .p-proxy-group {
