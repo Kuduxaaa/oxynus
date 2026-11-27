@@ -104,7 +104,7 @@
   masked values restored). Interface (`da3c6d2`): tabs kept with the
   vault, autosaved drafts, send history, restore and compare. See
   `docs/repeater.md`.
-- Research notes (backend, uncommitted): Markdown notes per vault in
+- Research notes (backend, `a3b2ba0`): Markdown notes per vault in
   folders, with vault tags, pins, built-in templates (journal, hypothesis,
   checklist, timeline, finding write-up), task counts, autosaved
   revisions (coalesced per writer within a minute, 200 kept, restore),
