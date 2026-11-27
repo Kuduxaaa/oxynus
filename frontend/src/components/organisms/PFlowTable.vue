@@ -45,6 +45,7 @@ const emit = defineEmits<{
   select:     [entry: ProxyEntry]
   repeat:     [entry: ProxyEntry, send: boolean]
   filterHost: [host: string]
+  compare:    [entry: ProxyEntry]
   nearEnd:    []
 }>()
 
@@ -371,6 +372,11 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
           <PIcon name="refresh" :size="14" />
           Replay now
           <ContextMenuShortcut>⇧R</ContextMenuShortcut>
+        </ContextMenuItem>
+
+        <ContextMenuItem @select="emit('compare', menuRow)">
+          <PIcon name="layers" :size="14" />
+          Compare
         </ContextMenuItem>
 
         <ContextMenuItem @select="actions.scanHost(menuRow)">

@@ -25,7 +25,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { FLOW_COLUMNS, useFlowTablePrefs, type FlowColumn } from '@/composables/useFlowTablePrefs'
+import { useFlowActions } from '@/composables/useFlowActions'
 import { useResizable } from '@/composables/useResizable'
+import { useComparerStore } from '@/stores/comparer'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import type { HttpMethod, ProxyEntry } from '@/types'
@@ -45,6 +47,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   'update:host': [value: string | null]
   repeat:        [send: boolean]
+  compared:      [full: boolean]
 }>()
 
 const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']
@@ -73,6 +76,8 @@ const COLUMN_LABELS: Record<FlowColumn, string> = {
 const proxy = useProxyStore()
 const ui = useUiStore()
 const prefs = useFlowTablePrefs()
+const actions = useFlowActions()
+const comparer = useComparerStore()
 
 const detailPanel = useResizable('proxy-detail', { initial: 520, min: 360, max: 960 })
 
@@ -139,6 +144,21 @@ async function repeat(row: ProxyEntry, send: boolean): Promise<void> {
   try {
     await proxy.select(row.id)
     emit('repeat', send)
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
+/**
+ * Put the row into the next comparer slot; once both slots are filled,
+ * switch to the comparer.
+ */
+async function compare(row: ProxyEntry): Promise<void> {
+  try {
+    const side = comparer.place(await actions.load(row))
+
+    ui.notify(side === 'left' ? 'Added as A — pick a second request to compare' : 'Added as B')
+    emit('compared', side === 'right')
   } catch (error) {
     ui.fail(error)
   }
@@ -293,6 +313,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         @select="select"
         @repeat="repeat"
         @filter-host="(value: string) => emit('update:host', value)"
+        @compare="compare"
         @near-end="loadOlder"
       />
 

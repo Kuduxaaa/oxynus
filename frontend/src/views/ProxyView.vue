@@ -3,7 +3,7 @@
  * Proxy page.
  *
  * The sidebar switches between the proxy tools (History, Intercept,
- * Repeater, Timeline, Settings), the scope view and the hosts seen in
+ * Repeater, Comparer, Timeline, Settings), the scope view and the hosts seen in
  * history. The sheet has one compact header with two independent
  * switches, capture and intercept, then the active tool. The repeater stays mounted (hidden with `v-show`) so its tabs
  * survive switching tools; requests reach it through its `open` method.
@@ -12,6 +12,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
+import PProxyComparerPane from '@/components/organisms/PProxyComparerPane.vue'
 import PProxyHistoryPane from '@/components/organisms/PProxyHistoryPane.vue'
 import PProxyInterceptPane from '@/components/organisms/PProxyInterceptPane.vue'
 import PProxyRepeaterPane from '@/components/organisms/PProxyRepeaterPane.vue'
@@ -20,12 +21,13 @@ import PProxyTimelinePane from '@/components/organisms/PProxyTimelinePane.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import type { IconName } from '@/components/icons/icon-paths'
+import { useComparerStore } from '@/stores/comparer'
 import { useInterceptStore } from '@/stores/intercept'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
-type ProxyTool = 'history' | 'intercept' | 'repeater' | 'timeline' | 'settings'
+type ProxyTool = 'history' | 'intercept' | 'repeater' | 'comparer' | 'timeline' | 'settings'
 
 interface ToolItem {
   id:      ProxyTool
@@ -39,6 +41,7 @@ const CONFIRM_MS = 4000
 
 const proxy = useProxyStore()
 const intercept = useInterceptStore()
+const comparer = useComparerStore()
 const ui = useUiStore()
 const vaults = useVaultsStore()
 
@@ -56,6 +59,7 @@ const tools = computed<ToolItem[]>(() => [
   { id: 'history',   label: 'History',   icon: 'layers',   count: proxy.items.length },
   { id: 'intercept', label: 'Intercept', icon: 'pause',    count: intercept.held.length, urgent: intercept.held.length > 0 },
   { id: 'repeater',  label: 'Repeater',  icon: 'refresh',  count: repeater.value?.count ?? 0 },
+  { id: 'comparer',  label: 'Comparer',  icon: 'layers',   count: Number(Boolean(comparer.left)) + Number(Boolean(comparer.right)) },
   { id: 'timeline', label: 'Timeline', icon: 'scan' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ])
@@ -267,9 +271,12 @@ function repeat(send: boolean): void {
       v-model:host="hostFilter"
       :in-scope-only="scope === 'in-scope'"
       @repeat="repeat"
+      @compared="(full: boolean) => full && (tool = 'comparer')"
     />
 
     <PProxyInterceptPane v-else-if="tool === 'intercept'" />
+
+    <PProxyComparerPane v-else-if="tool === 'comparer'" />
 
     <PProxyTimelinePane v-else-if="tool === 'timeline'" />
 
