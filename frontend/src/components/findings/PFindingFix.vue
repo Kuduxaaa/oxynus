@@ -1,16 +1,19 @@
 <script setup lang="ts">
 /**
- * How to fix a finding: the remediation text and links derived from its
+ * How to fix a finding: the remediation text (editable in place) and links derived from its
  * CWE and CVE identifiers.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PEditableProse from '@/components/molecules/PEditableProse.vue'
+import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 import { findingReferences } from '@/utils/findingView'
 
 interface Props {
   finding: Finding
+  state:   FindingInspectorState
 }
 
 const props = defineProps<Props>()
@@ -22,8 +25,13 @@ const references = computed(() => findingReferences(props.finding))
   <div class="p-finding-fix">
     <section>
       <h3>Suggested fix</h3>
-      <p v-if="finding.remediation" class="p-finding-fix__prose">{{ finding.remediation }}</p>
-      <p v-else class="p-finding-fix__muted">No remediation recorded.</p>
+      <PEditableProse
+        :value="finding.remediation"
+        empty="No remediation recorded."
+        placeholder="How should the team fix this? Specific, testable steps."
+        label="Remediation"
+        :save="(value) => state.patch({ remediation: value }, 'Remediation saved')"
+      />
     </section>
 
     <section v-if="references.length">
@@ -53,19 +61,7 @@ const references = computed(() => findingReferences(props.finding))
   color: var(--fg-faint);
 }
 
-.p-finding-fix__prose {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.65;
-  color: var(--fg-muted);
-  white-space: pre-wrap;
-}
 
-.p-finding-fix__muted {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--fg-faint);
-}
 
 .p-finding-fix__ref {
   display: flex;

@@ -2,12 +2,13 @@
 /**
  * Overview of a finding: triage (severity and status, saved on change),
  * a reserved area for research annotations (tags and note), the
- * description, where it was found and what detected it.
+ * description (editable in place), where it was found and what detected it.
  */
 
 import PCodeBlock from '@/components/atoms/PCodeBlock.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
+import PEditableProse from '@/components/molecules/PEditableProse.vue'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 import { SEVERITY_OPTIONS, STATUS_OPTIONS } from '@/utils/findingView'
@@ -41,8 +42,13 @@ defineProps<Props>()
 
     <section>
       <h3>Description</h3>
-      <p v-if="finding.description" class="p-finding-overview__prose">{{ finding.description }}</p>
-      <p v-else class="p-finding-overview__muted">No description recorded.</p>
+      <PEditableProse
+        :value="finding.description"
+        empty="No description recorded."
+        placeholder="What is the issue, where, and what can an attacker do with it?"
+        label="Description"
+        :save="(value) => state.patch({ description: value }, 'Description saved')"
+      />
     </section>
 
     <section v-if="finding.affected_url || finding.affected_parameter">
@@ -104,20 +110,7 @@ defineProps<Props>()
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.p-finding-overview__prose {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.65;
-  color: var(--fg-muted);
-  white-space: pre-wrap;
-  text-wrap: pretty;
-}
 
-.p-finding-overview__muted {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--fg-faint);
-}
 
 .p-finding-overview__param {
   margin: 8px 0 0;

@@ -29,11 +29,12 @@ export function useFindingInspector() {
   })
 
   /**
-   * Apply a triage change; failures surface as a toast.
+   * Apply a change; failures surface as a toast. Resolves to whether it
+   * was saved.
    */
-  async function patch(change: FindingPatch, message?: string): Promise<void> {
+  async function patch(change: FindingPatch, message?: string): Promise<boolean> {
     if (!finding.value || busy.value) {
-      return
+      return false
     }
 
     busy.value = true
@@ -44,8 +45,12 @@ export function useFindingInspector() {
       if (message) {
         ui.notify(message)
       }
+
+      return true
     } catch (error) {
       ui.fail(error)
+
+      return false
     } finally {
       busy.value = false
     }

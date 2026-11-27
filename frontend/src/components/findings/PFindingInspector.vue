@@ -102,7 +102,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
           <PFindingEvidence v-else-if="tab === 'evidence'" :finding="state.finding.value" />
 
-          <PFindingFix v-else-if="tab === 'fix'" :finding="state.finding.value" />
+          <PFindingFix v-else-if="tab === 'fix'" :finding="state.finding.value" :state="state" />
 
           <PFindingTimeline v-else :finding="state.finding.value" />
         </Transition>
