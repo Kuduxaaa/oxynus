@@ -50,6 +50,8 @@ EXPECTED_TOOLS = {
     'payload_export',
     'attack_create', 'attack_estimate', 'attack_start', 'attack_pause', 'attack_cancel', 'attack_get',
     'attack_results', 'attack_result_get',
+    'repeater_tab_list', 'repeater_tab_get', 'repeater_tab_create', 'repeater_tab_update',
+    'repeater_send', 'repeater_sends_list', 'repeater_send_get',
     'tag_list', 'tag_create', 'tag_update', 'tag_delete',
     'annotation_get', 'annotation_set', 'annotation_batch',
     'view_list', 'view_create', 'view_update', 'view_delete',

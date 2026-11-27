@@ -2,10 +2,10 @@
 Runtime container.
 
 Holds the long-lived components of a running workstation (event bus, scan
-runner, proxy runtime, Intruder executor, engine registry) and manages
-their lifecycle. One
-container is created per application instance, which keeps tests isolated
-and avoids module-level singletons.
+runner, proxy runtime, Intruder executor, Repeater sends in flight,
+engine registry) and manages their lifecycle. One container is created
+per application instance, which keeps tests isolated and avoids
+module-level singletons.
 """
 
 from dataclasses import dataclass
@@ -19,6 +19,7 @@ from app.engines import engine_registry
 from app.engines.registry import EngineRegistry
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
+from app.runtime.repeater import RepeaterRuntime
 from app.runtime.scan_runner import ScanRunner
 from app.services.signature_service import SignatureService
 from app.utils.logger import logger
@@ -37,6 +38,7 @@ class Container:
         runner: Scan runner.
         proxy: Proxy runtime.
         intruder: Intruder executor.
+        repeater: Repeater sends in flight.
     """
 
     settings:        Settings
@@ -46,6 +48,7 @@ class Container:
     runner:          ScanRunner
     proxy:           ProxyRuntime
     intruder:        IntruderRuntime
+    repeater:        RepeaterRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -99,6 +102,7 @@ class Container:
             runner          = runner,
             proxy           = proxy,
             intruder        = intruder,
+            repeater        = RepeaterRuntime(settings.API_V1_PREFIX),
         )
 
     async def start(self) -> None:
@@ -121,6 +125,7 @@ class Container:
         Stop background components.
         """
 
+        await self.repeater.close()
         await self.intruder.close()
         await self.proxy.close()
         await self.runner.stop()

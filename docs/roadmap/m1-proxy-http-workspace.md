@@ -39,11 +39,11 @@
 
 ### REPEATER — Manual authorized request workspace [P1]
 
-- [ ] Modern multi-tab layout with rename, reorder, duplicate, close/reopen and per-vault persistence.
-- [ ] Request/response history, timing, cancellation, error states and per-tab settings.
+- [ ] Modern multi-tab layout with rename, reorder, duplicate, close/reopen and per-vault persistence. — *Progress (backend, uncommitted):* `repeater_tabs` per vault with dense ordering, rename, reorder, move, duplicate, close (100 kept), reopen and delete; 200 open tabs per vault; REST under `/vaults/{id}/repeater/tabs`, `repeater.updated` events, MCP tools; migration `b2f6c8d4a1e7` (`docs/repeater.md`, `test_repeater_tabs.py`, `test_repeater_isolation.py`). Interface still session-only.
+- [ ] Request/response history, timing, cancellation, error states and per-tab settings. — *Progress (backend, uncommitted):* sends through the replay exchange with follow redirects (hops scope-checked), timeout and Content-Length settings; `completed` / `failed` / `cancelled` with duration and error; one send in flight per tab, cancel endpoint; keyset send history, 500 kept per tab; `repeater.sent` events (`test_repeater_send.py`, `test_repeater_history.py`). Interface open.
 - [ ] Safe URL, headers, parameters and body editing with consistent serialization.
-- [ ] Preserve original captured requests and record edits as separate revisions.
-- [ ] Provide comparison between response versions and notes linked to evidence.
+- [ ] Preserve original captured requests and record edits as separate revisions. — *Progress (backend, uncommitted):* the source flow is never changed; each send stores the exact revision sent (raw, target, settings) and can be restored as the draft; flow delete, prune and clear keep sends with their revision (`test_repeater_history.py`). Interface open.
+- [ ] Provide comparison between response versions and notes linked to evidence. — *Progress (backend, uncommitted):* tab notes and per-send notes; each send links its response flow for comparison. Interface and evidence links open.
 - [x] Apply the active engagement policy before sending; surface blocked requests without side effects. — replay is scope-checked on the backend; the error is shown in the tab (`92f8f7b`, `952c330`).
 
 ### INTERCEPT — Traffic review [P1]

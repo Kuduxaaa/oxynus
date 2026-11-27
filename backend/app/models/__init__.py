@@ -17,6 +17,7 @@ from app.models.tag import Tag, TagColor
 from app.models.annotation import Annotation, AnnotationActor, AnnotationKind, annotation_tags
 from app.models.saved_view import SavedView, ViewModule
 from app.models.attack import Attack, AttackResult, AttackStatus
+from app.models.repeater import RepeaterSend, RepeaterTab, SendStatus
 
 __all__ = [
     'BaseModel',
@@ -69,4 +70,7 @@ __all__ = [
     'Attack',
     'AttackResult',
     'AttackStatus',
+    'RepeaterSend',
+    'RepeaterTab',
+    'SendStatus',
 ]

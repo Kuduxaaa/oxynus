@@ -371,6 +371,56 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'redacted, `from_flow_id` restores masked values'),),
     ),
     Capability(
+        name   = 'Repeater tabs (persistent workspace)',
+        rest   = (
+            'GET /vaults/{vault_id}/repeater/tabs',
+            'POST /vaults/{vault_id}/repeater/tabs',
+            'GET /vaults/{vault_id}/repeater/tabs/{tab_id}',
+            'PATCH /vaults/{vault_id}/repeater/tabs/{tab_id}',
+            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/close',
+            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/reopen',
+        ),
+        mcp    = ('repeater_tab_list', 'repeater_tab_get', 'repeater_tab_create', 'repeater_tab_update'),
+        tests  = ('test_repeater_tabs.py', 'test_repeater_isolation.py', 'test_mcp_repeater.py'),
+        policy = 'Vault-isolated; limits enforced on backend',
+        notes  = (
+            ('mcp', 'redacted; masked values restored on edit, placeholders refused; close and reopen through repeater_tab_update'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Repeater tab layout (reorder, duplicate, delete)',
+        rest   = (
+            'POST /vaults/{vault_id}/repeater/tabs/reorder',
+            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/duplicate',
+            'DELETE /vaults/{vault_id}/repeater/tabs/{tab_id}',
+        ),
+        tests  = ('test_repeater_tabs.py',),
+        policy = 'Vault-isolated',
+        notes  = (
+            ('mcp', 'not exposed: arranging and deleting tabs is left to the user'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Repeater send and revision history',
+        rest   = (
+            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/send',
+            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/cancel',
+            'GET /vaults/{vault_id}/repeater/tabs/{tab_id}/sends',
+            'GET /vaults/{vault_id}/repeater/tabs/{tab_id}/sends/{send_id}',
+            'PATCH /vaults/{vault_id}/repeater/tabs/{tab_id}/sends/{send_id}',
+            'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/sends/{send_id}/restore',
+        ),
+        mcp    = ('repeater_send', 'repeater_sends_list', 'repeater_send_get'),
+        tests  = ('test_repeater_send.py', 'test_repeater_history.py', 'test_repeater_isolation.py', 'test_mcp_repeater.py'),
+        policy = 'Scope and Host header checked; upstream TLS policy; workstation guard for agents; bounded history',
+        notes  = (
+            ('mcp', 'redacted, bounded bodies; masked values restored; cancel, notes and restore are user actions'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
         name   = 'Signature validation',
         rest   = ('POST /signatures/validate',),
         mcp    = ('signature_validate',),

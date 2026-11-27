@@ -21,6 +21,7 @@ from app.services.intercept_service import InterceptService
 from app.services.intruder import IntruderServices
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
+from app.services.repeater import RepeaterServices
 from app.services.scan_service import ScanService
 from app.services.body_export_service import BodyExportService
 from app.services.setting_service import SettingService
@@ -201,6 +202,14 @@ def intruder_services(session: SessionDep, container: ContainerDep) -> IntruderS
     return IntruderServices(session, container.bus, container.intruder)
 
 
+def repeater_services(session: SessionDep, container: ContainerDep) -> RepeaterServices:
+    """
+    Provide the Repeater services bound to the sends in flight.
+    """
+
+    return RepeaterServices(session, container.bus, container.repeater)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -218,3 +227,4 @@ Retention = Annotated[RetentionService, Depends(retention_service)]
 FlowDeletes = Annotated[FlowDeleteService, Depends(flow_delete_service)]
 WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
 Intruder = Annotated[IntruderServices, Depends(intruder_services)]
+Repeater = Annotated[RepeaterServices, Depends(repeater_services)]

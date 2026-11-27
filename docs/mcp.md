@@ -140,6 +140,12 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   was copied from a redacted `flow_get`: masked header values and an
   unchanged masked body are sent as stored. A request that would still
   send a placeholder fails with `invalid_value`.
+- `repeater_tab_list`, `repeater_tab_get`, `repeater_tab_create`,
+  `repeater_tab_update` (also closes and reopens), `repeater_send`,
+  `repeater_sends_list`, `repeater_send_get`: persistent Repeater tabs and
+  their send history ([repeater.md](repeater.md)). Drafts are redacted;
+  masked values an agent leaves unchanged in a draft are restored before
+  saving, and a placeholder is never sent.
 - `flow_clear`: delete the vault's history. Refused for agents
   (`permission_denied`); clearing history is a user decision.
 - `flow_delete`: delete chosen flows. Listed so agents know it exists;
@@ -245,13 +251,16 @@ the interface):
   re-serialised. Non-UTF-8 bodies are scanned byte by byte.
 - `mode: "reveal"`: data is returned as stored.
 - `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,
+  `repeater_tab_get`, `repeater_send`, `repeater_send_get`,
   `intercept_get_item`, `finding_get`, `scan_logs`, `payload_items_list`,
   `payload_export` and `annotation_get` accept
   `reveal_secrets: true` for one call. While it is false, that argument is
   refused with `permission_denied`. It is never silently ignored.
 
 Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
-`ws_frames_list`, `ws_frame_get`,
+`repeater_tab_list`, `repeater_tab_get`, `repeater_tab_create`,
+`repeater_tab_update`, `repeater_send`, `repeater_sends_list`,
+`repeater_send_get`, `ws_frames_list`, `ws_frame_get`,
 `intercept_get`, `intercept_update`, `intercept_rules_set`,
 `intercept_list`, `intercept_get_item`, `finding_list`, `finding_get`,
 `finding_create`, `finding_update`, `scan_list`, `scan_start`, `scan_get`,
@@ -264,7 +273,7 @@ returns data as stored (the interface masks it on screen).
 Agents cannot change the policy. No tool reads or writes it. The settings
 service refuses policy writes made during an MCP call. The REST route
 refuses requests that carry MCP transport headers (`MCP-Protocol-Version`,
-`Mcp-Session-Id`). `flow_replay` and `intercept_forward` refuse URLs on
+`Mcp-Session-Id`). `flow_replay`, `repeater_send` and `intercept_forward` refuse URLs on
 the workstation's own `/api/v1/settings` and MCP endpoints on loopback.
 Limits: the API itself is unauthenticated on loopback, so a local process
 with shell access can still call it. History search and intercept rules

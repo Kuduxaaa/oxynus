@@ -15,6 +15,8 @@ from app.repositories.flow_retention import FlowRetentionRepository, PruneMatch
 from app.repositories.payload_collection import CollectionFilter, PayloadCollectionRepository
 from app.repositories.payload_item import PayloadItemRepository
 from app.repositories.proxy_flow import FlowFilter, ProxyFlowRepository
+from app.repositories.repeater_send import RepeaterSendRepository
+from app.repositories.repeater_tab import RepeaterTabRepository
 from app.repositories.saved_view import SavedViewRepository
 from app.repositories.scan import ScanRepository
 from app.repositories.signature import SignatureRepository
@@ -46,6 +48,8 @@ __all__ = [
     'PayloadItemRepository',
     'ProxyFlowRepository',
     'PruneMatch',
+    'RepeaterSendRepository',
+    'RepeaterTabRepository',
     'ResultFilter',
     'SavedViewRepository',
     'ScanRepository',

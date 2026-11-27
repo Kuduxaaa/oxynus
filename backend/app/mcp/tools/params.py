@@ -23,6 +23,8 @@ FlowId = Annotated[int, Field(description='Flow id within the vault (from flow_l
 
 ItemId = Annotated[int, Field(description='Held intercept item id (from intercept_list).')]
 
+TabId = Annotated[int, Field(description='Repeater tab id within the vault (from repeater_tab_list).')]
+
 BodyChars = Annotated[int, Field(
     ge          = 0,
     le          = 1_000_000,

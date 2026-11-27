@@ -10,13 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, ScopeViolationError
-from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
 from app.core.redaction.channel import in_agent_call
 from app.core.scope import extract_host
-from app.core.tls import tls_failure_message
 from app.models import AnnotationKind, FlowKind, FlowSource, ProxyFlow
 from app.repositories import AnnotationMarkRepository, AnnotationRepository, FlowFilter, ProxyFlowRepository, WsSessionRepository
 from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
+from app.runtime.replay import ReplayCall, perform, start_exchange
 from app.schemas.proxy import BodyPart, FlowDetail, FlowSummary, HostSummary, ReplayRequest
 from app.services.annotations import SavedViewService
 from app.services.base import BaseService
@@ -275,51 +274,19 @@ class ProxyService(BaseService):
 
         body = payload.body.encode('utf-8') if payload.body else b''
         request_headers = [(name, value) for name, value in payload.headers if name.lower() != 'content-length']
-        wire_headers = wire_header_pairs(request_headers)
-        body_limit = await CaptureService(self.session, self.bus).body_limit()
 
-        exchange = CapturedExchange(
-            method          = payload.method.upper(),
-            scheme          = parsed.scheme,
-            host            = parsed.host.lower(),
-            port            = parsed.port or (443 if parsed.scheme == 'https' else 80),
-            path            = parsed.path or '/',
-            query           = parsed.query.decode('ascii', errors='replace') or None,
-            http_version    = 'HTTP/1.1',
-            request_headers = request_headers,
-            request         = BodyBuffer(body_limit),
-            response        = BodyBuffer(body_limit),
+        call = ReplayCall(
+            method  = payload.method.upper(),
+            url     = url,
+            headers = request_headers,
+            wire    = wire_header_pairs(request_headers),
+            body    = body,
+            timeout = payload.timeout,
         )
 
-        exchange.request.feed(body)
-
+        body_limit = await CaptureService(self.session, self.bus).body_limit()
         policy = await UpstreamTLSService(self.session, self.bus).policy()
-
-        client_options = {
-            'verify':           policy.context(exchange.host),
-            'follow_redirects': False,
-            'timeout':          payload.timeout,
-            'trust_env':        False,
-        }
-
-        try:
-            async with httpx.AsyncClient(**client_options) as client:
-                async with client.stream(
-                    payload.method.upper(),
-                    url,
-                    headers = wire_headers,
-                    content = body or None,
-                ) as response:
-                    exchange.status_code = response.status_code
-                    exchange.response_headers = header_pairs(response.headers.multi_items())
-
-                    async for chunk in response.aiter_raw():
-                        exchange.response.feed(chunk)
-
-            exchange.finish()
-
-        except httpx.HTTPError as error:
-            exchange.finish(tls_failure_message(error, exchange.host) or f'{error.__class__.__name__}: {error}')
+        exchange = await perform(call, start_exchange(call, parsed, body_limit), policy)
 
         flow = await self.flows.add(ProxyFlow(**flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY)))
         await self.commit()

@@ -94,6 +94,15 @@
   own); result pages, save to history, redacted exports; MCP tools with
   agent quotas and a user-only preview mode. Interface in progress. See
   `docs/intruder.md`.
+- Persistent Repeater (backend, uncommitted): tabs per vault with order,
+  rename, duplicate, close/reopen and per-tab settings (redirects,
+  timeout, Content-Length); sends through the replay path (scope and
+  Host header, upstream TLS policy, exact headers) with timing, error
+  states and cancellation; every send keeps the request revision it sent
+  (the captured flow is untouched) with paging, notes and restore; flow
+  delete, prune and clear keep tabs and sends; MCP tools (redacted,
+  masked values restored). Interface still session-only. See
+  `docs/repeater.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -107,7 +116,9 @@
       on scroll. Filters run on the backend, except "Failed requests",
       which filters the loaded rows (failures have no status code).
 - [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/proxy-protocols.md`.
-- [ ] Repeater tabs and Comparer slots live for the browser session only.
+- [ ] Comparer slots live for the browser session only. Repeater tabs are
+      persisted by the backend (`docs/repeater.md`); the interface still
+      keeps them in the browser session until it is wired.
 - [ ] MCP redaction relies on the loopback-only, unauthenticated API: a
       local process with shell access can still change the policy through
       REST. History search and intercept rules match stored values, so an

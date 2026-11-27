@@ -17,6 +17,7 @@ from app.services.intercept_service import InterceptService
 from app.services.intruder import IntruderServices
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
+from app.services.repeater import RepeaterServices
 from app.services.scan_service import ScanService
 from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
@@ -165,3 +166,11 @@ class Services:
         """
 
         return IntruderServices(self.session, self.container.bus, self.container.intruder)
+
+    @property
+    def repeater(self) -> RepeaterServices:
+        """
+        Repeater tabs, sends and send history.
+        """
+
+        return RepeaterServices(self.session, self.container.bus, self.container.repeater)
