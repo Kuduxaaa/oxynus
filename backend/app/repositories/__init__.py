@@ -6,6 +6,8 @@ from app.repositories.annotation import AnnotationFilter, AnnotationRepository
 from app.repositories.annotation_mark import AnnotationMark, AnnotationMarkRepository
 from app.repositories.annotation_object import AnnotationObjectRepository, findings_of_target
 from app.repositories.app_setting import AppSettingRepository
+from app.repositories.attack import AttackRepository
+from app.repositories.attack_result import AttackResultRepository, ResultFilter
 from app.repositories.finding import FindingFilter, FindingRepository
 from app.repositories.flow_match import FlowMatch
 from app.repositories.flow_retention import FlowRetentionRepository, PruneMatch
@@ -29,6 +31,8 @@ __all__ = [
     'AnnotationObjectRepository',
     'AnnotationRepository',
     'AppSettingRepository',
+    'AttackRepository',
+    'AttackResultRepository',
     'CollectionFilter',
     'FindingFilter',
     'FindingRepository',
@@ -40,6 +44,7 @@ __all__ = [
     'PayloadItemRepository',
     'ProxyFlowRepository',
     'PruneMatch',
+    'ResultFilter',
     'SavedViewRepository',
     'ScanRepository',
     'SignatureRepository',

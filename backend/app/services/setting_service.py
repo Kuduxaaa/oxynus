@@ -14,6 +14,12 @@ from app.schemas.settings import ExportRedactionPolicy, McpRedactionPolicy, Reda
 from app.services.base import BaseService
 
 
+USER_ONLY = ('redaction.', 'intruder.')
+"""
+Setting key prefixes only the user may write.
+"""
+
+
 class SettingService(BaseService):
     """
     Read and write key/value settings.
@@ -52,11 +58,12 @@ class SettingService(BaseService):
             value: JSON-serialisable value.
 
         Raises:
-            PermissionDeniedError: An agent tried to write a redaction policy.
+            PermissionDeniedError: An agent tried to write a redaction policy
+                or the Intruder agent policy.
         """
 
-        if key.startswith('redaction.') and in_agent_call():
-            raise PermissionDeniedError('Redaction policies can only be changed by the user in the interface')
+        if key.startswith(USER_ONLY) and in_agent_call():
+            raise PermissionDeniedError('Redaction policies and the Intruder agent policy can only be changed by the user in the interface')
 
         await self.settings.put(key, value)
         await self.commit()

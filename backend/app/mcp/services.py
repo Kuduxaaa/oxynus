@@ -13,6 +13,7 @@ from app.services.capture import RetentionService
 from app.services.finding_service import FindingService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
+from app.services.intruder import IntruderServices
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.scan_service import ScanService
@@ -147,3 +148,11 @@ class Services:
         """
 
         return WsFrameService(self.session, self.container.bus)
+
+    @property
+    def intruder(self) -> IntruderServices:
+        """
+        Intruder attacks, their lifecycle and results.
+        """
+
+        return IntruderServices(self.session, self.container.bus, self.container.intruder)

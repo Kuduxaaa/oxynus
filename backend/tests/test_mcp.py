@@ -48,6 +48,8 @@ EXPECTED_TOOLS = {
     'payload_collection_delete', 'payload_items_list', 'payload_items_append', 'payload_items_update',
     'payload_items_delete', 'payload_items_normalize', 'payload_import_preview', 'payload_import',
     'payload_export',
+    'attack_create', 'attack_estimate', 'attack_start', 'attack_pause', 'attack_cancel', 'attack_get',
+    'attack_results', 'attack_result_get',
     'tag_list', 'tag_create', 'tag_update', 'tag_delete',
     'annotation_get', 'annotation_set', 'annotation_batch',
     'view_list', 'view_create', 'view_update', 'view_delete',

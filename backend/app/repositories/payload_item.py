@@ -10,7 +10,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from sqlalchemy import and_, bindparam, delete, func, insert, literal, or_, select, update
 
-from app.models import PayloadItem
+from app.models import PayloadItem, PayloadSource
 from app.repositories.base import BaseRepository
 
 
@@ -116,6 +116,46 @@ class PayloadItemRepository(BaseRepository[PayloadItem]):
         result = await self.session.execute(query)
 
         return [(int(row[0]), int(row[1]), row[2]) for row in result.all()]
+
+    async def sourced_page(
+        self,
+        collection_id: int,
+        after:         Optional[Tuple[int, int]],
+        offset:        int,
+        limit:         int,
+    ) -> List[Tuple[int, int, str, bool]]:
+        """
+        One page of values with whether each was lifted from captured
+        traffic, for an attack reading a collection in order.
+
+        Args:
+            collection_id: Collection primary key.
+            after: (position, id) of the last item already seen; when None,
+                the page starts `offset` items into the collection.
+            offset: Items to skip when there is no cursor (a resumed
+                attack seeking its place once).
+            limit: Page size.
+
+        Returns:
+            (position, id, value, captured) rows in order.
+        """
+
+        query = (
+            select(PayloadItem.position, PayloadItem.id, PayloadItem.value, PayloadItem.source)
+            .where(PayloadItem.collection_id == collection_id)
+            .order_by(*ORDER)
+            .limit(limit)
+        )
+
+        if after is not None:
+            query = query.where(after_condition(*after))
+
+        elif offset:
+            query = query.offset(offset)
+
+        result = await self.session.execute(query)
+
+        return [(int(row[0]), int(row[1]), row[2], row[3] == PayloadSource.FLOW) for row in result.all()]
 
     async def last_position(self, collection_id: int) -> int:
         """

@@ -2,7 +2,8 @@
 Runtime container.
 
 Holds the long-lived components of a running workstation (event bus, scan
-runner, proxy runtime, engine registry) and manages their lifecycle. One
+runner, proxy runtime, Intruder executor, engine registry) and manages
+their lifecycle. One
 container is created per application instance, which keeps tests isolated
 and avoids module-level singletons.
 """
@@ -16,6 +17,7 @@ from app.core.events import EventBus, InMemoryEventBus
 from app.core.proxy.config import ProxySettings
 from app.engines import engine_registry
 from app.engines.registry import EngineRegistry
+from app.runtime.intruder import IntruderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.scan_runner import ScanRunner
 from app.services.signature_service import SignatureService
@@ -34,6 +36,7 @@ class Container:
         registry: Engine registry.
         runner: Scan runner.
         proxy: Proxy runtime.
+        intruder: Intruder executor.
     """
 
     settings:        Settings
@@ -42,6 +45,7 @@ class Container:
     registry:        EngineRegistry
     runner:          ScanRunner
     proxy:           ProxyRuntime
+    intruder:        IntruderRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -80,6 +84,13 @@ class Container:
             ),
         )
 
+        intruder = IntruderRuntime(
+            session_factory = session_factory,
+            bus             = bus,
+            budget          = proxy.capture.budget,
+            api_prefix      = settings.API_V1_PREFIX,
+        )
+
         return cls(
             settings        = settings,
             session_factory = session_factory,
@@ -87,6 +98,7 @@ class Container:
             registry        = engine_registry,
             runner          = runner,
             proxy           = proxy,
+            intruder        = intruder,
         )
 
     async def start(self) -> None:
@@ -102,11 +114,13 @@ class Container:
 
         await self.runner.start()
         await self.proxy.open()
+        await self.intruder.recover()
 
     async def stop(self) -> None:
         """
         Stop background components.
         """
 
+        await self.intruder.close()
         await self.proxy.close()
         await self.runner.stop()

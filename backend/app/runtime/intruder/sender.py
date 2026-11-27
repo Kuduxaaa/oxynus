@@ -1,0 +1,219 @@
+"""
+Sending one attack request.
+
+Requests go out through pooled httpx clients, one per upstream TLS
+treatment (verified, or insecure for hosts with an exception), so
+connections are reused across requests exactly like a browser would.
+The clients add no headers of their own: what the template says is what
+is sent, plus Host and Content-Length when they are missing.
+
+Upstream certificates follow the saved policy (`proxy.tls`), like
+replay: a verification failure is recorded with the proxy's message and
+never retried. Network errors (connection, read, write, timeout,
+protocol) are retried up to `retries` times, each retry paced by the
+rate limit like a new request; HTTP responses, whatever their status,
+are never retried. With `follow_redirects`, every hop is checked against
+the scope (and the agent guard) before it is sent.
+
+The response body is read raw (content codings kept) into a buffer
+capped by the capture body limit and reserving the shared capture
+memory budget; the buffer is released once the result is stored.
+"""
+
+import time
+
+from dataclasses import dataclass, field
+from typing import Awaitable, Callable, Dict, List, Optional, Tuple
+
+import httpx
+
+from app.core.intruder import OutgoingRequest, RunOptions
+from app.core.intruder.limits import MAX_REDIRECTS
+from app.core.proxy.capture import BodyBuffer, header_pairs
+from app.core.proxy.capture_budget import MemoryBudget
+from app.core.tls import UpstreamTLSPolicy, tls_failure_message
+
+
+Check = Callable[[str, str], Optional[str]]
+
+
+class Refused(Exception):
+    """
+    Raised from the request hook when a redirect hop is not allowed. The
+    first hop was checked before sending, so the request itself was sent.
+    """
+
+
+@dataclass
+class Exchange:
+    """
+    The outcome of sending one request.
+
+    Attributes:
+        status_code: Response status, None without a response.
+        headers: Response header pairs.
+        body: Response body buffer.
+        duration_ms: Time of the last attempt.
+        error: Failure description.
+        attempts: Attempts made.
+        sent: At least one attempt reached the network.
+    """
+
+    status_code: Optional[int] = None
+    headers:     List[Tuple[str, str]] = field(default_factory=list)
+    body:        Optional[BodyBuffer] = None
+    duration_ms: int = 0
+    error:       Optional[str] = None
+    attempts:    int = 0
+    sent:        bool = True
+
+
+def wire_headers(headers: List[Tuple[str, str]]) -> List[Tuple[bytes, bytes]]:
+    """
+    Headers as bytes: names must be ASCII, values are sent as UTF-8.
+
+    Raises:
+        ValueError: A header name is not ASCII.
+    """
+
+    encoded = []
+
+    for name, value in headers:
+        if not name.isascii():
+            raise ValueError(f'Header name {name!r} must be ASCII')
+
+        encoded.append((name.encode('ascii'), value.encode('utf-8')))
+
+    return encoded
+
+
+class Sender:
+    """
+    Sends the requests of one attack run.
+    """
+
+    def __init__(
+        self,
+        options:    RunOptions,
+        tls:        UpstreamTLSPolicy,
+        body_limit: int,
+        budget:     MemoryBudget,
+        check:      Check,
+        pace:       Callable[[], Awaitable[None]],
+    ):
+        self._options = options
+        self._tls = tls
+        self._body_limit = body_limit
+        self._budget = budget
+        self._check = check
+        self._pace = pace
+        self._clients: Dict[bool, httpx.AsyncClient] = {}
+
+    def client(self, host: str) -> httpx.AsyncClient:
+        """
+        The pooled client for a host's TLS treatment.
+        """
+
+        verified = self._tls.verifies(host)
+
+        if verified not in self._clients:
+            limits = httpx.Limits(max_connections=self._options.concurrency, max_keepalive_connections=self._options.concurrency)
+
+            client = httpx.AsyncClient(
+                verify           = self._tls.context(host),
+                follow_redirects = self._options.follow_redirects,
+                max_redirects    = MAX_REDIRECTS,
+                timeout          = self._options.timeout,
+                trust_env        = False,
+                limits           = limits,
+                event_hooks      = {'request': [self._hook]},
+            )
+
+            client.headers.clear()
+            self._clients[verified] = client
+
+        return self._clients[verified]
+
+    async def _hook(self, request: httpx.Request) -> None:
+        """
+        Check every request the client is about to send, redirects included.
+
+        Raises:
+            Refused: The destination is not allowed.
+        """
+
+        reason = self._check(request.url.host, str(request.url))
+
+        if reason is not None:
+            raise Refused(reason)
+
+    async def close(self) -> None:
+        """
+        Close every pooled client.
+        """
+
+        for client in self._clients.values():
+            await client.aclose()
+
+        self._clients.clear()
+
+    async def send(self, request: OutgoingRequest) -> Exchange:
+        """
+        Send a request, retrying network errors.
+
+        Args:
+            request: The request.
+
+        Returns:
+            Exchange; failures are reported in `error`, never raised.
+        """
+
+        try:
+            headers = wire_headers(request.headers)
+
+        except ValueError as error:
+            return Exchange(error=str(error), sent=False)
+
+        attempts = 0
+
+        while True:
+            attempts += 1
+            buffer = BodyBuffer(self._body_limit, self._budget)
+            started = time.monotonic()
+
+            try:
+                async with self.client(request.host).stream(request.method, request.url, headers=headers, content=request.body or None) as response:
+                    status = response.status_code
+                    received = header_pairs(response.headers.multi_items())
+
+                    async for chunk in response.aiter_raw():
+                        buffer.feed(chunk)
+
+                return Exchange(status, received, buffer, elapsed(started), None, attempts)
+
+            except Refused as error:
+                buffer.release()
+
+                return Exchange(error=str(error), attempts=attempts, duration_ms=elapsed(started))
+
+            except httpx.TransportError as error:
+                buffer.release()
+                failure = tls_failure_message(error, request.host)
+
+                if failure is not None or attempts > self._options.retries:
+                    return Exchange(error=failure or f'{error.__class__.__name__}: {error}', attempts=attempts, duration_ms=elapsed(started))
+
+            except (httpx.HTTPError, httpx.InvalidURL) as error:
+                buffer.release()
+
+                return Exchange(error=f'{error.__class__.__name__}: {error}', attempts=attempts, duration_ms=elapsed(started))
+
+            await self._pace()
+
+
+def elapsed(started: float) -> int:
+    """
+    Milliseconds since a monotonic stamp.
+    """
+
+    return int((time.monotonic() - started) * 1000)

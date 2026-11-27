@@ -1,8 +1,9 @@
 """
 Workstation settings endpoints.
 
-The redaction policies decide what agents and exports may see, so only
-the user may change them. MCP tools have no way to write them, the
+The redaction policies decide what agents and exports may see, and the
+Intruder agent policy what attacks agents may run, so only the user may
+change them. MCP tools have no way to write them, the
 service refuses writes made on an agent's behalf, and this router refuses
 requests that arrive with MCP transport headers (a client that tunnels
 MCP traffic, or an agent replaying its own session against the API).
@@ -10,8 +11,9 @@ MCP traffic, or an agent replaying its own session against the API).
 
 from fastapi import APIRouter, Request
 
-from app.api.deps import AppSettings
+from app.api.deps import AppSettings, Intruder
 from app.core.exceptions import PermissionDeniedError
+from app.schemas.intruder import IntruderSettings
 from app.schemas.settings import RedactionSettings, RedactionSettingsUpdate
 
 
@@ -20,12 +22,14 @@ router = APIRouter(prefix='/settings', tags=['settings'])
 MCP_HEADERS = ('mcp-protocol-version', 'mcp-session-id')
 
 
-def refuse_agent_transport(request: Request) -> None:
+def refuse_agent_transport(request: Request, setting: str = 'redaction', label: str = 'Redaction policies') -> None:
     """
     Refuse a policy change that comes through the MCP transport.
 
     Args:
         request: Incoming request.
+        setting: The policy, for the error details.
+        label: The policy, for the message.
 
     Raises:
         PermissionDeniedError: The request carries MCP transport headers.
@@ -33,8 +37,8 @@ def refuse_agent_transport(request: Request) -> None:
 
     if any(header in request.headers for header in MCP_HEADERS):
         raise PermissionDeniedError(
-            'Redaction policies can only be changed by the user in the interface',
-            details = {'setting': 'redaction'},
+            f'{label} can only be changed by the user in the interface',
+            details = {'setting': setting},
         )
 
 
@@ -58,3 +62,24 @@ async def update_redaction(payload: RedactionSettingsUpdate, request: Request, s
     refuse_agent_transport(request)
 
     return await settings.set_redaction(payload)
+
+
+@router.get('/intruder', response_model=IntruderSettings)
+async def get_intruder(intruder: Intruder) -> IntruderSettings:
+    """
+    What agents may do with Intruder (`allowed` or `preview`).
+    """
+
+    return await intruder.policy.get()
+
+
+@router.put('/intruder', response_model=IntruderSettings)
+async def update_intruder(payload: IntruderSettings, request: Request, intruder: Intruder) -> IntruderSettings:
+    """
+    Change the Intruder agent policy (user only). Announces
+    `settings.updated` with key `intruder.agents`.
+    """
+
+    refuse_agent_transport(request, 'intruder.agents', 'The Intruder agent policy')
+
+    return await intruder.policy.set(payload)

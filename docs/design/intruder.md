@@ -1,8 +1,9 @@
 # Design: Intruder
 
-Status: proposed, next to build after WebSocket history. Roadmap M2
-("Intruder workspace"). Builds on payload collections (`docs/payloads.md`),
-scope, the upstream TLS policy and the redaction policies.
+Status: backend built (uncommitted), interface in progress. Reference:
+`docs/intruder.md`. Roadmap M2 ("Intruder workspace"). Builds on payload
+collections (`docs/payloads.md`), scope, the upstream TLS policy and the
+redaction policies.
 
 ## Problem
 

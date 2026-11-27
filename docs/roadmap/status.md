@@ -85,6 +85,15 @@
   events; frame API with paging, filters, search and a redacted JSON
   lines export; MCP tools (redacted); HAR `_webSocketMessages`; frame
   bytes in retention. Interface in progress. See `docs/websocket.md`.
+- Intruder (backend, uncommitted): attacks per vault from a template or a
+  history flow, four strategies as lazy generators with exact totals,
+  collection, inline, number and null payloads with processing steps,
+  bounded-regex matchers; a backend executor with concurrency, rate and
+  quota limits, per-request scope checks, the upstream TLS policy,
+  pause/resume/cancel and restart recovery (paused, never resumed on its
+  own); result pages, save to history, redacted exports; MCP tools with
+  agent quotas and a user-only preview mode. Interface in progress. See
+  `docs/intruder.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -124,7 +133,8 @@
 - [ ] Query language for HTTP history filtering
 - [ ] Saved filters, bookmarks and request tags (stored on the backend)
       — backend done (`cd904ee`), interface in progress
-- [ ] Automate / intruder-style fuzzing from a captured request
+- [ ] Automate / intruder-style fuzzing from a captured request — backend uncommitted
+      (`docs/intruder.md`), interface in progress
 - [ ] HAR import and export, with optional redaction of cookies, tokens and
       credentials
 - [ ] WebSocket message history — backend uncommitted (`docs/websocket.md`), interface in progress;

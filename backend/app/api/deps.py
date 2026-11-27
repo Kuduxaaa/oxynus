@@ -17,6 +17,7 @@ from app.services.capture import RetentionService
 from app.services.finding_service import FindingService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
+from app.services.intruder import IntruderServices
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.scan_service import ScanService
@@ -183,6 +184,14 @@ def ws_frame_service(session: SessionDep, container: ContainerDep) -> WsFrameSer
     return WsFrameService(session, container.bus)
 
 
+def intruder_services(session: SessionDep, container: ContainerDep) -> IntruderServices:
+    """
+    Provide the Intruder services bound to the executor.
+    """
+
+    return IntruderServices(session, container.bus, container.intruder)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -198,3 +207,4 @@ HarExports = Annotated[HarExportService, Depends(har_export_service)]
 HarImports = Annotated[HarImportService, Depends(har_import_service)]
 Retention = Annotated[RetentionService, Depends(retention_service)]
 WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
+Intruder = Annotated[IntruderServices, Depends(intruder_services)]

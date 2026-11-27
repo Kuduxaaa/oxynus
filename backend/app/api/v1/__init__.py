@@ -4,7 +4,7 @@ Version 1 of the REST API.
 
 from fastapi import APIRouter
 
-from app.api.v1 import annotations, capture, findings, har, payloads, proxy, realtime, scans, settings, signatures, system, vaults, websocket
+from app.api.v1 import annotations, capture, findings, har, intruder, payloads, proxy, realtime, scans, settings, signatures, system, vaults, websocket
 
 
 api_router = APIRouter()
@@ -16,4 +16,7 @@ for router in payloads.routers:
     api_router.include_router(router)
 
 for router in annotations.routers:
+    api_router.include_router(router)
+
+for router in intruder.routers:
     api_router.include_router(router)

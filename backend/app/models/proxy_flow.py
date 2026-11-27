@@ -25,12 +25,14 @@ class FlowSource(str, enum.Enum):
 
     PROXY flows were captured by the intercepting proxy; REPLAY flows were
     sent from the workstation's replay tool; IMPORT flows were read from a
-    HAR file (`docs/har.md`).
+    HAR file (`docs/har.md`); INTRUDER flows are attack results a user
+    saved to history (`docs/intruder.md`).
     """
 
-    PROXY  = 'proxy'
-    REPLAY = 'replay'
-    IMPORT = 'import'
+    PROXY    = 'proxy'
+    REPLAY   = 'replay'
+    IMPORT   = 'import'
+    INTRUDER = 'intruder'
 
 
 class FlowKind(str, enum.Enum):

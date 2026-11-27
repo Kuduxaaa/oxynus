@@ -16,6 +16,7 @@ from app.models.payload_item import PayloadItem, PayloadSource
 from app.models.tag import Tag, TagColor
 from app.models.annotation import Annotation, AnnotationActor, AnnotationKind, annotation_tags
 from app.models.saved_view import SavedView, ViewModule
+from app.models.attack import Attack, AttackResult, AttackStatus
 
 __all__ = [
     'BaseModel',
@@ -65,4 +66,7 @@ __all__ = [
     'annotation_tags',
     'SavedView',
     'ViewModule',
+    'Attack',
+    'AttackResult',
+    'AttackStatus',
 ]

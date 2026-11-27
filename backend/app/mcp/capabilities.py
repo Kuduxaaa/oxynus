@@ -249,6 +249,70 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Intruder attacks (drafts, positions, estimate)',
+        rest   = (
+            'GET /vaults/{vault_id}/attacks',
+            'POST /vaults/{vault_id}/attacks',
+            'POST /vaults/{vault_id}/attacks/positions',
+            'GET /vaults/{vault_id}/attacks/{attack_id}',
+            'PATCH /vaults/{vault_id}/attacks/{attack_id}',
+            'DELETE /vaults/{vault_id}/attacks/{attack_id}',
+            'POST /vaults/{vault_id}/attacks/{attack_id}/estimate',
+        ),
+        mcp    = ('attack_create', 'attack_estimate', 'attack_get'),
+        tests  = (
+            'test_intruder_template.py', 'test_intruder_strategies.py', 'test_intruder_processing.py',
+            'test_intruder_api.py', 'test_intruder_isolation.py', 'test_mcp_intruder.py',
+        ),
+        policy = 'Vault-isolated; collections reachable by the payload rules; limits enforced on backend',
+        notes  = (
+            ('mcp', 'redacted; masked placeholders refused'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Intruder run control',
+        rest   = (
+            'POST /vaults/{vault_id}/attacks/{attack_id}/start',
+            'POST /vaults/{vault_id}/attacks/{attack_id}/pause',
+            'POST /vaults/{vault_id}/attacks/{attack_id}/resume',
+            'POST /vaults/{vault_id}/attacks/{attack_id}/cancel',
+        ),
+        mcp    = ('attack_start', 'attack_pause', 'attack_cancel'),
+        tests  = ('test_intruder_executor.py', 'test_intruder_control.py', 'test_intruder_payloads.py', 'test_mcp_intruder.py'),
+        policy = 'Scope checked per request; upstream TLS policy; quotas and rate limits on backend; agent quotas',
+        notes  = (
+            ('mcp', 'agent quotas (10,000 requests, 10/s); refused in preview mode; resume is a user action'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Intruder results',
+        rest   = (
+            'GET /vaults/{vault_id}/attacks/{attack_id}/results',
+            'GET /vaults/{vault_id}/attacks/{attack_id}/results/export',
+            'GET /vaults/{vault_id}/attacks/{attack_id}/results/{index}',
+            'POST /vaults/{vault_id}/attacks/{attack_id}/results/{index}/save',
+        ),
+        mcp    = ('attack_results', 'attack_result_get'),
+        tests  = ('test_intruder_results.py', 'test_intruder_isolation.py', 'test_mcp_intruder.py'),
+        policy = 'Export redaction policy (REST export); MCP redaction policy (MCP); saved to history on demand only',
+        notes  = (
+            ('mcp', 'redacted, captured payloads masked whole, bounded bodies'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Intruder agent policy',
+        rest   = ('GET /settings/intruder', 'PUT /settings/intruder'),
+        tests  = ('test_intruder_api.py', 'test_mcp_intruder.py'),
+        policy = 'User only; agents refused',
+        notes  = (
+            ('mcp', 'not writable by agents; its effect is reported by attack_start'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
         name   = 'Intercept',
         rest   = (
             'GET /proxy/intercept',
