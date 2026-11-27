@@ -19,6 +19,7 @@ from app.services.finding_service import FindingService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
 from app.services.intruder import IntruderServices
+from app.services.notes import NoteServices
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.repeater import RepeaterServices
@@ -210,6 +211,14 @@ def repeater_services(session: SessionDep, container: ContainerDep) -> RepeaterS
     return RepeaterServices(session, container.bus, container.repeater)
 
 
+def note_services(session: SessionDep, container: ContainerDep) -> NoteServices:
+    """
+    Provide the research notebook services.
+    """
+
+    return NoteServices(session, container.bus)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -228,3 +237,4 @@ FlowDeletes = Annotated[FlowDeleteService, Depends(flow_delete_service)]
 WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
 Intruder = Annotated[IntruderServices, Depends(intruder_services)]
 Repeater = Annotated[RepeaterServices, Depends(repeater_services)]
+Notes = Annotated[NoteServices, Depends(note_services)]

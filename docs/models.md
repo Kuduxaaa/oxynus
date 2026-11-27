@@ -25,7 +25,7 @@ Each model is marked with how it is exposed today:
 | [Asset](#asset) | `assets` | Schema only, not exposed yet |
 | [Module](#module) | `modules` | Schema only, not exposed yet |
 | [Workflow](#workflow) | `workflows` | Schema only, not exposed yet |
-| [Note](#note) | `notes` | Schema only, not exposed yet |
+| [Note, NoteFolder, NoteRevision, NoteLink](#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/vaults/{id}/notes` ([notes.md](notes.md)) |
 | [SystemConfig](#systemconfig) | `system_configs` | Not in the schema: no migration creates the table |
 
 ---
@@ -60,7 +60,8 @@ one vault.
 
 **Relationships (backrefs defined on the child models):** `targets` (1→N,
 `cascade='all, delete-orphan'`), `proxy_flows` (1→N, `cascade='all,
-delete-orphan'`), `workflows` (1→N), `notes` (1→N).
+delete-orphan'`), `workflows` (1→N). Notes and note folders reference the
+vault by foreign key only (no ORM relationship).
 
 **Methods:** `scope` (property) builds an immutable `ScopePolicy`
 (`app/core/scope.py`) from `scope_rules`. `is_in_scope(domain)` is
@@ -104,8 +105,7 @@ hierarchies such as Domain → Subdomain → Endpoint.
 
 **Relationships:** `vault` (backref `Vault.targets`), `children` / `parent`
 (self, `children` has `cascade='all, delete-orphan'`), and the backrefs
-`assets`, `scans`, `findings` (1→N, each `cascade='all, delete-orphan'`)
-and `notes` (1→N).
+`assets`, `scans`, `findings` (1→N, each `cascade='all, delete-orphan'`).
 
 **Methods:** `mark_scanned()` sets `last_scanned_at` to `datetime.utcnow()`.
 
@@ -515,31 +515,42 @@ Scan → Vuln Scan.
 
 ---
 
-## Note
+## Note, NoteFolder, NoteRevision, NoteLink
 
-**File:** `notes.py` · **Table:** `notes` · **Exposure:** schema only, not
-exposed yet
+**File:** `notes.py` · **Tables:** `research_notes`, `note_folders`,
+`note_revisions`, `note_links`, `note_tags` · **Exposure:** API
+([notes.md](notes.md))
 
-Free-form notes attached to a Vault, to a Target, or to neither (global).
+The research notebook. A Note (`research_notes`) belongs to a vault
+(`ON DELETE CASCADE`) and optionally a NoteFolder (`ON DELETE SET NULL`).
 
 | Field | Type | Notes |
 |---|---|---|
-| `title` | String(255) | Nullable |
-| `content` | Text | Not null |
-| `note_type` | Enum `NoteType` | Not null, default `GENERAL` |
-| `note_tags` | JSON | Default `[]` |
-| `is_pinned` | Boolean | Default `False` |
-| `vault_id` | FK → `vaults.id` | Nullable, `ON DELETE CASCADE` |
-| `target_id` | FK → `targets.id` | Nullable, `ON DELETE CASCADE` |
+| `vault_id` | FK → `vaults.id` | Not null, `ON DELETE CASCADE` |
+| `folder_id` | FK → `note_folders.id` | Nullable, `ON DELETE SET NULL` |
+| `title` | String(200) | Not null |
+| `body` | Text | Not null, Markdown up to 1 MiB |
+| `size`, `tasks_total`, `tasks_done` | Integer | Read from the body on save |
+| `pinned` | Boolean | Default `False` |
+| `template` | String(16) | Nullable: `journal`, `hypothesis`, `checklist`, `timeline`, `finding` |
+| `actor` | String(8) | `user` or `agent` (last writer) |
+| `archived_at` | DateTime (tz) | Nullable |
 
-**Relationships:** `vault` (backref `Vault.notes`), `target` (backref
-`Target.notes`).
+**Relationships:** `tags` (many-to-many with `Tag` through `note_tags`,
+both sides `ON DELETE CASCADE`).
 
-**Methods:** `add_tag(tag)`, `remove_tag(tag)` (both change the JSON list in
-place), `context` (property: `Target: …`, `Vault: …` or `Global`).
+NoteFolder (`note_folders`): `vault_id` (CASCADE), `parent_id` (self,
+SET NULL), `name` String(100). NoteRevision (`note_revisions`): `note_id`
+(CASCADE), `title`, `body`, `size`, `actor`, `created_at`, `updated_at`.
+NoteLink (`note_links`): primary key (`note_id`, `kind`, `object_id`),
+`vault_id`; no foreign key to the referenced object, so deleting an object
+never touches a note.
 
-### `NoteType`
-`GENERAL`, `FINDING`, `TODO`, `METHODOLOGY`, `PERSONAL`
+The initial schema's `notes` table (fields `title`, `content`,
+`note_type`, `note_tags`, `is_pinned`, `vault_id`, `target_id`) was an
+early draft that nothing used. It stays in existing databases, is no
+longer mapped, and is ignored by `alembic check` (`RETIRED_TABLES` in
+`migrations/env.py`).
 
 ---
 
@@ -581,11 +592,13 @@ Back up the key file (or keep the variable) together with the database.
 Vault ──┬── Target ──┬── Asset ── (self: parent / children)
         │            ├── Scan ──── Finding
         │            ├── Finding
-        │            ├── Note
         │            └── (self: parent / children)
         ├── ProxyFlow
         ├── Workflow
-        └── Note
+        ├── NoteFolder ── (self: parent)
+        └── Note ──┬── NoteRevision
+                   ├── NoteLink (kind + object id, no FK)
+                   └── Tag (note_tags)
 
 Module ──── Scan
 Signature ── Finding
@@ -595,6 +608,7 @@ SystemConfig (standalone, not migrated)
 ```
 
 Delete behaviour: deleting a Vault removes its Targets, ProxyFlows,
-Workflows and Notes (database `CASCADE`). Deleting a Target removes its
-Assets, Scans, Findings and Notes. Deleting a Scan keeps its Findings and
+Workflows, Notes and note folders (database `CASCADE`). Deleting a Target
+removes its Assets, Scans and Findings; notes that reference them keep the
+reference, which reads as missing. Deleting a Scan keeps its Findings and
 sets their `scan_id` to null.

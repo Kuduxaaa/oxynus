@@ -1,0 +1,73 @@
+"""
+Note folder queries.
+"""
+
+from typing import Dict, List, Optional
+
+from sqlalchemy import func, select, update
+
+from app.models import Note, NoteFolder
+from app.repositories.base import BaseRepository
+
+
+class NoteFolderRepository(BaseRepository[NoteFolder]):
+    """
+    Data access for note folders.
+    """
+
+    model = NoteFolder
+
+    async def list_for_vault(self, vault_id: int) -> List[NoteFolder]:
+        """
+        A vault's folders by name.
+        """
+
+        return await self.list(NoteFolder.vault_id == vault_id, order_by=(func.lower(NoteFolder.name), NoteFolder.id))
+
+    async def count_for_vault(self, vault_id: int) -> int:
+        """
+        Folders of a vault.
+        """
+
+        return await self.count(NoteFolder.vault_id == vault_id)
+
+    async def name_taken(self, vault_id: int, parent_id: Optional[int], name: str, exclude_id: Optional[int] = None) -> bool:
+        """
+        Whether a sibling already has this name (case-insensitive).
+        """
+
+        conditions = [
+            NoteFolder.vault_id == vault_id,
+            NoteFolder.parent_id.is_(None) if parent_id is None else NoteFolder.parent_id == parent_id,
+            func.lower(NoteFolder.name) == name.lower(),
+        ]
+
+        if exclude_id is not None:
+            conditions.append(NoteFolder.id != exclude_id)
+
+        return await self.count(*conditions) > 0
+
+    async def note_counts(self, vault_id: int) -> Dict[int, int]:
+        """
+        Active notes directly inside each folder of a vault.
+        """
+
+        result = await self.session.execute(
+            select(Note.folder_id, func.count())
+            .where(Note.vault_id == vault_id, Note.folder_id.is_not(None), Note.archived_at.is_(None))
+            .group_by(Note.folder_id)
+        )
+
+        return {int(folder_id): int(count) for folder_id, count in result.all()}
+
+    async def reparent_children(self, folder_id: int, parent_id: Optional[int]) -> None:
+        """
+        Move a folder's subfolders to another parent (None: top level).
+        """
+
+        await self.session.execute(
+            update(NoteFolder)
+            .where(NoteFolder.parent_id == folder_id)
+            .values(parent_id=parent_id)
+            .execution_options(synchronize_session=False)
+        )

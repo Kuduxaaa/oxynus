@@ -631,6 +631,79 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Research notes (Markdown notebook, templates, search)',
+        rest   = (
+            'GET /vaults/{vault_id}/notes',
+            'POST /vaults/{vault_id}/notes',
+            'GET /vaults/{vault_id}/notes/templates',
+            'GET /vaults/{vault_id}/notes/{note_id}',
+            'PATCH /vaults/{vault_id}/notes/{note_id}',
+            'POST /vaults/{vault_id}/notes/{note_id}/archive',
+            'POST /vaults/{vault_id}/notes/{note_id}/restore',
+            'DELETE /vaults/{vault_id}/notes/{note_id}',
+        ),
+        mcp    = ('note_list', 'note_get', 'note_create', 'note_update', 'note_templates'),
+        tests  = (
+            'test_notes_api.py', 'test_notes_search.py', 'test_notes_isolation.py', 'test_mcp_notes.py',
+        ),
+        policy = 'Vault-isolated; actor recorded; limits enforced on backend',
+        notes  = (
+            ('mcp', 'redacted by policy, placeholders refused, append for journals; archive and delete are user actions'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Note revisions',
+        rest   = (
+            'GET /vaults/{vault_id}/notes/{note_id}/revisions',
+            'GET /vaults/{vault_id}/notes/{note_id}/revisions/{revision_id}',
+            'POST /vaults/{vault_id}/notes/{note_id}/revisions/{revision_id}/restore',
+        ),
+        tests  = ('test_notes_revisions.py', 'test_notes_isolation.py'),
+        policy = 'Autosaves coalesced; bounded history',
+        notes  = (
+            ('mcp', 'not exposed: restoring history is left to the user'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Note folders',
+        rest   = (
+            'GET /vaults/{vault_id}/notes/folders',
+            'POST /vaults/{vault_id}/notes/folders',
+            'PATCH /vaults/{vault_id}/notes/folders/{folder_id}',
+            'DELETE /vaults/{vault_id}/notes/folders/{folder_id}',
+        ),
+        mcp    = ('note_folder_list',),
+        tests  = ('test_notes_folders.py', 'test_notes_isolation.py', 'test_mcp_notes.py'),
+        policy = 'Vault-isolated; deleting a folder keeps its notes',
+        notes  = (
+            ('mcp', 'read-only; agents file notes with folder_id'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Note references, backlinks and graph',
+        rest   = ('GET /vaults/{vault_id}/notes/backlinks', 'GET /vaults/{vault_id}/notes/graph'),
+        mcp    = ('note_backlinks', 'note_graph'),
+        tests  = ('test_notes_links.py', 'test_notes_isolation.py', 'test_mcp_notes.py'),
+        policy = 'Resolved on read, never copied; missing objects flagged',
+        notes  = (
+            ('mcp', 'labels redacted by policy'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Note export (portable Markdown)',
+        rest   = ('GET /vaults/{vault_id}/notes/export', 'GET /vaults/{vault_id}/notes/{note_id}/export'),
+        tests  = ('test_notes_export.py', 'test_notes_isolation.py'),
+        policy = 'Export redaction policy; portable mode drops references and ids',
+        notes  = (
+            ('mcp', 'not exposed: exports are downloads for the user'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
         name   = 'Asset inventory',
         policy = 'Schema only',
         status = 'schema only',

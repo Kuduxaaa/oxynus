@@ -15,6 +15,7 @@ from app.services.flow_delete_service import FlowDeleteService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
 from app.services.intruder import IntruderServices
+from app.services.notes import NoteServices
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.repeater import RepeaterServices
@@ -174,3 +175,11 @@ class Services:
         """
 
         return RepeaterServices(self.session, self.container.bus, self.container.repeater)
+
+    @property
+    def notes(self) -> NoteServices:
+        """
+        Research notes, folders, references and exports.
+        """
+
+        return NoteServices(self.session, self.container.bus)

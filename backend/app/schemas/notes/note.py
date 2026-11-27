@@ -1,0 +1,164 @@
+"""
+Note schemas (`docs/notes.md`).
+"""
+
+from typing import List, Optional
+
+from pydantic import Field
+
+from app.core.notes.links import LinkKind
+from app.core.notes.templates import NoteTemplate
+from app.schemas.common import ReadSchema, Schema, UTCDateTime
+from app.schemas.notes.fields import NoteBody, NoteTagIds, NoteTitle
+
+
+class NoteCreate(Schema):
+    """
+    A new note. With `template`, an omitted title or body comes from the
+    template; without one the title defaults to "Untitled".
+    """
+
+    title:     Optional[NoteTitle] = None
+    body:      Optional[NoteBody] = None
+    folder_id: Optional[int] = None
+    pinned:    bool = False
+    template:  Optional[NoteTemplate] = None
+    tag_ids:   NoteTagIds = Field(default_factory=list)
+
+
+class NoteUpdate(Schema):
+    """
+    Changes to a note; omitted fields are unchanged. `folder_id: null`
+    moves the note to the top level, `template: null` clears the template
+    and `tag_ids` replaces the tags (`null` or `[]` removes them).
+    """
+
+    title:     Optional[NoteTitle] = None
+    body:      Optional[NoteBody] = None
+    folder_id: Optional[int] = None
+    pinned:    Optional[bool] = None
+    template:  Optional[NoteTemplate] = None
+    tag_ids:   Optional[NoteTagIds] = None
+
+
+class NoteLinkRead(ReadSchema):
+    """
+    A resolved reference: the object's current label when it exists in the
+    vault; otherwise `exists` is false and `label` falls back to the
+    alias written in the note, or `<kind> <id>`.
+    """
+
+    kind:   LinkKind
+    id:     int
+    label:  str
+    exists: bool
+    alias:  Optional[str] = None
+
+
+class NoteRef(ReadSchema):
+    """
+    A note named in another note's backlinks.
+    """
+
+    id:          int
+    title:       str
+    archived_at: Optional[UTCDateTime] = None
+
+
+class NoteSummary(ReadSchema):
+    """
+    A note without its body: what lists show. `excerpt` is the start of
+    the body on one line; `tasks_total` / `tasks_done` count Markdown task
+    items; `link_count` the distinct objects referenced.
+    """
+
+    id:          int
+    vault_id:    int
+    folder_id:   Optional[int] = None
+    title:       str
+    excerpt:     str = ''
+    pinned:      bool
+    template:    Optional[NoteTemplate] = None
+    actor:       str
+    tag_ids:     List[int] = Field(default_factory=list)
+    size:        int
+    tasks_total: int
+    tasks_done:  int
+    link_count:  int = 0
+    created_at:  Optional[UTCDateTime] = None
+    updated_at:  Optional[UTCDateTime] = None
+    archived_at: Optional[UTCDateTime] = None
+
+
+class NotePage(ReadSchema):
+    """
+    One page of notes and the cursor of the next (None on the last).
+    """
+
+    items:       List[NoteSummary]
+    next_cursor: Optional[str] = None
+
+
+class NoteRead(NoteSummary):
+    """
+    A note with its body, resolved references in first-mention order,
+    the notes that reference it and how many revisions it keeps.
+    """
+
+    body:           str
+    links:          List[NoteLinkRead] = Field(default_factory=list)
+    backlinks:      List[NoteRef] = Field(default_factory=list)
+    revision_count: int = 0
+
+
+class Backlinks(ReadSchema):
+    """
+    The notes referencing one object, most recently changed first.
+    """
+
+    object: NoteLinkRead
+    notes:  List[NoteSummary]
+
+
+class GraphNode(ReadSchema):
+    """
+    A note or an object in the reference graph; `key` is `<kind>:<id>`.
+    """
+
+    key:    str
+    kind:   LinkKind
+    id:     int
+    label:  str
+    exists: bool
+
+
+class GraphEdge(ReadSchema):
+    """
+    A reference from a note (`source`) to an object (`target`), by key.
+    """
+
+    source: str
+    target: str
+
+
+class NoteGraph(ReadSchema):
+    """
+    A vault's notes, the objects they reference and the references.
+    `truncated` is true when the edge bound was reached.
+    """
+
+    nodes:     List[GraphNode]
+    edges:     List[GraphEdge]
+    truncated: bool = False
+
+
+class TemplateRead(ReadSchema):
+    """
+    A built-in template; `{date}` in title and body is filled in when a
+    note is made from it.
+    """
+
+    name:        NoteTemplate
+    title:       str
+    description: str
+    body:        str

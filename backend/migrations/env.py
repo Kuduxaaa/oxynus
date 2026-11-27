@@ -9,6 +9,7 @@ SQLite uses batch mode so ALTER TABLE operations work there too.
 import asyncio
 
 from logging.config import fileConfig
+from typing import Any
 
 from alembic import context
 from sqlalchemy import pool
@@ -28,6 +29,30 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+RETIRED_TABLES = frozenset({'notes'})
+"""
+Tables an earlier migration created that no model maps any more. They are
+kept in existing databases (migrations are additive) and ignored when
+comparing the models with the database. `notes` was an early draft that
+`research_notes` replaced (docs/notes.md).
+"""
+
+
+def include_object(object: Any, name: str, type_: str, reflected: bool, compare_to: Any) -> bool:
+    """
+    Leave retired tables and their indexes out of autogenerate and check.
+
+    Returns:
+        False for a retired table or an index of one.
+    """
+
+    if type_ == 'table':
+        return name not in RETIRED_TABLES
+
+    table = getattr(object, 'table', None)
+
+    return table is None or table.name not in RETIRED_TABLES
+
 
 def run_migrations_offline() -> None:
     """
@@ -37,6 +62,7 @@ def run_migrations_offline() -> None:
     context.configure(
         url             = settings.DATABASE_URL,
         target_metadata = target_metadata,
+        include_object  = include_object,
         literal_binds   = True,
         render_as_batch = True,
         dialect_opts    = {'paramstyle': 'named'},
@@ -57,6 +83,7 @@ def do_run_migrations(connection: Connection) -> None:
     context.configure(
         connection      = connection,
         target_metadata = target_metadata,
+        include_object  = include_object,
         render_as_batch = connection.dialect.name == 'sqlite',
     )
 

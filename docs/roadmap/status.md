@@ -104,6 +104,17 @@
   masked values restored). Interface (`da3c6d2`): tabs kept with the
   vault, autosaved drafts, send history, restore and compare. See
   `docs/repeater.md`.
+- Research notes (backend, uncommitted): Markdown notes per vault in
+  folders, with vault tags, pins, built-in templates (journal, hypothesis,
+  checklist, timeline, finding write-up), task counts, autosaved
+  revisions (coalesced per writer within a minute, 200 kept, restore),
+  `[[kind:id]]` references to flows, targets, findings, scans, assets,
+  notes, payload collections, attacks and Repeater tabs resolved on read
+  (gone objects read as missing), backlinks and a reference graph,
+  ranked search with keyset pages, and Markdown / ZIP export (portable
+  mode, export redaction policy); MCP tools with redaction, agent actor,
+  placeholders refused and append for journals. Interface in progress.
+  See `docs/notes.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -184,7 +195,7 @@
 ### Research workflow
 - [ ] Research Object Model: provenance-linked assets, traffic, tests,
       evidence and findings (`docs/research-framework.md`)
-- [ ] Notes (per vault and per target, markdown)
+- [ ] Notes interface (backend available: `docs/notes.md`)
 - [ ] Workflows: chain engines and modules into reusable pipelines
 - [ ] Reporting: export findings to Markdown / PDF / platform formats
 - [ ] Bug bounty platform integration (scope import, report submission)

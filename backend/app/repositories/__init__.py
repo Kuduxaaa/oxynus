@@ -12,6 +12,12 @@ from app.repositories.finding import FindingFilter, FindingRepository
 from app.repositories.flow_delete import FlowDeleteRepository
 from app.repositories.flow_match import FlowMatch
 from app.repositories.flow_retention import FlowRetentionRepository, PruneMatch
+from app.repositories.note import NoteRepository
+from app.repositories.note_folder import NoteFolderRepository
+from app.repositories.note_link import NoteLinkRepository
+from app.repositories.note_object import NoteObjectRepository
+from app.repositories.note_query import NoteCursor, NoteFilter
+from app.repositories.note_revision import NoteRevisionRepository
 from app.repositories.payload_collection import CollectionFilter, PayloadCollectionRepository
 from app.repositories.payload_item import PayloadItemRepository
 from app.repositories.proxy_flow import FlowFilter, ProxyFlowRepository
@@ -44,6 +50,13 @@ __all__ = [
     'FrameFilter',
     'FlowMatch',
     'FlowRetentionRepository',
+    'NoteCursor',
+    'NoteFilter',
+    'NoteFolderRepository',
+    'NoteLinkRepository',
+    'NoteObjectRepository',
+    'NoteRepository',
+    'NoteRevisionRepository',
     'PayloadCollectionRepository',
     'PayloadItemRepository',
     'ProxyFlowRepository',

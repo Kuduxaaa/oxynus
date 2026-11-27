@@ -3,9 +3,10 @@ What an agent may see of captured data.
 
 Every MCP result that can carry captured data (flows and their bodies,
 held intercept messages, findings, scans and their logs, replay results,
-payload items, annotation notes) goes through a `Disclosure`. It applies the MCP redaction
-policy that the user sets in the interface; agents can read that policy's
-effect but have no tool that changes it.
+payload items, annotation notes, research notes) goes through a
+`Disclosure`. It applies the MCP redaction policy that the user sets in
+the interface; agents can read that policy's effect but have no tool that
+changes it.
 
 Tools that return captured data in detail accept `reveal_secrets`. It is
 honoured only when the user allowed the argument; otherwise the call is
@@ -26,6 +27,7 @@ from app.core.redaction import (
     redact_log,
     redact_scan,
 )
+from app.core.notes.redaction import redact_note_record
 from app.core.payloads import redact_items
 from app.core.redaction.structures import as_record
 from app.schemas.settings import McpRedactionPolicy
@@ -155,3 +157,12 @@ class Disclosure:
         """
 
         return as_record(annotations) if self.reveal else [redact_annotation(item) for item in annotations]
+
+    def notes(self, record: Any) -> Any:
+        """
+        Research notes, revisions or reference records: titles, bodies,
+        excerpts and labels go through the text redactor, like annotation
+        notes.
+        """
+
+        return as_record(record) if self.reveal else redact_note_record(record)

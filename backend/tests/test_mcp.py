@@ -55,6 +55,8 @@ EXPECTED_TOOLS = {
     'tag_list', 'tag_create', 'tag_update', 'tag_delete',
     'annotation_get', 'annotation_set', 'annotation_batch',
     'view_list', 'view_create', 'view_update', 'view_delete',
+    'note_list', 'note_get', 'note_create', 'note_update', 'note_backlinks', 'note_graph',
+    'note_folder_list', 'note_templates',
 }
 
 

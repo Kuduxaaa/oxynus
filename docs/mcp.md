@@ -209,6 +209,21 @@ format. Annotations an agent writes record `actor: agent`.
   Notes are redacted by policy; a note carrying a placeholder is refused.
 - `view_list`, `view_create`, `view_update`, `view_delete`.
 
+### Research notes
+Vault-scoped; see `docs/notes.md`. Notes an agent writes record
+`actor: agent`.
+- `note_list` (filters `search`, `folder_id`, `recursive`, `tag_ids`,
+  `pinned`, `template`, `archived`; `cursor` pages), `note_get` (body,
+  resolved `[[kind:id]]` references, backlinks), `note_create` (empty or
+  from a template), `note_update` (omitted arguments keep their value;
+  `append` adds a paragraph to the stored body; `folder_id: 0` moves to
+  the top level).
+- `note_backlinks` (notes referencing one object), `note_graph`,
+  `note_folder_list`, `note_templates`.
+- Titles, bodies, excerpts and reference labels are redacted by policy;
+  a title, body or append carrying a placeholder is refused. Revisions,
+  archive, delete, export and folder changes are user actions.
+
 ## Resources
 
 Read-only JSON snapshots, read through the same services as the tools and
@@ -253,7 +268,7 @@ the interface):
 - `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,
   `repeater_tab_get`, `repeater_send`, `repeater_send_get`,
   `intercept_get_item`, `finding_get`, `scan_logs`, `payload_items_list`,
-  `payload_export` and `annotation_get` accept
+  `payload_export`, `annotation_get` and `note_get` accept
   `reveal_secrets: true` for one call. While it is false, that argument is
   refused with `permission_denied`. It is never silently ignored.
 
@@ -265,7 +280,9 @@ Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
 `intercept_list`, `intercept_get_item`, `finding_list`, `finding_get`,
 `finding_create`, `finding_update`, `scan_list`, `scan_start`, `scan_get`,
 `scan_logs`, `scan_cancel`, `payload_items_list`, `payload_export`,
-`annotation_get`, `annotation_set`, `annotation_batch` (notes), and every
+`annotation_get`, `annotation_set`, `annotation_batch` (notes), `note_list`,
+`note_get`, `note_create`, `note_update`, `note_backlinks`, `note_graph`
+(titles, bodies, labels), and every
 resource. Detail results carry
 `redacted: true|false`. Stored data is never changed, and the REST API
 returns data as stored (the interface masks it on screen).

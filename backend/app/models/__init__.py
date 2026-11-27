@@ -7,7 +7,7 @@ from app.models.finding import Finding, Severity, FindingStatus
 from app.models.module import Module, ModuleType, ModuleStatus
 from app.models.signature import Signature, SignatureType, SignatureLanguage, SignatureSource
 from app.models.workflow import Workflow, WorkflowStatus
-from app.models.notes import Note, NoteType
+from app.models.notes import Note, NoteFolder, NoteLink, NoteRevision, note_tags
 from app.models.proxy_flow import ProxyFlow, FlowKind, FlowSource
 from app.models.websocket import WsFrame, WsSession
 from app.models.app_setting import AppSetting
@@ -47,7 +47,10 @@ __all__ = [
     'Workflow',
     'WorkflowStatus',
     'Note',
-    'NoteType',
+    'NoteFolder',
+    'NoteLink',
+    'NoteRevision',
+    'note_tags',
     'ProxyFlow',
     'FlowKind',
     'FlowSource',

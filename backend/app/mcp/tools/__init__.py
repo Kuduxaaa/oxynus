@@ -16,6 +16,8 @@ from app.mcp.tools import (
     intercept,
     intruder,
     intruder_results,
+    note_links,
+    notes,
     payload_collections,
     payload_items,
     payload_transfer,
@@ -55,6 +57,8 @@ GROUPS = (
     tags,
     annotations,
     views,
+    notes,
+    note_links,
 )
 
 
