@@ -46,7 +46,7 @@
   selected URL, host, wildcard domain or IP.
 - Torii favicon, app icons, web manifest, page metadata and per-route
   titles.
-- Payload collections (uncommitted): global and vault-owned reusable
+- Payload collections (`5e60241`): global and vault-owned reusable
   payload lists with categories, tags, search, duplicate and archive;
   ordered items with per-item provenance (including selections from a
   captured flow); import preview and import from TXT (any separator, escape
