@@ -5,7 +5,7 @@
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(7px) saturate(0.85);
   -webkit-backdrop-filter: blur(7px) saturate(0.85);
-  pointer-events: none;
+  cursor: default;
 }
 
 .p-composer {
@@ -33,11 +33,11 @@
 }
 
 .p-composer[data-state='open'] {
-  animation: p-composer-in 360ms var(--ease-out);
+  animation: p-composer-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .p-composer[data-state='closed'] {
-  animation: p-composer-out 180ms var(--ease) forwards;
+  animation: p-composer-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .p-composer__head {
@@ -151,7 +151,7 @@
 
 .p-composer-shade-enter-active,
 .p-composer-shade-leave-active {
-  transition: opacity 300ms var(--ease);
+  transition: opacity 220ms var(--ease);
 }
 
 .p-composer-shade-enter-from,
@@ -161,15 +161,13 @@
 
 @keyframes p-composer-in {
   from {
-    opacity: 0;
-    transform: translateX(32px);
+    transform: translateX(calc(100% + 24px));
   }
 }
 
 @keyframes p-composer-out {
   to {
-    opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(calc(100% + 24px));
   }
 }
 

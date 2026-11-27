@@ -5,12 +5,12 @@
  *
  * It is a roomy sheet, 60% of the window by default: a header with an
  * optional icon, title and description, a scrolling body and a footer
- * that always stays in view. The workspace behind it is dimmed and
- * blurred to keep attention on the panel, yet stays usable: the user can
- * keep scrolling or copy from it while filling the form. It closes on
- * Escape, the close button or a footer action, never on a stray click
- * elsewhere. The width is dragged from its left edge and remembered per
- * size.
+ * that always stays in view. It slides in from the right edge quickly
+ * and the workspace behind it is dimmed and blurred. It closes on
+ * Escape, the close button, a footer action or a click on the dimmed
+ * backdrop (a press that starts on the backdrop, so a drag that ends
+ * there does not count). The width is dragged from its left edge and
+ * remembered per size.
  *
  * Sizes: `md` for forms, `lg` for pickers and documents.
  *
@@ -22,7 +22,7 @@
  * `footer` slot gets a `close` function.
  */
 
-import { toRef } from 'vue'
+import { ref, toRef } from 'vue'
 import { DialogClose, DialogContent, DialogDescription, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import type { IconName } from '../icons/icon-paths'
 import { useReturnFocus } from '@/composables/useReturnFocus'
@@ -54,8 +54,21 @@ const panel = useResizable(`composer-wide-${props.size}`, SIZES[props.size])
 
 const { restore } = useReturnFocus(toRef(props, 'open'))
 
+const pressed = ref<boolean>(false)
+
 function close(): void {
   emit('update:open', false)
+}
+
+/**
+ * Close on a click whose press also began on the backdrop.
+ */
+function backdrop(): void {
+  if (pressed.value) {
+    close()
+  }
+
+  pressed.value = false
 }
 </script>
 
@@ -63,7 +76,7 @@ function close(): void {
   <DialogRoot :open="open" :modal="false" @update:open="(value: boolean) => emit('update:open', value)">
     <DialogPortal>
       <Transition name="p-composer-shade">
-        <div v-if="open" class="p-composer-shade" aria-hidden="true" />
+        <div v-if="open" class="p-composer-shade" aria-hidden="true" @pointerdown.self="pressed = true" @click.self="backdrop" />
       </Transition>
 
       <DialogContent
