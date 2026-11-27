@@ -11,8 +11,8 @@
 
 import { useLocalStorage } from '@vueuse/core'
 import { computed, watch } from 'vue'
-import PIcon from '@/components/atoms/PIcon.vue'
 import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
+import PRequestFailure from '@/components/proxy/PRequestFailure.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import PProxyCookieTable from './PProxyCookieTable.vue'
 import PProxyDetailHeader from './PProxyDetailHeader.vue'
@@ -96,10 +96,7 @@ function bodyUrl(part: 'request' | 'response'): string | null {
       />
 
       <section v-if="showResponse" class="p-detail__card">
-        <div v-if="flow.error" class="p-detail__error">
-          <PIcon name="close" :size="13" />
-          Request failed: {{ flow.error }}
-        </div>
+        <PRequestFailure v-if="flow.error" :error="flow.error" :host="flow.host" />
 
         <PMessageView
           v-else
@@ -142,14 +139,6 @@ function bodyUrl(part: 'request' | 'response'): string | null {
   overflow: hidden;
 }
 
-.p-detail__error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 16px;
-  font-size: 12.5px;
-  color: var(--err);
-}
 
 .p-detail__loading {
   display: grid;

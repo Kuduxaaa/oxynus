@@ -19,6 +19,8 @@ import type {
   InterceptState,
   ProxySettings,
   ProxySettingsInput,
+  UpstreamTls,
+  UpstreamTlsInput,
   ProxyStatus,
   ReplayInput,
   Scan,
@@ -116,6 +118,8 @@ export const proxyApi = {
   setVault: (vaultId: number) => http.put<ProxyStatus>('/proxy/vault', { vault_id: vaultId }),
   settings: () => http.get<ProxySettings>('/proxy/settings'),
   saveSettings: (input: ProxySettingsInput) => http.put<ProxySettings>('/proxy/settings', input),
+  tls: () => http.get<UpstreamTls>('/proxy/tls'),
+  saveTls: (input: UpstreamTlsInput) => http.put<UpstreamTls>('/proxy/tls', input),
   flows: (vaultId: number, query: FlowQuery = {}) =>
     http.get<FlowSummary[]>(`/vaults/${vaultId}/flows`, { ...query }),
   flow: (vaultId: number, id: number) => http.get<FlowDetail>(`/vaults/${vaultId}/flows/${id}`),

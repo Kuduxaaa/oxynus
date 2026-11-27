@@ -129,10 +129,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Upstream TLS verification',
         rest   = ('GET /proxy/tls', 'PUT /proxy/tls'),
-        tests  = ('test_upstream_tls.py', 'test_tls_policy.py'),
-        cli    = 'N/A: set in the interface',
+        gui    = ('proxyApi.tls', 'proxyApi.saveTls'),
+        tests  = ('test_upstream_tls.py', 'test_tls_policy.py', 'upstreamTls.spec.ts'),
+        cli    = '`ph proxy` / `ph scan`: --insecure-host, -k, --ca-bundle',
         policy = 'Verify by default; exceptions explicit',
-        notes  = (('mcp', 'not exposed yet: widening TLS exceptions should stay a user decision'), ('gui', 'in progress')),
+        notes  = (
+            ('mcp', 'not exposed: widening TLS exceptions stays a user decision'),
+            ('gui', 'Proxy settings > Upstream TLS; one-click host exception on a failed request'),
+        ),
     ),
     Capability(
         name   = 'Capture inspection',

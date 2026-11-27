@@ -310,6 +310,19 @@ export interface ProxySettings {
   advertise_port: number | null
 }
 
+export interface UpstreamTls {
+  allow_insecure: boolean
+  insecure_hosts: string[]
+  ca_bundle:      string | null
+  verify_default: boolean
+}
+
+export interface UpstreamTlsInput {
+  allow_insecure: boolean
+  insecure_hosts: string[]
+  ca_bundle:      string | null
+}
+
 export interface ProxySettingsInput {
   host: string
   port: number

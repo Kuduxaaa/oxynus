@@ -10,11 +10,7 @@ interface Props {
 
 defineProps<Props>()
 
-const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
-
-function toggle(): void {
-  emit('update:modelValue', !arguments)
-}
+defineEmits<{ 'update:modelValue': [value: boolean] }>()
 </script>
 
 <template>

@@ -7,6 +7,7 @@
 
 import PIcon from '@/components/atoms/PIcon.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
+import PRequestFailure from '@/components/proxy/PRequestFailure.vue'
 import { formatBytes } from '@/utils/format'
 import { responseHead } from '@/utils/httpMessage'
 import type { RepeaterTab } from '@/utils/repeater'
@@ -25,10 +26,7 @@ defineProps<Props>()
       {{ tab.error }}
     </div>
 
-    <div v-else-if="tab.response?.error" class="p-repeater__state is-err">
-      <PIcon name="close" :size="14" />
-      Request failed: {{ tab.response.error }}
-    </div>
+    <PRequestFailure v-else-if="tab.response?.error" :error="tab.response.error" :host="tab.response.host" />
 
     <template v-else-if="tab.response">
       <PMessageView

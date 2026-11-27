@@ -14,7 +14,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 | Scope and policy review | Yes | No | Yes | Yes | Yes | Enforced on backend |
 | Targets | Yes | No | Yes | Yes | Yes | Scope-checked |
 | Proxy lifecycle and settings | Yes (CA download via `ca_cert_url`) | Standalone `ph proxy` | Yes | Yes | Yes | Loopback default |
-| Upstream TLS verification | No (in progress) | N/A: set in the interface | Yes | No (not exposed yet: widening TLS exceptions should stay a user decision) | Yes | Verify by default; exceptions explicit |
+| Upstream TLS verification | Yes (Proxy settings > Upstream TLS; one-click host exception on a failed request) | `ph proxy` / `ph scan`: --insecure-host, -k, --ca-bundle | Yes | No (not exposed: widening TLS exceptions stays a user decision) | Yes | Verify by default; exceptions explicit |
 | Capture inspection | Yes | No | Yes | Yes (redacted) | Yes | Masked in GUI; MCP redacted by policy |
 | Intercept | Yes (rule tester not wired) | No | Yes | Yes (redacted, masked values restored on forward) | Yes | Required |
 | Manual request workspace (replay) | Yes | No | Yes | Yes (redacted, `from_flow_id` restores masked values) | Yes | Scope-checked |
@@ -31,7 +31,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 
 ## Entry points
 
-Checked against the code: 54 REST routes, 60 MCP tools and resources, 46 interface calls. Every one is named below or exempted.
+Checked against the code: 54 REST routes, 60 MCP tools and resources, 48 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ Checked against the code: 54 REST routes, 60 MCP tools and resources, 46 interfa
 | Scope and policy review | `PATCH /vaults/{vault_id}` | `vault_update` | `vaultsApi.update` | `test_scope.py`<br>`test_mcp.py` |
 | Targets | `GET /vaults/{vault_id}/targets`<br>`POST /vaults/{vault_id}/targets`<br>`PATCH /vaults/{vault_id}/targets/{target_id}`<br>`DELETE /vaults/{vault_id}/targets/{target_id}` | `target_list`<br>`target_get`<br>`target_create`<br>`target_update`<br>`target_delete` | `targetsApi.list`<br>`targetsApi.create`<br>`targetsApi.update`<br>`targetsApi.remove` | `test_api.py`<br>`test_mcp.py` |
 | Proxy lifecycle and settings | `GET /proxy/status`<br>`POST /proxy/start`<br>`POST /proxy/stop`<br>`PUT /proxy/vault`<br>`GET /proxy/settings`<br>`PUT /proxy/settings`<br>`GET /proxy/ca.pem` | `proxy_status`<br>`proxy_start`<br>`proxy_stop`<br>`proxy_set_vault`<br>`proxy_settings_get`<br>`proxy_settings_update`<br>`proxy_ca_certificate`<br>`phantom://proxy/status` | `proxyApi.status`<br>`proxyApi.start`<br>`proxyApi.stop`<br>`proxyApi.setVault`<br>`proxyApi.settings`<br>`proxyApi.saveSettings` | `test_proxy_settings.py`<br>`test_mcp.py` |
-| Upstream TLS verification | `GET /proxy/tls`<br>`PUT /proxy/tls` | - | - | `test_upstream_tls.py`<br>`test_tls_policy.py` |
+| Upstream TLS verification | `GET /proxy/tls`<br>`PUT /proxy/tls` | - | `proxyApi.tls`<br>`proxyApi.saveTls` | `test_upstream_tls.py`<br>`test_tls_policy.py`<br>`upstreamTls.spec.ts` |
 | Capture inspection | `GET /vaults/{vault_id}/flows`<br>`GET /vaults/{vault_id}/flows/hosts`<br>`GET /vaults/{vault_id}/flows/{flow_id}`<br>`GET /vaults/{vault_id}/flows/{flow_id}/body/{part}`<br>`DELETE /vaults/{vault_id}/flows` | `flow_list`<br>`flow_hosts`<br>`flow_get`<br>`flow_body`<br>`flow_clear`<br>`phantom://vault/{vault_id}/flows/recent` | `proxyApi.flows`<br>`proxyApi.flow`<br>`proxyApi.hosts`<br>`proxyApi.clear`<br>`link:PProxyDetail:/vaults/{}/flows/{}/body/{}` | `test_proxy_content.py`<br>`test_mcp.py`<br>`test_mcp_redaction.py` |
 | Intercept | `GET /proxy/intercept`<br>`PUT /proxy/intercept`<br>`PUT /proxy/intercept/rules`<br>`POST /proxy/intercept/rules/test`<br>`POST /proxy/intercept/release`<br>`GET /proxy/intercept/items/{item_id}`<br>`POST /proxy/intercept/items/{item_id}/forward`<br>`POST /proxy/intercept/items/{item_id}/drop` | `intercept_get`<br>`intercept_update`<br>`intercept_list`<br>`intercept_get_item`<br>`intercept_forward`<br>`intercept_drop`<br>`intercept_release_all`<br>`intercept_rules_get`<br>`intercept_rules_set`<br>`intercept_rules_test`<br>`phantom://intercept/queue` | `interceptApi.state`<br>`interceptApi.update`<br>`interceptApi.item`<br>`interceptApi.forward`<br>`interceptApi.drop`<br>`interceptApi.release`<br>`interceptApi.saveRules` | `test_proxy_intercept.py`<br>`test_proxy_intercept_rules.py`<br>`test_intercept_rules.py`<br>`test_mcp.py`<br>`test_mcp_redaction.py` |
 | Manual request workspace (replay) | `POST /vaults/{vault_id}/replay` | `flow_replay` | `proxyApi.replay` | `test_proxy_content.py`<br>`test_mcp.py`<br>`test_mcp_redaction.py` |

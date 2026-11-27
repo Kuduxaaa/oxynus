@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Proxy settings: getting a browser connected, where the proxy listens,
- * and the interception CA certificate.
+ * the interception CA certificate, and how upstream certificates are
+ * verified.
  *
  * The listening interface and port are saved on the backend, which
  * restarts a running listener on the new address (and keeps the old one if
@@ -15,6 +16,7 @@ import PSettingsCa from './PSettingsCa.vue'
 import PSettingsConnect from './PSettingsConnect.vue'
 import PSettingsListener from './PSettingsListener.vue'
 import PSettingsSaveBar from './PSettingsSaveBar.vue'
+import PSettingsUpstreamTls from './PSettingsUpstreamTls.vue'
 import { useProxySettingsForm } from '@/composables/useProxySettingsForm'
 
 const { settings, loadError, host, port, saving, portError, dirty, exposedChoice, load, save, discard } = useProxySettingsForm()
@@ -36,6 +38,8 @@ const { settings, loadError, host, port, saving, portError, dirty, exposedChoice
       />
 
       <PSettingsCa />
+
+      <PSettingsUpstreamTls />
     </div>
 
     <PSettingsSaveBar
