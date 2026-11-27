@@ -1,0 +1,97 @@
+.p-panel {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 48vw;
+  background: color-mix(in srgb, var(--surface-2) 35%, var(--surface));
+  box-shadow: inset 1px 0 0 var(--line);
+  container-type: inline-size;
+}
+
+.p-panel__tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 14px 18px;
+  box-shadow: inset 0 -1px 0 var(--line-soft);
+}
+
+.p-panel__tabs [role='tab'] {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-2);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-subtle);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.p-panel__tabs [role='tab']:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-panel__tabs [role='tab'].is-on {
+  color: var(--fg);
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.p-panel__tabs [role='tab']:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-panel__count {
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-subtle);
+  background: var(--active);
+}
+
+.p-panel__count.is-error {
+  color: var(--err);
+  background: var(--sev-critical-bg);
+}
+
+.p-panel__count.is-warning {
+  color: var(--warn);
+  background: var(--sev-medium-bg);
+}
+
+.p-panel__close {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-2);
+  color: var(--fg-faint);
+}
+
+.p-panel__close:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-panel__pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 22px 40px 24px;
+  scrollbar-gutter: stable;
+}

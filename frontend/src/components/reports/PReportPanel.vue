@@ -3,12 +3,15 @@
  * Side panel of the open report, in three tabs: Validation (errors and
  * warnings, each leading to its fix), Comments (on the open section, or
  * the whole report) and Details (who it is for, branding). Arrow keys
- * move between tabs.
+ * move between tabs. The width is dragged from its left edge and
+ * remembered.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
 import type { Report, ReportSection } from '@/api/reportTypes'
+import { useResizable } from '@/composables/useResizable'
 import { useReportReviewStore } from '@/stores/reportReview'
 import type { PanelTab } from '@/utils/reports/kinds'
 import type { IssueTarget } from '@/utils/reports/validation'
@@ -28,6 +31,7 @@ const tab = defineModel<PanelTab>('tab', { required: true })
 const emit = defineEmits<{ go: [target: IssueTarget]; close: [] }>()
 
 const review = useReportReviewStore()
+const size = useResizable('report-panel', { initial: 460, min: 340, max: 680 })
 
 const open = computed<number>(() => review.comments.filter((comment) => !comment.resolved).length)
 
@@ -46,7 +50,9 @@ function move(delta: number): void {
 </script>
 
 <template>
-  <aside class="p-panel" aria-label="Review">
+  <aside class="p-panel" :class="{ 'is-dragging': size.dragging.value }" :style="{ width: `${size.width.value}px` }" aria-label="Review">
+    <PResizeHandle :panel="size" edge="start" label="Resize review panel" />
+
     <div class="p-panel__tabs" role="tablist" aria-label="Review" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
       <button
         v-for="item in TABS"
@@ -77,100 +83,4 @@ function move(delta: number): void {
   </aside>
 </template>
 
-<style scoped>
-.p-panel {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  box-shadow: inset 1px 0 0 var(--line-soft);
-}
-
-.p-panel__tabs {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 12px 10px 0 14px;
-  box-shadow: inset 0 -1px 0 var(--line-soft);
-}
-
-.p-panel__tabs [role='tab'] {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 8px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--fg-subtle);
-}
-
-.p-panel__tabs [role='tab']:hover {
-  color: var(--fg);
-}
-
-.p-panel__tabs [role='tab'].is-on {
-  color: var(--fg);
-}
-
-.p-panel__tabs [role='tab'].is-on::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--fg);
-}
-
-.p-panel__tabs [role='tab']:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1px var(--focus);
-  border-radius: var(--r-1);
-}
-
-.p-panel__count {
-  min-width: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-subtle);
-  background: var(--active);
-}
-
-.p-panel__count.is-error {
-  color: var(--err);
-  background: var(--sev-critical-bg);
-}
-
-.p-panel__count.is-warning {
-  color: var(--warn);
-  background: var(--sev-medium-bg);
-}
-
-.p-panel__close {
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-  border-radius: var(--r-1);
-  color: var(--fg-faint);
-}
-
-.p-panel__close:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-.p-panel__pane {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px 14px 32px;
-}
-</style>
+<style scoped src="./panel.css"></style>

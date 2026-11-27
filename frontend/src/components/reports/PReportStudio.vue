@@ -147,7 +147,7 @@ function go(target: IssueTarget): void {
 }
 
 .p-studio__body.has-panel {
-  grid-template-columns: 248px minmax(0, 1fr) 312px;
+  grid-template-columns: 248px minmax(0, 1fr) auto;
 }
 
 .p-studio__none {
@@ -171,7 +171,7 @@ function go(target: IssueTarget): void {
 
 @media (max-width: 1180px) {
   .p-studio__body.has-panel {
-    grid-template-columns: 220px minmax(0, 1fr) 280px;
+    grid-template-columns: 220px minmax(0, 1fr) auto;
   }
 }
 </style>

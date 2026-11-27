@@ -85,7 +85,7 @@ async function save(): Promise<void> {
       <label v-for="field in META_FIELDS" :key="field.key" class="p-details__field" :class="{ 'is-missing': missing.has(field.key), 'has-problem': metaIssues[field.key] }">
         <span>
           {{ field.label }}
-          <em v-if="required.includes(field.key)">{{ missing.has(field.key) ? 'required, missing' : 'required' }}</em>
+          <em v-if="required.includes(field.key)">{{ missing.has(field.key) ? 'Missing' : 'Required' }}</em>
         </span>
         <input v-model="meta[field.key]" :type="field.type" :placeholder="field.placeholder" :aria-invalid="Boolean(metaIssues[field.key]) || missing.has(field.key)" />
         <small v-if="metaIssues[field.key]" role="alert">{{ metaIssues[field.key] }}</small>
@@ -95,7 +95,7 @@ async function save(): Promise<void> {
     <fieldset :disabled="report.locked">
       <legend>Branding</legend>
 
-      <label class="p-details__field" :class="{ 'has-problem': brandIssues.org_name }">
+      <label class="p-details__field is-wide" :class="{ 'has-problem': brandIssues.org_name }">
         <span>Organisation</span>
         <input v-model="brand.org_name" type="text" placeholder="Printed in the header" />
         <small v-if="brandIssues.org_name" role="alert">{{ brandIssues.org_name }}</small>
@@ -111,7 +111,7 @@ async function save(): Promise<void> {
         <small v-if="brandIssues.accent_color" role="alert">{{ brandIssues.accent_color }}</small>
       </label>
 
-      <label class="p-details__field" :class="{ 'has-problem': brandIssues.footer }">
+      <label class="p-details__field is-wide" :class="{ 'has-problem': brandIssues.footer }">
         <span>Footer</span>
         <input v-model="brand.footer" type="text" placeholder="Confidential · on every page" />
         <small v-if="brandIssues.footer" role="alert">{{ brandIssues.footer }}</small>
