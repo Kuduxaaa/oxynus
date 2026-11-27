@@ -1,0 +1,104 @@
+<script lang="ts">
+export interface TargetTab<V extends string> {
+  id:     V
+  label:  string
+  count?: number
+}
+</script>
+
+<script setup lang="ts" generic="T extends string">
+/**
+ * Section tabs of the target page: labels with optional counts and a
+ * sliding underline that follows the active tab.
+ */
+
+import { nextTick, onMounted, ref, watch } from 'vue'
+
+interface Props {
+  tabs: TargetTab<T>[]
+}
+
+defineProps<Props>()
+
+const active = defineModel<T>({ required: true })
+
+const bar = ref<HTMLElement | null>(null)
+const indicator = ref<{ left: number; width: number }>({ left: 0, width: 0 })
+
+/**
+ * Move the underline under the active tab.
+ */
+function place(): void {
+  const button = bar.value?.querySelector<HTMLElement>('[aria-selected="true"]')
+
+  if (button) {
+    indicator.value = { left: button.offsetLeft, width: button.offsetWidth }
+  }
+}
+
+watch(active, () => void nextTick(place))
+onMounted(place)
+</script>
+
+<template>
+  <div ref="bar" class="p-target-tabs" role="tablist">
+    <button
+      v-for="tab in tabs"
+      :key="tab.id"
+      type="button"
+      role="tab"
+      :aria-selected="active === tab.id"
+      :class="{ 'is-active': active === tab.id }"
+      @click="active = tab.id"
+    >
+      {{ tab.label }}
+      <span v-if="tab.count !== undefined" class="p-target-tabs__count">{{ tab.count }}</span>
+    </button>
+
+    <span class="p-target-tabs__line" :style="{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }" />
+  </div>
+</template>
+
+<style scoped>
+.p-target-tabs {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.p-target-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-subtle);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.p-target-tabs button:hover,
+.p-target-tabs button.is-active {
+  color: var(--fg);
+}
+
+.p-target-tabs__count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-target-tabs__line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    width var(--dur-slow) var(--ease-out);
+}
+</style>

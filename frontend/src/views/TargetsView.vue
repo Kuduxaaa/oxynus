@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Targets view: secondary nav with search and status filter, target detail,
- * and the finding inspector.
+ * Targets view: secondary nav with search and status filter, the active
+ * target's page, and the finding inspector.
  */
 import { computed, ref } from 'vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
-import PTargetDetail from '@/components/organisms/PTargetDetail.vue'
+import PTargetPage from '@/components/targets/PTargetPage.vue'
 import PFindingInspector from '@/components/organisms/PFindingInspector.vue'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
@@ -85,35 +85,84 @@ const filtered = computed(() => {
   </PSecondaryNav>
 
   <PMainPanel>
-    <PTargetDetail v-if="targets.active" :target="targets.active" />
-    <PEmptyTorii
-      v-else-if="!vaults.active"
-      title="No vault open"
-      hint="Targets live inside a vault. Create or pick one first."
-    />
-    <PEmptyTorii
-      v-else-if="!targets.loading && !targets.items.length"
-      title="No targets yet"
-      :hint="`Add a host, URL, or wildcard inside the scope of ${vaults.active.name}.`"
-    >
-      <template #action>
-        <PButton variant="accent" @click="ui.open('target')">
-          <template #icon><PIcon name="plus" :size="12" /></template>
-          Add target
-        </PButton>
-      </template>
-    </PEmptyTorii>
-    <PEmptyTorii
-      v-else-if="!targets.loading"
-      title="Select a target"
-      hint="Pick one from the list to see its scans and findings."
-    />
+    <Transition name="p-targets-swap" mode="out-in">
+      <PTargetPage v-if="targets.active" :key="targets.active.id" :target="targets.active" />
+      <PEmptyTorii
+        v-else-if="!vaults.active"
+        title="No vault open"
+        hint="Targets live inside a vault. Create or pick one first."
+      />
+      <PEmptyTorii
+        v-else-if="!targets.loading && !targets.items.length"
+        title="No targets yet"
+        :hint="`Add a host, URL, or wildcard inside the scope of ${vaults.active.name}.`"
+      >
+        <template #action>
+          <PButton variant="accent" @click="ui.open('target')">
+            <template #icon><PIcon name="plus" :size="12" /></template>
+            Add target
+          </PButton>
+        </template>
+      </PEmptyTorii>
+      <PEmptyTorii
+        v-else-if="!targets.loading"
+        title="Select a target"
+        hint="Pick one from the list to see its scans and findings."
+      />
+
+      <div v-else class="p-targets__loading">
+        <span class="phantom-skeleton is-title" />
+        <span class="phantom-skeleton is-row" />
+        <span class="phantom-skeleton is-card" />
+      </div>
+    </Transition>
   </PMainPanel>
 
   <PFindingInspector />
 </template>
 
 <style scoped>
+.p-targets__loading {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px;
+}
+
+.p-targets__loading .is-title {
+  width: 280px;
+  height: 34px;
+  border-radius: var(--r-2);
+}
+
+.p-targets__loading .is-row {
+  height: 70px;
+  border-radius: var(--r-3);
+}
+
+.p-targets__loading .is-card {
+  height: 260px;
+  border-radius: var(--r-4);
+}
+
+.p-targets-swap-enter-active,
+.p-targets-swap-leave-active {
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur-slow) var(--ease-out);
+}
+
+.p-targets-swap-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.p-targets-swap-leave-to {
+  opacity: 0;
+}
+
 .p-targets__filters {
   padding: 0 4px 8px;
   display: flex;
