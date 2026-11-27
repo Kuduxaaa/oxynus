@@ -63,6 +63,14 @@ function create(name: string, color: TagColor): void {
     emit('changed', await annotations.retag(ids.value, [tag.id], [], props.kind))
   })
 }
+
+/**
+ * Close the popover and open the tag manager.
+ */
+function manage(): void {
+  open.value = false
+  ui.open('tags')
+}
 </script>
 
 <template>
@@ -73,6 +81,30 @@ function create(name: string, color: TagColor): void {
 
     <PopoverContent :align="align" :side="side" class="p-0">
       <PTagPicker :targets="targets" :busy="busy" @toggle="toggle" @create="create" />
+
+      <button type="button" class="p-tagpop__manage" @click="manage">Manage tags…</button>
     </PopoverContent>
   </Popover>
 </template>
+
+<style scoped>
+.p-tagpop__manage {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--fg-subtle);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.p-tagpop__manage:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+</style>

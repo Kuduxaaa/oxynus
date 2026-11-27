@@ -2,14 +2,20 @@
 /**
  * What the HTTP history shows before any traffic is loaded: skeleton rows
  * while the first page loads, otherwise how to point a browser at the
- * proxy (and to start capture first when this vault is not capturing).
+ * proxy (and to start capture first when this vault is not capturing),
+ * or import a HAR file instead.
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import PHarImport from '@/components/proxy/har/PHarImport.vue'
 import { useProxyStore } from '@/stores/proxy'
 
 const proxy = useProxyStore()
+
+const importing = ref<boolean>(false)
 
 const setupHint = computed<string>(() => {
   const status = proxy.status
@@ -31,7 +37,16 @@ const setupHint = computed<string>(() => {
       </div>
     </div>
 
-    <PEmptyTorii v-else title="No traffic yet" :hint="setupHint" />
+    <PEmptyTorii v-else title="No traffic yet" :hint="setupHint">
+      <template #action>
+        <PButton variant="secondary" @click="importing = true">
+          <template #icon><PIcon name="upload" :size="12" /></template>
+          Import a HAR file
+        </PButton>
+      </template>
+    </PEmptyTorii>
+
+    <PHarImport v-if="importing" v-model:open="importing" />
   </div>
 </template>
 

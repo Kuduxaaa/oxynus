@@ -12,7 +12,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { annotationsApi } from '@/api/resources'
-import type { Annotation, AnnotationEvent, AnnotationKind, SavedView, SavedViewInput, Tag, TagColor } from '@/api/annotationTypes'
+import type { Annotation, AnnotationEvent, AnnotationKind, SavedView, SavedViewInput, Tag, TagColor, TagInput } from '@/api/annotationTypes'
 import { useHistoryStore } from './history'
 import { useProxyStore } from './proxy'
 import { useVaultsStore } from './vaults'
@@ -85,6 +85,19 @@ export const useAnnotationsStore = defineStore('annotations', () => {
     upsertTag(tag)
 
     return tag
+  }
+
+  async function updateTag(id: number, input: TagInput): Promise<Tag> {
+    const tag = await annotationsApi.updateTag(vaultId(), id, input)
+
+    upsertTag(tag)
+
+    return tag
+  }
+
+  async function deleteTag(id: number): Promise<void> {
+    await annotationsApi.deleteTag(vaultId(), id)
+    dropTag(id)
   }
 
   function dropTag(id: number): void {
@@ -220,6 +233,8 @@ export const useAnnotationsStore = defineStore('annotations', () => {
     otherViews,
     load,
     createTag,
+    updateTag,
+    deleteTag,
     read,
     bookmark,
     retag,

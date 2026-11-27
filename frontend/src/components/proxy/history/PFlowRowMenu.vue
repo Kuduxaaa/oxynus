@@ -3,7 +3,7 @@
  * Right-click actions of one row in the HTTP history table: send to the
  * repeater, replay, compare, scan the host, bookmark, tag or annotate
  * (for every selected row when several are selected), copy as URL or
- * cURL, and change or filter by the host's scope. Must sit inside the
+ * cURL, export as HAR (the row, or the selection), and change or filter by the host's scope. Must sit inside the
  * table's `ContextMenu`.
  */
 
@@ -17,6 +17,7 @@ import {
   ContextMenuShortcut,
 } from '@/components/ui/context-menu'
 import { useFlowActions } from '@/composables/useFlowActions'
+import { useHarExport } from '@/composables/useHarExport'
 import type { ProxyEntry } from '@/types'
 
 interface Props {
@@ -24,7 +25,7 @@ interface Props {
   targets: ProxyEntry[]
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   repeat:     [entry: ProxyEntry, send: boolean]
@@ -35,6 +36,10 @@ const emit = defineEmits<{
 }>()
 
 const actions = useFlowActions()
+
+const har = useHarExport(() => ({ query: {}, ids: props.targets.map((entry) => entry.id) }))
+
+void har.loadPolicy()
 </script>
 
 <template>
@@ -82,6 +87,16 @@ const actions = useFlowActions()
     <ContextMenuItem class="p-flows__risky" @select="actions.copyCurl(row, true)">
       <PIcon name="eye" :size="14" />
       Copy as cURL with secrets
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="har.run(false)">
+      <PIcon name="download" :size="14" />
+      Export {{ targets.length > 1 ? `${targets.length} requests` : '' }} as HAR
+    </ContextMenuItem>
+
+    <ContextMenuItem v-if="har.canReveal.value" class="p-flows__risky" @select="har.run(true)">
+      <PIcon name="eye" :size="14" />
+      Export as HAR with secrets
     </ContextMenuItem>
 
     <ContextMenuSeparator class="bg-hair" />

@@ -30,7 +30,7 @@ defineProps<Props>()
 
 const emit = defineEmits<{ toggle: [id: T] }>()
 
-defineSlots<{ item?: (props: { option: Option }) => unknown }>()
+defineSlots<{ item?: (props: { option: Option }) => unknown; footer?: () => unknown }>()
 </script>
 
 <template>
@@ -51,6 +51,8 @@ defineSlots<{ item?: (props: { option: Option }) => unknown }>()
       >
         <slot name="item" :option="option">{{ option.label }}</slot>
       </DropdownMenuCheckboxItem>
+
+      <slot name="footer" />
     </DropdownMenuContent>
   </DropdownMenu>
 </template>

@@ -152,6 +152,29 @@ Nothing in a file is executed, fetched or sent. Entries are only copied.
   `in_scope_only` and `preview` (up to 50). The import event records
   `actor: agent`. Preview URLs are masked by the MCP policy.
 
+## Interface
+
+In Proxy > History (`components/proxy/har/`):
+
+- **HAR menu** in the toolbar. Export covers the selected rows when several
+  are selected (by `ids`), otherwise every request matching the current
+  filters (the same query as the table), or the whole history. It offers
+  "Secrets masked" always and "As captured" only when the export policy
+  is not `redact`; every link states the choice with `reveal`. The export
+  is probed first (status and headers, body cancelled), so a refusal (too
+  many flows, a choice needed, unmasked not allowed) shows the backend's
+  message as a toast instead of a broken download; then the streamed file
+  downloads through a link.
+- **Row menu**: "Export as HAR" for the row, or for the selection it
+  belongs to; "with secrets" when the policy allows it.
+- **Import HAR** (toolbar menu, or the empty history) opens the docked
+  panel: drop or choose a file, a dry run shows entries, valid, in scope,
+  size, skip reasons, hosts with their scope, truncated bodies, the first
+  entries, and a warning for a masked Phantom export. "Only in-scope
+  requests" narrows it; Import stores the flows and the history reloads on
+  `proxy.imported`. Imported rows read `import` in the Source column, with
+  the batch id in its tooltip.
+
 ## What is not preserved
 
 - Detailed timings: only the total time survives (`send`, `receive`,

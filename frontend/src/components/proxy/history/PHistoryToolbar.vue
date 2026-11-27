@@ -2,7 +2,7 @@
 /**
  * Toolbar of the HTTP history: search, method, status and tag filters,
  * the sidebar's host filter as a removable chip, Clear, Save view, the
- * request count and the table settings. Filters run on the backend, so
+ * request count, HAR import and export, and the table settings. Filters run on the backend, so
  * the count reads "200+" while older matches are still to be loaded.
  * `focusSearch()` is exposed for the pane's `/` shortcut.
  */
@@ -13,10 +13,14 @@ import PHistoryColumnsMenu from './PHistoryColumnsMenu.vue'
 import PHistoryFilterMenu from './PHistoryFilterMenu.vue'
 import PHistorySearch from './PHistorySearch.vue'
 import PSaveViewButton from './PSaveViewButton.vue'
+import PHistoryHarMenu from '@/components/proxy/har/PHistoryHarMenu.vue'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 import { HISTORY_METHODS, HISTORY_STATUSES, toggled, type StatusClass } from '@/composables/useHistoryFilters'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { useAnnotationsStore } from '@/stores/annotations'
-import type { HistoryFilters } from '@/utils/historyQuery'
+import { useUiStore } from '@/stores/ui'
+import { isFiltered, toFlowQuery, type HistoryFilters } from '@/utils/historyQuery'
+import type { HarExportScope } from '@/utils/har'
 import { tagHex } from '@/utils/tagColors'
 
 interface Props {
@@ -27,9 +31,10 @@ interface Props {
   shown:         number
   more:          boolean
   total:         number
+  selectedIds:   number[]
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   clearHost: []
@@ -43,6 +48,10 @@ const statuses = defineModel<Set<StatusClass>>('statuses', { required: true })
 const tagIds = defineModel<Set<number>>('tagIds', { required: true })
 
 const annotations = useAnnotationsStore()
+const ui = useUiStore()
+
+const harScope = computed<HarExportScope>(() => ({ query: toFlowQuery(props.filters), ids: props.selectedIds }))
+const harFiltered = computed<boolean>(() => isFiltered(harScope.value.query))
 
 const TAG_OPTIONS = computed(() => annotations.tags.map((tag) => ({ id: String(tag.id), label: tag.name })))
 const tagKeys = computed<Set<string>>(() => new Set([...tagIds.value].map(String)))
@@ -103,6 +112,11 @@ defineExpose({ focusSearch })
           {{ option.label }}
         </span>
       </template>
+
+      <template #footer>
+        <DropdownMenuSeparator class="bg-hair" />
+        <DropdownMenuItem @select="ui.open('tags')">Manage tags…</DropdownMenuItem>
+      </template>
     </PHistoryFilterMenu>
 
     <button v-if="host" type="button" class="p-history__chip" @click="emit('clearHost')">
@@ -121,6 +135,8 @@ defineExpose({ focusSearch })
       <template v-if="shown !== total || more"> of {{ total.toLocaleString() }}</template>
       {{ shown === 1 && !more ? 'request' : 'requests' }}
     </span>
+
+    <PHistoryHarMenu :scope="harScope" :filtered="harFiltered" />
 
     <PHistoryColumnsMenu />
   </div>

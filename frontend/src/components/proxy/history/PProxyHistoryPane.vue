@@ -160,6 +160,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       :shown="narrowed ? filtered.length : total"
       :more="narrowed && !history.exhausted"
       :total="total"
+      :selected-ids="selection.multi.value ? [...selection.ids.value] : []"
       @clear-host="emit('update:host', null)"
       @clear="clearFilters"
       @saved="(id: number) => emit('update:scope', `view:${id}`)"

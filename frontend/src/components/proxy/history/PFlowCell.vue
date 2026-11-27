@@ -76,7 +76,11 @@ function statusClass(entry: ProxyEntry): string {
   <span v-else-if="column === 'mime'" class="p-flows__td p-flows__faint">{{ shortMime(entry.mime) }}</span>
   <span v-else-if="column === 'size'" class="p-flows__td p-flows__num">{{ formatBytes(entry.size) }}</span>
   <span v-else-if="column === 'duration'" class="p-flows__td p-flows__num">{{ entry.dur }} ms</span>
-  <span v-else-if="column === 'source'" class="p-flows__td p-flows__faint">{{ entry.source }}</span>
+  <span
+    v-else-if="column === 'source'"
+    class="p-flows__td p-flows__faint"
+    :title="entry.import_batch ? `Imported from HAR · batch ${entry.import_batch.slice(0, 8)}` : undefined"
+  >{{ entry.source }}</span>
   <span v-else class="p-flows__td p-flows__num p-flows__faint">{{ clock(entry.ts) }}</span>
 </template>
 

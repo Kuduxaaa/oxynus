@@ -22,6 +22,7 @@ import PNewTargetModal from '@/components/organisms/PNewTargetModal.vue'
 import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
 import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
 import PNewSignatureModal from '@/components/organisms/PNewSignatureModal.vue'
+import PTagManager from '@/components/annotations/PTagManager.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
@@ -117,6 +118,7 @@ function closeDialog(open: boolean): void {
       <PNewScanModal v-if="ui.dialog?.name === 'scan'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
       <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
       <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+      <PTagManager v-if="ui.dialog?.name === 'tags'" :open="true" @update:open="closeDialog" />
 
       <PToastStack />
     </div>

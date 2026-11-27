@@ -8,7 +8,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-export type DialogName = 'vault' | 'target' | 'scan' | 'finding' | 'signature'
+export type DialogName = 'vault' | 'target' | 'scan' | 'finding' | 'signature' | 'tags'
 
 export interface DialogState {
   name: DialogName

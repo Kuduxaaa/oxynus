@@ -188,12 +188,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/flows/import',
         ),
         mcp    = ('flow_export_har', 'flow_import_har'),
+        gui    = ('proxyApi.importHar', 'link:har:/vaults/{}/flows/export.har'),
         tests  = (
             'test_har_export.py', 'test_har_export_limits.py', 'test_har_import.py', 'test_har_roundtrip.py',
-            'test_har_parsing.py', 'test_mcp_har.py',
+            'test_har_parsing.py', 'test_mcp_har.py', 'har.spec.ts',
         ),
         policy = 'Export redaction policy (REST); MCP redaction policy (MCP); bounded',
-        notes  = (('mcp', 'redacted, bounded document'), ('gui', 'interface in progress')),
+        notes  = (
+            ('mcp', 'redacted, bounded document'),
+            ('gui', 'History: HAR menu (filters or selection, masked or as captured), row menu, import panel with dry run'),
+        ),
     ),
     Capability(
         name   = 'Intercept',
@@ -384,10 +388,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'DELETE /vaults/{vault_id}/tags/{tag_id}',
         ),
         mcp    = ('tag_list', 'tag_create', 'tag_update', 'tag_delete'),
-        gui    = ('annotationsApi.tags', 'annotationsApi.createTag'),
+        gui    = ('annotationsApi.tags', 'annotationsApi.createTag', 'annotationsApi.updateTag', 'annotationsApi.deleteTag'),
         tests  = ('test_annotation_tags.py', 'test_annotation_isolation.py', 'test_mcp_annotations.py', 'annotations.spec.ts'),
         policy = 'Vault-isolated; limits enforced on backend',
-        notes  = (('gui', 'create from the tag popover; rename, recolour and delete not in the interface yet'),),
+        notes  = (('gui', 'create from the tag popover; rename, recolour and delete in the tag manager'),),
     ),
     Capability(
         name   = 'Annotations (bookmarks, notes, tags on flows, targets, findings)',

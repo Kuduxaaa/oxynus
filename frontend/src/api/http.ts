@@ -96,8 +96,8 @@ export async function request<T>(method: string, path: string, options: RequestO
     response = await fetch(`${API_BASE}${path}${buildQuery(options.query)}`, {
       method,
       signal: options.signal,
-      headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: options.body === undefined || options.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
+      body: options.body === undefined ? undefined : options.body instanceof FormData ? options.body : JSON.stringify(options.body),
     })
   } catch (error) {
     if ((error as Error).name === 'AbortError') {
@@ -118,9 +118,33 @@ export async function request<T>(method: string, path: string, options: RequestO
   return (await response.json()) as T
 }
 
+/**
+ * Check that a download will succeed: read only the status and headers,
+ * then cancel the body. Errors become ApiError with the backend message.
+ */
+export async function probe(url: string): Promise<Headers> {
+  const controller = new AbortController()
+
+  let response: Response
+
+  try {
+    response = await fetch(url, { signal: controller.signal })
+  } catch {
+    throw new ApiError(0, 'network', 'Cannot reach the Phantom backend')
+  }
+
+  if (!response.ok) {
+    throw await toError(response)
+  }
+
+  controller.abort()
+
+  return response.headers
+}
+
 export const http = {
   get: <T>(path: string, query?: Query, signal?: AbortSignal) => request<T>('GET', path, { query, signal }),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, { body: body ?? {} }),
+  post: <T>(path: string, body?: unknown, query?: Query) => request<T>('POST', path, { body: body ?? {}, query }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body: body ?? {} }),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, { body }),
   delete: <T = void>(path: string) => request<T>('DELETE', path),

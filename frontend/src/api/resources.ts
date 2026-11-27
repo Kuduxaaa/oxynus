@@ -3,6 +3,7 @@
  */
 
 import { http } from './http'
+import type { HarImportOptions, HarImportResult } from './harTypes'
 import type {
   Annotation,
   AnnotationBatchInput,
@@ -147,6 +148,17 @@ export const settingsApi = {
   saveRedaction: (input: RedactionSettingsInput) => http.put<RedactionSettings>('/settings/redaction', input),
 }
 
+/**
+ * Multipart body with one file in field `file`.
+ */
+function fileForm(file: File): FormData {
+  const form = new FormData()
+
+  form.append('file', file)
+
+  return form
+}
+
 export const proxyApi = {
   status: () => http.get<ProxyStatus>('/proxy/status'),
   start: (vaultId: number) => http.post<ProxyStatus>('/proxy/start', { vault_id: vaultId }),
@@ -160,6 +172,8 @@ export const proxyApi = {
     http.get<FlowSummary[]>(`/vaults/${vaultId}/flows`, { ...query }),
   flow: (vaultId: number, id: number) => http.get<FlowDetail>(`/vaults/${vaultId}/flows/${id}`),
   hosts: (vaultId: number) => http.get<HostSummary[]>(`/vaults/${vaultId}/flows/hosts`),
+  importHar: (vaultId: number, file: File, options: HarImportOptions) =>
+    http.post<HarImportResult>(`/vaults/${vaultId}/flows/import`, fileForm(file), { ...options }),
   clear: (vaultId: number) => http.delete<{ deleted: number }>(`/vaults/${vaultId}/flows`),
   replay: (vaultId: number, input: ReplayInput) => http.post<FlowDetail>(`/vaults/${vaultId}/replay`, input),
 }
@@ -221,6 +235,8 @@ export const payloadsApi = {
 export const annotationsApi = {
   tags: (vaultId: number) => http.get<Tag[]>(`/vaults/${vaultId}/tags`),
   createTag: (vaultId: number, input: TagInput) => http.post<Tag>(`/vaults/${vaultId}/tags`, input),
+  updateTag: (vaultId: number, id: number, input: TagInput) => http.patch<Tag>(`/vaults/${vaultId}/tags/${id}`, input),
+  deleteTag: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/tags/${id}`),
   list: (vaultId: number, kind: AnnotationKind, ids: number[]) =>
     http.get<Annotation[]>(`/vaults/${vaultId}/annotations`, { kind, ids }),
   set: (vaultId: number, kind: AnnotationKind, id: number, input: AnnotationInput) =>

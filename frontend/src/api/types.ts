@@ -28,7 +28,7 @@ export type ScanStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancel
 
 export type SignatureSource = 'builtin' | 'user'
 
-export type FlowSource = 'proxy' | 'replay'
+export type FlowSource = 'proxy' | 'replay' | 'import'
 
 export interface ScopeRules {
   in: string[]
@@ -245,6 +245,7 @@ export interface FlowSummary {
   created_at: string | null
   bookmarked?: boolean
   tag_ids?: number[]
+  import_batch?: string | null
 }
 
 export interface MessageBody {

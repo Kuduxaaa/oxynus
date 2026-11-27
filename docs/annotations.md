@@ -252,8 +252,20 @@ Targets and findings (`components/annotations/PObjectAnnotations.vue`,
   from agents or other windows show at once. Escape inside the tag
   popover closes only the popover, not the inspector.
 
+Tag manager (`components/annotations/PTagManager.vue`, `PTagRow.vue`),
+opened from "Manage tags…" at the foot of the tag popover or of the
+History tag filter:
+
+- Every tag of the vault with its count, most used first, with a filter
+  once there are more than six.
+- Click the name to rename it (Enter saves, Escape cancels), the dot to
+  pick one of the nine palette colours.
+- Delete asks in place and says how many objects carry the tag; deleting
+  also removes it from saved views (backend). Changes reach every open
+  view through `tag.updated`.
+
 ## Not yet
 
-Tag rename, recolour and delete in the interface, annotations on target
-and finding pages, moving payload collection tags (`payloads.md`) onto vault tags, asset and
-scan annotations, tag hierarchies, shared tags and annotation history.
+Moving payload collection tags (`payloads.md`) onto vault tags, a page
+listing every object with a tag across modules, asset and scan
+annotations, tag hierarchies, shared tags and annotation history.
