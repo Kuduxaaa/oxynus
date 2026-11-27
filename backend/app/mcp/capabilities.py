@@ -217,11 +217,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/flows/delete',
         ),
         mcp    = ('flow_delete',),
-        tests  = ('test_flow_delete.py',),
+        gui    = ('proxyApi.deleteFlow', 'proxyApi.deleteFlows'),
+        tests  = ('test_flow_delete.py', 'flowDelete.spec.ts'),
         policy = 'Annotations, frames and attack references go with the flows; agents refused',
         notes  = (
             ('mcp', 'listed but refused: flows do not record who created them, deleting history stays a user decision'),
-            ('gui', 'interface in progress'),
+            ('gui', 'History: row menu, bulk bar, Delete key and request panel, each confirmed in place'),
         ),
     ),
     Capability(

@@ -3,8 +3,9 @@
  * Right-click actions of one row in the HTTP history table: send to the
  * repeater, Intruder, replay, compare, scan the host, bookmark, tag or annotate
  * (for every selected row when several are selected), copy as URL or
- * cURL, export as HAR (the row, or the selection), and change or filter by the host's scope. Must sit inside the
- * table's `ContextMenu`.
+ * cURL, export as HAR (the row, or the selection), change or filter by
+ * the host's scope, and delete (the row, or the selection; confirmed in
+ * place). Must sit inside the table's `ContextMenu`.
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/context-menu'
 import { useFlowActions } from '@/composables/useFlowActions'
 import { useHarExport } from '@/composables/useHarExport'
+import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useIntruderStore } from '@/stores/intruder'
 import type { ProxyEntry } from '@/types'
 
@@ -39,6 +41,7 @@ const emit = defineEmits<{
 const actions = useFlowActions()
 
 const intruder = useIntruderStore()
+const flowDelete = useFlowDeleteStore()
 const har = useHarExport(() => ({ query: {}, ids: props.targets.map((entry) => entry.id) }))
 
 void har.loadPolicy()
@@ -127,12 +130,24 @@ void har.loadPolicy()
       <PIcon name="filter" :size="14" />
       Show only this host
     </ContextMenuItem>
+
+    <ContextMenuSeparator class="bg-hair" />
+
+    <ContextMenuItem class="p-flows__danger" @select="flowDelete.ask(targets.map((entry) => entry.id))">
+      <PIcon name="trash" :size="14" />
+      {{ targets.length > 1 ? `Delete ${targets.length} selected` : 'Delete' }}
+      <ContextMenuShortcut>Del</ContextMenuShortcut>
+    </ContextMenuItem>
   </ContextMenuContent>
 </template>
 
 <style scoped>
 .p-flows__risky {
   color: var(--warn);
+}
+
+.p-flows__danger {
+  color: var(--err);
 }
 
 .p-flows__menu-label {

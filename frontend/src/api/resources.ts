@@ -9,6 +9,7 @@ import type {
 } from './intruderTypes'
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
+import type { FlowDeleteResult } from './proxyTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
 import type {
@@ -99,6 +100,8 @@ export const proxyApi = {
   importHar: (vaultId: number, file: File, options: HarImportOptions) =>
     http.post<HarImportResult>(`/vaults/${vaultId}/flows/import`, fileForm(file), { ...options }),
   clear: (vaultId: number) => http.delete<{ deleted: number }>(`/vaults/${vaultId}/flows`),
+  deleteFlow: (vaultId: number, id: number) => http.delete<FlowDeleteResult>(`/vaults/${vaultId}/flows/${id}`),
+  deleteFlows: (vaultId: number, ids: number[]) => http.post<FlowDeleteResult>(`/vaults/${vaultId}/flows/delete`, { ids }),
   replay: (vaultId: number, input: ReplayInput) => http.post<FlowDetail>(`/vaults/${vaultId}/replay`, input),
 }
 

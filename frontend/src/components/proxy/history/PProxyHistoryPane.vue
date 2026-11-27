@@ -8,11 +8,12 @@
  * filter come from the proxy sidebar; the other filters are local to this
  * pane. The backend evaluates every filter, and scrolling near the end
  * loads older matching pages. Several rows can be selected for batch
- * bookmarking and tagging.
+ * bookmarking, tagging and deleting (always confirmed in place).
  */
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import PFlowDeleteConfirm from './PFlowDeleteConfirm.vue'
 import PFlowTable from './PFlowTable.vue'
 import PHistoryBulkBar from './PHistoryBulkBar.vue'
 import PHistoryDetailAside from './PHistoryDetailAside.vue'
@@ -22,6 +23,7 @@ import type { HistoryViewQuery } from '@/api/annotationTypes'
 import { useHistoryFilters } from '@/composables/useHistoryFilters'
 import { useHistoryRowActions } from '@/composables/useHistoryRowActions'
 import { isTyping, useHistorySelection } from '@/composables/useHistorySelection'
+import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useHistoryStore } from '@/stores/history'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
@@ -50,6 +52,7 @@ const emit = defineEmits<{
 
 const proxy = useProxyStore()
 const history = useHistoryStore()
+const flowDelete = useFlowDeleteStore()
 const ui = useUiStore()
 
 const toolbar = ref<InstanceType<typeof PHistoryToolbar> | null>(null)
@@ -173,9 +176,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         @repeat="(send: boolean) => emit('repeat', send)"
       />
 
-      <Transition name="p-history__bulk">
+      <Transition name="p-history__bulk" mode="out-in">
+        <PFlowDeleteConfirm v-if="flowDelete.pending" />
         <PHistoryBulkBar
-          v-if="selection.multi.value"
+          v-else-if="selection.multi.value"
           v-model:tags-open="selection.bulkTags.value"
           :rows="selection.selectedRows.value"
           @clear="selection.clear"

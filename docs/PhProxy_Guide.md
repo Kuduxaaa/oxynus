@@ -268,6 +268,16 @@ so an agent cannot be limited to its own replays or imports. The MCP tool
 agent attacks cannot reach `/flows/delete` on the workstation's loopback
 address.
 
+In the interface, History deletes from the row menu ("Delete", or "Delete
+N selected" on a multi-selection), the bulk bar, the Delete or Backspace
+key on the selection, and the trash button in the request panel. Every
+path asks first in a bar where the bulk bar sits ("Delete 2 requests?
+Their tags, notes and WebSocket messages go with them."): Enter deletes,
+Esc keeps them, and nothing is deleted without it. There is no undo. The
+`proxy.flows.deleted` event, from this window or another, removes the
+rows from the history, the selection and the Comparer slots, opens the
+next row when the open one was deleted, and refreshes the host counts.
+
 ### Replay headers
 
 Replay sends header values as UTF-8 bytes exactly as written, so

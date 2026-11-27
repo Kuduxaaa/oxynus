@@ -115,3 +115,8 @@ export interface ProxySettingsInput {
   host: string
   port: number
 }
+
+export interface FlowDeleteResult {
+  deleted: number
+  ids:     number[]
+}

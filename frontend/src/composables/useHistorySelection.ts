@@ -5,11 +5,13 @@
  * Ctrl/Cmd+click and Shift+click build a multi-selection for batch
  * actions. Outside text fields, `B` bookmarks (or un-bookmarks) the
  * selection, `T` opens the tag popover (the panel's for one request, the
- * bulk bar's for several) and `Esc` clears a multi-selection.
+ * bulk bar's for several), Delete or Backspace asks to delete the
+ * selection (confirmed in place) and `Esc` clears a multi-selection.
  */
 
 import { computed, ref, watch, type Ref } from 'vue'
 import { useAnnotationsStore } from '@/stores/annotations'
+import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
@@ -27,6 +29,7 @@ export function isTyping(target: EventTarget | null): boolean {
 export function useHistorySelection(rows: Ref<ProxyEntry[]>) {
   const proxy = useProxyStore()
   const annotations = useAnnotationsStore()
+  const flowDelete = useFlowDeleteStore()
   const ui = useUiStore()
 
   const ids = ref<Set<number>>(new Set())
@@ -91,6 +94,8 @@ export function useHistorySelection(rows: Ref<ProxyEntry[]>) {
       bookmark()
     } else if (key === 't') {
       openTags()
+    } else if ((event.key === 'Delete' || event.key === 'Backspace') && targets.value.length) {
+      flowDelete.ask(targets.value.map((row) => row.id))
     } else if (event.key === 'Escape' && multi.value) {
       clear()
     } else {

@@ -18,6 +18,7 @@ import { realtime } from '@/api/realtime'
 import { proxyApi, type FlowQuery } from '@/api/resources'
 import type { FlowSummary } from '@/api/types'
 import type { ProxyEntry } from '@/types'
+import { withoutIds } from '@/utils/flowDelete'
 import { isFiltered, queryKey } from '@/utils/historyQuery'
 import { useProxyStore } from './proxy'
 import { useVaultsStore } from './vaults'
@@ -141,6 +142,13 @@ export const useHistoryStore = defineStore('history', () => {
     }
   }
 
+  /**
+   * Drop deleted requests from the filtered list.
+   */
+  function remove(removed: ReadonlySet<number>): void {
+    own.value = withoutIds(own.value, removed)
+  }
+
   realtime.on('proxy.flow', (message) => {
     if (!filtered.value || message.vault_id !== vaults.activeId) {
       return
@@ -197,5 +205,5 @@ export const useHistoryStore = defineStore('history', () => {
     own.value = []
   })
 
-  return { query, rows, filtered, loading, exhausted, error, apply, reload: loadFirst, loadOlder, patch }
+  return { query, rows, filtered, loading, exhausted, error, apply, reload: loadFirst, loadOlder, patch, remove }
 })

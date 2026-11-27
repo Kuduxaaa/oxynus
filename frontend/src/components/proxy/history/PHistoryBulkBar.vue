@@ -2,14 +2,16 @@
 /**
  * Floating bar shown while several history rows are selected: how many,
  * bookmark or remove the bookmark of all of them, tag them (the tag
- * popover, also opened by `T`), and clear the selection (Esc). Each
- * action is one batch request.
+ * popover, also opened by `T`), delete them (confirmed in place, also
+ * Delete or Backspace), and clear the selection (Esc). Each action is one
+ * batch request.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PTagPopover from '@/components/annotations/PTagPopover.vue'
 import { useAnnotationsStore } from '@/stores/annotations'
+import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
 
@@ -24,6 +26,7 @@ const emit = defineEmits<{ clear: [] }>()
 const tagsOpen = defineModel<boolean>('tagsOpen', { default: false })
 
 const annotations = useAnnotationsStore()
+const flowDelete = useFlowDeleteStore()
 const ui = useUiStore()
 
 const allStarred = computed<boolean>(() => props.rows.every((row) => row.bookmarked))
@@ -59,6 +62,12 @@ async function bookmark(): Promise<void> {
         <kbd>T</kbd>
       </button>
     </PTagPopover>
+
+    <button type="button" class="p-bulk__action is-danger" @click="flowDelete.ask(rows.map((row) => row.id))">
+      <PIcon name="trash" :size="13" />
+      Delete
+      <kbd>Del</kbd>
+    </button>
 
     <span class="p-bulk__sep" />
 
@@ -120,6 +129,10 @@ async function bookmark(): Promise<void> {
 .p-bulk__action:hover,
 .p-bulk__action[data-state='open'] {
   background: var(--hover);
+}
+
+.p-bulk__action.is-danger {
+  color: var(--err);
 }
 
 .p-bulk__action.is-quiet {
