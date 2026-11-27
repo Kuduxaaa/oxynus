@@ -75,9 +75,9 @@
   (per-vault flow count, body bytes, age; annotated flows kept) enforced
   every few minutes and on demand with a dry run; vault storage
   statistics. REST and MCP (agents read and preview only). Interface in
-  Proxy → Settings (uncommitted): what gets recorded, memory, storage and
+  Proxy → Settings (`48866e8`): what gets recorded, memory, storage and
   retention with a cleanup preview. See `docs/capture.md`.
-- WebSocket sessions (uncommitted, backend): handshakes recorded as
+- WebSocket sessions (`48866e8`, backend): handshakes recorded as
   `websocket` flows on the tunnel and plain paths, every message with
   direction, opcode, sizes, truncation, masking, compression and close
   code (permessage-deflate inflated), bounded per message, per session
