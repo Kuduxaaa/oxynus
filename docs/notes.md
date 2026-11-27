@@ -291,7 +291,23 @@ opens a note.
   another window replace the text only while nothing is unsaved, and
   switching notes saves first. Pin, archive and restore, delete with an
   in-place confirmation, tags through the shared tag picker. List and
-  backlink excerpts are plain text (the backend strips Markdown).
+  backlink excerpts are plain text (the backend strips Markdown). Text
+  adopted from the server stays out of the undo history, so Ctrl/Cmd+Z
+  after an autosave undoes the user's own last edit.
+- **Blocks and formatting.** `/` at the start of a line opens a block
+  menu (Heading 1–3, task, bulleted and numbered lists, quote, code
+  block, divider, "Link to…"), filtered as you type; arrows, Enter or
+  Tab, Escape. Selecting text shows a toolbar: bold, italic, strike,
+  inline code, link (the selection becomes the link search), heading 1
+  and 2, quote, list, task; line blocks toggle off when already applied.
+- **Code.** Fenced blocks are highlighted by their language (grammars
+  from `@codemirror/language-data`, loaded on demand) in the app's token
+  palette. In Live they are a rounded panel whose fence lines stay quiet
+  until the cursor is on them; in Read they show the language name and a
+  Copy button, and credential masking applies over the highlighted text.
+- **Footer.** Words, reading time, task progress, "Written by an agent"
+  when the last writer was an agent, and the keys: `/` blocks, `[[` link,
+  Ctrl/Cmd+S save. The empty note's placeholder says the same.
 - **Links.** Typing `[[` suggests kinds, then objects of the chosen kind
   (requests through the history search, notes through note search,
   findings, targets and scans from their lists, payload collections,
