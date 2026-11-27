@@ -79,16 +79,16 @@ watch(state.tag, (tag) => {
           <PButton variant="ghost" @click="state.reload()">Retry</PButton>
         </div>
 
-        <div v-else-if="!state.loaded.value" class="p-tag-view__loading">
-          <span v-for="index in 3" :key="index" class="phantom-skeleton" />
+        <div v-else-if="!state.loaded.value" class="p-tag-view__loading" role="status" aria-busy="true" aria-label="Loading">
+          <span v-for="index in 3" :key="index" class="phantom-skeleton" aria-hidden="true" />
         </div>
 
         <PTagSections v-else :tag-id="state.tag.value.id" :state="state" />
       </div>
 
       <div v-else-if="state.loading.value || !annotations.tags.length && !state.error.value && !state.loaded.value" class="p-tag-view">
-        <div class="p-tag-view__loading">
-          <span v-for="index in 3" :key="index" class="phantom-skeleton" />
+        <div class="p-tag-view__loading" role="status" aria-busy="true" aria-label="Loading">
+          <span v-for="index in 3" :key="index" class="phantom-skeleton" aria-hidden="true" />
         </div>
       </div>
 

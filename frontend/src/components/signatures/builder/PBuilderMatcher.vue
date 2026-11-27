@@ -92,7 +92,7 @@ function change(edit: () => void): void {
 
         <div class="p-bfield is-row">
           <span>Invert</span>
-          <PToggle :model-value="flag(matcher.negative)" :disabled="readonly" @update:model-value="(value: boolean) => change(() => setFlag(matcher, 'negative', value))" />
+          <PToggle :model-value="flag(matcher.negative)" :disabled="readonly" aria-label="Invert" @update:model-value="(value: boolean) => change(() => setFlag(matcher, 'negative', value))" />
         </div>
       </div>
 

@@ -52,6 +52,7 @@ async function rename(): Promise<void> {
   <header class="p-payhead">
     <div class="p-payhead__main">
       <div class="p-payhead__title">
+        <h1 class="sr-only">{{ collection.name }}</h1>
         <input
           v-model="name"
           class="p-payhead__name"

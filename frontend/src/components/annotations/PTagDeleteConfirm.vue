@@ -51,6 +51,6 @@ const emit = defineEmits<{
 
 .p-tagrow__confirm button.is-danger {
   color: #fff;
-  background: var(--err);
+  background: var(--danger-solid);
 }
 </style>

@@ -50,7 +50,7 @@ function statusClass(entry: ProxyEntry): string {
 </script>
 
 <template>
-  <span v-if="column === 'star'" class="p-flows__td p-flows__star-cell">
+  <span v-if="column === 'star'" role="gridcell" class="p-flows__td p-flows__star-cell">
     <button
       type="button"
       class="p-flows__star"
@@ -63,7 +63,7 @@ function statusClass(entry: ProxyEntry): string {
       <PIcon name="star" :size="13" />
     </button>
   </span>
-  <span v-else-if="column === 'tags'" class="p-flows__td p-flows__tags">
+  <span v-else-if="column === 'tags'" role="gridcell" class="p-flows__td p-flows__tags">
     <PTagChip
       v-for="tag in tags.slice(0, 3)"
       :key="tag!.id"
@@ -77,30 +77,30 @@ function statusClass(entry: ProxyEntry): string {
     />
     <span v-if="tags.length > 3" class="p-flows__more">+{{ tags.length - 3 }}</span>
   </span>
-  <span v-else-if="column === 'id'" class="p-flows__td p-flows__mono p-flows__faint">{{ entry.id }}</span>
-  <span v-else-if="column === 'method'" class="p-flows__td">
+  <span v-else-if="column === 'id'" role="gridcell" class="p-flows__td p-flows__mono p-flows__faint">{{ entry.id }}</span>
+  <span v-else-if="column === 'method'" role="gridcell" class="p-flows__td">
     <span v-if="entry.kind === 'websocket'" class="p-flows__method p-flows__ws" :title="sessionTooltip(entry.ws)">WS</span>
     <span v-else class="p-flows__method" :class="`tok-method-${entry.method.toLowerCase()}`">{{ entry.method }}</span>
   </span>
-  <span v-else-if="column === 'host'" class="p-flows__td p-flows__host">
+  <span v-else-if="column === 'host'" role="gridcell" class="p-flows__td p-flows__host">
     <PIcon v-if="entry.is_https" name="lock" :size="10" class="p-flows__lock" />
     {{ entry.host }}
   </span>
-  <span v-else-if="column === 'path'" class="p-flows__td p-flows__mono">{{ maskUrl(entry.path) }}</span>
-  <span v-else-if="column === 'status'" class="p-flows__td p-flows__mono" :class="statusClass(entry)">
+  <span v-else-if="column === 'path'" role="gridcell" class="p-flows__td p-flows__mono">{{ maskUrl(entry.path) }}</span>
+  <span v-else-if="column === 'status'" role="gridcell" class="p-flows__td p-flows__mono" :class="statusClass(entry)">
     {{ entry.error ? 'ERR' : entry.status || '—' }}
   </span>
-  <span v-else-if="column === 'mime'" class="p-flows__td p-flows__faint">
+  <span v-else-if="column === 'mime'" role="gridcell" class="p-flows__td p-flows__faint">
     {{ entry.kind === 'websocket' ? `${((entry.ws?.client_frames ?? 0) + (entry.ws?.server_frames ?? 0)).toLocaleString()} msgs` : shortMime(entry.mime) }}
   </span>
-  <span v-else-if="column === 'size'" class="p-flows__td p-flows__num">{{ formatBytes(entry.kind === 'websocket' ? entry.ws?.stored_bytes ?? 0 : entry.size) }}</span>
-  <span v-else-if="column === 'duration'" class="p-flows__td p-flows__num">{{ entry.dur }} ms</span>
+  <span v-else-if="column === 'size'" role="gridcell" class="p-flows__td p-flows__num">{{ formatBytes(entry.kind === 'websocket' ? entry.ws?.stored_bytes ?? 0 : entry.size) }}</span>
+  <span v-else-if="column === 'duration'" role="gridcell" class="p-flows__td p-flows__num">{{ entry.dur }} ms</span>
   <span
     v-else-if="column === 'source'"
-    class="p-flows__td p-flows__faint"
+    role="gridcell" class="p-flows__td p-flows__faint"
     :title="entry.import_batch ? `Imported from HAR · batch ${entry.import_batch.slice(0, 8)}` : undefined"
   >{{ entry.source }}</span>
-  <span v-else class="p-flows__td p-flows__num p-flows__faint">{{ clock(entry.ts) }}</span>
+  <span v-else role="gridcell" class="p-flows__td p-flows__num p-flows__faint">{{ clock(entry.ts) }}</span>
 </template>
 
 <style scoped>

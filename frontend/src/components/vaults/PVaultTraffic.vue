@@ -31,8 +31,8 @@ function open(host: string): void {
       <button v-if="hosts.length" type="button" @click="router.push('/proxy')">Open history</button>
     </header>
 
-    <div v-if="loading && !hosts.length" class="p-vault-traffic__loading">
-      <span v-for="index in 4" :key="index" class="phantom-skeleton" />
+    <div v-if="loading && !hosts.length" class="p-vault-traffic__loading" role="status" aria-busy="true" aria-label="Loading">
+      <span v-for="index in 4" :key="index" class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <p v-else-if="!hosts.length" class="p-vault-traffic__empty">

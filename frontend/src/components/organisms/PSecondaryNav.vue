@@ -13,6 +13,8 @@
 import PIcon from '../atoms/PIcon.vue'
 import PResizeHandle from '../atoms/PResizeHandle.vue'
 import PVaultSwitcher from '../molecules/PVaultSwitcher.vue'
+import { ref } from 'vue'
+import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import { useSidebarPanel } from '@/composables/usePanels'
 import { useUiStore } from '@/stores/ui'
 
@@ -26,12 +28,18 @@ defineProps<Props>()
 const ui = useUiStore()
 const panel = useSidebarPanel()
 
+const sidebarRoot = ref<HTMLElement | null>(null)
+
+useArrowNavigation(sidebarRoot, 'button.p-nav-row, button.p-proxy-nav__item')
+
 const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 </script>
 
 <template>
   <aside
+    ref="sidebarRoot"
     class="p-sidebar"
+    aria-label="Sidebar"
     :class="{ 'is-collapsed': panel.collapsed.value, 'is-dragging': panel.dragging.value }"
     :style="{ width: `${panel.width.value}px` }"
   >

@@ -2,7 +2,9 @@
 /**
  * Square borderless icon-only button used in panel headers and toolbars.
  *
- * If `tooltip` is provided, wraps in PTooltip for hover label + native title.
+ * If `tooltip` is provided, wraps in PTooltip for the hover label and uses
+ * the same text as the button's accessible name. At least 24px square, the
+ * minimum pointer target.
  */
 import PTooltip from './PTooltip.vue'
 
@@ -14,7 +16,7 @@ interface Props {
 }
 
 withDefaults(defineProps<Props>(), {
-  size: 22,
+  size: 24,
   tooltipPosition: 'bottom',
 })
 </script>
@@ -29,7 +31,8 @@ withDefaults(defineProps<Props>(), {
     <button
       type="button"
       class="p-icon-button"
-      :style="{ width: `${size}px`, height: `${size}px` }"
+      :aria-label="tooltip"
+      :style="{ width: `${Math.max(size, 24)}px`, height: `${Math.max(size, 24)}px` }"
     >
       <slot />
     </button>
@@ -38,7 +41,7 @@ withDefaults(defineProps<Props>(), {
     v-else
     type="button"
     class="p-icon-button"
-    :style="{ width: `${size}px`, height: `${size}px` }"
+    :style="{ width: `${Math.max(size, 24)}px`, height: `${Math.max(size, 24)}px` }"
   >
     <slot />
   </button>

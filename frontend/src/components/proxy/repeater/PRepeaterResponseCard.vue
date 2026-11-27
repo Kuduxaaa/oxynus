@@ -40,8 +40,8 @@ const emit = defineEmits<{
       @back="emit('back')"
     />
 
-    <div v-else-if="sending" class="p-repeater__loading">
-      <div v-for="line in 8" :key="line" class="phantom-skeleton" :style="{ width: `${90 - line * 7}%` }" />
+    <div v-else-if="sending" class="p-repeater__loading" role="status" aria-busy="true" aria-label="Loading">
+      <div v-for="line in 8" :key="line" class="phantom-skeleton" :style="{ width: `${90 - line * 7}%` }" aria-hidden="true" />
     </div>
 
     <div v-else-if="result?.error" class="p-repeater__state is-err">

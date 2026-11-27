@@ -127,6 +127,13 @@ async function copy(row: FieldRow): Promise<void> {
   color: var(--fg-faint);
   opacity: 0;
   transition: opacity var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-fields__copy button::after {
+  content: '';
+  position: absolute;
+  inset: -1px -1px;
 }
 
 .p-fields tr:hover .p-fields__copy button,

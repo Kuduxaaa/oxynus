@@ -43,6 +43,7 @@ async function deleteTag(): Promise<void> {
 
 <template>
   <header class="p-tag-hero">
+    <h1 class="sr-only">Tag {{ tag.name }}</h1>
     <div class="p-tag-hero__top">
       <div class="p-tag-hero__identity">
         <span class="p-tag-hero__eyebrow">Tag</span>
@@ -144,6 +145,13 @@ async function deleteTag(): Promise<void> {
   background: var(--tag);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--tag) 22%, transparent);
   transition: transform var(--dur-fast) var(--ease-out);
+  position: relative;
+}
+
+.p-tag-hero__dot::after {
+  content: '';
+  position: absolute;
+  inset: -5px -5px;
 }
 
 .p-tag-hero__dot:hover {

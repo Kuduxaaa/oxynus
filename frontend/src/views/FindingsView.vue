@@ -100,8 +100,8 @@ function exportJson(): void {
         @record="record"
       />
 
-      <div v-if="findings.loading && !findings.items.length" class="p-findings__loading">
-        <span v-for="index in 5" :key="index" class="phantom-skeleton" />
+      <div v-if="findings.loading && !findings.items.length" class="p-findings__loading" role="status" aria-busy="true" aria-label="Loading">
+        <span v-for="index in 5" :key="index" class="phantom-skeleton" aria-hidden="true" />
       </div>
 
       <PEmptyTorii

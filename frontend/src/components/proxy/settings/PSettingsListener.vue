@@ -37,8 +37,8 @@ const port = defineModel<number>('port', { required: true })
       <PButton size="sm" variant="ghost" @click="emit('retry')">Try again</PButton>
     </div>
 
-    <div v-else-if="!settings" class="p-settings-listener__skeleton">
-      <div v-for="line in 3" :key="line" class="phantom-skeleton" />
+    <div v-else-if="!settings" class="p-settings-listener__skeleton" role="status" aria-busy="true" aria-label="Loading">
+      <div v-for="line in 3" :key="line" class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <template v-else>

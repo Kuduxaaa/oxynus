@@ -39,9 +39,9 @@ const marks = computed<string[]>(() => (props.detail ? payloadMarks(props.detail
       </div>
     </template>
 
-    <div v-else-if="index !== null" class="p-result-detail__loading">
-      <span class="phantom-skeleton" />
-      <span class="phantom-skeleton" />
+    <div v-else-if="index !== null" class="p-result-detail__loading" role="status" aria-busy="true" aria-label="Loading">
+      <span class="phantom-skeleton" aria-hidden="true" />
+      <span class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <p v-else class="p-result-detail__empty">Select a result to see its request and response.</p>

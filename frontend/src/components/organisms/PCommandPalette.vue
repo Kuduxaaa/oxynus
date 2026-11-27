@@ -7,11 +7,12 @@
  * signature from the active vault. Arrow keys move the highlight, Enter
  * runs it, Escape closes.
  */
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import PIcon from '../atoms/PIcon.vue'
 import PKbd from '../atoms/PKbd.vue'
 import PPaletteGroup from './PPaletteGroup.vue'
 import { usePaletteCommands, type Command } from '@/composables/usePaletteCommands'
+import { useReturnFocus } from '@/composables/useReturnFocus'
 import { useUiStore } from '@/stores/ui'
 
 const ui = useUiStore()
@@ -23,10 +24,15 @@ const resultsRef = ref<HTMLElement | null>(null)
 
 const { matches, grouped, ordered } = usePaletteCommands(query)
 
+const open = computed<boolean>(() => ui.paletteOpen)
+const { restore } = useReturnFocus(open)
+
 watch(
   () => ui.paletteOpen,
   (open) => {
     if (!open) {
+      void nextTick(() => restore())
+
       return
     }
 
@@ -78,7 +84,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   <Teleport to="body">
     <Transition name="p-palette">
       <div v-if="ui.paletteOpen" class="p-palette" @click.self="ui.closePalette()">
-      <div class="p-palette__panel" @click.stop>
+      <div class="p-palette__panel" role="dialog" aria-modal="true" aria-label="Command palette" @click.stop>
         <div class="p-palette__search">
           <PIcon name="search" :size="14" />
           <input
@@ -86,12 +92,18 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
             v-model="query"
             class="p-palette__input"
             placeholder="Search or run a command…"
+            role="combobox"
+            aria-label="Search or run a command"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            aria-controls="phantom-palette-results"
+            :aria-activedescendant="ordered[cursor] ? `palette-option-${ordered[cursor]!.id}` : undefined"
             @keydown="onKeydown"
           />
           <PKbd>esc</PKbd>
         </div>
 
-        <div ref="resultsRef" class="p-palette__results">
+        <div id="phantom-palette-results" ref="resultsRef" class="p-palette__results" role="listbox" aria-label="Commands">
           <template v-for="(items, group) in grouped" :key="group">
             <PPaletteGroup
               :group="group"

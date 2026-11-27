@@ -32,9 +32,9 @@ function host(url: string): string {
 
 <template>
   <div class="p-sig-overview">
-    <div v-if="loading && !summary" class="p-sig-overview__loading">
-      <span class="phantom-skeleton" />
-      <span class="phantom-skeleton" />
+    <div v-if="loading && !summary" class="p-sig-overview__loading" role="status" aria-busy="true" aria-label="Loading">
+      <span class="phantom-skeleton" aria-hidden="true" />
+      <span class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <template v-else>

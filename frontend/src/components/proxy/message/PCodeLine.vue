@@ -96,6 +96,13 @@ const hidden = computed<number>(() => (props.foldEnd !== null ? props.foldEnd - 
   transition:
     opacity var(--dur-fast) var(--ease),
     transform var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-code-line__fold::after {
+  content: '';
+  position: absolute;
+  inset: -2px -5px;
 }
 
 .p-code-line:hover .p-code-line__fold,

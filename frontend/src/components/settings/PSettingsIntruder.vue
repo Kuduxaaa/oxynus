@@ -55,7 +55,7 @@ async function save(value: AgentMode): Promise<void> {
 <template>
   <PSettingsCard icon="crosshair" title="Agents and Intruder" :text="TEXT">
     <PChoiceList v-if="mode" :model-value="mode" :choices="CHOICES" label="What agents may do with Intruder" :disabled="saving" @update:model-value="save" />
-    <span v-else class="phantom-skeleton p-settings-intruder__loading" />
+    <span v-else class="phantom-skeleton p-settings-intruder__loading" aria-hidden="true" />
   </PSettingsCard>
 </template>
 

@@ -164,7 +164,7 @@ async function runCleanup(): Promise<void> {
   font-size: 12.5px;
   font-weight: 600;
   color: #fff;
-  background: var(--err);
+  background: var(--danger-solid);
 }
 
 .p-cleanup__reveal-enter-active,

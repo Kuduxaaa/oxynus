@@ -13,7 +13,9 @@
  * `footer` slot gets a `close` function.
  */
 
+import { toRef } from 'vue'
 import { DialogClose, DialogContent, DialogDescription, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
+import { useReturnFocus } from '@/composables/useReturnFocus'
 import PIcon from '../atoms/PIcon.vue'
 import PResizeHandle from '../atoms/PResizeHandle.vue'
 import { useResizable } from '@/composables/useResizable'
@@ -24,11 +26,13 @@ interface Props {
   description?: string
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const panel = useResizable('composer', { initial: 460, min: 380, max: 760 })
+
+const { restore } = useReturnFocus(toRef(props, 'open'))
 
 function close(): void {
   emit('update:open', false)
@@ -43,6 +47,7 @@ function close(): void {
         :class="{ 'is-dragging': panel.dragging.value }"
         :style="{ width: `${panel.width.value}px` }"
         @interact-outside.prevent
+        @close-auto-focus="restore"
       >
         <PResizeHandle :panel="panel" edge="start" label="Resize panel" />
 

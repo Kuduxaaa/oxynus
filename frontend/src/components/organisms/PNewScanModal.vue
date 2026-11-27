@@ -118,7 +118,7 @@ const {
     </div>
 
     <div class="p-new-scan__toggle-row">
-      <PToggle v-model="followRedirects" />
+      <PToggle v-model="followRedirects" aria-label="Follow redirects" />
       <span>Follow redirects</span>
     </div>
 

@@ -69,10 +69,10 @@ async function submit(): Promise<void> {
       <input ref="picker" type="file" accept=".har,application/json,.json" hidden @change="state.choose(($event.target as HTMLInputElement).files?.[0] ?? null)" />
     </div>
 
-    <div v-if="state.checking.value" class="p-harimp__loading">
-      <span class="phantom-skeleton" />
-      <span class="phantom-skeleton" />
-      <span class="phantom-skeleton" />
+    <div v-if="state.checking.value" class="p-harimp__loading" role="status" aria-busy="true" aria-label="Loading">
+      <span class="phantom-skeleton" aria-hidden="true" />
+      <span class="phantom-skeleton" aria-hidden="true" />
+      <span class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <p v-else-if="state.error.value" class="p-harimp__error" role="alert">{{ state.error.value }}</p>

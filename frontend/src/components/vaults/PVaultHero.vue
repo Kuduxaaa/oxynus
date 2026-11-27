@@ -203,12 +203,12 @@ async function remove(): Promise<void> {
   font-size: 12.5px;
   font-weight: 600;
   color: #fff;
-  background: var(--err);
+  background: var(--danger-solid);
   transition: background-color var(--dur-fast) var(--ease);
 }
 
 .p-vault-hero__danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--err) 85%, #fff);
+  background: var(--danger-solid-hover);
 }
 
 .p-vault-hero-swap-enter-active,

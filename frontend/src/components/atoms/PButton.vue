@@ -74,14 +74,14 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-button--accent {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--accent-text);
-  border-color: var(--accent);
+  border-color: var(--accent-solid);
 }
 
 .p-button--accent:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
 }
 
 .p-button--secondary {

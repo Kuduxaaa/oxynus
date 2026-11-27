@@ -81,9 +81,9 @@ function copy(): void {
       <PAttackResults v-else :attack="attack" @repeat="(flow: FlowDetail) => emit('repeat', flow)" @compared="emit('compared')" />
     </template>
 
-    <div v-else-if="intruder.activeId !== null" class="p-intruder__loading">
-      <span class="phantom-skeleton" />
-      <span class="phantom-skeleton" />
+    <div v-else-if="intruder.activeId !== null" class="p-intruder__loading" role="status" aria-busy="true" aria-label="Loading">
+      <span class="phantom-skeleton" aria-hidden="true" />
+      <span class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <PEmptyTorii

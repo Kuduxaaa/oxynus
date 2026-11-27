@@ -129,6 +129,13 @@ function remove(index: number): void {
   color: var(--fg-faint);
   opacity: 0;
   transition: opacity var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-bvalues__row button::after {
+  content: '';
+  position: absolute;
+  inset: -2px -2px;
 }
 
 .p-bvalues__row:hover button,

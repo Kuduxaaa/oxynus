@@ -60,8 +60,8 @@ function startCreate(): void {
 
       <PPayloadCreateForm v-if="creating" @close="creating = false" />
 
-      <div v-if="!store.loaded && store.loading" class="p-payside__loading">
-        <span v-for="index in 4" :key="index" class="phantom-skeleton" />
+      <div v-if="!store.loaded && store.loading" class="p-payside__loading" role="status" aria-busy="true" aria-label="Loading">
+        <span v-for="index in 4" :key="index" class="phantom-skeleton" aria-hidden="true" />
       </div>
 
       <p v-else-if="store.error" class="p-payside__error">{{ store.error }}</p>

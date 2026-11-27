@@ -135,9 +135,9 @@ const tabs = computed<TargetTab<SignatureTab>[]>(() => [
         </template>
       </PEmptyTorii>
 
-      <div v-else class="p-sig p-sig--loading">
-        <span class="phantom-skeleton" />
-        <span class="phantom-skeleton" />
+      <div v-else class="p-sig p-sig--loading" role="status" aria-busy="true" aria-label="Loading">
+        <span class="phantom-skeleton" aria-hidden="true" />
+        <span class="phantom-skeleton" aria-hidden="true" />
       </div>
     </Transition>
   </PMainPanel>

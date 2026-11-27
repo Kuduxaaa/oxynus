@@ -28,12 +28,12 @@ const setupHint = computed<string>(() => {
 
 <template>
   <div class="p-history__empty">
-    <div v-if="proxy.loading" class="p-history__loading">
+    <div v-if="proxy.loading" class="p-history__loading" role="status" aria-busy="true" aria-label="Loading">
       <div v-for="line in 10" :key="line" class="p-history__bone-row">
-        <span class="phantom-skeleton" style="width: 48px" />
-        <span class="phantom-skeleton" style="width: 56px" />
-        <span class="phantom-skeleton" :style="{ width: `${140 + ((line * 37) % 90)}px` }" />
-        <span class="phantom-skeleton" :style="{ width: `${220 + ((line * 53) % 200)}px` }" />
+        <span class="phantom-skeleton" style="width: 48px" aria-hidden="true" />
+        <span class="phantom-skeleton" style="width: 56px" aria-hidden="true" />
+        <span class="phantom-skeleton" :style="{ width: `${140 + ((line * 37) % 90)}px` }" aria-hidden="true" />
+        <span class="phantom-skeleton" :style="{ width: `${220 + ((line * 53) % 200)}px` }" aria-hidden="true" />
       </div>
     </div>
 

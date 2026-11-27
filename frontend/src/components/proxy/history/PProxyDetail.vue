@@ -99,8 +99,8 @@ function bodyUrl(part: 'request' | 'response'): string | null {
 
     <PProxyDetailSwitch v-model:view="view" v-model:split="split" :active="activeView" :status="request.status" :cookies="cookies.length" :messages="messages" />
 
-    <div v-if="!flow" class="p-detail__loading">
-      <div v-for="line in 7" :key="line" class="phantom-skeleton p-detail__bone" :style="{ width: `${92 - line * 8}%` }" />
+    <div v-if="!flow" class="p-detail__loading" role="status" aria-busy="true" aria-label="Loading">
+      <div v-for="line in 7" :key="line" class="phantom-skeleton p-detail__bone" :style="{ width: `${92 - line * 8}%` }" aria-hidden="true" />
     </div>
 
     <PProxyCookieTable v-else-if="activeView === 'cookies'" :cookies="cookies" />

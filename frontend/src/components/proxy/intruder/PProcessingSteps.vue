@@ -120,6 +120,13 @@ function edit(index: number, field: string, value: string | boolean): void {
   height: 18px;
   border-radius: 50%;
   color: var(--fg-faint);
+  position: relative;
+}
+
+.p-steps__chip button::after {
+  content: '';
+  position: absolute;
+  inset: -3px -3px;
 }
 
 .p-steps__chip button:hover {

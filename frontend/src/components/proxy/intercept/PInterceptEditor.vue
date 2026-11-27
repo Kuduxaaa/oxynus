@@ -33,8 +33,8 @@ const draft = defineModel<string>({ required: true })
 
 <template>
   <section class="p-intercept__editor">
-    <div v-if="!detail" class="p-intercept__loading">
-      <div v-for="line in 8" :key="line" class="phantom-skeleton" :style="{ width: `${90 - line * 7}%` }" />
+    <div v-if="!detail" class="p-intercept__loading" role="status" aria-busy="true" aria-label="Loading">
+      <div v-for="line in 8" :key="line" class="phantom-skeleton" :style="{ width: `${90 - line * 7}%` }" aria-hidden="true" />
     </div>
 
     <template v-else>

@@ -63,8 +63,8 @@ watch(rows, (visible) => {
 
 <template>
   <div ref="scroller" class="p-wslist" @scroll.passive="onScroll">
-    <div v-if="state.loading.value && !state.frames.value.length" class="p-wslist__loading">
-      <span v-for="index in 6" :key="index" class="phantom-skeleton" />
+    <div v-if="state.loading.value && !state.frames.value.length" class="p-wslist__loading" role="status" aria-busy="true" aria-label="Loading">
+      <span v-for="index in 6" :key="index" class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <p v-else-if="!state.frames.value.length" class="p-wslist__empty">

@@ -8,6 +8,7 @@
 | [websocket.md](websocket.md) | WebSocket sessions: what is recorded per message, limits, frame API and export, MCP tools, HAR `_webSocketMessages`, retention |
 | [repeater.md](repeater.md) | Persistent Repeater: tabs per vault, drafts and targets, sending through the replay path, revision history, cancellation, limits, REST, events and MCP tools |
 | [decoder.md](decoder.md) | The offline Decoder (encodings, compression, hashes, step chain) and Token Inspector (JWT claims and expiry, signatures never verified) |
+| [accessibility.md](accessibility.md) | What the interface does for keyboard, screen reader, contrast and motion, how to test it, known gaps. |
 | [proxy-protocols.md](proxy-protocols.md) | Protocol-level proxy behaviour (HTTP/1.x, CONNECT, WebSocket, HTTP/2 and HTTP/3 gaps) and the full intercept reference |
 | [mcp.md](mcp.md) | The built-in MCP server at `/mcp`: connecting agents, the stdio bridge, the tools it exposes and its safety model |
 | [models.md](models.md) | Every database model, with fields, relationships, enums, and whether it is exposed through the API yet |

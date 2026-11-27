@@ -23,14 +23,18 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="p-palette__group">
-    <div class="label p-palette__group-label">{{ group }}</div>
+  <div class="p-palette__group" role="group" :aria-label="group">
+    <div class="label p-palette__group-label" aria-hidden="true">{{ group }}</div>
     <button
       v-for="cmd in items"
+      :id="`palette-option-${cmd.id}`"
       :key="cmd.id"
       type="button"
       class="p-palette__row"
       :class="{ 'is-active': activeId === cmd.id }"
+      role="option"
+      :aria-selected="activeId === cmd.id"
+      tabindex="-1"
       @mousemove="emit('hover', cmd)"
       @click="emit('run', cmd)"
     >

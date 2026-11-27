@@ -197,6 +197,13 @@ const title = computed<string | undefined>(() => (info.value.host ? `${info.valu
     opacity var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-repeater__close::after {
+  content: '';
+  position: absolute;
+  inset: -1px -1px;
 }
 
 .p-repeater__tab:hover .p-repeater__close,

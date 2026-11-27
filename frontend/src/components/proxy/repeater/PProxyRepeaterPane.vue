@@ -137,8 +137,8 @@ defineExpose({ open, openRaw, count })
     <PRepeaterBar :can-send="Boolean(parsed.input)" @intruder="toIntruder" />
 
     <div v-if="!store.active" class="p-repeater__empty">
-      <div v-if="store.loading" class="p-repeater__skeleton">
-        <span v-for="line in 6" :key="line" class="phantom-skeleton" :style="{ width: `${80 - line * 8}%` }" />
+      <div v-if="store.loading" class="p-repeater__skeleton" role="status" aria-busy="true" aria-label="Loading">
+        <span v-for="line in 6" :key="line" class="phantom-skeleton" :style="{ width: `${80 - line * 8}%` }" aria-hidden="true" />
       </div>
 
       <PEmptyTorii v-else title="Nothing to repeat" hint="Right-click a request in History and choose Send to Repeater, or write one from scratch. Tabs are kept with the vault.">
@@ -151,8 +151,8 @@ defineExpose({ open, openRaw, count })
       </PEmptyTorii>
     </div>
 
-    <div v-else-if="!detail" class="p-repeater__skeleton">
-      <span v-for="line in 6" :key="line" class="phantom-skeleton" :style="{ width: `${80 - line * 8}%` }" />
+    <div v-else-if="!detail" class="p-repeater__skeleton" role="status" aria-busy="true" aria-label="Loading">
+      <span v-for="line in 6" :key="line" class="phantom-skeleton" :style="{ width: `${80 - line * 8}%` }" aria-hidden="true" />
     </div>
 
     <div v-else class="p-repeater__split" :style="{ gridTemplateColumns: `minmax(0, ${ratio}fr) 10px minmax(0, ${1 - ratio}fr)` }">

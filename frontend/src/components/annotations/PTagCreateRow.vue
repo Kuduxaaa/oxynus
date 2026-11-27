@@ -97,6 +97,13 @@ const emit = defineEmits<{ create: [] }>()
   border-radius: 50%;
   opacity: 0.55;
   transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-tagpick__swatch::after {
+  content: '';
+  position: absolute;
+  inset: -5px -5px;
 }
 
 .p-tagpick__swatch:hover {

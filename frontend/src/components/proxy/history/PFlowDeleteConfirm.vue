@@ -128,11 +128,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 
 .p-delete__go {
   color: #fff;
-  background: var(--err);
+  background: var(--danger-solid);
 }
 
 .p-delete__go:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--err) 85%, #fff);
+  background: var(--danger-solid-hover);
 }
 
 .p-delete__go:focus-visible {

@@ -47,8 +47,8 @@ const { query, filter, counts, groups, shown } = useSignatureList()
       </div>
     </div>
 
-    <div v-if="templates.loading && !templates.items.length" class="p-sig-side__loading">
-      <span v-for="index in 6" :key="index" class="phantom-skeleton" />
+    <div v-if="templates.loading && !templates.items.length" class="p-sig-side__loading" role="status" aria-busy="true" aria-label="Loading">
+      <span v-for="index in 6" :key="index" class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <p v-else-if="templates.loaded && !shown" class="p-sig-side__empty">

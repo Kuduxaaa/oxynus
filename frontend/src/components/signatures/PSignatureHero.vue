@@ -68,7 +68,7 @@ const figures = computed(() => [
 
         <div v-else key="actions" class="p-sig-hero__actions">
           <label class="p-sig-hero__active">
-            <PToggle :model-value="template.is_active" :disabled="toggling" @update:model-value="(value: boolean) => emit('toggle', value)" />
+            <PToggle :model-value="template.is_active" :disabled="toggling" aria-label="Signature active" @update:model-value="(value: boolean) => emit('toggle', value)" />
             <span>{{ template.is_active ? 'Active' : 'Off' }}</span>
           </label>
           <PButton v-if="isUser" variant="ghost" @click="confirming = true">Delete</PButton>
@@ -198,7 +198,7 @@ const figures = computed(() => [
   font-size: 12.5px;
   font-weight: 600;
   color: #fff;
-  background: var(--err);
+  background: var(--danger-solid);
 }
 
 .p-sig-hero__figures {

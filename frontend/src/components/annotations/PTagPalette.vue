@@ -46,6 +46,13 @@ const emit = defineEmits<{ pick: [color: TagColor] }>()
   transition:
     transform var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-tag-palette button::after {
+  content: '';
+  position: absolute;
+  inset: -3px -3px;
 }
 
 .p-tag-palette button:hover {

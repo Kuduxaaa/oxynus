@@ -50,9 +50,9 @@ onMounted(() => {
           <button type="button" @click="redaction.load()">Retry</button>
         </div>
 
-        <div v-else class="p-settings-view__loading">
-          <span class="phantom-skeleton" />
-          <span class="phantom-skeleton" />
+        <div v-else class="p-settings-view__loading" role="status" aria-busy="true" aria-label="Loading">
+          <span class="phantom-skeleton" aria-hidden="true" />
+          <span class="phantom-skeleton" aria-hidden="true" />
         </div>
       </section>
     </div>

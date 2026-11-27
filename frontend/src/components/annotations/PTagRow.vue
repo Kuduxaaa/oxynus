@@ -99,6 +99,13 @@ function open(): void {
   flex-shrink: 0;
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--surface-2);
+  position: relative;
+}
+
+.p-tagrow__swatch::after {
+  content: '';
+  position: absolute;
+  inset: -5px -5px;
 }
 
 .p-tagrow__name,

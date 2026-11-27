@@ -165,7 +165,7 @@ function download(format: PayloadFormat, separator: PayloadSeparator = 'newline'
 
 .p-payacts__button.is-danger {
   color: #fff;
-  background: var(--err);
+  background: var(--danger-solid);
   box-shadow: none;
 }
 

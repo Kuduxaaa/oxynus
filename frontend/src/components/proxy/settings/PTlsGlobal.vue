@@ -116,12 +116,12 @@ async function enable(): Promise<void> {
 
 .p-tls-global__button.is-danger {
   color: #fff;
-  background: var(--err);
+  background: var(--danger-solid);
   box-shadow: none;
 }
 
 .p-tls-global__button.is-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--err) 85%, #fff);
+  background: var(--danger-solid-hover);
 }
 
 .p-tls-global__button.is-safe {

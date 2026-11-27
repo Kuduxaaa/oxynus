@@ -38,6 +38,13 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
   align-items: center;
   justify-content: flex-start;
   transition: background var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -3px -0px;
 }
 
 .p-toggle.is-on {

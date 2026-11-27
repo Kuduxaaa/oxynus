@@ -153,6 +153,13 @@ function add(): void {
     opacity var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-scope-list__chips button::after {
+  content: '';
+  position: absolute;
+  inset: -2px -2px;
 }
 
 .p-scope-list__chips li:hover button,

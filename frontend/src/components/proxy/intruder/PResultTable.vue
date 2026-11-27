@@ -51,18 +51,19 @@ function arrow(key: ResultSort | null): string {
 </script>
 
 <template>
-  <div class="p-results">
+  <div class="p-results" role="grid" aria-label="Attack results" :aria-rowcount="state.rows.value.length">
     <div class="p-results__head" role="row">
-      <button
+      <span
         v-for="column in COLUMNS"
         :key="column.label"
-        type="button"
+        class="p-results__th"
         role="columnheader"
-        :disabled="!column.key"
-        @click="column.key && state.sortBy(column.key)"
+        :aria-sort="column.key && state.sort.value === column.key ? (state.order.value === 'asc' ? 'ascending' : 'descending') : undefined"
       >
-        {{ column.label }} <span>{{ arrow(column.key) }}</span>
-      </button>
+        <button type="button" :disabled="!column.key" @click="column.key && state.sortBy(column.key)">
+          {{ column.label }} <span aria-hidden="true">{{ arrow(column.key) }}</span>
+        </button>
+      </span>
     </div>
 
     <PResultRowMenu :row="menuRow" :actions="actions">
@@ -80,16 +81,18 @@ function arrow(key: ResultSort | null): string {
               }"
               :style="{ transform: `translateY(${item.start}px)`, height: `${ROW_HEIGHT}px` }"
               role="row"
+              :aria-rowindex="item.index + 1"
+              :aria-selected="state.selected.value === state.rows.value[item.index]?.index"
               @click="state.select(state.rows.value[item.index]!.index)"
               @contextmenu="menuRow = state.rows.value[item.index] ?? null"
             >
               <template v-if="state.rows.value[item.index]">
-                <span class="is-num">{{ state.rows.value[item.index]!.index }}</span>
-                <span class="is-payload">{{ payloadSummary(state.rows.value[item.index]!) }}</span>
-                <span class="is-num" :class="`is-s${String(state.rows.value[item.index]!.status_code ?? 0).charAt(0)}`">{{ state.rows.value[item.index]!.status_code || '—' }}</span>
-                <span class="is-num">{{ state.rows.value[item.index]!.length.toLocaleString() }}</span>
-                <span class="is-num">{{ state.rows.value[item.index]!.duration_ms ?? '—' }}</span>
-                <span class="is-matched">
+                <span role="gridcell" class="is-num">{{ state.rows.value[item.index]!.index }}</span>
+                <span role="gridcell" class="is-payload">{{ payloadSummary(state.rows.value[item.index]!) }}</span>
+                <span role="gridcell" class="is-num" :class="`is-s${String(state.rows.value[item.index]!.status_code ?? 0).charAt(0)}`">{{ state.rows.value[item.index]!.status_code || '—' }}</span>
+                <span role="gridcell" class="is-num">{{ state.rows.value[item.index]!.length.toLocaleString() }}</span>
+                <span role="gridcell" class="is-num">{{ state.rows.value[item.index]!.duration_ms ?? '—' }}</span>
+                <span role="gridcell" class="is-matched">
                   <i v-for="id in state.rows.value[item.index]!.matched" :key="id">{{ id }}</i>
                   <em v-if="state.rows.value[item.index]!.error" :title="state.rows.value[item.index]!.error!">{{ state.rows.value[item.index]!.error }}</em>
                 </span>

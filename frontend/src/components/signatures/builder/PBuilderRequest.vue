@@ -78,7 +78,7 @@ function addPayloads(): void {
 
     <div class="p-bfield is-row">
       <span>Follow redirects</span>
-      <PToggle :model-value="flag(request.redirects)" :disabled="readonly" @update:model-value="(value: boolean) => change(() => setFlag(request, 'redirects', value, false))" />
+      <PToggle :model-value="flag(request.redirects)" :disabled="readonly" aria-label="Follow redirects" @update:model-value="(value: boolean) => change(() => setFlag(request, 'redirects', value, false))" />
     </div>
 
     <template v-if="payloadsEditable(request)">

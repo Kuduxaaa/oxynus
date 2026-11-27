@@ -175,6 +175,13 @@ async function add(): Promise<void> {
   border-radius: 5px;
   color: var(--fg-faint);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+  position: relative;
+}
+
+.p-tls-hosts__list button::after {
+  content: '';
+  position: absolute;
+  inset: -1px -1px;
 }
 
 .p-tls-hosts__list button:hover:not(:disabled) {

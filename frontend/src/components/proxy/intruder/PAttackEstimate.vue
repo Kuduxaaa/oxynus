@@ -22,7 +22,7 @@ defineProps<Props>()
       <span>Quota {{ state.estimate.value.quota.max_requests.toLocaleString() }} requests</span>
     </div>
 
-    <div v-else class="p-attack-estimate__line"><span class="phantom-skeleton p-attack-estimate__skeleton" /></div>
+    <div v-else class="p-attack-estimate__line"><span class="phantom-skeleton p-attack-estimate__skeleton" aria-hidden="true" /></div>
 
     <ul v-if="state.estimate.value?.problems.length" class="p-attack-estimate__problems">
       <li v-for="problem in state.estimate.value.problems" :key="problem">{{ problem }}</li>

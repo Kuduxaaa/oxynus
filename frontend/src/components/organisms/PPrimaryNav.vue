@@ -9,11 +9,12 @@
  * reachable with "G then letter" chords, shown in each tooltip.
  */
 
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PIcon from '../atoms/PIcon.vue'
 import PToriiMark from '../atoms/PToriiMark.vue'
 import PRailButton from '../molecules/PRailButton.vue'
+import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import { useSidebarPanel } from '@/composables/usePanels'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
@@ -104,10 +105,14 @@ function onKeydown(event: KeyboardEvent): void {
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+
+const railRoot = ref<HTMLElement | null>(null)
+
+useArrowNavigation(railRoot, 'a, button')
 </script>
 
 <template>
-  <nav class="p-rail" aria-label="Primary navigation">
+  <nav ref="railRoot" class="p-rail" aria-label="Primary navigation">
     <RouterLink to="/" class="p-rail__logo" aria-label="Phantom home">
       <PToriiMark :size="24" />
     </RouterLink>

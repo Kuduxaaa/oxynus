@@ -82,6 +82,13 @@ function remove(index: number): void {
   justify-content: center;
   border-radius: 5px;
   color: var(--fg-faint);
+  position: relative;
+}
+
+.p-bheaders__row button::after {
+  content: '';
+  position: absolute;
+  inset: -2px -2px;
 }
 
 .p-bheaders__row button:hover {

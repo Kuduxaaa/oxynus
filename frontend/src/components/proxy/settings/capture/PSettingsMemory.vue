@@ -79,7 +79,7 @@ async function restoreDefaults(): Promise<void> {
       </div>
     </template>
 
-    <div v-else class="p-memory__loading"><span class="phantom-skeleton" /></div>
+    <div v-else class="p-memory__loading" role="status" aria-busy="true" aria-label="Loading"><span class="phantom-skeleton" aria-hidden="true" /></div>
   </PSettingsCard>
 </template>
 

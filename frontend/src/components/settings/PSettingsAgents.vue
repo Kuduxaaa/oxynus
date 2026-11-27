@@ -58,7 +58,7 @@ const allowReveal = computed<boolean>({
         <strong>Let agents ask to reveal for one call</strong>
         <span>Tools that return captured data accept <code>reveal_secrets: true</code>. Off by default.</span>
       </div>
-      <PToggle v-model="allowReveal" :disabled="redaction.saving" />
+      <PToggle v-model="allowReveal" :disabled="redaction.saving" aria-label="Let agents ask to reveal for one call" />
     </div>
   </PSettingsCard>
 </template>

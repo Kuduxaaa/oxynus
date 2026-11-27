@@ -73,7 +73,7 @@ function change(edit: () => void): void {
 
     <div class="p-bfield is-row">
       <span>Stop the scan at the first match</span>
-      <PToggle :model-value="flag(doc['stop-at-first-match'])" :disabled="readonly" @update:model-value="(value: boolean) => change(() => setFlag(doc, 'stop-at-first-match', value))" />
+      <PToggle :model-value="flag(doc['stop-at-first-match'])" :disabled="readonly" aria-label="Stop the scan at the first match" @update:model-value="(value: boolean) => change(() => setFlag(doc, 'stop-at-first-match', value))" />
     </div>
   </PBuilderCard>
 </template>

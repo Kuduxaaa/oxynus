@@ -41,8 +41,8 @@ onMounted(() => {
         <PPayloadAddBox v-if="!store.active.archived" :collection-id="store.active.id" />
       </div>
 
-      <div v-if="store.itemsLoading && !store.items.length" class="p-payloads__loading">
-        <span v-for="index in 8" :key="index" class="phantom-skeleton" />
+      <div v-if="store.itemsLoading && !store.items.length" class="p-payloads__loading" role="status" aria-busy="true" aria-label="Loading">
+        <span v-for="index in 8" :key="index" class="phantom-skeleton" aria-hidden="true" />
       </div>
 
       <p v-else-if="store.itemsError" class="p-payloads__error">{{ store.itemsError }}</p>

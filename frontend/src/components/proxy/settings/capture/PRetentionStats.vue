@@ -53,7 +53,7 @@ function when(value: string | null): string {
     </div>
   </dl>
 
-  <div v-else class="p-retention-stats__loading"><span class="phantom-skeleton" /></div>
+  <div v-else class="p-retention-stats__loading" role="status" aria-busy="true" aria-label="Loading"><span class="phantom-skeleton" aria-hidden="true" /></div>
 </template>
 
 <style scoped>

@@ -110,10 +110,10 @@ const filtered = computed(() => {
         hint="Pick one from the list to see its scans and findings."
       />
 
-      <div v-else class="p-targets__loading">
-        <span class="phantom-skeleton is-title" />
-        <span class="phantom-skeleton is-row" />
-        <span class="phantom-skeleton is-card" />
+      <div v-else class="p-targets__loading" role="status" aria-busy="true" aria-label="Loading">
+        <span class="phantom-skeleton is-title" aria-hidden="true" />
+        <span class="phantom-skeleton is-row" aria-hidden="true" />
+        <span class="phantom-skeleton is-card" aria-hidden="true" />
       </div>
     </Transition>
   </PMainPanel>
