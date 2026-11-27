@@ -18,6 +18,7 @@ import { ref } from 'vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PComparerControls from './PComparerControls.vue'
 import PComparerRows from './PComparerRows.vue'
+import PSelectionMenu from '@/components/molecules/PSelectionMenu.vue'
 import PComparerSlots from './PComparerSlots.vue'
 import PComparerSummary from './PComparerSummary.vue'
 import { useComparer } from '@/composables/useComparer'
@@ -88,18 +89,19 @@ const {
       />
     </div>
 
-    <PComparerRows
-      v-else
-      ref="rows"
-      :display="display"
-      :cursor="cursor"
-      :reveal="reveal"
-      :open-lines="openLines"
-      :truncated="result.truncated"
-      :hidden-headers="hiddenHeaders"
-      @open-gap="openGap"
-      @unfold="unfold"
-    />
+    <PSelectionMenu v-else>
+      <PComparerRows
+        ref="rows"
+        :display="display"
+        :cursor="cursor"
+        :reveal="reveal"
+        :open-lines="openLines"
+        :truncated="result.truncated"
+        :hidden-headers="hiddenHeaders"
+        @open-gap="openGap"
+        @unfold="unfold"
+      />
+    </PSelectionMenu>
   </div>
 </template>
 

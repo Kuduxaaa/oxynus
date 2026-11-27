@@ -99,7 +99,8 @@ export function findSecrets(text: string): SecretSpan[] {
 
   let offset = 0
 
-  for (const line of text.split('\n')) {
+  for (const rawLine of text.split('\n')) {
+    const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine
     const header = splitHeader(line)
 
     if (header && isSensitiveHeader(header.name)) {
@@ -128,7 +129,7 @@ export function findSecrets(text: string): SecretSpan[] {
       }
     }
 
-    offset += line.length + 1
+    offset += rawLine.length + 1
   }
 
   for (const match of text.matchAll(QUERY_PARAM)) {

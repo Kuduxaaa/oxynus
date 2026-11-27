@@ -1,0 +1,143 @@
+<script setup lang="ts">
+/**
+ * Right-click menu for selected text, shared by every text and message
+ * view. With nothing selected the browser's own menu stays.
+ *
+ * Every selection can be copied. A URL, host, wildcard domain or IP gets
+ * scope actions for the active vault, applied by the backend. Further
+ * actions (payload collections) plug in through the `actions` slot,
+ * which receives the classified selection.
+ */
+
+import { ref } from 'vue'
+import PIcon from '../atoms/PIcon.vue'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
+import { useFlowActions } from '@/composables/useFlowActions'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
+import { classifySelection, selectedText, type SelectionInfo } from '@/utils/selection'
+
+const root = ref<HTMLElement | null>(null)
+const selection = ref<SelectionInfo | null>(null)
+
+const actions = useFlowActions()
+const ui = useUiStore()
+const vaults = useVaultsStore()
+
+function preview(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim()
+
+  return line.length > 42 ? `${line.slice(0, 42)}…` : line
+}
+
+/**
+ * Open our menu only for a real selection inside this view; otherwise
+ * let the event through to the browser.
+ */
+function onContextMenu(event: MouseEvent): void {
+  const text = root.value ? selectedText(root.value, event.target) : ''
+
+  if (!text.trim()) {
+    selection.value = null
+    event.stopPropagation()
+
+    return
+  }
+
+  selection.value = classifySelection(text)
+}
+
+async function copy(): Promise<void> {
+  if (!selection.value) {
+    return
+  }
+
+  try {
+    await navigator.clipboard.writeText(selection.value.text)
+    ui.notify('Copied selection')
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
+function inScope(host: string): boolean {
+  return Boolean(vaults.active?.scope_rules.in.includes(host))
+}
+</script>
+
+<template>
+  <ContextMenu :modal="false">
+    <ContextMenuTrigger as-child>
+      <div ref="root" class="p-selection" @contextmenu.capture="onContextMenu">
+        <slot />
+      </div>
+    </ContextMenuTrigger>
+
+    <ContextMenuContent v-if="selection" class="w-64">
+      <ContextMenuLabel class="p-selection__label">{{ preview(selection.text) }}</ContextMenuLabel>
+
+      <ContextMenuItem @select="copy">
+        <PIcon name="copy" :size="14" />
+        Copy selection
+      </ContextMenuItem>
+
+      <template v-if="selection.host">
+        <ContextMenuSeparator class="bg-hair" />
+
+        <ContextMenuItem v-if="!inScope(selection.host)" :disabled="!vaults.active" @select="actions.addToScope(selection.host)">
+          <PIcon name="target" :size="14" />
+          Add <b class="p-selection__host">{{ selection.host }}</b> to scope
+        </ContextMenuItem>
+
+        <ContextMenuItem v-else @select="actions.removeFromScope(selection.host)">
+          <PIcon name="target" :size="14" />
+          Remove <b class="p-selection__host">{{ selection.host }}</b> from scope
+        </ContextMenuItem>
+
+        <ContextMenuItem :disabled="!vaults.active" @select="actions.excludeHost(selection.host)">
+          <PIcon name="close" :size="14" />
+          Exclude from scope
+        </ContextMenuItem>
+      </template>
+
+      <slot name="actions" :selection="selection" />
+    </ContextMenuContent>
+  </ContextMenu>
+</template>
+
+<style scoped>
+.p-selection {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.p-selection__label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-selection__host {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg);
+}
+</style>

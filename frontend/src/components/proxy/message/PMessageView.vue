@@ -24,12 +24,14 @@
  * bytes are never changed.
  *
  * The derived state lives in `useMessageContent`; this component only
- * picks which part renders it.
+ * picks which part renders it. Selected text gets the shared selection
+ * menu (copy, scope actions for hosts and URLs).
  */
 
 import { useLocalStorage } from '@vueuse/core'
 import type { MessageBody } from '@/api/types'
 import { useMessageContent } from '@/composables/useMessageContent'
+import PSelectionMenu from '@/components/molecules/PSelectionMenu.vue'
 import PMessageCode from './PMessageCode.vue'
 import PMessageEditor from './PMessageEditor.vue'
 import PMessageLocked from './PMessageLocked.vue'
@@ -99,19 +101,21 @@ const {
 
     <div v-if="isEmpty" class="p-message__empty">{{ emptyText }}</div>
 
-    <PMessageLocked v-else-if="locked" :secrets="secrets" :tokens="shown" :wrap="wrap" @reveal="reveal = true" />
+    <PSelectionMenu v-else>
+      <PMessageLocked v-if="locked" :secrets="secrets" :tokens="shown" :wrap="wrap" @reveal="reveal = true" />
 
-    <PMessageEditor v-else-if="editable" v-model="model" :tokens="tokens" :label="label" :wrap="wrap" />
+      <PMessageEditor v-else-if="editable" v-model="model" :tokens="tokens" :label="label" :wrap="wrap" />
 
-    <PMessagePreview v-else-if="mode === 'preview'" :is-image="isImage" :image-source="imageSource" :html="previewHtml" />
+      <PMessagePreview v-else-if="mode === 'preview'" :is-image="isImage" :image-source="imageSource" :html="previewHtml" />
 
-    <div v-else-if="mode === 'hex' && secrets && !reveal" class="p-message__empty">
-      The body contains hidden secrets. Reveal them to see the raw bytes.
-    </div>
+      <div v-else-if="mode === 'hex' && secrets && !reveal" class="p-message__empty">
+        The body contains hidden secrets. Reveal them to see the raw bytes.
+      </div>
 
-    <PMessageCode v-else-if="mode === 'hex'" :text="hex" :wrap="wrap" />
+      <PMessageCode v-else-if="mode === 'hex'" :text="hex" :wrap="wrap" />
 
-    <PMessageCode v-else :tokens="shown" :wrap="wrap" />
+      <PMessageCode v-else :tokens="shown" :wrap="wrap" />
+    </PSelectionMenu>
   </section>
 </template>
 
