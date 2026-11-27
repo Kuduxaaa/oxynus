@@ -64,8 +64,9 @@ function onHeaderDrop(target: string): void {
       @dragover.prevent
       @drop="onHeaderDrop(header.id)"
     >
-      <button type="button" class="p-flows__sort" @click="header.column.toggleSorting()">
-        {{ COLUMN_META[header.id as FlowColumn].label }}
+      <button type="button" class="p-flows__sort" :aria-label="COLUMN_META[header.id as FlowColumn].label" @click="header.column.toggleSorting()">
+        <PIcon v-if="header.id === 'star'" name="star" :size="12" class="p-flows__head-star" />
+        <template v-else>{{ COLUMN_META[header.id as FlowColumn].label }}</template>
         <PIcon
           v-if="header.column.getIsSorted()"
           name="chevron-down"
@@ -87,6 +88,10 @@ function onHeaderDrop(target: string): void {
 </template>
 
 <style scoped>
+.p-flows__head-star {
+  color: var(--fg-faint);
+}
+
 .p-flows__head {
   position: sticky;
   top: 0;

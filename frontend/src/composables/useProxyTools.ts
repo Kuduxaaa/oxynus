@@ -8,10 +8,11 @@ import type { IconName } from '@/components/icons/icon-paths'
 import { useComparerStore } from '@/stores/comparer'
 import { useInterceptStore } from '@/stores/intercept'
 import { useProxyStore } from '@/stores/proxy'
+import type { HistoryScope } from '@/utils/historyQuery'
 
 export type ProxyTool = 'history' | 'intercept' | 'repeater' | 'comparer' | 'timeline' | 'settings'
 
-export type ProxyScope = 'all' | 'in-scope'
+export type ProxyScope = HistoryScope
 
 export interface ToolItem {
   id:      ProxyTool

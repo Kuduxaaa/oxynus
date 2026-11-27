@@ -10,7 +10,7 @@
 import { useLocalStorage } from '@vueuse/core'
 import type { ColumnOrderState, ColumnSizingState, SortingState, VisibilityState } from '@tanstack/vue-table'
 
-export const FLOW_COLUMNS = ['id', 'method', 'host', 'path', 'status', 'mime', 'size', 'duration', 'source', 'time'] as const
+export const FLOW_COLUMNS = ['star', 'id', 'method', 'host', 'path', 'tags', 'status', 'mime', 'size', 'duration', 'source', 'time'] as const
 
 export type FlowColumn = (typeof FLOW_COLUMNS)[number]
 
@@ -21,6 +21,8 @@ export function useFlowTablePrefs() {
   const sorting = useLocalStorage<SortingState>('phantom.history.sorting', [{ id: 'id', desc: true }])
   const highlightScope = useLocalStorage<boolean>('phantom.history.highlightScope', false)
 
+  order.value = withNewColumns(order.value)
+
   function resetLayout(): void {
     order.value = [...FLOW_COLUMNS]
     sizing.value = {}
@@ -29,4 +31,23 @@ export function useFlowTablePrefs() {
   }
 
   return { order, sizing, visibility, sorting, highlightScope, resetLayout }
+}
+
+/**
+ * A remembered column order with columns added since it was saved put in
+ * their default place, so new columns show up for existing users.
+ */
+export function withNewColumns(order: string[]): string[] {
+  const next = order.filter((id) => (FLOW_COLUMNS as readonly string[]).includes(id))
+
+  FLOW_COLUMNS.forEach((id, index) => {
+    if (!next.includes(id)) {
+      const before = FLOW_COLUMNS[index - 1]
+      const at = before ? next.indexOf(before) + 1 : 0
+
+      next.splice(at, 0, id)
+    }
+  })
+
+  return next
 }

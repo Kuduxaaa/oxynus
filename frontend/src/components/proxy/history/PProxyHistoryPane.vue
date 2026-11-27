@@ -1,62 +1,75 @@
 <script setup lang="ts">
 /**
- * HTTP history: one compact toolbar (search, method and status filters,
- * column layout), the virtualized table and the resizable request panel.
+ * HTTP history: one compact toolbar (search, method, status and tag
+ * filters, saved views, column layout), the virtualized table and the
+ * resizable request panel.
  *
- * The scope view and host filter come from the proxy sidebar; search,
- * method and status are local to this pane. Filters apply to the loaded
- * history; scrolling near the end loads older pages from the backend.
+ * The scope view (all, in scope, bookmarked or a saved view) and the host
+ * filter come from the proxy sidebar; the other filters are local to this
+ * pane. The backend evaluates every filter, and scrolling near the end
+ * loads older matching pages. Several rows can be selected for batch
+ * bookmarking and tagging.
  */
 
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import PIcon from '@/components/atoms/PIcon.vue'
-import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PFlowTable from './PFlowTable.vue'
+import PHistoryBulkBar from './PHistoryBulkBar.vue'
+import PHistoryDetailAside from './PHistoryDetailAside.vue'
 import PHistoryEmpty from './PHistoryEmpty.vue'
 import PHistoryToolbar from './PHistoryToolbar.vue'
-import PProxyDetail from './PProxyDetail.vue'
+import type { HistoryViewQuery } from '@/api/annotationTypes'
 import { useFlowActions } from '@/composables/useFlowActions'
 import { useHistoryFilters } from '@/composables/useHistoryFilters'
-import { useResizable } from '@/composables/useResizable'
+import { isTyping, useHistorySelection } from '@/composables/useHistorySelection'
 import { useComparerStore } from '@/stores/comparer'
+import { useHistoryStore } from '@/stores/history'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
+import type { HistoryScope } from '@/utils/historyQuery'
 
 interface Props {
-  host?:        string | null
-  inScopeOnly?: boolean
+  host?:      string | null
+  scope?:     HistoryScope
+  viewQuery?: HistoryViewQuery | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  host:        null,
-  inScopeOnly: false,
+  host:      null,
+  scope:     'all',
+  viewQuery: null,
 })
 
 const emit = defineEmits<{
-  'update:host': [value: string | null]
-  repeat:        [send: boolean]
-  compared:      [full: boolean]
+  'update:host':  [value: string | null]
+  'update:scope': [value: HistoryScope]
+  repeat:         [send: boolean]
+  compared:       [full: boolean]
 }>()
 
 const proxy = useProxyStore()
+const history = useHistoryStore()
 const ui = useUiStore()
 const actions = useFlowActions()
 const comparer = useComparerStore()
 
-const detailPanel = useResizable('proxy-detail', { initial: 520, min: 360, max: 960 })
-
 const toolbar = ref<InstanceType<typeof PHistoryToolbar> | null>(null)
+const noteFocus = ref<number>(0)
 
-const { search, methods, statuses, filtered, activeFilters, clearFilters } = useHistoryFilters({
-  host:        () => props.host,
-  inScopeOnly: () => props.inScopeOnly,
-  clearHost:   () => emit('update:host', null),
+const { search, methods, statuses, tagIds, filters, filtered, activeFilters, clearFilters } = useHistoryFilters({
+  host:      () => props.host,
+  scope:     () => props.scope,
+  viewQuery: () => props.viewQuery,
+  clearHost: () => emit('update:host', null),
 })
 
-function select(row: ProxyEntry): void {
-  proxy.select(row.id).catch(ui.fail)
-}
+const selection = useHistorySelection(filtered)
+
+const openRow = computed<ProxyEntry | undefined>(() => history.rows.find((row) => row.id === proxy.selectedId) ?? proxy.selected)
+
+const total = computed<number>(() => proxy.hosts.reduce((sum, host) => sum + host.count, 0))
+
+const narrowed = computed<boolean>(() => history.filtered || statuses.value.size > 0)
 
 /**
  * Load the row's full exchange, then hand it to the repeater.
@@ -85,25 +98,42 @@ async function compare(row: ProxyEntry): Promise<void> {
   }
 }
 
-function loadOlder(): void {
-  if (proxy.loading || proxy.exhausted) {
-    return
-  }
+function writeNote(row: ProxyEntry): void {
+  proxy.select(row.id).catch(ui.fail)
+  noteFocus.value += 1
+}
 
-  proxy.loadOlder().catch(ui.fail)
+function openTags(): void {
+  if (selection.multi.value) {
+    selection.bulkTags.value = true
+  } else {
+    selection.panelTags.value = true
+  }
+}
+
+function showAll(): void {
+  clearFilters()
+  emit('update:scope', 'all')
+}
+
+function loadOlder(): void {
+  if (!history.loading && !history.exhausted) {
+    history.loadOlder().catch(ui.fail)
+  }
 }
 
 /**
- * "/" focuses the search field from anywhere on the page.
+ * "/" focuses the search field; B, T and Esc act on the selection.
  */
 function onKeydown(event: KeyboardEvent): void {
-  const target = event.target as HTMLElement | null
-  const typing = target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-
-  if (event.key === '/' && !typing) {
+  if (event.key === '/' && !isTyping(event.target)) {
     event.preventDefault()
     toolbar.value?.focusSearch()
+
+    return
   }
+
+  selection.onKeydown(event)
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -119,46 +149,57 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       v-model:search="search"
       v-model:methods="methods"
       v-model:statuses="statuses"
+      v-model:tag-ids="tagIds"
       :host="host"
+      :filters="filters"
+      :view-query="viewQuery"
       :active-filters="activeFilters"
-      :shown="filtered.length"
-      :total="proxy.items.length"
+      :shown="narrowed ? filtered.length : total"
+      :more="narrowed && !history.exhausted"
+      :total="total"
       @clear-host="emit('update:host', null)"
       @clear="clearFilters"
+      @saved="(id: number) => emit('update:scope', `view:${id}`)"
     />
 
     <div class="p-history__body">
-      <div v-if="!filtered.length" class="p-history__none">
-        No requests match these filters.
-        <button type="button" @click="clearFilters">Clear filters</button>
+      <div v-if="!filtered.length && history.loading" class="p-history__none">
+        <span class="p-history__spinner" />
+      </div>
+
+      <div v-else-if="!filtered.length" class="p-history__none">
+        {{ scope === 'bookmarked' ? 'No bookmarked requests yet. Press B on a request to bookmark it.' : 'No requests match these filters.' }}
+        <button v-if="activeFilters || scope !== 'all'" type="button" @click="showAll">Show all traffic</button>
       </div>
 
       <PFlowTable
         v-else
         :rows="filtered"
         :selected-id="proxy.selectedId"
-        @select="select"
+        :selected-ids="selection.ids.value"
+        @select="selection.select"
+        @note="writeNote"
+        @tags="openTags"
         @repeat="repeat"
         @filter-host="(value: string) => emit('update:host', value)"
         @compare="compare"
         @near-end="loadOlder"
       />
 
-      <Transition name="p-history__detail">
-        <aside
-          v-if="proxy.selected"
-          class="p-history__detail"
-          :class="{ 'is-dragging': detailPanel.dragging.value }"
-          :style="{ width: `${detailPanel.width.value}px` }"
-        >
-          <PResizeHandle :panel="detailPanel" edge="start" label="Resize request panel" />
+      <PHistoryDetailAside
+        v-model:tags-open="selection.panelTags.value"
+        :request="selection.multi.value ? undefined : openRow"
+        :note-focus="noteFocus"
+        @repeat="(send: boolean) => emit('repeat', send)"
+      />
 
-          <button type="button" class="p-history__close" aria-label="Close request panel" @click="proxy.clearSelection()">
-            <PIcon name="close" :size="14" />
-          </button>
-
-          <PProxyDetail :request="proxy.selected" @repeat="(send: boolean) => emit('repeat', send)" />
-        </aside>
+      <Transition name="p-history__bulk">
+        <PHistoryBulkBar
+          v-if="selection.multi.value"
+          v-model:tags-open="selection.bulkTags.value"
+          :rows="selection.selectedRows.value"
+          @clear="selection.clear"
+        />
       </Transition>
     </div>
   </div>
@@ -173,6 +214,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .p-history__body {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -194,53 +236,31 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   color: var(--accent);
 }
 
-.p-history__detail {
-  position: relative;
-  flex-shrink: 0;
-  display: flex;
-  min-height: 0;
-  border-left: 1px solid var(--line);
-  transition: width 320ms var(--ease-out);
+.p-history__spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  border-top-color: var(--fg-muted);
+  animation: p-history-spin 700ms linear infinite;
 }
 
-.p-history__detail.is-dragging {
-  transition: none;
+@keyframes p-history-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.p-history__close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 3;
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-2);
-  color: var(--fg-faint);
-}
-
-.p-history__close:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-.p-history__detail-enter-active {
+.p-history__bulk-enter-active,
+.p-history__bulk-leave-active {
   transition:
-    opacity 220ms var(--ease-out),
-    transform 280ms var(--ease-out);
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
 }
 
-.p-history__detail-leave-active {
-  transition:
-    opacity 140ms var(--ease),
-    transform 140ms var(--ease);
-}
-
-.p-history__detail-enter-from,
-.p-history__detail-leave-to {
+.p-history__bulk-enter-from,
+.p-history__bulk-leave-to {
   opacity: 0;
-  transform: translateX(16px);
+  transform: translate(-50%, 10px);
 }
 </style>

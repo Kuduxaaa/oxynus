@@ -2,18 +2,21 @@
 /**
  * Sidebar of the proxy page.
  *
- * Switches between the proxy tools, the scope view (all traffic or only
- * in-scope hosts) and the hosts seen in history, busiest first. Picking a
- * scope or a host jumps back to History; picking the selected host again
- * clears the host filter. `tool`, `scope` and `host` are bound with
- * `v-model`.
+ * Switches between the proxy tools, the scope view (all traffic, only
+ * in-scope hosts, bookmarked requests or a saved view, pinned views first)
+ * and the hosts seen in history, busiest first. Picking a scope, view or
+ * host jumps back to History; picking the selected host again clears the
+ * host filter. `tool`, `scope` and `host` are bound with `v-model`.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import PProxyViewList from './PProxyViewList.vue'
 import type { ProxyScope, ProxyTool, ToolItem } from '@/composables/useProxyTools'
+import { useAnnotationsStore } from '@/stores/annotations'
 import { useProxyStore } from '@/stores/proxy'
+import { viewIdOf } from '@/utils/historyQuery'
 
 interface Props {
   tools: ToolItem[]
@@ -26,6 +29,9 @@ const scope = defineModel<ProxyScope>('scope', { required: true })
 const host = defineModel<string | null>('host', { required: true })
 
 const proxy = useProxyStore()
+const annotations = useAnnotationsStore()
+
+const activeView = computed<number | null>(() => viewIdOf(scope.value))
 
 const sortedHosts = computed(() => [...proxy.hosts].sort((a, b) => b.count - a.count))
 
@@ -44,6 +50,12 @@ function pickScope(value: ProxyScope): void {
   scope.value = value
   host.value = null
   tool.value = 'history'
+}
+
+function removed(id: number): void {
+  if (activeView.value === id) {
+    scope.value = 'all'
+  }
 }
 </script>
 
@@ -78,6 +90,18 @@ function pickScope(value: ProxyScope): void {
         <span>In scope</span>
         <span class="p-proxy-nav__count">{{ inScopeCount.toLocaleString() }}</span>
       </button>
+
+      <button type="button" class="p-proxy-nav__item" :class="{ 'is-active': scope === 'bookmarked' && !host }" @click="pickScope('bookmarked')">
+        <span>Bookmarked</span>
+      </button>
+
+      <PProxyViewList :views="annotations.pinnedViews" :active="activeView" @pick="(id: number) => pickScope(`view:${id}`)" @removed="removed" />
+    </div>
+
+    <div v-if="annotations.otherViews.length" class="p-proxy-group">
+      <div class="p-proxy-group__label">Saved views <span>{{ annotations.otherViews.length }}</span></div>
+
+      <PProxyViewList :views="annotations.otherViews" :active="activeView" @pick="(id: number) => pickScope(`view:${id}`)" @removed="removed" />
     </div>
 
     <div v-if="sortedHosts.length" class="p-proxy-group">

@@ -243,6 +243,8 @@ export interface FlowSummary {
   intercepted: boolean
   edited: boolean
   created_at: string | null
+  bookmarked?: boolean
+  tag_ids?: number[]
 }
 
 export interface MessageBody {
@@ -261,6 +263,7 @@ export type HeaderPair = [string, string]
 
 export interface FlowDetail extends FlowSummary {
   url: string
+  note?: string | null
   http_version: string | null
   request_headers: HeaderPair[]
   request_body: MessageBody | null

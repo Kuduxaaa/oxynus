@@ -5,9 +5,11 @@
  * Only the rows in view are rendered, so tens of thousands of captured
  * requests scroll smoothly. Columns sort on click, resize from their right
  * edge, reorder by dragging the header, and can be shown or hidden; the
- * layout is remembered. Arrow keys move the selection, R sends the row to
- * the repeater, and a right click opens the request's actions. Scrolling
- * near the end asks for older history (`nearEnd`).
+ * layout is remembered. Click selects a row, Ctrl/Cmd+click and
+ * Shift+click select several (`selectedIds`); arrow keys move the
+ * selection, R sends the row to the repeater, and a right click opens the
+ * actions of the row or of the selected rows. Scrolling near the end asks
+ * for older history (`nearEnd`).
  */
 
 import { computed, ref, watch } from 'vue'
@@ -17,18 +19,23 @@ import PFlowRowMenu from './PFlowRowMenu.vue'
 import PFlowTableHead from './PFlowTableHead.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useFlowTable } from '@/composables/useFlowTable'
+import { useFlowTableKeys } from '@/composables/useFlowTableKeys'
 import type { ProxyEntry } from '@/types'
+import { selectMode, type SelectMode } from '@/utils/rowSelection'
 
 interface Props {
-  rows:       ProxyEntry[]
-  selectedId: number | null
+  rows:        ProxyEntry[]
+  selectedId:  number | null
+  selectedIds: Set<number>
 }
 
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  select:     [entry: ProxyEntry]
+  select:     [entry: ProxyEntry, mode: SelectMode, ordered: number[]]
   repeat:     [entry: ProxyEntry, send: boolean]
+  note:       [entry: ProxyEntry]
+  tags:       []
   filterHost: [host: string]
   compare:    [entry: ProxyEntry]
   nearEnd:    []
@@ -49,6 +56,22 @@ const virtualizer = useVirtualizer(
     overscan:         14,
   })),
 )
+
+const orderedIds = (): number[] => rows.value.map((row) => row.original.id)
+
+const menuTargets = computed<ProxyEntry[]>(() => {
+  if (!menuRow.value) {
+    return []
+  }
+
+  return props.selectedIds.has(menuRow.value.id) && props.selectedIds.size > 1
+    ? props.rows.filter((row) => props.selectedIds.has(row.id))
+    : [menuRow.value]
+})
+
+function pick(entry: ProxyEntry, event: MouseEvent): void {
+  emit('select', entry, selectMode(event), orderedIds())
+}
 
 const virtualRows = computed(() => virtualizer.value.getVirtualItems())
 
@@ -91,35 +114,17 @@ function onContextMenu(event: MouseEvent): void {
     return
   }
 
-  emit('select', menuRow.value)
-}
-
-/**
- * Arrow keys walk the sorted rows; R opens the selected one in the
- * repeater, Shift+R replays it at once.
- */
-function onKeydown(event: KeyboardEvent): void {
-  const index = rows.value.findIndex((row) => row.original.id === props.selectedId)
-
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-    event.preventDefault()
-
-    const next = rows.value[Math.min(rows.value.length - 1, Math.max(0, index + (event.key === 'ArrowDown' ? 1 : -1)))]
-
-    if (next) {
-      emit('select', next.original)
-    }
-
-    return
-  }
-
-  const current = rows.value[index]?.original
-
-  if (current && event.key.toLowerCase() === 'r' && !event.ctrlKey && !event.metaKey) {
-    event.preventDefault()
-    emit('repeat', current, event.shiftKey)
+  if (!props.selectedIds.has(menuRow.value.id)) {
+    emit('select', menuRow.value, 'single', orderedIds())
   }
 }
+
+const { onKeydown } = useFlowTableKeys({
+  ordered:  () => rows.value.map((row) => row.original),
+  selected: () => props.selectedId,
+  select:   (entry, mode, ordered) => emit('select', entry, mode, ordered),
+  repeat:   (entry, send) => emit('repeat', entry, send),
+})
 
 defineExpose({ table, resetLayout: prefs.resetLayout })
 </script>
@@ -134,6 +139,7 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
     aria-label="HTTP history"
     :aria-rowcount="rows.length"
     @keydown="onKeydown"
+    @mousedown="(event: MouseEvent) => event.shiftKey && event.preventDefault()"
   >
     <PFlowTableHead :table="table" :grid-template="gridTemplate" :min-width="minWidth" />
 
@@ -150,6 +156,7 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
             class="p-flows__row"
             :class="{
               'is-selected': rows[item.index]?.original.id === selectedId,
+              'is-checked': selectedIds.size > 1 && selectedIds.has(rows[item.index]?.original.id ?? -1),
               'is-scope': rows[item.index]?.original.in_scope,
               'is-error': rows[item.index]?.original.error,
             }"
@@ -158,7 +165,7 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
             :aria-selected="rows[item.index]?.original.id === selectedId"
             :data-row="rows[item.index]?.original.id"
             :style="{ transform: `translateY(${item.start}px)`, gridTemplateColumns: gridTemplate }"
-            @click="rows[item.index] && emit('select', rows[item.index]!.original)"
+            @click="(event: MouseEvent) => rows[item.index] && pick(rows[item.index]!.original, event)"
             @dblclick="rows[item.index] && emit('repeat', rows[item.index]!.original, false)"
           >
             <template v-if="rows[item.index]">
@@ -171,6 +178,9 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
       <PFlowRowMenu
         v-if="menuRow"
         :row="menuRow"
+        :targets="menuTargets"
+        @note="(entry: ProxyEntry) => emit('note', entry)"
+        @tags="emit('tags')"
         @repeat="(entry: ProxyEntry, send: boolean) => emit('repeat', entry, send)"
         @compare="(entry: ProxyEntry) => emit('compare', entry)"
         @filter-host="(host: string) => emit('filterHost', host)"
@@ -216,6 +226,11 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
 .p-flows__row.is-selected {
   background: var(--active);
   box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-flows__row.is-checked {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .p-flows__row[data-state='open'] {

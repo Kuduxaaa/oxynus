@@ -370,9 +370,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'DELETE /vaults/{vault_id}/tags/{tag_id}',
         ),
         mcp    = ('tag_list', 'tag_create', 'tag_update', 'tag_delete'),
-        tests  = ('test_annotation_tags.py', 'test_annotation_isolation.py', 'test_mcp_annotations.py'),
+        gui    = ('annotationsApi.tags', 'annotationsApi.createTag'),
+        tests  = ('test_annotation_tags.py', 'test_annotation_isolation.py', 'test_mcp_annotations.py', 'annotations.spec.ts'),
         policy = 'Vault-isolated; limits enforced on backend',
-        notes  = (('gui', 'interface in progress'),),
+        notes  = (('gui', 'create from the tag popover; rename, recolour and delete not in the interface yet'),),
     ),
     Capability(
         name   = 'Annotations (bookmarks, notes, tags on flows, targets, findings)',
@@ -383,12 +384,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/annotations/batch',
         ),
         mcp    = ('annotation_get', 'annotation_set', 'annotation_batch'),
+        gui    = ('annotationsApi.set', 'annotationsApi.batch'),
         tests  = (
             'test_annotation_api.py', 'test_annotation_batch.py', 'test_annotation_cascade.py',
             'test_annotation_isolation.py', 'test_mcp_annotations.py',
         ),
         policy = 'Vault-isolated; actor recorded; deleted with their object',
-        notes  = (('mcp', 'notes redacted by policy'), ('gui', 'interface in progress')),
+        notes  = (
+            ('mcp', 'notes redacted by policy'),
+            ('gui', 'History: star column, tag chips, B and T, row menu, batch on multi-select, note in the request panel; targets and findings not yet'),
+        ),
     ),
     Capability(
         name   = 'Saved views and server-side history filters',
@@ -399,9 +404,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'DELETE /vaults/{vault_id}/views/{view_id}',
         ),
         mcp    = ('view_list', 'view_create', 'view_update', 'view_delete'),
-        tests  = ('test_saved_views.py', 'test_history_filters.py', 'test_annotation_isolation.py', 'test_mcp_annotations.py'),
+        gui    = ('annotationsApi.views', 'annotationsApi.createView', 'annotationsApi.updateView', 'annotationsApi.deleteView', 'proxyApi.flows'),
+        tests  = (
+            'test_saved_views.py', 'test_history_filters.py', 'test_annotation_isolation.py', 'test_mcp_annotations.py',
+            'annotations.spec.ts',
+        ),
         policy = 'Versioned query validated and evaluated on backend',
-        notes  = (('mcp', 'flow_list takes tag, bookmarked, view_id'), ('gui', 'interface in progress')),
+        notes  = (
+            ('mcp', 'flow_list takes tag, bookmarked, view_id'),
+            ('gui', 'History filters run on the backend; Bookmarked and pinned views in the sidebar; Save view'),
+        ),
     ),
     Capability(
         name   = 'Asset inventory',

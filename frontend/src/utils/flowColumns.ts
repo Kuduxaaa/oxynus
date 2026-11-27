@@ -14,6 +14,8 @@ export interface FlowColumnMeta {
 }
 
 export const COLUMN_META: Record<FlowColumn, FlowColumnMeta> = {
+  star:     { label: 'Bookmark', size: 34,  min: 34 },
+  tags:     { label: 'Tags',     size: 150, min: 70 },
   id:       { label: '#',        size: 64,  min: 48 },
   method:   { label: 'Method',   size: 86,  min: 64 },
   host:     { label: 'Host',     size: 200, min: 100 },
@@ -51,6 +53,8 @@ export function clock(ts: number): string {
  * The value a column sorts by.
  */
 export const FLOW_ACCESSORS: Record<FlowColumn, (row: ProxyEntry) => string | number> = {
+  star:     (row) => Number(row.bookmarked),
+  tags:     (row) => row.tag_ids.length,
   id:       (row) => row.id,
   method:   (row) => row.method,
   host:     (row) => row.host,

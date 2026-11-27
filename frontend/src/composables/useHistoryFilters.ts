@@ -1,21 +1,35 @@
 /**
  * Filters of the HTTP history pane.
  *
- * Search, method and status are local to the pane; the scope view and
- * the host filter come from the proxy sidebar and are passed in as
- * getters. Filters apply to the history already loaded in the store.
+ * Search, method, status and tag filters are local to the pane; the scope
+ * view (all, in scope, bookmarked or a saved view) and the host filter
+ * come from the proxy sidebar as getters. The backend evaluates every
+ * filter (see `stores/history.ts` and `utils/historyQuery.ts`); the
+ * search is debounced so typing does not send a request per key.
  */
 
-import { computed, ref } from 'vue'
-import { useProxyStore } from '@/stores/proxy'
+import { computed, ref, watch } from 'vue'
+import { watchDebounced } from '@vueuse/core'
+import type { HistoryViewQuery } from '@/api/annotationTypes'
+import { useHistoryStore } from '@/stores/history'
 import type { HttpMethod, ProxyEntry } from '@/types'
+import {
+  matchesFilters,
+  statusFilterIsLocal,
+  statusMatches,
+  toFlowQuery,
+  type HistoryFilters,
+  type HistoryScope,
+  type StatusClass,
+} from '@/utils/historyQuery'
 
-export type StatusClass = '2' | '3' | '4' | '5' | 'error'
+export type { StatusClass } from '@/utils/historyQuery'
 
 export interface HistoryFilterOptions {
-  host:        () => string | null
-  inScopeOnly: () => boolean
-  clearHost:   () => void
+  host:      () => string | null
+  scope:     () => HistoryScope
+  viewQuery: () => HistoryViewQuery | null
+  clearHost: () => void
 }
 
 export const HISTORY_METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']
@@ -27,6 +41,8 @@ export const HISTORY_STATUSES: { id: StatusClass; label: string }[] = [
   { id: '5',     label: '5xx Server error' },
   { id: 'error', label: 'Failed requests' },
 ]
+
+const SEARCH_DEBOUNCE_MS = 250
 
 /**
  * A copy of `set` with `value` added, or removed if it was there.
@@ -47,48 +63,58 @@ export function toggled<T>(set: Set<T>, value: T): Set<T> {
  * Create the filter state of one history pane.
  *
  * Args:
- *     options: Getters for the sidebar's host and scope filters, and how
- *         to clear the host filter.
+ *     options: Getters for the sidebar's host, scope and open view, and
+ *         how to clear the host filter.
  *
  * Returns:
- *     The search text, method and status sets, the filtered rows, the
- *     number of active filters and a function that clears them all.
+ *     The search text, method, status and tag sets, the rows to show, the
+ *     number of active filters, the filters as data and a function that
+ *     clears them all.
  */
 export function useHistoryFilters(options: HistoryFilterOptions) {
-  const proxy = useProxyStore()
+  const history = useHistoryStore()
 
   const search = ref<string>('')
+  const typed = ref<string>('')
   const methods = ref<Set<string>>(new Set())
   const statuses = ref<Set<StatusClass>>(new Set())
+  const tagIds = ref<Set<number>>(new Set())
 
-  const filtered = computed<ProxyEntry[]>(() => {
-    const needle = search.value.trim().toLowerCase()
-    const host = options.host()
-    const inScopeOnly = options.inScopeOnly()
+  const filters = computed<HistoryFilters>(() => ({
+    search:   typed.value,
+    methods:  methods.value,
+    statuses: statuses.value,
+    host:     options.host(),
+    scope:    options.scope(),
+    tagIds:   tagIds.value,
+  }))
 
-    return proxy.items.filter((row) => {
-      if (inScopeOnly && !row.in_scope) return false
-      if (host && row.host !== host) return false
-      if (methods.value.size && !methods.value.has(row.method)) return false
+  watchDebounced(search, (value) => (typed.value = value), { debounce: SEARCH_DEBOUNCE_MS })
 
-      if (statuses.value.size) {
-        const status: StatusClass = row.error ? 'error' : (String(row.status)[0] as StatusClass)
+  watch(
+    [filters, options.viewQuery],
+    ([current, view]) => {
+      void history.apply(toFlowQuery(current), (entry) => matchesFilters(entry, current, view))
+    },
+    { immediate: true },
+  )
 
-        if (!statuses.value.has(status)) return false
-      }
+  const filtered = computed<ProxyEntry[]>(() =>
+    statusFilterIsLocal(statuses.value) ? history.rows.filter((row) => statusMatches(row, statuses.value)) : history.rows,
+  )
 
-      return !needle || `${row.host}${row.path} ${row.status} ${row.mime}`.toLowerCase().includes(needle)
-    })
-  })
-
-  const activeFilters = computed<number>(() => methods.value.size + statuses.value.size + (options.host() ? 1 : 0) + (search.value ? 1 : 0))
+  const activeFilters = computed<number>(
+    () => methods.value.size + statuses.value.size + tagIds.value.size + (options.host() ? 1 : 0) + (search.value ? 1 : 0),
+  )
 
   function clearFilters(): void {
     search.value = ''
+    typed.value = ''
     methods.value = new Set()
     statuses.value = new Set()
+    tagIds.value = new Set()
     options.clearHost()
   }
 
-  return { search, methods, statuses, filtered, activeFilters, clearFilters }
+  return { search, methods, statuses, tagIds, filters, filtered, activeFilters, clearFilters }
 }

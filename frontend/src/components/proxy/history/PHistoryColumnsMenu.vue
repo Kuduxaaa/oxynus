@@ -19,6 +19,8 @@ import {
 import { FLOW_COLUMNS, useFlowTablePrefs, type FlowColumn } from '@/composables/useFlowTablePrefs'
 
 const COLUMN_LABELS: Record<FlowColumn, string> = {
+  star:     'Bookmark',
+  tags:     'Tags',
   id:       '#',
   method:   'Method',
   host:     'Host',

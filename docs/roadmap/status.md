@@ -59,7 +59,10 @@
   with a versioned query, and server-side history filtering by repeated
   host / method / status class, tag, bookmark and `view_id` under keyset
   pagination. Annotations are deleted with their object; REST, MCP (notes
-  redacted) and events. Interface in progress. See `docs/annotations.md`.
+  redacted) and events. History interface: star column, tag chips,
+  `B` / `T`, multi-select batch actions, request-panel note, Bookmarked
+  and saved views in the sidebar, filters evaluated on the backend
+  (uncommitted, interface). See `docs/annotations.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -69,10 +72,9 @@
 - [ ] Scope is checked by host name, not by resolved IP; an in-scope name
       that resolves to 127.0.0.1 or 169.254.169.254 is still reachable.
       Planned as an opt-in guard for scans and replay.
-- [ ] HTTP history keeps at most 5000 rows in memory; older pages load on
-      scroll. The interface still filters the loaded rows; the backend now
-      filters server-side (`docs/annotations.md`), and the history table
-      moves to it with the annotations interface.
+- [ ] The live history keeps at most 5000 rows in memory; older pages load
+      on scroll. Filters run on the backend, except "Failed requests",
+      which filters the loaded rows (failures have no status code).
 - [ ] A request's in-scope flag is set at capture time; changing the vault
       scope does not re-flag history that is already stored.
 - [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/proxy-protocols.md`.

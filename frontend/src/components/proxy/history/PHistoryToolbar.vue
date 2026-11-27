@@ -1,22 +1,31 @@
 <script setup lang="ts">
 /**
- * Toolbar of the HTTP history: search, method and status filters, the
- * sidebar's host filter as a removable chip, Clear, the request count
- * and the table settings. `focusSearch()` is exposed for the pane's `/`
- * shortcut.
+ * Toolbar of the HTTP history: search, method, status and tag filters,
+ * the sidebar's host filter as a removable chip, Clear, Save view, the
+ * request count and the table settings. Filters run on the backend, so
+ * the count reads "200+" while older matches are still to be loaded.
+ * `focusSearch()` is exposed for the pane's `/` shortcut.
  */
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PHistoryColumnsMenu from './PHistoryColumnsMenu.vue'
 import PHistoryFilterMenu from './PHistoryFilterMenu.vue'
 import PHistorySearch from './PHistorySearch.vue'
+import PSaveViewButton from './PSaveViewButton.vue'
+import type { HistoryViewQuery } from '@/api/annotationTypes'
 import { HISTORY_METHODS, HISTORY_STATUSES, toggled, type StatusClass } from '@/composables/useHistoryFilters'
+import { useAnnotationsStore } from '@/stores/annotations'
+import type { HistoryFilters } from '@/utils/historyQuery'
+import { tagHex } from '@/utils/tagColors'
 
 interface Props {
   host:          string | null
+  filters:       HistoryFilters
+  viewQuery:     HistoryViewQuery | null
   activeFilters: number
   shown:         number
+  more:          boolean
   total:         number
 }
 
@@ -25,11 +34,22 @@ defineProps<Props>()
 const emit = defineEmits<{
   clearHost: []
   clear:     []
+  saved:     [id: number]
 }>()
 
 const search = defineModel<string>('search', { required: true })
 const methods = defineModel<Set<string>>('methods', { required: true })
 const statuses = defineModel<Set<StatusClass>>('statuses', { required: true })
+const tagIds = defineModel<Set<number>>('tagIds', { required: true })
+
+const annotations = useAnnotationsStore()
+
+const TAG_OPTIONS = computed(() => annotations.tags.map((tag) => ({ id: String(tag.id), label: tag.name })))
+const tagKeys = computed<Set<string>>(() => new Set([...tagIds.value].map(String)))
+
+function toggleTag(id: string): void {
+  tagIds.value = toggled(tagIds.value, Number(id))
+}
 
 const METHOD_OPTIONS = HISTORY_METHODS.map((method) => ({ id: method as string, label: method }))
 
@@ -68,6 +88,23 @@ defineExpose({ focusSearch })
       @toggle="(id: StatusClass) => (statuses = toggled(statuses, id))"
     />
 
+    <PHistoryFilterMenu
+      v-if="annotations.tags.length"
+      label="Tags"
+      :summary="tagIds.size ? `${tagIds.size} selected` : 'All'"
+      :options="TAG_OPTIONS"
+      :selected="tagKeys"
+      menu-class="w-52"
+      @toggle="toggleTag"
+    >
+      <template #item="{ option }">
+        <span class="p-history__tagopt">
+          <span :style="{ background: tagHex(annotations.tagById.get(Number(option.id))?.color) }" />
+          {{ option.label }}
+        </span>
+      </template>
+    </PHistoryFilterMenu>
+
     <button v-if="host" type="button" class="p-history__chip" @click="emit('clearHost')">
       {{ host }}
       <PIcon name="close" :size="11" />
@@ -77,10 +114,12 @@ defineExpose({ focusSearch })
 
     <span class="p-history__spacer" />
 
+    <PSaveViewButton v-if="activeFilters || filters.scope !== 'all'" :filters="filters" :view-query="viewQuery" @saved="(id: number) => emit('saved', id)" />
+
     <span class="p-history__count">
-      <b>{{ shown.toLocaleString() }}</b>
-      <template v-if="shown !== total"> of {{ total.toLocaleString() }}</template>
-      {{ shown === 1 ? 'request' : 'requests' }}
+      <b>{{ shown.toLocaleString() }}{{ more ? '+' : '' }}</b>
+      <template v-if="shown !== total || more"> of {{ total.toLocaleString() }}</template>
+      {{ shown === 1 && !more ? 'request' : 'requests' }}
     </span>
 
     <PHistoryColumnsMenu />
@@ -122,6 +161,18 @@ defineExpose({ focusSearch })
 .p-history__clear:hover {
   color: var(--fg);
   background: var(--hover);
+}
+
+.p-history__tagopt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.p-history__tagopt span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 .p-history__spacer {

@@ -2,7 +2,8 @@
 /**
  * Detail of the selected exchange.
  *
- * A compact summary sits on top. Below it the request and the response
+ * A compact summary sits on top, with the request's bookmark, tags and
+ * note under it. Below them the request and the response
  * are kept clearly apart: either one at a time behind a segmented switch,
  * or both in Split layout as two separate cards with a draggable divider.
  * Cookies sent and set get their own view when there are any. The chosen
@@ -14,6 +15,7 @@ import { computed, watch } from 'vue'
 import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
 import PRequestFailure from '@/components/proxy/PRequestFailure.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
+import PFlowAnnotations from './PFlowAnnotations.vue'
 import PProxyCookieTable from './PProxyCookieTable.vue'
 import PProxyDetailHeader from './PProxyDetailHeader.vue'
 import PProxyDetailSwitch from './PProxyDetailSwitch.vue'
@@ -28,10 +30,15 @@ import type { ProxyEntry } from '@/types'
 type View = 'request' | 'response' | 'cookies'
 
 interface Props {
-  request: ProxyEntry
+  request:    ProxyEntry
+  noteFocus?: number
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  noteFocus: 0,
+})
+
+const tagsOpen = defineModel<boolean>('tagsOpen', { default: false })
 
 const emit = defineEmits<{ repeat: [send: boolean] }>()
 
@@ -65,6 +72,8 @@ function bodyUrl(part: 'request' | 'response'): string | null {
 <template>
   <aside class="p-detail">
     <PProxyDetailHeader :request="request" :flow="flow" @repeat="(send: boolean) => emit('repeat', send)" />
+
+    <PFlowAnnotations v-model:tags-open="tagsOpen" :request="request" :note="flow?.note" :loaded="Boolean(flow)" :note-focus="noteFocus" />
 
     <PProxyDetailSwitch v-model:view="view" v-model:split="split" :active="activeView" :status="request.status" :cookies="cookies.length" />
 

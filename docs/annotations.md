@@ -206,8 +206,39 @@ text with placeholders, `annotation_set` refuses a note that contains a
 placeholder (`invalid_value`, `{"field": "note"}`); omit `note` to change
 only the bookmark or tags. Tag names and view queries are not redacted.
 
+## Interface
+
+Proxy > History (`stores/annotations.ts`, `stores/history.ts`,
+`components/annotations/`):
+
+- **Star column**: click the star, or press `B`, to bookmark the open
+  request or every selected request. Starred rows keep a gold star.
+- **Tags column**: coloured chips (up to three, then `+n`). `T` opens the
+  tag popover: search, check or uncheck tags (a dash when only some
+  selected rows carry one), or type a new name, pick a colour and press
+  Enter to create and apply it.
+- **Multi-select**: Ctrl/Cmd+click and Shift+click select several rows; a
+  floating bar bookmarks or tags all of them in one batch request, `Esc`
+  clears it. A right click on a selected row acts on the whole selection.
+- **Row menu**: Bookmark, Tags (checkable submenu, New tag…), Note….
+- **Request panel**: star, removable tag chips and a Markdown note under
+  the summary; the note saves itself a moment after typing stops and shows
+  Saving… / Saved.
+- **Filters**: search, method, status, tags, host and the sidebar scope
+  all run on the backend (`GET /flows` with keyset pages), so every match
+  is found, not only loaded rows. "Failed requests" is the exception: a
+  failure has no status code, so that status choice filters loaded rows.
+  Search matches host and path.
+- **Sidebar**: All traffic, In scope, Bookmarked, then pinned saved views;
+  other views in their own group. "Save view" in the toolbar saves the
+  current filters (on top of an open view) as a pinned view. Right-click
+  a view to rename, pin or unpin, or delete it.
+- **Live updates**: `annotation.updated`, `tag.updated` and `view.updated`
+  update rows, tags and views from other windows and agents; a scope
+  change (`proxy.rescoped`) reloads the rows with the current filters.
+
 ## Not yet
 
-Interface (star column, tag chips, request panel note, sidebar views),
-moving payload collection tags (`payloads.md`) onto vault tags, asset and
+Tag rename, recolour and delete in the interface, annotations on target
+and finding pages, moving payload collection tags (`payloads.md`) onto vault tags, asset and
 scan annotations, tag hierarchies, shared tags and annotation history.

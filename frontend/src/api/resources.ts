@@ -4,6 +4,17 @@
 
 import { http } from './http'
 import type {
+  Annotation,
+  AnnotationBatchInput,
+  AnnotationBatchResult,
+  AnnotationInput,
+  AnnotationKind,
+  SavedView,
+  SavedViewInput,
+  Tag,
+  TagInput,
+} from './annotationTypes'
+import type {
   DuplicateTarget,
   PayloadAppendInput,
   PayloadCategories,
@@ -119,13 +130,16 @@ export const signaturesApi = {
 }
 
 export interface FlowQuery {
-  before_id?: number
-  in_scope?: boolean
-  host?: string
-  method?: string
-  status_class?: number
-  search?: string
-  limit?: number
+  before_id?:    number
+  in_scope?:     boolean
+  host?:         string | string[]
+  method?:       string | string[]
+  status_class?: number | number[]
+  search?:       string
+  tag?:          number[]
+  bookmarked?:   boolean
+  view_id?:      number
+  limit?:        number
 }
 
 export const settingsApi = {
@@ -202,4 +216,16 @@ export const payloadsApi = {
     http.post<PayloadImportPreview>(`/vaults/${vaultId}/payloads/import/preview`, input),
   importItems: (vaultId: number, id: number, input: PayloadImportRequest & { mode: 'append' | 'replace' }) =>
     http.post<PayloadImportResult>(`/vaults/${vaultId}/payloads/collections/${id}/import`, input),
+}
+
+export const annotationsApi = {
+  tags: (vaultId: number) => http.get<Tag[]>(`/vaults/${vaultId}/tags`),
+  createTag: (vaultId: number, input: TagInput) => http.post<Tag>(`/vaults/${vaultId}/tags`, input),
+  set: (vaultId: number, kind: AnnotationKind, id: number, input: AnnotationInput) =>
+    http.put<Annotation>(`/vaults/${vaultId}/annotations/${kind}/${id}`, input),
+  batch: (vaultId: number, input: AnnotationBatchInput) => http.post<AnnotationBatchResult>(`/vaults/${vaultId}/annotations/batch`, input),
+  views: (vaultId: number) => http.get<SavedView[]>(`/vaults/${vaultId}/views`, { module: 'history' }),
+  createView: (vaultId: number, input: SavedViewInput) => http.post<SavedView>(`/vaults/${vaultId}/views`, { module: 'history', ...input }),
+  updateView: (vaultId: number, id: number, input: SavedViewInput) => http.patch<SavedView>(`/vaults/${vaultId}/views/${id}`, input),
+  deleteView: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/views/${id}`),
 }

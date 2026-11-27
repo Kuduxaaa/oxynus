@@ -164,6 +164,8 @@ export interface ProxyEntry {
   source: 'proxy' | 'replay'
   intercepted: boolean
   edited: boolean
+  bookmarked: boolean
+  tag_ids: number[]
 }
 
 export interface SignatureTemplate {

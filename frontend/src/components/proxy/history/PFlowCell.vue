@@ -1,11 +1,16 @@
 <script setup lang="ts">
 /**
  * One cell of the HTTP history table: the value of `column` for `entry`,
- * formatted for that column (method chip, lock on HTTPS hosts, masked
- * path, coloured status, sizes and times aligned as numbers).
+ * formatted for that column (bookmark star, tag chips, method chip, lock
+ * on HTTPS hosts, masked path, coloured status, sizes and times aligned
+ * as numbers). The star toggles the bookmark without selecting the row.
  */
 
+import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PTagChip from '@/components/annotations/PTagChip.vue'
+import { useAnnotationsStore } from '@/stores/annotations'
+import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
 import { clock, shortMime } from '@/utils/flowColumns'
 import { formatBytes } from '@/utils/format'
@@ -16,7 +21,18 @@ interface Props {
   entry:  ProxyEntry
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+const annotations = useAnnotationsStore()
+const ui = useUiStore()
+
+const tags = computed(() =>
+  props.column === 'tags' ? props.entry.tag_ids.map((id) => annotations.tagById.get(id)).filter((tag) => tag !== undefined) : [],
+)
+
+function toggleStar(): void {
+  annotations.bookmark([props.entry.id], !props.entry.bookmarked).catch(ui.fail)
+}
 
 function statusClass(entry: ProxyEntry): string {
   if (entry.error) {
@@ -28,7 +44,24 @@ function statusClass(entry: ProxyEntry): string {
 </script>
 
 <template>
-  <span v-if="column === 'id'" class="p-flows__td p-flows__mono p-flows__faint">{{ entry.id }}</span>
+  <span v-if="column === 'star'" class="p-flows__td p-flows__star-cell">
+    <button
+      type="button"
+      class="p-flows__star"
+      :class="{ 'is-on': entry.bookmarked }"
+      :aria-pressed="entry.bookmarked"
+      :aria-label="entry.bookmarked ? 'Remove bookmark' : 'Bookmark'"
+      @click.stop="toggleStar"
+      @dblclick.stop
+    >
+      <PIcon name="star" :size="13" />
+    </button>
+  </span>
+  <span v-else-if="column === 'tags'" class="p-flows__td p-flows__tags">
+    <PTagChip v-for="tag in tags.slice(0, 3)" :key="tag!.id" :name="tag!.name" :color="tag!.color" compact />
+    <span v-if="tags.length > 3" class="p-flows__more">+{{ tags.length - 3 }}</span>
+  </span>
+  <span v-else-if="column === 'id'" class="p-flows__td p-flows__mono p-flows__faint">{{ entry.id }}</span>
   <span v-else-if="column === 'method'" class="p-flows__td">
     <span class="p-flows__method" :class="`tok-method-${entry.method.toLowerCase()}`">{{ entry.method }}</span>
   </span>
@@ -48,6 +81,52 @@ function statusClass(entry: ProxyEntry): string {
 </template>
 
 <style scoped>
+.p-flows__star-cell {
+  justify-content: center;
+  padding: 0;
+}
+
+.p-flows__star {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--r-1);
+  color: var(--fg-faint);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-out);
+}
+
+:global(.p-flows__row:hover) .p-flows__star,
+:global(.p-flows__row.is-selected) .p-flows__star,
+.p-flows__star:focus-visible {
+  opacity: 1;
+}
+
+.p-flows__star:hover {
+  color: var(--fg);
+}
+
+.p-flows__star:active {
+  transform: scale(0.86);
+}
+
+.p-flows__star.is-on {
+  opacity: 1;
+  color: #e6b450;
+}
+
+.p-flows__star.is-on :deep(path) {
+  fill: currentColor;
+}
+
+.p-flows__tags {
+  gap: 4px;
+}
+
+.p-flows__more {
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
 .p-flows__td {
   display: flex;
   align-items: center;

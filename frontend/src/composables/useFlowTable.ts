@@ -21,7 +21,8 @@ const columns: ColumnDef<ProxyEntry>[] = (Object.keys(COLUMN_META) as FlowColumn
   header:     COLUMN_META[id].label,
   size:       COLUMN_META[id].size,
   minSize:    COLUMN_META[id].min,
-  maxSize:    900,
+  maxSize:    id === 'star' ? COLUMN_META[id].size : 900,
+  enableResizing: id !== 'star',
 }))
 
 function apply<T>(updater: Updater<T>, current: T): T {

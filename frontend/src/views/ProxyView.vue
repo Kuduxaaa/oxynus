@@ -9,7 +9,7 @@
  * survive switching tools; requests reach it through its `open` method.
  */
 
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PProxyHeader from '@/components/proxy/PProxyHeader.vue'
 import PProxySidebar from '@/components/proxy/PProxySidebar.vue'
@@ -20,12 +20,18 @@ import PProxyRepeaterPane from '@/components/proxy/repeater/PProxyRepeaterPane.v
 import PProxySettings from '@/components/proxy/settings/PProxySettings.vue'
 import PProxyTimelinePane from '@/components/proxy/timeline/PProxyTimelinePane.vue'
 import { useProxyTools, type ProxyScope, type ProxyTool } from '@/composables/useProxyTools'
+import { useAnnotationsStore } from '@/stores/annotations'
 import { useInterceptStore } from '@/stores/intercept'
 import { useProxyStore } from '@/stores/proxy'
 import { useRoute } from 'vue-router'
+import { useVaultsStore } from '@/stores/vaults'
+import { viewIdOf } from '@/utils/historyQuery'
+import type { HistoryViewQuery } from '@/api/annotationTypes'
 
 const proxy = useProxyStore()
 const intercept = useInterceptStore()
+const annotations = useAnnotationsStore()
+const vaults = useVaultsStore()
 
 const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'comparer', 'timeline', 'settings']
 
@@ -36,6 +42,18 @@ const tool = ref<ProxyTool>(TOOLS.includes(requested) ? requested : 'history')
 const scope = ref<ProxyScope>('all')
 const hostFilter = ref<string | null>(typeof route.query.host === 'string' ? route.query.host : null)
 const repeater = ref<InstanceType<typeof PProxyRepeaterPane> | null>(null)
+
+const viewQuery = computed<HistoryViewQuery | null>(() => {
+  const id = viewIdOf(scope.value)
+
+  return id === null ? null : annotations.views.find((view) => view.id === id)?.query ?? null
+})
+
+watch(() => vaults.activeId, () => {
+  if (viewIdOf(scope.value) !== null || scope.value === 'bookmarked') {
+    scope.value = 'all'
+  }
+})
 
 const { tools } = useProxyTools(() => repeater.value?.count ?? 0)
 
@@ -65,7 +83,8 @@ function repeat(send: boolean): void {
     <PProxyHistoryPane
       v-if="tool === 'history'"
       v-model:host="hostFilter"
-      :in-scope-only="scope === 'in-scope'"
+      v-model:scope="scope"
+      :view-query="viewQuery"
       @repeat="repeat"
       @compared="(full: boolean) => full && (tool = 'comparer')"
     />

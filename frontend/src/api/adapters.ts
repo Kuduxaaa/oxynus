@@ -164,6 +164,8 @@ export function toProxyEntry(dto: FlowSummary): ProxyEntry {
     source:      dto.source,
     intercepted: dto.intercepted,
     edited:      dto.edited,
+    bookmarked:  dto.bookmarked ?? false,
+    tag_ids:     dto.tag_ids ?? [],
   }
 }
 

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
  * Right-click actions of one row in the HTTP history table: send to the
- * repeater, replay, compare, scan the host, copy as URL or cURL, and
- * change or filter by the host's scope. Must sit inside the table's
- * `ContextMenu`.
+ * repeater, replay, compare, scan the host, bookmark, tag or annotate
+ * (for every selected row when several are selected), copy as URL or
+ * cURL, and change or filter by the host's scope. Must sit inside the
+ * table's `ContextMenu`.
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
+import PFlowAnnotateMenu from './PFlowAnnotateMenu.vue'
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -18,7 +20,8 @@ import { useFlowActions } from '@/composables/useFlowActions'
 import type { ProxyEntry } from '@/types'
 
 interface Props {
-  row: ProxyEntry
+  row:     ProxyEntry
+  targets: ProxyEntry[]
 }
 
 defineProps<Props>()
@@ -27,6 +30,8 @@ const emit = defineEmits<{
   repeat:     [entry: ProxyEntry, send: boolean]
   filterHost: [host: string]
   compare:    [entry: ProxyEntry]
+  note:       [entry: ProxyEntry]
+  tags:       []
 }>()
 
 const actions = useFlowActions()
@@ -57,6 +62,10 @@ const actions = useFlowActions()
       <PIcon name="scan" :size="14" />
       Scan {{ row.host }}…
     </ContextMenuItem>
+
+    <ContextMenuSeparator class="bg-hair" />
+
+    <PFlowAnnotateMenu :targets="targets" @note="(entry: ProxyEntry) => emit('note', entry)" @tags="emit('tags')" />
 
     <ContextMenuSeparator class="bg-hair" />
 
