@@ -53,20 +53,26 @@
   sequences), CSV and JSON with optional trim / drop empty / dedupe; bulk
   edit and delete; TXT, JSON and CSV export; backend-enforced limits; REST
   and MCP (redacted). Interface still to be built. See `docs/payloads.md`.
+- Research annotations (uncommitted, backend): vault tags with a fixed
+  palette, bookmarks, Markdown notes and tags on flows, targets and
+  findings (single upsert and 1,000-object batch), saved history views
+  with a versioned query, and server-side history filtering by repeated
+  host / method / status class, tag, bookmark and `view_id` under keyset
+  pagination. Annotations are deleted with their object; REST, MCP (notes
+  redacted) and events. Interface in progress. See `docs/annotations.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
 
 ## Known limitations
 
-- [ ] Scope patterns use shell wildcards; `*example.com` also matches
-      `evilexample.com`. Validate patterns on save (only `*.` prefixes).
 - [ ] Scope is checked by host name, not by resolved IP; an in-scope name
       that resolves to 127.0.0.1 or 169.254.169.254 is still reachable.
       Planned as an opt-in guard for scans and replay.
-- [ ] IPv6 loopback (`[::1]`) is rejected by the trusted-host check.
 - [ ] HTTP history keeps at most 5000 rows in memory; older pages load on
-      scroll. Filtering runs on the loaded rows, not server-side.
+      scroll. The interface still filters the loaded rows; the backend now
+      filters server-side (`docs/annotations.md`), and the history table
+      moves to it with the annotations interface.
 - [ ] A request's in-scope flag is set at capture time; changing the vault
       scope does not re-flag history that is already stored.
 - [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/proxy-protocols.md`.
@@ -75,8 +81,6 @@
       local process with shell access can still change the policy through
       REST. History search and intercept rules match stored values, so an
       agent can test guesses against them.
-- [ ] The export redaction policy is not applied to the body download
-      route yet; interface exports are redacted on the client.
 - [ ] MCP change notifications reach only 2026-07-28 clients
       (`subscriptions/listen`); 2025-era clients poll resources or tools.
 - [ ] The backend has no authentication (local, single-user, loopback only).
@@ -97,6 +101,7 @@
 - [ ] Match & replace rules
 - [ ] Query language for HTTP history filtering
 - [ ] Saved filters, bookmarks and request tags (stored on the backend)
+      — backend done (uncommitted), interface in progress
 - [ ] Automate / intruder-style fuzzing from a captured request
 - [ ] HAR import and export, with optional redaction of cookies, tokens and
       credentials

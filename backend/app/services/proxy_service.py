@@ -14,10 +14,11 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
 from app.core.scope import extract_host
 from app.core.tls import tls_failure_message
-from app.models import FlowSource, ProxyFlow
-from app.repositories import FlowFilter, ProxyFlowRepository
+from app.models import AnnotationKind, FlowSource, ProxyFlow
+from app.repositories import AnnotationMarkRepository, AnnotationRepository, FlowFilter, ProxyFlowRepository
 from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
 from app.schemas.proxy import BodyPart, FlowDetail, FlowSummary, HostSummary, ReplayRequest
+from app.services.annotations import SavedViewService
 from app.services.base import BaseService
 from app.services.upstream_tls_service import UpstreamTLSService
 from app.services.vault_service import VaultService
@@ -41,9 +42,22 @@ class ProxyService(BaseService):
 
         return ProxyFlowRepository(self.session)
 
+    @property
+    def annotations(self) -> AnnotationRepository:
+        """
+        Annotation repository bound to this unit of work.
+        """
+
+        return AnnotationRepository(self.session)
+
     async def history(self, vault_id: int, criteria: FlowFilter) -> List[FlowSummary]:
         """
         Page through HTTP history.
+
+        Filters, tags, bookmarks and the saved view (`view_id`) are all
+        evaluated by the database in the same keyset query. Each summary
+        carries its bookmark and tag ids, read for the whole page in one
+        more query.
 
         Args:
             vault_id: Owning vault.
@@ -51,11 +65,20 @@ class ProxyService(BaseService):
 
         Returns:
             Flow summaries, newest first.
+
+        Raises:
+            NotFoundError: `view_id` is not a history view of this vault.
         """
 
         await self.vaults.get(vault_id)
 
-        return [summary(flow) for flow in await self.flows.page_for_vault(vault_id, criteria)]
+        if criteria.view_id is not None:
+            criteria.views = [await SavedViewService(self.session, self.bus).history_match(vault_id, criteria.view_id)]
+
+        flows = await self.flows.page_for_vault(vault_id, criteria)
+        marks = await AnnotationMarkRepository(self.session).marks(vault_id, AnnotationKind.FLOW, [flow.id for flow in flows])
+
+        return [summary(flow, marks.get(flow.id)) for flow in flows]
 
     async def _flow(self, vault_id: int, flow_id: int) -> ProxyFlow:
         """
@@ -94,7 +117,17 @@ class ProxyService(BaseService):
             NotFoundError: If the flow is not in this vault.
         """
 
-        return detail(await self._flow(vault_id, flow_id))
+        result = detail(await self._flow(vault_id, flow_id))
+        found = await self.annotations.for_objects(vault_id, AnnotationKind.FLOW, [flow_id])
+
+        if not found:
+            return result
+
+        return result.model_copy(update={
+            'bookmarked': bool(found[0].bookmarked),
+            'tag_ids':    found[0].tag_ids,
+            'note':       found[0].note,
+        })
 
     async def body(self, vault_id: int, flow_id: int, part: BodyPart, decoded: bool) -> BodyContent:
         """
@@ -140,7 +173,8 @@ class ProxyService(BaseService):
 
     async def clear(self, vault_id: int) -> int:
         """
-        Delete the vault's HTTP history.
+        Delete the vault's HTTP history and the annotations of its flows,
+        in one transaction.
 
         Args:
             vault_id: Owning vault.
@@ -151,6 +185,7 @@ class ProxyService(BaseService):
 
         await self.vaults.get(vault_id)
 
+        await self.annotations.forget_kind(vault_id, AnnotationKind.FLOW)
         deleted = await self.flows.clear_vault(vault_id)
         await self.commit()
 

@@ -1,0 +1,124 @@
+"""
+Which flows of a history match a set of criteria, as SQL conditions.
+
+One `FlowMatch` is the filter bar of the history: request filters and the
+query of a saved view both become one, and every match the history is
+asked for must hold (AND). Inside a field, values are alternatives (any
+of the methods, hosts, status classes or tags).
+"""
+
+from dataclasses import dataclass
+from typing import List, Optional, Sequence
+
+from sqlalchemy import ColumnElement, and_, exists, func, or_, select
+
+from app.models import Annotation, AnnotationKind, ProxyFlow, annotation_tags
+
+
+@dataclass
+class FlowMatch:
+    """
+    Criteria a flow must meet.
+
+    Attributes:
+        in_scope: Only in-scope (True) or out-of-scope (False) flows.
+        hosts: Any of these exact hosts.
+        methods: Any of these HTTP methods.
+        status_classes: Any of these status families, e.g. 4 for 4xx.
+        search: Case-insensitive substring of host or path.
+        tag_ids: Flows carrying any of these tags.
+        bookmarked: Only bookmarked (True) or not bookmarked (False) flows.
+    """
+
+    in_scope:       Optional[bool] = None
+    hosts:          Sequence[str] = ()
+    methods:        Sequence[str] = ()
+    status_classes: Sequence[int] = ()
+    search:         Optional[str] = None
+    tag_ids:        Sequence[int] = ()
+    bookmarked:     Optional[bool] = None
+
+
+def flow_annotation() -> ColumnElement:
+    """
+    Join condition from an annotation to the flow of the outer query.
+    """
+
+    return and_(Annotation.object_kind == AnnotationKind.FLOW, Annotation.object_id == ProxyFlow.id)
+
+
+def status_condition(classes: Sequence[int]) -> ColumnElement:
+    """
+    Any of several status families.
+    """
+
+    return or_(*[
+        and_(ProxyFlow.status_code >= family * 100, ProxyFlow.status_code < family * 100 + 100)
+        for family in sorted(set(classes))
+    ])
+
+
+def tag_condition(tag_ids: Sequence[int]) -> ColumnElement:
+    """
+    The flow's annotation carries any of the tags.
+    """
+
+    linked = (
+        select(annotation_tags.c.annotation_id)
+        .join(Annotation, Annotation.id == annotation_tags.c.annotation_id)
+        .where(flow_annotation(), annotation_tags.c.tag_id.in_(sorted(set(tag_ids))))
+    )
+
+    return exists(linked)
+
+
+def bookmark_condition(bookmarked: bool) -> ColumnElement:
+    """
+    The flow is (or is not) bookmarked.
+    """
+
+    starred = exists(select(Annotation.id).where(flow_annotation(), Annotation.bookmarked.is_(True)))
+
+    return starred if bookmarked else ~starred
+
+
+def match_conditions(match: FlowMatch) -> List[ColumnElement]:
+    """
+    SQL conditions of one set of criteria, combined with AND by the caller.
+
+    Args:
+        match: Criteria.
+
+    Returns:
+        Conditions on `ProxyFlow`; empty when the criteria are empty.
+    """
+
+    conditions: List[ColumnElement] = []
+
+    if match.in_scope is not None:
+        conditions.append(ProxyFlow.in_scope.is_(match.in_scope))
+
+    if match.hosts:
+        conditions.append(ProxyFlow.host.in_(sorted({host.lower() for host in match.hosts})))
+
+    if match.methods:
+        conditions.append(ProxyFlow.method.in_(sorted({method.upper() for method in match.methods})))
+
+    if match.status_classes:
+        conditions.append(status_condition(match.status_classes))
+
+    if match.search:
+        pattern = f'%{match.search.lower()}%'
+
+        conditions.append(or_(
+            func.lower(ProxyFlow.host).like(pattern),
+            func.lower(ProxyFlow.path).like(pattern),
+        ))
+
+    if match.tag_ids:
+        conditions.append(tag_condition(match.tag_ids))
+
+    if match.bookmarked is not None:
+        conditions.append(bookmark_condition(match.bookmarked))
+
+    return conditions

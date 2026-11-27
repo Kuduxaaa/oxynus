@@ -16,6 +16,7 @@ from app.core.proxy.capture import CapturedExchange
 from app.core.proxy.content import content_codings, decode_content, is_textual, media_type, sniff_mime
 from app.core.scope import ScopePolicy
 from app.models import FlowSource, ProxyFlow
+from app.repositories.annotation_mark import AnnotationMark
 from app.schemas.proxy import BodyKind, BodyPart, FlowDetail, FlowSummary, MessageBody
 
 
@@ -240,18 +241,24 @@ def body_content(flow: ProxyFlow, part: BodyPart, decoded: bool) -> Optional[Bod
     )
 
 
-def summary(flow: ProxyFlow) -> FlowSummary:
+def summary(flow: ProxyFlow, mark: Optional[AnnotationMark] = None) -> FlowSummary:
     """
     Serialise a flow for history lists.
 
     Args:
         flow: ProxyFlow entity.
+        mark: The flow's bookmark and tags, if it has an annotation.
 
     Returns:
         FlowSummary.
     """
 
-    return FlowSummary.model_validate(flow)
+    result = FlowSummary.model_validate(flow)
+
+    if mark is None:
+        return result
+
+    return result.model_copy(update={'bookmarked': mark.bookmarked, 'tag_ids': list(mark.tag_ids)})
 
 
 def detail(flow: ProxyFlow) -> FlowDetail:

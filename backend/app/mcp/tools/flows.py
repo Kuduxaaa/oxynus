@@ -13,6 +13,7 @@ from typing import Annotated, Any, Dict, List, Optional, Tuple
 
 from pydantic import Field
 
+from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_QUERY_TAGS
 from app.core.exceptions import PermissionDeniedError
 from app.core.redaction import redact_bytes
 from app.mcp.disclosure import RevealSecrets
@@ -22,6 +23,7 @@ from app.mcp.toolkit import Toolkit
 from app.mcp.tools.flow_views import BODY_BYTES, BODY_BYTES_MAX, BODY_CHARS, body_mime, flow_result
 from app.mcp.tools.params import BodyChars, FlowId, TextArgument, VaultId
 from app.repositories import FlowFilter
+from app.schemas.annotations.view_query import Host, Method, StatusClass
 from app.schemas.proxy import BodyPart, HostSummary, ReplayRequest
 
 
@@ -37,38 +39,50 @@ def register(toolkit: Toolkit) -> None:
 
     @toolkit.tool('flow_list', read_only=True)
     async def flow_list(
-        vault_id:     VaultId,
-        before_id:    Annotated[Optional[int], Field(description='Cursor: only flows with a smaller id (use next_before_id).')] = None,
-        in_scope:     Annotated[Optional[bool], Field(description='Only in-scope (true) or out-of-scope (false) flows.')] = None,
-        host:         Annotated[Optional[str], Field(description='Exact host.', max_length=255)] = None,
-        method:       Annotated[Optional[str], Field(description='HTTP method, e.g. "POST".', max_length=16)] = None,
-        status_class: Annotated[Optional[int], Field(ge=1, le=5, description='Status class: 2 = 2xx, 4 = 4xx, ...')] = None,
-        search:       Annotated[Optional[str], Field(description='Substring of host, path or query.', max_length=255)] = None,
-        limit:        Annotated[int, Field(ge=1, le=1000, description='Page size.')] = 50,
+        vault_id:       VaultId,
+        before_id:      Annotated[Optional[int], Field(description='Cursor: only flows with a smaller id (use next_before_id).')] = None,
+        in_scope:       Annotated[Optional[bool], Field(description='Only in-scope (true) or out-of-scope (false) flows.')] = None,
+        host:           Annotated[Optional[str], Field(description='Exact host.', max_length=255)] = None,
+        method:         Annotated[Optional[str], Field(description='HTTP method, e.g. "POST".', max_length=16)] = None,
+        status_class:   Annotated[Optional[int], Field(ge=1, le=5, description='Status class: 2 = 2xx, 4 = 4xx, ...')] = None,
+        search:         Annotated[Optional[str], Field(description='Substring of host or path.', max_length=255)] = None,
+        hosts:          Annotated[Optional[List[Host]], Field(description='Any of these exact hosts.', max_length=MAX_QUERY_HOSTS)] = None,
+        methods:        Annotated[Optional[List[Method]], Field(description='Any of these methods.', max_length=MAX_QUERY_METHODS)] = None,
+        status_classes: Annotated[Optional[List[StatusClass]], Field(description='Any of these status classes (1-5).', max_length=5)] = None,
+        tag:            Annotated[Optional[List[int]], Field(description='Flows carrying any of these tag ids (from tag_list).', max_length=MAX_QUERY_TAGS)] = None,
+        bookmarked:     Annotated[Optional[bool], Field(description='Only bookmarked (true) or not bookmarked (false) flows.')] = None,
+        view_id:        Annotated[Optional[int], Field(description='Saved history view (from view_list) whose query must also hold.')] = None,
+        limit:          Annotated[int, Field(ge=1, le=1000, description='Page size.')] = 50,
     ) -> Dict[str, Any]:
         """
         Page through the vault's HTTP history (proxy captures and replays), newest first.
 
-        Pass next_before_id back as before_id to get the next page; it is
-        null on the last page. Credentials in paths and queries are masked
-        by the MCP redaction policy.
+        Every filter is evaluated by the server and all of them must hold;
+        host, method, status class and tag values are alternatives. Pass
+        next_before_id back as before_id to get the next page; it is null on
+        the last page. Credentials in paths and queries are masked by the
+        MCP redaction policy.
 
         Returns:
             {flows: [FlowSummary {id, source, method, scheme, host, port, path,
             query, status_code, response_size, mime_type, duration_ms,
-            in_scope, error, intercepted, edited, created_at}], next_before_id, redacted}.
+            in_scope, error, intercepted, edited, bookmarked, tag_ids,
+            created_at}], next_before_id, redacted}.
         """
 
         disclosure = await toolkit.disclosure()
 
         criteria = FlowFilter(
-            before_id    = before_id,
-            in_scope     = in_scope,
-            host         = host,
-            method       = method,
-            status_class = status_class,
-            search       = search,
-            limit        = limit,
+            before_id      = before_id,
+            in_scope       = in_scope,
+            hosts          = [*([host] if host else []), *(hosts or [])],
+            methods        = [*([method] if method else []), *(methods or [])],
+            status_classes = [*([status_class] if status_class else []), *(status_classes or [])],
+            search         = search,
+            tag_ids        = tag or [],
+            bookmarked     = bookmarked,
+            view_id        = view_id,
+            limit          = limit,
         )
 
         async with toolkit.services() as services:

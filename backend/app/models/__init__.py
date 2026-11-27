@@ -12,6 +12,9 @@ from app.models.proxy_flow import ProxyFlow, FlowSource
 from app.models.app_setting import AppSetting
 from app.models.payload_collection import PayloadCollection, PayloadActor, CollectionOrigin
 from app.models.payload_item import PayloadItem, PayloadSource
+from app.models.tag import Tag, TagColor
+from app.models.annotation import Annotation, AnnotationActor, AnnotationKind, annotation_tags
+from app.models.saved_view import SavedView, ViewModule
 
 __all__ = [
     'BaseModel',
@@ -50,4 +53,12 @@ __all__ = [
     'CollectionOrigin',
     'PayloadItem',
     'PayloadSource',
+    'Tag',
+    'TagColor',
+    'Annotation',
+    'AnnotationActor',
+    'AnnotationKind',
+    'annotation_tags',
+    'SavedView',
+    'ViewModule',
 ]

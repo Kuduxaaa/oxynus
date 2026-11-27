@@ -154,7 +154,9 @@ class VaultService(BaseService):
 
     async def delete(self, vault_id: int) -> None:
         """
-        Delete a vault and everything that belongs to it.
+        Delete a vault and everything that belongs to it, including its
+        tags, annotations and saved views (ON DELETE CASCADE, same
+        statement).
 
         Args:
             vault_id: Vault primary key.

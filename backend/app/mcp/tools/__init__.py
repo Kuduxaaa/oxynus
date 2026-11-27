@@ -7,6 +7,7 @@ operation of the REST API.
 
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools import (
+    annotations,
     findings,
     flows,
     intercept,
@@ -17,7 +18,9 @@ from app.mcp.tools import (
     scans,
     signatures,
     system,
+    tags,
     vaults,
+    views,
 )
 
 
@@ -33,6 +36,9 @@ GROUPS = (
     payload_collections,
     payload_items,
     payload_transfer,
+    tags,
+    annotations,
+    views,
 )
 
 

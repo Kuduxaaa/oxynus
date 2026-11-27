@@ -11,14 +11,14 @@
 - [ ] Verify WebSocket capture including directional frame metadata, binary frames and session history.
 - [ ] Document unsupported transport features; evaluate HTTP/3/QUIC and gRPC compatibility separately. — *Progress:* HTTP/1.1-only behaviour, ALPN, WebSocket relay and no QUIC documented in `docs/proxy-protocols.md` (`f768853`); gRPC evaluation open.
 - [ ] Add capture inclusion/exclusion settings, bounded buffering, disk limits and retention controls.
-- [ ] Support per-vault capture assignment, session labels, bookmarks and annotations.
+- [ ] Support per-vault capture assignment, session labels, bookmarks and annotations. — *Progress (uncommitted):* backend for bookmarks, notes and vault tags on flows, targets and findings, deleted with their object, REST and MCP (`docs/annotations.md`, `test_annotation_api.py`, `test_annotation_cascade.py`); interface and session labels open.
 
 ### HISTORY — Traffic explorer [P1]
 
-- [ ] Virtualized DataTable with server-side filtering, sorting, pagination and live updates.
+- [ ] Virtualized DataTable with server-side filtering, sorting, pagination and live updates. — *Progress (uncommitted):* server-side filters (repeated host/method/status class, tag, bookmark, saved view) under keyset pagination, rows carry bookmark and tag ids (`test_history_filters.py`); the table does not use them yet.
 - [x] Configurable columns, resizing, ordering, hiding, persisted layouts and keyboard navigation. — TanStack table with ↑/↓, R and Shift+R (`006ee60`).
-- [ ] Search by host, path, method, status, content type, time, tag and supported message content.
-- [ ] Saved filters, quick filter presets, multi-selection and batch organizational actions.
+- [ ] Search by host, path, method, status, content type, time, tag and supported message content. — *Progress (uncommitted):* tag and bookmark filters on the backend; content type, time and message content open.
+- [ ] Saved filters, quick filter presets, multi-selection and batch organizational actions. — *Progress (uncommitted):* saved views with a versioned, server-evaluated query and a batch bookmark/tag endpoint for up to 1,000 flows (`test_saved_views.py`, `test_annotation_batch.py`); interface open.
 - [x] Optional in-scope highlighting (off by default); do not conflate visual highlighting with enforcement. (`006ee60`)
 - [ ] Host list/tree, host counts, search, expand/collapse, and responsive scrolling. — *Progress:* full host list with counts and scope dot (`006ee60`); search and tree grouping open.
 - [ ] Context menu: inspect, bookmark, annotate, copy sanitized URL/cURL, export, associate with finding, compare, and open in the appropriate authorized workspace.

@@ -119,8 +119,10 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
 - `proxy_ca_certificate`: subject, validity, fingerprint, and the PEM if you
   ask for it. Only the public part is returned.
 - `flow_list`: every history filter (`in_scope`, `host`, `method`,
-  `status_class`, `search`), paged with the `before_id` cursor; the result
-  includes `next_before_id`.
+  `status_class`, `search`, the lists `hosts`, `methods`,
+  `status_classes`, and `tag`, `bookmarked`, `view_id`), evaluated on the
+  server and paged with the `before_id` cursor; the result includes
+  `next_before_id`. Summaries carry `bookmarked` and `tag_ids`.
 - `flow_hosts`.
 - `flow_get`: headers, plus bodies with content codings removed for display.
   Bodies are flagged `clipped` when cut to `max_body_chars`. Redaction runs
@@ -176,6 +178,18 @@ the global library only. Collections and items an agent creates record
   append or replace), `payload_export` (TXT, JSON or CSV text, redacted,
   cut at `max_chars`).
 
+### Tags, annotations and saved views
+Vault-scoped; see `docs/annotations.md` for the model, limits and query
+format. Annotations an agent writes record `actor: agent`.
+- `tag_list`, `tag_create`, `tag_update`, `tag_delete` (palette: gray, red,
+  orange, amber, green, teal, blue, violet, pink).
+- `annotation_get` (filters `kind`, `ids`, `tag_ids`, `bookmarked`, cursor
+  `before_id`), `annotation_set` (bookmark, note, tags of one flow, target
+  or finding; omitted arguments keep their value), `annotation_batch`
+  (bookmark, add or remove tags on up to 1,000 objects, all or nothing).
+  Notes are redacted by policy; a note carrying a placeholder is refused.
+- `view_list`, `view_create`, `view_update`, `view_delete`.
+
 ## Resources
 
 Read-only JSON snapshots, read through the same services as the tools and
@@ -218,8 +232,8 @@ the interface):
   re-serialised. Non-UTF-8 bodies are scanned byte by byte.
 - `mode: "reveal"`: data is returned as stored.
 - `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,
-  `intercept_get_item`, `finding_get`, `scan_logs`, `payload_items_list`
-  and `payload_export` accept
+  `intercept_get_item`, `finding_get`, `scan_logs`, `payload_items_list`,
+  `payload_export` and `annotation_get` accept
   `reveal_secrets: true` for one call. While it is false, that argument is
   refused with `permission_denied`. It is never silently ignored.
 
@@ -227,8 +241,9 @@ Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
 `intercept_get`, `intercept_update`, `intercept_rules_set`,
 `intercept_list`, `intercept_get_item`, `finding_list`, `finding_get`,
 `finding_create`, `finding_update`, `scan_list`, `scan_start`, `scan_get`,
-`scan_logs`, `scan_cancel`, `payload_items_list`, `payload_export`, and
-every resource. Detail results carry
+`scan_logs`, `scan_cancel`, `payload_items_list`, `payload_export`,
+`annotation_get`, `annotation_set`, `annotation_batch` (notes), and every
+resource. Detail results carry
 `redacted: true|false`. Stored data is never changed, and the REST API
 returns data as stored (the interface masks it on screen).
 
@@ -260,8 +275,9 @@ the client.
   Capture records every host but flags each flow `in_scope`.
 - **Destructive tools are flagged.** `vault_delete`, `target_delete`,
   `finding_delete`, `scan_delete`, `signature_delete`, `flow_clear`,
-  `intercept_drop`, `payload_collection_delete`, `payload_items_delete` and
-  `payload_items_normalize` carry `destructiveHint`. Clients that confirm such calls
+  `intercept_drop`, `payload_collection_delete`, `payload_items_delete`,
+  `payload_items_normalize`, `tag_delete` and `view_delete` carry
+  `destructiveHint`. Clients that confirm such calls
   will ask you first.
 - **Secrets are redacted** for agents by default; see [Redaction](#redaction).
 - `proxy_settings_update` can bind the proxy to a LAN address. The result

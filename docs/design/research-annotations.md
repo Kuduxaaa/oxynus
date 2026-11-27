@@ -1,7 +1,9 @@
 # Design: research annotations and saved views
 
-Status: proposed, next to implement. Part of the Research Object Model
-(`docs/research-framework.md`).
+Status: backend implemented (uncommitted): tags, annotations on flows,
+targets and findings, saved views, server-side history filters, REST, MCP
+and events; reference in `docs/annotations.md`. Interface in progress.
+Part of the Research Object Model (`docs/research-framework.md`).
 
 ## Problem
 

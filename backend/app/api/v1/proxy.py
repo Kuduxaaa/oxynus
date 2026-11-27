@@ -3,12 +3,13 @@ Proxy control, upstream TLS, intercept, HTTP history and replay endpoints.
 """
 
 from pathlib import Path
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse, Response
 
 from app.api.deps import BodyExports, ContainerDep, Intercept, Proxy
+from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_QUERY_TAGS, MAX_SEARCH_LENGTH
 from app.repositories import FlowFilter
 from app.schemas.intercept import (
     InterceptEdit,
@@ -32,6 +33,7 @@ from app.schemas.proxy import (
     ProxyStatus,
     ReplayRequest,
 )
+from app.schemas.annotations.view_query import Host as HostParam, Method as MethodParam, StatusClass
 from app.schemas.upstream_tls import UpstreamTLSSettings, UpstreamTLSUpdate
 
 
@@ -212,24 +214,34 @@ async def list_flows(
     proxy:        Proxy,
     before_id:    Optional[int] = None,
     in_scope:     Optional[bool] = None,
-    host:         Optional[str] = Query(default=None, max_length=255),
-    method:       Optional[str] = Query(default=None, max_length=16),
-    status_class: Optional[int] = Query(default=None, ge=1, le=5),
-    search:       Optional[str] = Query(default=None, max_length=255),
+    host:         Annotated[Optional[List[HostParam]], Query(max_length=MAX_QUERY_HOSTS)] = None,
+    method:       Annotated[Optional[List[MethodParam]], Query(max_length=MAX_QUERY_METHODS)] = None,
+    status_class: Annotated[Optional[List[StatusClass]], Query(max_length=5)] = None,
+    search:       Optional[str] = Query(default=None, max_length=MAX_SEARCH_LENGTH),
+    tag:          Annotated[Optional[List[int]], Query(max_length=MAX_QUERY_TAGS)] = None,
+    bookmarked:   Optional[bool] = None,
+    view_id:      Optional[int] = None,
     limit:        int = Query(default=200, ge=1, le=1000),
 ) -> List[FlowSummary]:
     """
-    Page through HTTP history, newest first.
+    Page through HTTP history, newest first, filtered on the server.
+
+    `host`, `method`, `status_class` and `tag` repeat (any of the values);
+    different filters and the saved view `view_id` must all hold. Each
+    summary carries its `bookmarked` flag and `tag_ids`.
     """
 
     criteria = FlowFilter(
-        before_id    = before_id,
-        in_scope     = in_scope,
-        host         = host,
-        method       = method,
-        status_class = status_class,
-        search       = search,
-        limit        = limit,
+        before_id      = before_id,
+        in_scope       = in_scope,
+        hosts          = host or [],
+        methods        = method or [],
+        status_classes = status_class or [],
+        search         = search,
+        tag_ids        = tag or [],
+        bookmarked     = bookmarked,
+        view_id        = view_id,
+        limit          = limit,
     )
 
     return await proxy.history(vault_id, criteria)

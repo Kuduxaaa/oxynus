@@ -117,7 +117,7 @@ def redact_flow(flow: Any) -> Record:
 
     record = as_record(flow)
 
-    for field in ('path', 'url', 'error'):
+    for field in ('path', 'url', 'error', 'note'):
         if record.get(field):
             record[field] = redact_text(record[field])
 
@@ -131,6 +131,24 @@ def redact_flow(flow: Any) -> Record:
     for field in ('request_body', 'response_body'):
         if record.get(field):
             record[field] = redact_message_body(record[field])
+
+    return record
+
+
+def redact_annotation(annotation: Any) -> Record:
+    """
+    Redact an annotation: its note is user-written, but may hold a
+    credential the user pasted, so it goes through the text redactor.
+
+    Args:
+        annotation: AnnotationRead.
+
+    Returns:
+        The redacted annotation record.
+    """
+
+    record = as_record(annotation)
+    record['note'] = redact_optional(record.get('note'))
 
     return record
 

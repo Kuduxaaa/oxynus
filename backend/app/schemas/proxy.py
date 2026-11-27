@@ -23,7 +23,9 @@ class FlowSummary(ReadSchema):
     One row of HTTP history.
 
     `intercepted` is True when a side of the exchange was held in intercept,
-    `edited` when a held side was changed before it was sent.
+    `edited` when a held side was changed before it was sent. `bookmarked`
+    and `tag_ids` come from the flow's annotation (`docs/annotations.md`),
+    read for a whole page in one query.
     """
 
     id:            int
@@ -43,6 +45,8 @@ class FlowSummary(ReadSchema):
     error:         Optional[str] = None
     intercepted:   bool = False
     edited:        bool = False
+    bookmarked:    bool = False
+    tag_ids:       List[int] = Field(default_factory=list)
     created_at:    Optional[UTCDateTime] = None
 
 
@@ -86,9 +90,10 @@ class MessageBody(ReadSchema):
 
 class FlowDetail(FlowSummary):
     """
-    Full request/response exchange.
+    Full request/response exchange, with the note of its annotation.
     """
 
+    note:             Optional[str] = None
     url:              str
     http_version:     Optional[str] = None
     request_headers:  List[Tuple[str, str]] = Field(default_factory=list)

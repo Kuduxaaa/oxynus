@@ -12,6 +12,7 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
+from app.services.annotations import AnnotationServices
 from app.services.finding_service import FindingService
 from app.services.intercept_service import InterceptService
 from app.services.payloads import PayloadServices
@@ -131,6 +132,14 @@ def payload_services(session: SessionDep, container: ContainerDep) -> PayloadSer
     return PayloadServices(session, container.bus)
 
 
+def annotation_services(session: SessionDep, container: ContainerDep) -> AnnotationServices:
+    """
+    Provide the tag, annotation and saved view services.
+    """
+
+    return AnnotationServices(session, container.bus)
+
+
 def body_export_service(session: SessionDep, container: ContainerDep) -> BodyExportService:
     """
     Provide a BodyExportService.
@@ -149,3 +158,4 @@ Intercept = Annotated[InterceptService, Depends(intercept_service)]
 AppSettings = Annotated[SettingService, Depends(setting_service)]
 Payloads = Annotated[PayloadServices, Depends(payload_services)]
 BodyExports = Annotated[BodyExportService, Depends(body_export_service)]
+Annotations = Annotated[AnnotationServices, Depends(annotation_services)]

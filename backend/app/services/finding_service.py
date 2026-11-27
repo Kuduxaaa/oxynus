@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from app.core.exceptions import NotFoundError
-from app.models import Finding, FindingStatus, Severity
-from app.repositories import FindingFilter, FindingRepository
+from app.models import AnnotationKind, Finding, FindingStatus, Severity
+from app.repositories import AnnotationRepository, FindingFilter, FindingRepository
 from app.schemas.finding import FindingCreate, FindingRead, FindingUpdate
 from app.services.base import BaseService
 from app.services.target_service import TargetService
@@ -126,7 +126,7 @@ class FindingService(BaseService):
 
     async def delete(self, vault_id: int, finding_id: int) -> None:
         """
-        Delete a finding.
+        Delete a finding and its annotation, in one transaction.
 
         Args:
             vault_id: Owning vault.
@@ -135,6 +135,7 @@ class FindingService(BaseService):
 
         finding = await self.get(vault_id, finding_id)
 
+        await AnnotationRepository(self.session).forget(AnnotationKind.FINDING, [finding.id])
         await self.findings.delete(finding)
         await self.commit()
 

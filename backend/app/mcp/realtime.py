@@ -50,6 +50,24 @@ def vault_of(event: Event) -> Optional[int]:
     return None
 
 
+def changes_flow_marks(event: Event) -> bool:
+    """
+    Whether an event changes the bookmarks or tags that flow summaries
+    carry: a flow annotation changed, or a tag was deleted.
+
+    Args:
+        event: Domain event.
+
+    Returns:
+        True when the recent flows resource is affected.
+    """
+
+    if event.type == 'annotation.updated':
+        return event.data.get('kind') == 'flow'
+
+    return event.type == 'tag.updated' and event.data.get('action') == 'deleted'
+
+
 def resource_uris(event: Event) -> Set[str]:
     """
     The resource URIs a domain event changes.
@@ -75,6 +93,9 @@ def resource_uris(event: Event) -> Set[str]:
         uris.add(VAULT_FINDINGS.format(vault_id=vault_id))
 
     if vault_id is not None and kind in ('proxy.flow', 'proxy.cleared'):
+        uris.add(VAULT_FLOWS.format(vault_id=vault_id))
+
+    if vault_id is not None and changes_flow_marks(event):
         uris.add(VAULT_FLOWS.format(vault_id=vault_id))
 
     scan_id = event.data.get('scan_id', event.data.get('id')) if kind.startswith('scan.') else None

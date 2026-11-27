@@ -3,7 +3,7 @@ What an agent may see of captured data.
 
 Every MCP result that can carry captured data (flows and their bodies,
 held intercept messages, findings, scans and their logs, replay results,
-payload items) goes through a `Disclosure`. It applies the MCP redaction
+payload items, annotation notes) goes through a `Disclosure`. It applies the MCP redaction
 policy that the user sets in the interface; agents can read that policy's
 effect but have no tool that changes it.
 
@@ -19,6 +19,7 @@ from pydantic import Field
 
 from app.core.redaction import (
     mcp_reveals,
+    redact_annotation,
     redact_finding,
     redact_flow,
     redact_intercept_item,
@@ -146,3 +147,11 @@ class Disclosure:
         """
 
         return as_record(items) if self.reveal else redact_items(items)
+
+    def annotations(self, annotations: List[Any]) -> List[Dict[str, Any]]:
+        """
+        Annotations: notes are user-written, but go through the text
+        redactor in case a credential was pasted into one.
+        """
+
+        return as_record(annotations) if self.reveal else [redact_annotation(item) for item in annotations]

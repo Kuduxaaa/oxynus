@@ -8,6 +8,7 @@ run the same use case with the same collaborators.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
+from app.services.annotations import AnnotationServices
 from app.services.finding_service import FindingService
 from app.services.intercept_service import InterceptService
 from app.services.payloads import PayloadServices
@@ -103,3 +104,11 @@ class Services:
         """
 
         return PayloadServices(self.session, self.container.bus)
+
+    @property
+    def annotations(self) -> AnnotationServices:
+        """
+        Tags, annotations and saved views.
+        """
+
+        return AnnotationServices(self.session, self.container.bus)
