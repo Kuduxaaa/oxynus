@@ -1,0 +1,128 @@
+"""
+The read-only resources of the workstation.
+
+Each resource is a snapshot read through the same services as the tools,
+redacted by the MCP policy (resources never reveal secrets; use the
+detail tools with `reveal_secrets` where the user allows it). Clients on
+the 2026-07-28 protocol can listen for `notifications/resources/updated`
+on these URIs (`app.mcp.realtime`); every other client polls them.
+"""
+
+from typing import Any, Dict, List
+
+from app.mcp.resources.registry import identifier, resource
+from app.mcp.toolkit import Toolkit
+from app.repositories import FindingFilter, FlowFilter
+
+
+RECENT_FLOWS = 50
+
+RECENT_LOG_LINES = 50
+
+VAULTS = 'phantom://vaults'
+
+VAULT = 'phantom://vault/{vault_id}'
+
+VAULT_FLOWS = 'phantom://vault/{vault_id}/flows/recent'
+
+VAULT_FINDINGS = 'phantom://vault/{vault_id}/findings'
+
+VAULT_SCAN = 'phantom://vault/{vault_id}/scan/{scan_id}'
+
+PROXY_STATUS = 'phantom://proxy/status'
+
+INTERCEPT_QUEUE = 'phantom://intercept/queue'
+
+
+def register(toolkit: Toolkit) -> None:
+    """
+    Register the workstation resources.
+
+    Args:
+        toolkit: Tool registry bound to the runtime.
+    """
+
+    runtime = toolkit.container.proxy
+
+    @resource(toolkit, VAULTS, 'vaults', 'Every vault with scope rules and statistics. Changes when a vault is created, edited or deleted.')
+    async def vaults() -> List[Any]:
+        """
+        Vault list.
+        """
+
+        async with toolkit.services() as services:
+            return await services.vaults.list()
+
+    @resource(toolkit, VAULT, 'vault', 'One vault with scope rules and live statistics (targets, findings, active scans).')
+    async def vault(vault_id: str) -> Any:
+        """
+        Vault detail.
+        """
+
+        async with toolkit.services() as services:
+            return await services.vaults.read(await services.vaults.get(identifier(vault_id, 'vault_id')))
+
+    @resource(toolkit, VAULT_FLOWS, 'recent flows', f'The {RECENT_FLOWS} newest HTTP history entries of a vault, credentials masked.')
+    async def recent_flows(vault_id: str) -> Dict[str, Any]:
+        """
+        Newest flow summaries.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            flows = await services.proxy.history(identifier(vault_id, 'vault_id'), FlowFilter(limit=RECENT_FLOWS))
+
+        return {'flows': disclosure.flows(flows), **disclosure.marker}
+
+    @resource(toolkit, VAULT_FINDINGS, 'findings', 'Findings of a vault, most severe first, evidence and PoC masked.')
+    async def findings(vault_id: str) -> Dict[str, Any]:
+        """
+        Finding list.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            rows = await services.findings.list(identifier(vault_id, 'vault_id'), FindingFilter())
+
+        return {'findings': disclosure.findings(rows), **disclosure.marker}
+
+    @resource(toolkit, VAULT_SCAN, 'scan', f'Status, progress and the last {RECENT_LOG_LINES} log lines of a scan.')
+    async def scan(vault_id: str, scan_id: str) -> Dict[str, Any]:
+        """
+        Scan status and log tail.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            detail = await services.scans.detail(identifier(vault_id, 'vault_id'), identifier(scan_id, 'scan_id'))
+
+        result = disclosure.scan(detail.model_dump(mode='json', exclude={'log'}))
+
+        result['log_lines'] = len(detail.log)
+        result['log_tail'] = disclosure.log(detail.log[-RECENT_LOG_LINES:])
+
+        return {**result, **disclosure.marker}
+
+    @resource(toolkit, PROXY_STATUS, 'proxy status', 'Proxy listener state, capture vault, intercept switch and held count.')
+    async def proxy_status() -> Any:
+        """
+        Proxy status.
+        """
+
+        return runtime.status()
+
+    @resource(toolkit, INTERCEPT_QUEUE, 'intercept queue', 'Intercept switch, options and held messages (URLs masked), oldest first.')
+    async def intercept_queue() -> Dict[str, Any]:
+        """
+        Intercept state.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            state = disclosure.state(services.intercept.state())
+
+        return {**state, **disclosure.marker}

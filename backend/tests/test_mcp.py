@@ -222,7 +222,7 @@ def test_vault_target_finding_workflow_matches_rest(client: TestClient) -> None:
 
     rest = client.get(f'/api/v1/vaults/{vault["id"]}/findings/{finding["id"]}').json()
 
-    assert rest == tool(client, 'finding_get', vault_id=vault['id'], finding_id=finding['id'])
+    assert {**rest, 'redacted': True} == tool(client, 'finding_get', vault_id=vault['id'], finding_id=finding['id'])
     assert rest['status'] == 'reported'
     assert rest['poc'] == 'curl ...'
 

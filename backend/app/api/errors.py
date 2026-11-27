@@ -18,6 +18,7 @@ from app.core.exceptions import (
     InvalidStateError,
     InvalidValueError,
     NotFoundError,
+    PermissionDeniedError,
     PhantomError,
     ScopeViolationError,
     ServiceUnavailableError,
@@ -29,6 +30,7 @@ from app.engines.registry import UnknownEngineError
 STATUS_BY_ERROR: Dict[Type[PhantomError], int] = {
     NotFoundError:           status.HTTP_404_NOT_FOUND,
     ConflictError:           status.HTTP_409_CONFLICT,
+    PermissionDeniedError:   status.HTTP_403_FORBIDDEN,
     InvalidStateError:       status.HTTP_409_CONFLICT,
     InvalidValueError:       status.HTTP_422_UNPROCESSABLE_CONTENT,
     ScopeViolationError:     status.HTTP_422_UNPROCESSABLE_CONTENT,

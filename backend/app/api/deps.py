@@ -16,6 +16,7 @@ from app.services.finding_service import FindingService
 from app.services.intercept_service import InterceptService
 from app.services.proxy_service import ProxyService
 from app.services.scan_service import ScanService
+from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
 from app.services.target_service import TargetService
 from app.services.vault_service import VaultService
@@ -112,6 +113,14 @@ def intercept_service(session: SessionDep, container: ContainerDep) -> Intercept
     return InterceptService(session, container.bus, container.proxy.intercept)
 
 
+def setting_service(session: SessionDep, container: ContainerDep) -> SettingService:
+    """
+    Provide a SettingService.
+    """
+
+    return SettingService(session, container.bus)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -119,3 +128,4 @@ Signatures = Annotated[SignatureService, Depends(signature_service)]
 Scans = Annotated[ScanService, Depends(scan_service)]
 Proxy = Annotated[ProxyService, Depends(proxy_service)]
 Intercept = Annotated[InterceptService, Depends(intercept_service)]
+AppSettings = Annotated[SettingService, Depends(setting_service)]

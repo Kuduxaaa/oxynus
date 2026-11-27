@@ -9,7 +9,12 @@ same proxy, held intercept messages, scans and findings.
 
 Transport: stateless Streamable HTTP with JSON responses. Every request is
 self-contained, so clients survive backend restarts without a session to
-re-establish.
+re-establish. Read-only resources mirror the main views; clients on the
+2026-07-28 protocol may listen for their changes (`app.mcp.realtime`),
+which needs no session either, and everyone else polls them.
+
+Captured data reaches agents through the MCP redaction policy, which only
+the user can change (`app.mcp.disclosure`).
 
 Security: the endpoint sits behind the API's trusted-host check (DNS
 rebinding) and an origin guard applied to every method, so a web page in
@@ -27,6 +32,8 @@ from starlette.routing import Route
 
 from app.api.security import OriginGuardMiddleware
 from app.config import Settings
+from app.mcp.realtime import EventBridge
+from app.mcp.resources import register_resources
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools import register_all
 from app.runtime.container import Container
@@ -53,9 +60,21 @@ Typical flows:
 - Scanning: target_create -> scan_start -> scan_get / scan_logs ->
   finding_list -> finding_update to triage.
 
+Captured credentials (auth headers, cookies, tokens, secret fields) are
+masked as "•••••••• (<kind>, <n> chars)" by the user's redaction policy;
+results that can hold them carry "redacted". You cannot change that
+policy. To resend a captured request, copy it from flow_get and pass
+from_flow_id to flow_replay; masked values are sent as stored. Forwarding
+masked headers or a masked body unchanged in intercept_forward does the same.
+
+Resources (phantom://vaults, phantom://vault/{id}, .../flows/recent,
+.../findings, .../scan/{scan_id}, phantom://proxy/status,
+phantom://intercept/queue) are snapshots for polling or listening.
+
 Results are compact JSON. Errors come back as
-{"error": {"code", "message", "details"}}. Ask the user before destructive
-tools (vault_delete, target_delete, flow_clear, ...).
+{"error": {"code", "message", "details"}}; "permission_denied" means the
+user's policy does not allow it. Ask the user before destructive tools
+(vault_delete, target_delete, flow_clear, ...).
 """.strip()
 
 
@@ -71,14 +90,18 @@ def build_server(container: Container) -> MCPServer:
     """
 
     server = MCPServer(
-        name         = 'phantom',
-        title        = container.settings.PROJECT_NAME,
-        version      = container.settings.VERSION,
-        instructions = INSTRUCTIONS,
-        log_level    = 'WARNING',
+        name          = 'phantom',
+        title         = container.settings.PROJECT_NAME,
+        version       = container.settings.VERSION,
+        instructions  = INSTRUCTIONS,
+        log_level     = 'WARNING',
+        subscriptions = EventBridge(container.bus),
     )
 
-    register_all(Toolkit(server, container))
+    toolkit = Toolkit(server, container)
+
+    register_all(toolkit)
+    register_resources(toolkit)
 
     server.streamable_http_app(
         json_response      = True,

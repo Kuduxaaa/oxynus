@@ -6,6 +6,10 @@ container as the REST API: one database session per call, the same
 services, the same event bus. A change made by an agent is therefore
 announced to the interface exactly like a change made in the interface.
 
+Every call runs marked as an agent call (`app.core.redaction.channel`), so
+code that must stay out of an agent's reach, such as changing redaction
+policies, refuses it. Captured data passes through `disclosure()`.
+
 Tools return compact JSON text. Domain errors are not raised to the SDK;
 they become an `isError` result carrying the same body as the REST API:
 
@@ -17,97 +21,22 @@ import inspect
 import json
 
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator, Awaitable, Callable
+from typing import Any, AsyncIterator, Awaitable, Callable, Optional
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.errors import error_body
 from app.core.exceptions import PhantomError
+from app.core.redaction import agent_call
+from app.mcp.disclosure import Disclosure
+from app.mcp.services import Services
 from app.runtime.container import Container
-from app.services.finding_service import FindingService
-from app.services.intercept_service import InterceptService
-from app.services.proxy_service import ProxyService
-from app.services.scan_service import ScanService
-from app.services.signature_service import SignatureService
-from app.services.target_service import TargetService
-from app.services.vault_service import VaultService
 
 
 ToolFunction = Callable[..., Awaitable[Any]]
-
-
-class Services:
-    """
-    The services of one unit of work, built like the API dependencies.
-
-    Attributes:
-        session: Database session of this tool call.
-        container: Runtime container.
-    """
-
-    def __init__(self, session: AsyncSession, container: Container):
-        self.session = session
-        self.container = container
-
-    @property
-    def vaults(self) -> VaultService:
-        """
-        Vault use cases.
-        """
-
-        return VaultService(self.session, self.container.bus)
-
-    @property
-    def targets(self) -> TargetService:
-        """
-        Target use cases.
-        """
-
-        return TargetService(self.session, self.container.bus)
-
-    @property
-    def findings(self) -> FindingService:
-        """
-        Finding use cases.
-        """
-
-        return FindingService(self.session, self.container.bus)
-
-    @property
-    def signatures(self) -> SignatureService:
-        """
-        Signature use cases.
-        """
-
-        return SignatureService(self.session, self.container.bus)
-
-    @property
-    def scans(self) -> ScanService:
-        """
-        Scan use cases.
-        """
-
-        return ScanService(self.session, self.container.bus, self.container.runner, self.container.registry)
-
-    @property
-    def proxy(self) -> ProxyService:
-        """
-        HTTP history and replay use cases.
-        """
-
-        return ProxyService(self.session, self.container.bus)
-
-    @property
-    def intercept(self) -> InterceptService:
-        """
-        Intercept use cases.
-        """
-
-        return InterceptService(self.session, self.container.bus, self.container.proxy.intercept)
 
 
 def jsonable(value: Any) -> Any:
@@ -208,6 +137,25 @@ class Toolkit:
         async with self.container.session_factory() as session:
             yield Services(session, self.container)
 
+    async def disclosure(self, reveal_secrets: Optional[bool] = None) -> Disclosure:
+        """
+        How this call discloses captured data, from the saved MCP policy.
+
+        Args:
+            reveal_secrets: The agent's per-call request, if any.
+
+        Returns:
+            Disclosure for the call.
+
+        Raises:
+            PermissionDeniedError: Reveal was requested but is not allowed.
+        """
+
+        async with self.services() as services:
+            policy = (await services.settings.redaction()).mcp
+
+        return Disclosure.resolve(policy, reveal_secrets)
+
     def tool(
         self,
         name:        str,
@@ -253,7 +201,8 @@ class Toolkit:
                 """
 
                 try:
-                    return encode(await function(*args, **kwargs))
+                    with agent_call():
+                        return encode(await function(*args, **kwargs))
 
                 except PhantomError as error:
                     return failure(error.code, error.message, error.details)

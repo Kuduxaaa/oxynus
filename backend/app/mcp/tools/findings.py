@@ -1,5 +1,8 @@
 """
 Finding tools: record, triage and remove vulnerabilities.
+
+Findings pass through the MCP redaction policy: credentials in the
+description, affected URL, PoC and evidence are masked unless revealed.
 """
 
 from typing import Annotated, Any, Dict, List, Optional
@@ -7,10 +10,11 @@ from typing import Annotated, Any, Dict, List, Optional
 from pydantic import Field
 
 from app.models import FindingStatus, Severity
+from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import FindingId, TargetId, VaultId
 from app.repositories import FindingFilter
-from app.schemas.finding import FindingCreate, FindingRead, FindingUpdate
+from app.schemas.finding import FindingCreate, FindingUpdate
 
 
 Text = Annotated[Optional[str], Field(description='Markdown text.')]
@@ -31,7 +35,7 @@ def register(toolkit: Toolkit) -> None:
         status:    Annotated[Optional[List[FindingStatus]], Field(description='Only these triage states.')] = None,
         target_id: Annotated[Optional[int], Field(description='Only findings of this target.')] = None,
         search:    Annotated[Optional[str], Field(description='Title or URL substring.', max_length=255)] = None,
-    ) -> List[FindingRead]:
+    ) -> List[Dict[str, Any]]:
         """
         List the findings of a vault, most severe first.
 
@@ -49,20 +53,26 @@ def register(toolkit: Toolkit) -> None:
             search     = search,
         )
 
+        disclosure = await toolkit.disclosure()
+
         async with toolkit.services() as services:
-            return await services.findings.list(vault_id, criteria)
+            return disclosure.findings(await services.findings.list(vault_id, criteria))
 
     @toolkit.tool('finding_get', read_only=True)
-    async def finding_get(vault_id: VaultId, finding_id: FindingId) -> FindingRead:
+    async def finding_get(vault_id: VaultId, finding_id: FindingId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         Get one finding with its evidence.
 
         Returns:
-            Finding.
+            Finding, plus `redacted`.
         """
 
+        disclosure = await toolkit.disclosure(reveal_secrets)
+
         async with toolkit.services() as services:
-            return services.findings.serialize(await services.findings.get(vault_id, finding_id))
+            finding = services.findings.serialize(await services.findings.get(vault_id, finding_id))
+
+        return {**disclosure.finding(finding), **disclosure.marker}
 
     @toolkit.tool('finding_create')
     async def finding_create(
@@ -78,7 +88,7 @@ def register(toolkit: Toolkit) -> None:
         cvss_score:         Annotated[Optional[str], Field(description='CVSS score, e.g. "6.1".')] = None,
         cwe_id:             Annotated[Optional[str], Field(description='CWE id, e.g. "CWE-79".')] = None,
         cve_id:             Annotated[Optional[str], Field(description='CVE id.')] = None,
-    ) -> FindingRead:
+    ) -> Dict[str, Any]:
         """
         Record a finding manually on a target of the vault.
 
@@ -106,8 +116,10 @@ def register(toolkit: Toolkit) -> None:
             if value is not None
         })
 
+        disclosure = await toolkit.disclosure()
+
         async with toolkit.services() as services:
-            return await services.findings.create(vault_id, payload)
+            return disclosure.finding(await services.findings.create(vault_id, payload))
 
     @toolkit.tool('finding_update', idempotent=True)
     async def finding_update(
@@ -120,7 +132,7 @@ def register(toolkit: Toolkit) -> None:
         remediation:   Text = None,
         poc:           Annotated[Optional[str], Field(description='New proof of concept / notes.')] = None,
         bounty_amount: Annotated[Optional[int], Field(description='Awarded bounty.', ge=0)] = None,
-    ) -> FindingRead:
+    ) -> Dict[str, Any]:
         """
         Triage or edit a finding; omitted arguments keep their value.
 
@@ -144,8 +156,10 @@ def register(toolkit: Toolkit) -> None:
             if value is not None
         }
 
+        disclosure = await toolkit.disclosure()
+
         async with toolkit.services() as services:
-            return await services.findings.update(vault_id, finding_id, FindingUpdate.model_validate(changes))
+            return disclosure.finding(await services.findings.update(vault_id, finding_id, FindingUpdate.model_validate(changes)))
 
     @toolkit.tool('finding_delete', destructive=True)
     async def finding_delete(vault_id: VaultId, finding_id: FindingId) -> Dict[str, Any]:

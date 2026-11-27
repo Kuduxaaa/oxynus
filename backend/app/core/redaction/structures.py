@@ -1,0 +1,229 @@
+"""
+Redact the records the workstation hands out.
+
+Each function takes a record as a schema or as its JSON form (a dict, as
+`model_dump(mode='json')` produces it) and returns a new JSON-compatible
+dict. Inputs are never modified, and nothing here reads or writes stored
+data: redaction is a view.
+
+Known text fields (URLs, headers, bodies, logs) are redacted by kind.
+Free-form data (finding evidence, scan configuration and progress) goes
+through `app.core.redaction.walker.redact_data`.
+"""
+
+import base64
+import binascii
+
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel
+
+from app.core.redaction.body import redact_body, redact_bytes
+from app.core.redaction.text import redact_headers, redact_query, redact_text
+from app.core.redaction.walker import redact_data
+
+
+Record = Dict[str, Any]
+
+
+def as_record(value: Any) -> Any:
+    """
+    The JSON form of a schema, or a deep copy of plain data.
+
+    Args:
+        value: Schema instance, dict, list or scalar.
+
+    Returns:
+        JSON-compatible data the caller may change freely.
+    """
+
+    if isinstance(value, BaseModel):
+        return value.model_dump(mode='json')
+
+    if isinstance(value, dict):
+        return {key: as_record(item) for key, item in value.items()}
+
+    if isinstance(value, (list, tuple)):
+        return [as_record(item) for item in value]
+
+    return value
+
+
+def redact_optional(value: Optional[str]) -> Optional[str]:
+    """
+    Redact a text field that may be missing.
+    """
+
+    return None if value is None else redact_text(value)
+
+
+def redact_encoded(content: str, encoding: str, mime: Optional[str]) -> str:
+    """
+    Redact body content given as UTF-8 text or base64.
+
+    Args:
+        content: Body content.
+        encoding: 'utf-8' or 'base64'.
+        mime: Media type, if known.
+
+    Returns:
+        Redacted content in the same encoding.
+    """
+
+    if encoding != 'base64':
+        return redact_body(content, mime)
+
+    try:
+        data = base64.b64decode(content, validate=True)
+
+    except (binascii.Error, ValueError):
+        return redact_text(content)
+
+    return base64.b64encode(redact_bytes(data, mime)).decode('ascii')
+
+
+def redact_message_body(body: Any, mime: Optional[str] = None) -> Optional[Record]:
+    """
+    Redact a body record ({encoding, content, mime?, ...}).
+
+    Args:
+        body: MessageBody or RawBody, as schema or dict, or None.
+        mime: Media type to use when the record carries none.
+
+    Returns:
+        The redacted record, or None.
+    """
+
+    record = as_record(body)
+
+    if not record:
+        return record
+
+    record['content'] = redact_encoded(record.get('content') or '', record.get('encoding', 'utf-8'), record.get('mime') or mime)
+
+    return record
+
+
+def redact_flow(flow: Any) -> Record:
+    """
+    Redact a flow summary or flow detail.
+
+    Args:
+        flow: FlowSummary or FlowDetail.
+
+    Returns:
+        The redacted flow record.
+    """
+
+    record = as_record(flow)
+
+    for field in ('path', 'url', 'error'):
+        if record.get(field):
+            record[field] = redact_text(record[field])
+
+    if record.get('query'):
+        record['query'] = redact_query(record['query'])
+
+    for field in ('request_headers', 'response_headers'):
+        if record.get(field):
+            record[field] = [list(pair) for pair in redact_headers(record[field])]
+
+    for field in ('request_body', 'response_body'):
+        if record.get(field):
+            record[field] = redact_message_body(record[field])
+
+    return record
+
+
+def redact_intercept_item(item: Any) -> Record:
+    """
+    Redact a held intercept message, summary or detail.
+
+    Args:
+        item: InterceptItemSummary or InterceptItemDetail.
+
+    Returns:
+        The redacted item record, including its editable `raw_body`.
+    """
+
+    record = redact_flow(item)
+
+    if record.get('headers'):
+        record['headers'] = [list(pair) for pair in redact_headers(record['headers'])]
+
+    body = record.get('body')
+    mime = body.get('mime') if isinstance(body, dict) else None
+
+    if body:
+        record['body'] = redact_message_body(body)
+
+    if record.get('raw_body'):
+        record['raw_body'] = redact_message_body(record['raw_body'], mime)
+
+    return record
+
+
+def redact_finding(finding: Any) -> Record:
+    """
+    Redact a finding: its texts, affected URL, PoC and evidence.
+
+    Args:
+        finding: FindingRead.
+
+    Returns:
+        The redacted finding record.
+    """
+
+    record = as_record(finding)
+
+    for field in ('description', 'affected_url', 'poc', 'remediation'):
+        record[field] = redact_optional(record.get(field))
+
+    if record.get('evidence') is not None:
+        record['evidence'] = redact_data(record['evidence'])
+
+    return record
+
+
+def redact_scan(scan: Any) -> Record:
+    """
+    Redact a scan: configured headers, summary, progress and log.
+
+    Args:
+        scan: ScanRead or ScanDetail.
+
+    Returns:
+        The redacted scan record.
+    """
+
+    record = as_record(scan)
+
+    for field in ('config', 'result_summary', 'progress'):
+        if record.get(field):
+            record[field] = redact_data(record[field])
+
+    record['error_message'] = redact_optional(record.get('error_message'))
+
+    if record.get('log'):
+        record['log'] = redact_log(record['log'])
+
+    return record
+
+
+def redact_log(lines: List[Any]) -> List[Record]:
+    """
+    Redact scan log lines ({ts, level, text}).
+
+    Args:
+        lines: Log lines.
+
+    Returns:
+        New lines with masked text.
+    """
+
+    records = as_record(lines)
+
+    for line in records:
+        line['text'] = redact_text(line.get('text') or '')
+
+    return records

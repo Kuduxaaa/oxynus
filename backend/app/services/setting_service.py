@@ -4,7 +4,13 @@ Persisted workstation settings.
 
 from typing import Any, Optional
 
+from pydantic import ValidationError
+
+from app.core.exceptions import PermissionDeniedError
+from app.core.redaction.channel import in_agent_call
+from app.core.redaction.policy import EXPORT_DEFAULT, EXPORT_SETTING, MCP_DEFAULT, MCP_SETTING
 from app.repositories import AppSettingRepository
+from app.schemas.settings import ExportRedactionPolicy, McpRedactionPolicy, RedactionSettings, RedactionSettingsUpdate
 from app.services.base import BaseService
 
 
@@ -44,9 +50,81 @@ class SettingService(BaseService):
         Args:
             key: Setting key.
             value: JSON-serialisable value.
+
+        Raises:
+            PermissionDeniedError: An agent tried to write a redaction policy.
         """
+
+        if key.startswith('redaction.') and in_agent_call():
+            raise PermissionDeniedError('Redaction policies can only be changed by the user in the interface')
 
         await self.settings.put(key, value)
         await self.commit()
 
         await self.announce('settings.updated', {'key': key, 'value': value})
+
+    async def redaction(self) -> RedactionSettings:
+        """
+        The MCP and export redaction policies.
+
+        A stored value that no longer validates falls back to the default,
+        which is the most restrictive policy.
+
+        Returns:
+            Both policies.
+        """
+
+        mcp = await self.get(MCP_SETTING, MCP_DEFAULT)
+        export = await self.get(EXPORT_SETTING, EXPORT_DEFAULT)
+
+        try:
+            mcp_policy = McpRedactionPolicy.model_validate(mcp)
+
+        except ValidationError:
+            mcp_policy = McpRedactionPolicy.model_validate(MCP_DEFAULT)
+
+        try:
+            export_policy = ExportRedactionPolicy.model_validate(export)
+
+        except ValidationError:
+            export_policy = ExportRedactionPolicy.model_validate(EXPORT_DEFAULT)
+
+        return RedactionSettings(mcp=mcp_policy, export=export_policy)
+
+    async def set_redaction(self, update: RedactionSettingsUpdate) -> RedactionSettings:
+        """
+        Change the redaction policies.
+
+        Only the user may change them: inside an MCP call the change is
+        refused, so an agent can never widen its own access.
+
+        Args:
+            update: New policies; an omitted policy keeps its value.
+
+        Returns:
+            Both policies after the change.
+
+        Raises:
+            PermissionDeniedError: The change was requested by an agent.
+        """
+
+        if in_agent_call():
+            raise PermissionDeniedError(
+                'Redaction policies can only be changed by the user in the interface',
+                details = {'setting': 'redaction'},
+            )
+
+        current = await self.redaction()
+
+        policies = RedactionSettings(
+            mcp    = update.mcp or current.mcp,
+            export = update.export or current.export,
+        )
+
+        await self.settings.put(MCP_SETTING, policies.mcp.model_dump())
+        await self.settings.put(EXPORT_SETTING, policies.export.model_dump())
+        await self.commit()
+
+        await self.announce('settings.updated', {'key': 'redaction', 'value': policies.model_dump()})
+
+        return policies

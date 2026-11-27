@@ -1,0 +1,96 @@
+"""
+The services of one MCP tool call.
+
+Built exactly like the REST API dependencies, so a tool and an endpoint
+run the same use case with the same collaborators.
+"""
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.runtime.container import Container
+from app.services.finding_service import FindingService
+from app.services.intercept_service import InterceptService
+from app.services.proxy_service import ProxyService
+from app.services.scan_service import ScanService
+from app.services.setting_service import SettingService
+from app.services.signature_service import SignatureService
+from app.services.target_service import TargetService
+from app.services.vault_service import VaultService
+
+
+class Services:
+    """
+    The services of one unit of work, built like the API dependencies.
+
+    Attributes:
+        session: Database session of this tool call.
+        container: Runtime container.
+    """
+
+    def __init__(self, session: AsyncSession, container: Container):
+        self.session = session
+        self.container = container
+
+    @property
+    def vaults(self) -> VaultService:
+        """
+        Vault use cases.
+        """
+
+        return VaultService(self.session, self.container.bus)
+
+    @property
+    def targets(self) -> TargetService:
+        """
+        Target use cases.
+        """
+
+        return TargetService(self.session, self.container.bus)
+
+    @property
+    def findings(self) -> FindingService:
+        """
+        Finding use cases.
+        """
+
+        return FindingService(self.session, self.container.bus)
+
+    @property
+    def signatures(self) -> SignatureService:
+        """
+        Signature use cases.
+        """
+
+        return SignatureService(self.session, self.container.bus)
+
+    @property
+    def scans(self) -> ScanService:
+        """
+        Scan use cases.
+        """
+
+        return ScanService(self.session, self.container.bus, self.container.runner, self.container.registry)
+
+    @property
+    def proxy(self) -> ProxyService:
+        """
+        HTTP history and replay use cases.
+        """
+
+        return ProxyService(self.session, self.container.bus)
+
+    @property
+    def intercept(self) -> InterceptService:
+        """
+        Intercept use cases.
+        """
+
+        return InterceptService(self.session, self.container.bus, self.container.proxy.intercept)
+
+    @property
+    def settings(self) -> SettingService:
+        """
+        Persisted settings (read-only for agents where policies are concerned).
+        """
+
+        return SettingService(self.session, self.container.bus)

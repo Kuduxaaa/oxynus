@@ -1,0 +1,294 @@
+"""
+Capability manifest: what the workstation can do, and through which
+interface.
+
+Each capability names its REST routes (`METHOD /path`, without the API
+prefix), MCP tools and resources, interface calls (`group.function` in
+`frontend/src/api/resources.ts`, or `link:<file>:<path>` for URLs built
+outside it), CLI command and policy. `scripts/parity.py` checks this
+manifest against the live route table, the MCP registry and the
+interface source, and renders `docs/roadmap/parity-matrix.md` from it;
+`tests/test_parity.py` fails when an interface entry point is not
+declared here or exempted with a reason.
+"""
+
+from dataclasses import dataclass
+from typing import Dict, Tuple
+
+
+@dataclass(frozen=True)
+class Capability:
+    """
+    One capability and its entry points.
+
+    Attributes:
+        name: Capability name as shown in the matrix.
+        rest: REST routes, e.g. `GET /vaults/{vault_id}`.
+        mcp: MCP tool names and resource URIs (templates as registered).
+        protocol: MCP protocol methods that serve it without a tool, e.g.
+            `subscriptions/listen`.
+        gui: Interface calls (`vaultsApi.list`, `link:PProxyDetail:/vaults/{}/...`).
+        cli: CLI command, `No`, or `N/A: <reason>`.
+        tests: Test modules that cover it (under backend/tests or
+            frontend/src/**/__tests__).
+        policy: Policy that applies across interfaces.
+        status: `available`, `planned` or `schema only`.
+        notes: Per-interface remarks shown next to Yes/No, e.g.
+            {'mcp': 'redacted'}.
+    """
+
+    name:     str
+    rest:     Tuple[str, ...] = ()
+    mcp:      Tuple[str, ...] = ()
+    protocol: Tuple[str, ...] = ()
+    gui:      Tuple[str, ...] = ()
+    cli:      str = 'No'
+    tests:    Tuple[str, ...] = ()
+    policy:   str = 'Required'
+    status:   str = 'available'
+    notes:    Tuple[Tuple[str, str], ...] = ()
+
+    @property
+    def note(self) -> Dict[str, str]:
+        """
+        Interface remarks keyed by column (gui, cli, rest, mcp).
+        """
+
+        return dict(self.notes)
+
+
+CAPABILITIES: Tuple[Capability, ...] = (
+    Capability(
+        name   = 'System and engine information',
+        rest   = ('GET /system/info',),
+        mcp    = ('system_info',),
+        gui    = ('systemApi.info',),
+        tests  = ('test_api.py', 'test_mcp.py'),
+        policy = 'Read-only',
+    ),
+    Capability(
+        name   = 'Vault list / details',
+        rest   = ('GET /vaults', 'GET /vaults/{vault_id}'),
+        mcp    = ('vault_list', 'vault_get', 'phantom://vaults', 'phantom://vault/{vault_id}'),
+        gui    = ('vaultsApi.list', 'vaultsApi.get'),
+        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_resources.py'),
+    ),
+    Capability(
+        name   = 'Vault lifecycle',
+        rest   = ('POST /vaults', 'DELETE /vaults/{vault_id}'),
+        mcp    = ('vault_create', 'vault_delete'),
+        gui    = ('vaultsApi.create', 'vaultsApi.remove'),
+        tests  = ('test_api.py', 'test_mcp.py'),
+        policy = 'Delete flagged destructive',
+    ),
+    Capability(
+        name   = 'Scope and policy review',
+        rest   = ('PATCH /vaults/{vault_id}',),
+        mcp    = ('vault_update',),
+        gui    = ('vaultsApi.update',),
+        tests  = ('test_scope.py', 'test_mcp.py'),
+        policy = 'Enforced on backend',
+    ),
+    Capability(
+        name   = 'Targets',
+        rest   = (
+            'GET /vaults/{vault_id}/targets',
+            'POST /vaults/{vault_id}/targets',
+            'PATCH /vaults/{vault_id}/targets/{target_id}',
+            'DELETE /vaults/{vault_id}/targets/{target_id}',
+        ),
+        mcp    = ('target_list', 'target_get', 'target_create', 'target_update', 'target_delete'),
+        gui    = ('targetsApi.list', 'targetsApi.create', 'targetsApi.update', 'targetsApi.remove'),
+        tests  = ('test_api.py', 'test_mcp.py'),
+        policy = 'Scope-checked',
+    ),
+    Capability(
+        name   = 'Proxy lifecycle and settings',
+        rest   = (
+            'GET /proxy/status',
+            'POST /proxy/start',
+            'POST /proxy/stop',
+            'PUT /proxy/vault',
+            'GET /proxy/settings',
+            'PUT /proxy/settings',
+            'GET /proxy/ca.pem',
+        ),
+        mcp    = (
+            'proxy_status', 'proxy_start', 'proxy_stop', 'proxy_set_vault', 'proxy_settings_get',
+            'proxy_settings_update', 'proxy_ca_certificate', 'phantom://proxy/status',
+        ),
+        gui    = (
+            'proxyApi.status', 'proxyApi.start', 'proxyApi.stop', 'proxyApi.setVault',
+            'proxyApi.settings', 'proxyApi.saveSettings',
+        ),
+        cli    = 'Standalone `ph proxy`',
+        tests  = ('test_proxy_settings.py', 'test_mcp.py'),
+        policy = 'Loopback default',
+        notes  = (('gui', 'CA download via `ca_cert_url`'),),
+    ),
+    Capability(
+        name   = 'Upstream TLS verification',
+        rest   = ('GET /proxy/tls', 'PUT /proxy/tls'),
+        tests  = ('test_upstream_tls.py', 'test_tls_policy.py'),
+        cli    = 'N/A: set in the interface',
+        policy = 'Verify by default; exceptions explicit',
+        notes  = (('mcp', 'not exposed yet: widening TLS exceptions should stay a user decision'), ('gui', 'in progress')),
+    ),
+    Capability(
+        name   = 'Capture inspection',
+        rest   = (
+            'GET /vaults/{vault_id}/flows',
+            'GET /vaults/{vault_id}/flows/hosts',
+            'GET /vaults/{vault_id}/flows/{flow_id}',
+            'GET /vaults/{vault_id}/flows/{flow_id}/body/{part}',
+            'DELETE /vaults/{vault_id}/flows',
+        ),
+        mcp    = ('flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_clear', 'phantom://vault/{vault_id}/flows/recent'),
+        gui    = (
+            'proxyApi.flows', 'proxyApi.flow', 'proxyApi.hosts', 'proxyApi.clear',
+            'link:PProxyDetail:/vaults/{}/flows/{}/body/{}',
+        ),
+        tests  = ('test_proxy_content.py', 'test_mcp.py', 'test_mcp_redaction.py'),
+        policy = 'Masked in GUI; MCP redacted by policy',
+        notes  = (('mcp', 'redacted'),),
+    ),
+    Capability(
+        name   = 'Intercept',
+        rest   = (
+            'GET /proxy/intercept',
+            'PUT /proxy/intercept',
+            'PUT /proxy/intercept/rules',
+            'POST /proxy/intercept/rules/test',
+            'POST /proxy/intercept/release',
+            'GET /proxy/intercept/items/{item_id}',
+            'POST /proxy/intercept/items/{item_id}/forward',
+            'POST /proxy/intercept/items/{item_id}/drop',
+        ),
+        mcp    = (
+            'intercept_get', 'intercept_update', 'intercept_list', 'intercept_get_item', 'intercept_forward',
+            'intercept_drop', 'intercept_release_all', 'intercept_rules_get', 'intercept_rules_set',
+            'intercept_rules_test', 'phantom://intercept/queue',
+        ),
+        gui    = (
+            'interceptApi.state', 'interceptApi.update', 'interceptApi.item', 'interceptApi.forward',
+            'interceptApi.drop', 'interceptApi.release', 'interceptApi.saveRules',
+        ),
+        tests  = ('test_proxy_intercept.py', 'test_proxy_intercept_rules.py', 'test_intercept_rules.py', 'test_mcp.py', 'test_mcp_redaction.py'),
+        notes  = (('mcp', 'redacted, masked values restored on forward'), ('gui', 'rule tester not wired')),
+    ),
+    Capability(
+        name   = 'Manual request workspace (replay)',
+        rest   = ('POST /vaults/{vault_id}/replay',),
+        mcp    = ('flow_replay',),
+        gui    = ('proxyApi.replay',),
+        tests  = ('test_proxy_content.py', 'test_mcp.py', 'test_mcp_redaction.py'),
+        policy = 'Scope-checked',
+        notes  = (('mcp', 'redacted, `from_flow_id` restores masked values'),),
+    ),
+    Capability(
+        name   = 'Signature validation',
+        rest   = ('POST /signatures/validate',),
+        mcp    = ('signature_validate',),
+        gui    = ('signaturesApi.validate',),
+        cli    = '`ph template validate`',
+        tests  = ('test_api.py', 'test_mcp.py'),
+    ),
+    Capability(
+        name   = 'Signature library',
+        rest   = (
+            'GET /signatures',
+            'POST /signatures',
+            'GET /signatures/{signature_pk}',
+            'PATCH /signatures/{signature_pk}',
+            'DELETE /signatures/{signature_pk}',
+        ),
+        mcp    = ('signature_list', 'signature_get', 'signature_create', 'signature_update', 'signature_set_active', 'signature_delete'),
+        gui    = ('signaturesApi.list', 'signaturesApi.get', 'signaturesApi.create', 'signaturesApi.update', 'signaturesApi.remove'),
+        cli    = '`ph template list`, `ph template info` (read-only)',
+        tests  = ('test_api.py', 'test_mcp.py'),
+        policy = 'Built-ins read-only',
+    ),
+    Capability(
+        name   = 'Scan job lifecycle',
+        rest   = (
+            'GET /engines',
+            'GET /vaults/{vault_id}/scans',
+            'POST /vaults/{vault_id}/scans',
+            'GET /vaults/{vault_id}/scans/{scan_id}',
+            'POST /vaults/{vault_id}/scans/{scan_id}/cancel',
+            'DELETE /vaults/{vault_id}/scans/{scan_id}',
+        ),
+        mcp    = (
+            'engine_list', 'scan_list', 'scan_start', 'scan_get', 'scan_logs', 'scan_cancel', 'scan_delete',
+            'phantom://vault/{vault_id}/scan/{scan_id}',
+        ),
+        gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.cancel', 'scansApi.remove'),
+        cli    = 'Standalone `ph scan`',
+        tests  = ('test_workflows.py', 'test_engines.py', 'test_mcp.py'),
+        policy = 'Scope-checked',
+        notes  = (('mcp', 'headers and logs redacted'),),
+    ),
+    Capability(
+        name   = 'Findings and evidence',
+        rest   = (
+            'GET /vaults/{vault_id}/findings',
+            'POST /vaults/{vault_id}/findings',
+            'GET /vaults/{vault_id}/findings/{finding_id}',
+            'PATCH /vaults/{vault_id}/findings/{finding_id}',
+            'DELETE /vaults/{vault_id}/findings/{finding_id}',
+        ),
+        mcp    = (
+            'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_delete',
+            'phantom://vault/{vault_id}/findings',
+        ),
+        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove'),
+        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py'),
+        notes  = (('mcp', 'evidence and PoC redacted'),),
+    ),
+    Capability(
+        name     = 'Live updates',
+        rest     = ('WS /ws',),
+        protocol = ('subscriptions/listen',),
+        gui      = ('link:realtime:/ws',),
+        tests    = ('test_api.py', 'test_mcp_resources.py'),
+        policy   = 'Same event bus; notifications carry URIs only',
+        notes    = (('mcp', 'resource updates for 2026-07-28 clients; older clients poll resources'),),
+    ),
+    Capability(
+        name   = 'Redaction policies (MCP, export)',
+        rest   = ('GET /settings/redaction', 'PUT /settings/redaction'),
+        tests  = ('test_redaction_settings.py', 'test_mcp_redaction.py', 'test_redaction.py'),
+        cli    = 'N/A: set by the user in the interface',
+        policy = 'User only; refused for MCP',
+        notes  = (('mcp', 'deliberately absent: agents cannot widen their own access'), ('gui', 'settings screen planned')),
+    ),
+    Capability(
+        name   = 'Asset inventory',
+        policy = 'Schema only',
+        status = 'schema only',
+    ),
+    Capability(
+        name   = 'Bounty program read sync',
+        status = 'planned',
+    ),
+    Capability(
+        name   = 'Report drafting',
+        status = 'planned',
+    ),
+    Capability(
+        name   = 'External report submission',
+        cli    = 'Optional',
+        policy = 'Explicit approval',
+        status = 'planned',
+        notes  = (('mcp', 'human handoff'),),
+    ),
+)
+
+
+EXEMPT_REST: Dict[str, str] = {
+    'GET /system/health': 'Liveness probe for the launcher and Docker health checks; not a user capability.',
+}
+
+EXEMPT_MCP: Dict[str, str] = {}
+
+EXEMPT_GUI: Dict[str, str] = {}

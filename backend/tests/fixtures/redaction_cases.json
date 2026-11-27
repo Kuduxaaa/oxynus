@@ -1,0 +1,411 @@
+{
+  "about": "Shared redaction vectors. backend/tests/test_redaction.py and the frontend Vitest suite both run them; backend/app/core/redaction mirrors frontend/src/utils/secrets.ts. Edit both copies together.",
+  "placeholder": "•••••••• (<kind>, <n> chars)",
+  "text": [
+    {
+      "name": "bearer header keeps scheme",
+      "input": "Authorization: Bearer abc.def.ghi-token-value",
+      "output": "Authorization: Bearer •••••••• (Bearer, 23 chars)",
+      "kinds": [
+        "Bearer"
+      ]
+    },
+    {
+      "name": "basic header",
+      "input": "Authorization: Basic dXNlcjpwYXNz",
+      "output": "Authorization: Basic •••••••• (Basic, 12 chars)",
+      "kinds": [
+        "Basic"
+      ]
+    },
+    {
+      "name": "proxy authorization",
+      "input": "Proxy-Authorization: Digest username=\"u\", response=\"abc\"",
+      "output": "Proxy-Authorization: Digest •••••••• (Digest, 28 chars)",
+      "kinds": [
+        "Digest"
+      ]
+    },
+    {
+      "name": "custom api key header",
+      "input": "X-Api-Key: 0123456789abcdef",
+      "output": "X-Api-Key: •••••••• (header, 16 chars)",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "header without scheme",
+      "input": "X-Session-Id: 7f9a2c",
+      "output": "X-Session-Id: •••••••• (header, 6 chars)",
+      "kinds": [
+        "header"
+      ]
+    },
+    {
+      "name": "ordinary header untouched",
+      "input": "Content-Type: application/json",
+      "output": "Content-Type: application/json",
+      "kinds": []
+    },
+    {
+      "name": "cookie values masked names kept",
+      "input": "Cookie: sid=s3cr3t; theme=dark",
+      "output": "Cookie: sid=•••••••• (parameter, 7 chars) theme=•••••••• (cookie, 4 chars)",
+      "kinds": [
+        "parameter",
+        "cookie"
+      ]
+    },
+    {
+      "name": "set-cookie keeps attributes",
+      "input": "Set-Cookie: session=abcdef123456; Path=/; HttpOnly",
+      "output": "Set-Cookie: session=•••••••• (parameter, 13 chars) Path=/; HttpOnly",
+      "kinds": [
+        "parameter"
+      ]
+    },
+    {
+      "name": "set-cookie non-sensitive name",
+      "input": "Set-Cookie: lang=en-US; Path=/",
+      "output": "Set-Cookie: lang=•••••••• (cookie, 5 chars); Path=/",
+      "kinds": [
+        "cookie"
+      ]
+    },
+    {
+      "name": "raw request LF",
+      "input": "POST /login HTTP/1.1\nHost: example.com\nCookie: a=1; b=2\nAuthorization: Bearer tok123\n\nusername=alice&password=hunter2",
+      "output": "POST /login HTTP/1.1\nHost: example.com\nCookie: a=•••••••• (cookie, 1 chars); b=•••••••• (cookie, 1 chars)\nAuthorization: Bearer •••••••• (Bearer, 6 chars)\n\nusername=alice&password=•••••••• (parameter, 7 chars)",
+      "kinds": [
+        "cookie",
+        "cookie",
+        "Bearer",
+        "parameter"
+      ]
+    },
+    {
+      "name": "query parameter",
+      "input": "/login?user=alice&access_token=XYZ123&next=/home",
+      "output": "/login?user=alice&access_token=•••••••• (parameter, 6 chars)&next=/home",
+      "kinds": [
+        "parameter"
+      ]
+    },
+    {
+      "name": "query parameter encoded name",
+      "input": "/cb?client%5Fsecret=shh&state=ok",
+      "output": "/cb?client%5Fsecret=•••••••• (parameter, 3 chars)&state=ok",
+      "kinds": [
+        "parameter"
+      ]
+    },
+    {
+      "name": "query semicolon separator",
+      "input": "/x?a=1;sid=abc;b=2",
+      "output": "/x?a=1;sid=abc;b=2",
+      "kinds": []
+    },
+    {
+      "name": "absolute url with code",
+      "input": "https://app.example.com/oauth/callback?code=4/0AY0e-g7&state=xyz",
+      "output": "https://app.example.com/oauth/callback?code=•••••••• (parameter, 10 chars)&state=xyz",
+      "kinds": [
+        "parameter"
+      ]
+    },
+    {
+      "name": "form body",
+      "input": "username=alice&password=hunter2",
+      "output": "username=alice&password=•••••••• (parameter, 7 chars)",
+      "kinds": [
+        "parameter"
+      ]
+    },
+    {
+      "name": "form body first field",
+      "input": "token=abc&x=1",
+      "output": "token=•••••••• (parameter, 3 chars)&x=1",
+      "kinds": [
+        "parameter"
+      ]
+    },
+    {
+      "name": "json fields",
+      "input": "{\"email\":\"a@b.c\",\"password\":\"p@ss\",\"refresh_token\":\"r1\"}",
+      "output": "{\"email\":\"a@b.c\",\"password\":\"•••••••• (field, 4 chars)\",\"refresh_token\":\"•••••••• (field, 2 chars)\"}",
+      "kinds": [
+        "field",
+        "field"
+      ]
+    },
+    {
+      "name": "json spaced",
+      "input": "{\n  \"client_secret\" : \"cs-123\",\n  \"name\": \"demo\"\n}",
+      "output": "{\n  \"client_secret\" : \"•••••••• (field, 6 chars)\",\n  \"name\": \"demo\"\n}",
+      "kinds": [
+        "field"
+      ]
+    },
+    {
+      "name": "json escaped value",
+      "input": "{\"token\":\"a\\\"b\\\\c\"}",
+      "output": "{\"token\":\"•••••••• (field, 7 chars)\"}",
+      "kinds": [
+        "field"
+      ]
+    },
+    {
+      "name": "json non sensitive",
+      "input": "{\"author\":\"x\",\"session_count\":\"3\"}",
+      "output": "{\"author\":\"x\",\"session_count\":\"3\"}",
+      "kinds": []
+    },
+    {
+      "name": "jwt",
+      "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c here",
+      "output": "token •••••••• (JWT, 92 chars) here",
+      "kinds": [
+        "JWT"
+      ]
+    },
+    {
+      "name": "aws access key",
+      "input": "key AKIAIOSFODNN7EXAMPLE end",
+      "output": "key •••••••• (AWS key, 20 chars) end",
+      "kinds": [
+        "AWS key"
+      ]
+    },
+    {
+      "name": "aws session key",
+      "input": "ASIAY34FZKBOKMUTVV7A",
+      "output": "•••••••• (AWS key, 20 chars)",
+      "kinds": [
+        "AWS key"
+      ]
+    },
+    {
+      "name": "github token",
+      "input": "ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789",
+      "output": "•••••••• (GitHub token, 40 chars)",
+      "kinds": [
+        "GitHub token"
+      ]
+    },
+    {
+      "name": "slack token",
+      "input": "slack xoxb-123456789012-abcdefABCDEF",
+      "output": "slack •••••••• (Slack token, 30 chars)",
+      "kinds": [
+        "Slack token"
+      ]
+    },
+    {
+      "name": "stripe key",
+      "input": "sk_live_4eC39HqLyjWDarjtT1zdp7dc",
+      "output": "•••••••• (Stripe key, 32 chars)",
+      "kinds": [
+        "Stripe key"
+      ]
+    },
+    {
+      "name": "stripe restricted test",
+      "input": "rk_test_51HabcdefGHIJKLmnop",
+      "output": "•••••••• (Stripe key, 27 chars)",
+      "kinds": [
+        "Stripe key"
+      ]
+    },
+    {
+      "name": "google key",
+      "input": "AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY",
+      "output": "•••••••• (Google key, 39 chars)",
+      "kinds": [
+        "Google key"
+      ]
+    },
+    {
+      "name": "openai key",
+      "input": "OPENAI=sk-proj-abcdefghijklmnopqrstuvwx",
+      "output": "OPENAI=•••••••• (OpenAI key, 32 chars)",
+      "kinds": [
+        "OpenAI key"
+      ]
+    },
+    {
+      "name": "private key block",
+      "input": "-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----",
+      "output": "•••••••• (private key, 68 chars)",
+      "kinds": [
+        "private key"
+      ]
+    },
+    {
+      "name": "token in log line",
+      "input": "[crawler] GET https://t.example/api?api_key=AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY -> 200",
+      "output": "[crawler] GET https://t.example/api?api_key=•••••••• (parameter, 39 chars) -> 200",
+      "kinds": [
+        "parameter"
+      ]
+    },
+    {
+      "name": "non ascii length",
+      "input": "password=pässwörd€",
+      "output": "password=•••••••• (parameter, 9 chars)",
+      "kinds": [
+        "parameter"
+      ]
+    },
+    {
+      "name": "nothing to mask",
+      "input": "GET / HTTP/1.1\nHost: example.com\nAccept: */*",
+      "output": "GET / HTTP/1.1\nHost: example.com\nAccept: */*",
+      "kinds": []
+    },
+    {
+      "name": "empty value not masked",
+      "input": "/x?token=&b=1",
+      "output": "/x?token=&b=1",
+      "kinds": []
+    },
+    {
+      "name": "raw request CRLF",
+      "input": "GET / HTTP/1.1\r\nAuthorization: Bearer abc123\r\nHost: x\r\n",
+      "output": "GET / HTTP/1.1\r\nAuthorization: Bearer •••••••• (Bearer, 6 chars)\r\nHost: x\r\n",
+      "kinds": [
+        "Bearer"
+      ]
+    }
+  ],
+  "value": [
+    {
+      "input": "Bearer 12345",
+      "output": "Bearer •••••••• (Bearer, 5 chars)"
+    },
+    {
+      "input": "  basic dXNlcjpwYXNz  ",
+      "output": "basic •••••••• (basic, 12 chars)"
+    },
+    {
+      "input": "opaque-value",
+      "output": "•••••••• (secret, 12 chars)"
+    },
+    {
+      "input": "AWS4-HMAC-SHA256 Credential=AKIA/2026",
+      "output": "AWS4-HMAC-SHA256 •••••••• (AWS4-HMAC-SHA256, 20 chars)"
+    }
+  ],
+  "header_names": [
+    {
+      "name": "Authorization",
+      "sensitive": true
+    },
+    {
+      "name": "proxy-authorization",
+      "sensitive": true
+    },
+    {
+      "name": "Cookie",
+      "sensitive": true
+    },
+    {
+      "name": "Set-Cookie",
+      "sensitive": true
+    },
+    {
+      "name": "X-Api-Key",
+      "sensitive": true
+    },
+    {
+      "name": "X-CSRF-Token",
+      "sensitive": true
+    },
+    {
+      "name": "X-Auth-User",
+      "sensitive": true
+    },
+    {
+      "name": "X-Amz-Signature",
+      "sensitive": true
+    },
+    {
+      "name": "Content-Type",
+      "sensitive": false
+    },
+    {
+      "name": "Accept",
+      "sensitive": false
+    },
+    {
+      "name": "User-Agent",
+      "sensitive": false
+    },
+    {
+      "name": "Host",
+      "sensitive": false
+    }
+  ],
+  "names": [
+    {
+      "name": "password",
+      "sensitive": true
+    },
+    {
+      "name": "PASSWORD",
+      "sensitive": true
+    },
+    {
+      "name": "access_token",
+      "sensitive": true
+    },
+    {
+      "name": "client_secret",
+      "sensitive": true
+    },
+    {
+      "name": "api-key",
+      "sensitive": true
+    },
+    {
+      "name": "sid",
+      "sensitive": true
+    },
+    {
+      "name": "code",
+      "sensitive": true
+    },
+    {
+      "name": "otp",
+      "sensitive": true
+    },
+    {
+      "name": "csrf",
+      "sensitive": true
+    },
+    {
+      "name": "xsrf_token",
+      "sensitive": true
+    },
+    {
+      "name": "username",
+      "sensitive": false
+    },
+    {
+      "name": "session_count",
+      "sensitive": false
+    },
+    {
+      "name": "author",
+      "sensitive": false
+    },
+    {
+      "name": "codes",
+      "sensitive": false
+    },
+    {
+      "name": "state",
+      "sensitive": false
+    }
+  ]
+}

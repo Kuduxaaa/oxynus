@@ -99,3 +99,11 @@ class ServiceUnavailableError(PhantomError):
     """
 
     code = 'unavailable'
+
+
+class PermissionDeniedError(PhantomError):
+    """
+    Raised when the caller's interface or policy does not permit an action.
+    """
+
+    code = 'permission_denied'

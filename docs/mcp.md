@@ -54,6 +54,9 @@ the bridge exits with an error.
 
 Transport details: stateless Streamable HTTP with JSON responses. Clients
 never have to re-establish a session, even after a backend restart.
+Clients on the 2026-07-28 protocol can also open a `subscriptions/listen`
+stream on the same endpoint for resource change notifications; see
+[Resources](#resources) and `docs/mcp-realtime.md`.
 
 ## Tools
 
@@ -61,7 +64,9 @@ Results are compact JSON and use the REST API's schemas. A failed call returns
 `isError: true` and the REST error body:
 `{"error": {"code", "message", "details"}}`. The codes are `not_found`,
 `conflict`, `invalid_state`, `invalid_value`, `out_of_scope`,
-`signature_invalid` and `unavailable`. Every tool also carries hints:
+`signature_invalid`, `unavailable` and `permission_denied` (the user's
+redaction policy does not allow the call, or the request targets the
+workstation's own settings or MCP endpoints). Every tool also carries hints:
 read-only, destructive, idempotent, and open-world (sends traffic to targets).
 
 ### System
@@ -118,11 +123,17 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   includes `next_before_id`.
 - `flow_hosts`.
 - `flow_get`: headers, plus bodies with content codings removed for display.
-  Bodies are flagged `clipped` when cut to `max_body_chars`.
-- `flow_body`: the exact stored bytes, raw or decoded, as base64 slices of up
-  to 1 MiB (`offset`, `more`).
+  Bodies are flagged `clipped` when cut to `max_body_chars`. Redaction runs
+  on the whole body before it is cut.
+- `flow_body`: stored bytes, raw or decoded, as base64 slices of up to 1 MiB
+  (`offset`, `more`). When the policy redacts, the slices are of the
+  redacted body, and raw bytes of a body with a content coding are refused
+  (`permission_denied`): ask for `decoded: true`.
 - `flow_replay`: send a request (Repeater). The host must be in scope, and
-  the request is recorded in history.
+  the request is recorded in history. Pass `from_flow_id` when the request
+  was copied from a redacted `flow_get`: masked header values and an
+  unchanged masked body are sent as stored. A request that would still
+  send a placeholder fails with `invalid_value`.
 - `flow_clear`: delete the vault's history.
 
 ### Intercept
@@ -133,13 +144,82 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   editable `raw_body`.
 - `intercept_forward`: forward a message unchanged, or with edits to
   method/URL (requests), status/reason (responses), headers, or body (UTF-8
-  or base64).
+  or base64). Masked header values and an unchanged masked `raw_body`
+  copied from `intercept_get_item` are restored to the held originals.
 - `intercept_drop`: the client receives a 502.
 - `intercept_release_all`.
 - `intercept_rules_get`: the ordered filter rules.
 - `intercept_rules_set`: replace the rule list (same validation as REST).
 - `intercept_rules_test`: evaluate a sample message against given or saved
   rules; nothing is saved.
+
+## Resources
+
+Read-only JSON snapshots, read through the same services as the tools and
+always redacted by the MCP policy:
+
+| URI | Content |
+|---|---|
+| `phantom://vaults` | Vaults with scope rules and statistics |
+| `phantom://vault/{vault_id}` | One vault |
+| `phantom://vault/{vault_id}/flows/recent` | The 50 newest flow summaries |
+| `phantom://vault/{vault_id}/findings` | Findings, most severe first |
+| `phantom://vault/{vault_id}/scan/{scan_id}` | Scan status, progress and the last 50 log lines |
+| `phantom://proxy/status` | Proxy status |
+| `phantom://intercept/queue` | Intercept options and held messages |
+
+Errors use the REST error body as the JSON-RPC error message. Clients on
+the 2026-07-28 protocol can listen for `notifications/resources/updated`
+on these URIs (`subscriptions/listen`). Notifications carry only the URI,
+and bursts are coalesced over 200 ms. Clients on the 2025 protocols get no
+subscribe capability on the stateless endpoint and poll instead.
+`docs/mcp-realtime.md` has the evaluation and the reasons.
+
+## Redaction
+
+Captured data reaches agents through the **MCP redaction policy**, which
+only the user can change (`GET`/`PUT /api/v1/settings/redaction`, used by
+the interface):
+
+```json
+{ "mcp": { "mode": "redact", "allow_reveal_argument": false }, "export": { "mode": "redact" } }
+```
+
+- `mode: "redact"` (default): credentials are replaced with
+  `•••••••• (<kind>, <n> chars)`. That covers authorization headers (the
+  scheme stays, e.g. `Bearer ••••…`), cookie values (names stay),
+  sensitive query, form and JSON fields, and token formats (JWT, AWS, GitHub,
+  Slack, Stripe, Google, OpenAI keys, PEM private keys). The detection is
+  the interface's masking (`frontend/src/utils/secrets.ts`), shared through
+  common test vectors. JSON bodies are redacted field by field and
+  re-serialised. Non-UTF-8 bodies are scanned byte by byte.
+- `mode: "reveal"`: data is returned as stored.
+- `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,
+  `intercept_get_item`, `finding_get` and `scan_logs` accept
+  `reveal_secrets: true` for one call. While it is false, that argument is
+  refused with `permission_denied`. It is never silently ignored.
+
+Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
+`intercept_get`, `intercept_update`, `intercept_rules_set`,
+`intercept_list`, `intercept_get_item`, `finding_list`, `finding_get`,
+`finding_create`, `finding_update`, `scan_list`, `scan_start`, `scan_get`,
+`scan_logs`, `scan_cancel`, and every resource. Detail results carry
+`redacted: true|false`. Stored data is never changed, and the REST API
+returns data as stored (the interface masks it on screen).
+
+Agents cannot change the policy. No tool reads or writes it. The settings
+service refuses policy writes made during an MCP call. The REST route
+refuses requests that carry MCP transport headers (`MCP-Protocol-Version`,
+`Mcp-Session-Id`). `flow_replay` and `intercept_forward` refuse URLs on
+the workstation's own `/api/v1/settings` and MCP endpoints on loopback.
+Limits: the API itself is unauthenticated on loopback, so a local process
+with shell access can still call it. History search and intercept rules
+match on stored values, so an agent can test guesses against them.
+
+The `export` policy (`redact`, `reveal`, `ask`) governs server-side exports
+and downloads (`app.core.redaction.prepare_body_export`). It is not wired
+into the body download route yet; the interface's exports are redacted on
+the client.
 
 ## Safety
 
@@ -157,6 +237,7 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   `finding_delete`, `scan_delete`, `signature_delete`, `flow_clear` and
   `intercept_drop` carry `destructiveHint`. Clients that confirm such calls
   will ask you first.
+- **Secrets are redacted** for agents by default; see [Redaction](#redaction).
 - `proxy_settings_update` can bind the proxy to a LAN address. The result
   then reports `exposed: true`: anyone who can reach that address can relay
   traffic through the proxy.

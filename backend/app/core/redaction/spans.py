@@ -1,0 +1,196 @@
+"""
+Locate credentials in text.
+
+`find_secrets` reports the spans the interface's `findSecrets` reports for
+the same text: header values (keeping the auth scheme), cookie values
+(keeping cookie names), sensitive query and form parameters, sensitive
+JSON string fields and well-known token formats. Overlapping spans are
+merged and keep the kind of the first one.
+"""
+
+from dataclasses import dataclass
+from typing import List
+from urllib.parse import unquote
+
+from app.core.redaction.patterns import (
+    FORM_FIELD,
+    FORMATS,
+    JSON_FIELD,
+    QUERY_PARAM,
+    auth_scheme,
+    is_sensitive_header,
+    is_sensitive_name,
+    split_header,
+)
+
+
+@dataclass
+class SecretSpan:
+    """
+    A stretch of text that holds a credential.
+
+    Attributes:
+        start: Offset of the first character.
+        end: Offset after the last character.
+        kind: Label shown in the placeholder.
+    """
+
+    start: int
+    end:   int
+    kind:  str
+
+
+def decode_name(value: str) -> str:
+    """
+    Decode a URL-encoded parameter name like `decodeURIComponent`.
+
+    Args:
+        value: Raw name, `+` meaning a space.
+
+    Returns:
+        The decoded name, or the raw name when it is not valid UTF-8.
+    """
+
+    try:
+        return unquote(value.replace('+', ' '), errors='strict')
+
+    except UnicodeDecodeError:
+        return value
+
+
+def push(spans: List[SecretSpan], start: int, end: int, kind: str) -> None:
+    """
+    Record a span unless it is empty.
+
+    Args:
+        spans: Collected spans.
+        start: Span start.
+        end: Span end.
+        kind: Span kind.
+    """
+
+    if end > start:
+        spans.append(SecretSpan(start, end, kind))
+
+
+def header_spans(text: str, spans: List[SecretSpan]) -> None:
+    """
+    Collect credential header values, line by line.
+
+    Args:
+        text: Text to inspect.
+        spans: Collected spans.
+    """
+
+    offset = 0
+
+    for line in text.split('\n'):
+        header = split_header(line)
+
+        if header and is_sensitive_header(header[0]):
+            name, value = header
+            content = line[:-1] if line.endswith('\r') else line
+            value_start = offset + len(content) - len(value)
+            lower = name.lower()
+
+            if lower in ('cookie', 'set-cookie'):
+                pairs = value.split(';') if lower == 'cookie' else [value.split(';')[0]]
+                cursor = value_start
+
+                for pair in pairs:
+                    at = text.find(pair, cursor)
+                    eq = pair.find('=')
+
+                    if at >= 0 and eq >= 0:
+                        push(spans, at + eq + 1, at + len(pair), 'cookie')
+
+                    cursor = at + len(pair) if at >= 0 else cursor
+
+            else:
+                scheme = auth_scheme(value)
+
+                push(spans, value_start + len(scheme), value_start + len(value), scheme.strip() or 'header')
+
+        offset += len(line) + 1
+
+
+def parameter_spans(text: str, spans: List[SecretSpan]) -> None:
+    """
+    Collect sensitive query parameters, form fields and JSON string fields.
+
+    Args:
+        text: Text to inspect.
+        spans: Collected spans.
+    """
+
+    for pattern in (QUERY_PARAM, FORM_FIELD):
+        for match in pattern.finditer(text):
+            if is_sensitive_name(decode_name(match.group(2))):
+                start = match.start() + len(match.group(1)) + len(match.group(2)) + 1
+
+                push(spans, start, start + len(match.group(3)), 'parameter')
+
+    for match in JSON_FIELD.finditer(text):
+        if is_sensitive_name(match.group(1)):
+            start = match.start() + len(match.group(1)) + 2 + len(match.group(2)) + 1
+
+            push(spans, start, start + len(match.group(3)), 'field')
+
+
+def format_spans(text: str, spans: List[SecretSpan]) -> None:
+    """
+    Collect well-known token formats.
+
+    Args:
+        text: Text to inspect.
+        spans: Collected spans.
+    """
+
+    for token in FORMATS:
+        for match in token.pattern.finditer(text):
+            push(spans, match.start(), match.end(), token.kind)
+
+
+def merge_spans(spans: List[SecretSpan]) -> List[SecretSpan]:
+    """
+    Merge overlapping and touching spans.
+
+    Args:
+        spans: Spans in any order.
+
+    Returns:
+        Disjoint spans in text order; a merged span keeps the first kind.
+    """
+
+    merged: List[SecretSpan] = []
+
+    for span in sorted(spans, key=lambda item: (item.start, -item.end)):
+        last = merged[-1] if merged else None
+
+        if last and span.start <= last.end:
+            last.end = max(last.end, span.end)
+
+        else:
+            merged.append(SecretSpan(span.start, span.end, span.kind))
+
+    return merged
+
+
+def find_secrets(text: str) -> List[SecretSpan]:
+    """
+    Find every credential span in a block of text.
+
+    Args:
+        text: Text to inspect.
+
+    Returns:
+        Disjoint spans in text order.
+    """
+
+    spans: List[SecretSpan] = []
+
+    header_spans(text, spans)
+    parameter_spans(text, spans)
+    format_spans(text, spans)
+
+    return merge_spans(spans)

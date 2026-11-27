@@ -3,27 +3,30 @@ Intercept tools: hold traffic in the proxy, inspect it, edit it, forward
 or drop it.
 
 Decisions made here release the same held messages the interface shows;
-the browser waiting on a held request gets the answer at once.
+the browser waiting on a held request gets the answer at once. Held
+messages pass through the MCP redaction policy; masked header values and
+an unchanged masked body sent back with intercept_forward are restored to
+the held originals, so a forward never sends a placeholder.
 """
 
 from typing import Annotated, Any, Dict, List, Optional, Tuple
 
 from pydantic import Field
 
+from app.mcp.disclosure import RevealSecrets
+from app.mcp.guards import refuse_workstation_control
+from app.mcp.restore import refuse_placeholders, restore_body, restore_headers
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools.params import ItemId
+from app.mcp.tools.params import ItemId, TextArgument
 from app.schemas.intercept import (
     BodyEncoding,
     InterceptEdit,
-    InterceptItemDetail,
-    InterceptItemSummary,
     InterceptReleased,
     InterceptReleaseResult,
     InterceptRuleRead,
     InterceptRulesUpdate,
     InterceptRuleTest,
     InterceptRuleTestResult,
-    InterceptState,
     InterceptUpdate,
 )
 
@@ -44,8 +47,10 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
+    api_prefix = toolkit.container.settings.API_V1_PREFIX
+
     @toolkit.tool('intercept_get', read_only=True)
-    async def intercept_get() -> InterceptState:
+    async def intercept_get() -> Dict[str, Any]:
         """
         Intercept switch, options and the messages waiting for a decision.
 
@@ -57,8 +62,10 @@ def register(toolkit: Toolkit) -> None:
             {enabled, requests, responses, in_scope_only, timeout, rules: [rule], held: [item]}.
         """
 
+        disclosure = await toolkit.disclosure()
+
         async with toolkit.services() as services:
-            return services.intercept.state()
+            return disclosure.state(services.intercept.state())
 
     @toolkit.tool('intercept_update', idempotent=True)
     async def intercept_update(
@@ -66,7 +73,7 @@ def register(toolkit: Toolkit) -> None:
         requests:      Annotated[Optional[bool], Field(description='Hold requests before they go upstream.')] = None,
         responses:     Annotated[Optional[bool], Field(description='Hold responses before they reach the client.')] = None,
         in_scope_only: Annotated[Optional[bool], Field(description='Hold only traffic to hosts in the capture vault scope.')] = None,
-    ) -> InterceptState:
+    ) -> Dict[str, Any]:
         """
         Turn interception on or off and change its options; omitted arguments keep their value.
 
@@ -77,9 +84,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         payload = InterceptUpdate(enabled=enabled, requests=requests, responses=responses, in_scope_only=in_scope_only)
+        disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return await services.intercept.update(payload)
+            return disclosure.state(await services.intercept.update(payload))
 
     @toolkit.tool('intercept_rules_get', read_only=True)
     async def intercept_rules_get() -> List[InterceptRuleRead]:
@@ -102,7 +110,7 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('intercept_rules_set', idempotent=True)
     async def intercept_rules_set(
         rules: Annotated[List[Dict[str, Any]], Field(description=f'The full ordered list (max 200); [] removes every rule. {RULE_FORMAT}')],
-    ) -> InterceptState:
+    ) -> Dict[str, Any]:
         """
         Replace every intercept filter rule with a new ordered list; the rules are saved.
 
@@ -119,9 +127,10 @@ def register(toolkit: Toolkit) -> None:
         """
 
         payload = InterceptRulesUpdate.model_validate({'rules': rules})
+        disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
-            return await services.intercept.set_rules(payload)
+            return disclosure.state(await services.intercept.set_rules(payload))
 
     @toolkit.tool('intercept_rules_test', read_only=True)
     async def intercept_rules_test(
@@ -145,7 +154,7 @@ def register(toolkit: Toolkit) -> None:
             return services.intercept.test_rules(payload)
 
     @toolkit.tool('intercept_list', read_only=True)
-    async def intercept_list() -> List[InterceptItemSummary]:
+    async def intercept_list() -> List[Dict[str, Any]]:
         """
         Messages currently held, oldest first.
 
@@ -154,26 +163,32 @@ def register(toolkit: Toolkit) -> None:
             status_code, body_size, body_editable, created_at, expires_at}].
         """
 
+        disclosure = await toolkit.disclosure()
+
         async with toolkit.services() as services:
-            return services.intercept.state().held
+            return [disclosure.item(item) for item in services.intercept.state().held]
 
     @toolkit.tool('intercept_get_item', read_only=True)
-    async def intercept_get_item(item_id: ItemId) -> InterceptItemDetail:
+    async def intercept_get_item(item_id: ItemId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         One held message with headers and body.
 
         `body` is prepared for reading (codings removed); `raw_body` holds the
         exact bytes that will be sent (UTF-8 or base64) and is what an edit
         replaces. For a held response, request_headers / request_body show
-        the request that was sent.
+        the request that was sent. Credentials are masked unless the policy
+        reveals them (`redacted`); forwarding masked values unchanged sends
+        the held originals.
 
         Returns:
             Held item with http_version, reason, headers, body, raw_body,
-            request_headers, request_body.
+            request_headers, request_body, redacted.
         """
 
+        disclosure = await toolkit.disclosure(reveal_secrets)
+
         async with toolkit.services() as services:
-            return services.intercept.item(item_id)
+            return {**disclosure.item(services.intercept.item(item_id)), **disclosure.marker}
 
     @toolkit.tool('intercept_forward')
     async def intercept_forward(
@@ -183,16 +198,19 @@ def register(toolkit: Toolkit) -> None:
         status_code:   Annotated[Optional[int], Field(description='Responses only: new status (200-599).')] = None,
         reason:        Annotated[Optional[str], Field(description='Responses only: new reason phrase.')] = None,
         headers:       Annotated[Optional[List[Tuple[str, str]]], Field(description='New ordered [[name, value]] list, replaces all headers. Content-Length / Transfer-Encoding are recomputed.')] = None,
-        body:          Annotated[Optional[str], Field(description='New body in body_encoding; replaces raw_body exactly.')] = None,
+        body:          Annotated[TextArgument, Field(description='New body in body_encoding; replaces raw_body exactly.')] = None,
         body_encoding: Annotated[BodyEncoding, Field(description='"utf-8" text or "base64" bytes.')] = 'utf-8',
     ) -> InterceptReleased:
         """
         Forward a held message, unchanged or edited.
 
         Give only the fields to change. Edits identical to the held message
-        count as unchanged. Fails with "invalid_value" when a field does not
-        apply to the direction or the body is too large to edit, and
-        "conflict" when the message was already released.
+        count as unchanged. Masked header values and a masked body copied
+        unchanged from intercept_get_item are restored to the originals. Fails with "invalid_value" when a field does not
+        apply to the direction or the body is too large to edit,
+        "conflict" when the message was already released, and
+        "permission_denied" for a URL on the workstation's own settings or
+        MCP endpoints.
 
         Returns:
             {id, direction, vault_id, decision "forward", reason, edited}.
@@ -211,9 +229,26 @@ def register(toolkit: Toolkit) -> None:
             if value is not None
         }
 
-        payload = InterceptEdit.model_validate({**changes, 'body_encoding': body_encoding}) if changes else None
+        if url is not None:
+            refuse_workstation_control(url, api_prefix)
+
+        disclosure = await toolkit.disclosure()
 
         async with toolkit.services() as services:
+            if not disclosure.reveal and ('headers' in changes or 'body' in changes):
+                held = services.intercept.item(item_id)
+
+                if 'headers' in changes:
+                    changes['headers'] = restore_headers(changes['headers'], held.headers)
+
+                if 'body' in changes and held.raw_body is not None and held.raw_body.encoding == body_encoding:
+                    mime = held.body.mime if held.body else None
+                    changes['body'] = restore_body(changes['body'], held.raw_body.content, body_encoding, mime)
+
+                refuse_placeholders(changes.get('headers') or [], changes.get('body') if body_encoding == 'utf-8' else None)
+
+            payload = InterceptEdit.model_validate({**changes, 'body_encoding': body_encoding}) if changes else None
+
             return await services.intercept.forward(item_id, payload)
 
     @toolkit.tool('intercept_drop', destructive=True)

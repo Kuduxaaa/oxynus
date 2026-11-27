@@ -11,7 +11,14 @@
 - **Crawler**: same-origin link, parameter and form discovery.
 - **CLI** (`ph scan`, `ph template list|validate|info`, `ph proxy`).
 - **MCP server** inside the backend with the same tools as the interface
-  (`docs/mcp.md`).
+  (`docs/mcp.md`), read-only resources, and resource change notifications
+  for 2026-07-28 clients (`docs/mcp-realtime.md`).
+- **Server-side redaction** (`app/core/redaction`) mirroring the
+  interface's masking, with shared test vectors. MCP results are redacted
+  by a user-only policy (`GET/PUT /api/v1/settings/redaction`), with an
+  optional per-call `reveal_secrets` the user can allow.
+- **Generated parity matrix** (`python -m scripts.parity`), checked by
+  `tests/test_parity.py` against the routes, MCP registry and interface calls.
 
 ### Workstation
 - REST API and WebSocket realtime channel with reconnect and resync.
@@ -30,6 +37,10 @@
 - Intercept filter rules (hold/skip by host, method, path, URL, query,
   header, body, status, type) with bounded regex.
 - Secret masking in every human-facing view, log and copy action.
+- Upstream TLS verified by default for the proxy, replay and scans, with
+  explicit per-host exceptions, a global switch and an extra CA bundle
+  (`GET`/`PUT /api/v1/proxy/tls`); failures return a readable 502 and are
+  recorded on the flow or scan (uncommitted).
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -48,21 +59,23 @@
       scope does not re-flag history that is already stored.
 - [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/proxy-protocols.md`.
 - [ ] Repeater tabs and Comparer slots live for the browser session only.
-- [ ] MCP tool results are not redacted yet; agents see captured secrets.
-- [ ] MCP has no event push; agents poll (`scan_get`, `intercept_list`).
+- [ ] MCP redaction relies on the loopback-only, unauthenticated API: a
+      local process with shell access can still change the policy through
+      REST. History search and intercept rules match stored values, so an
+      agent can test guesses against them.
+- [ ] The export redaction policy is not applied to the body download
+      route yet; interface exports are redacted on the client.
+- [ ] MCP change notifications reach only 2026-07-28 clients
+      (`subscriptions/listen`); 2025-era clients poll resources or tools.
 - [ ] The backend has no authentication (local, single-user, loopback only).
 - [ ] Docker images and the PostgreSQL path are not yet covered by CI.
-- [ ] Upstream TLS certificates are not verified (proxy, replay, scans);
-      see `docs/proxy-protocols.md`.
-- [ ] Per-host certificates always use a DNS SAN, so CONNECT to a bare IP
-      address is likely rejected by browsers.
-- [ ] The CA private key is written unencrypted with default file
-      permissions.
-- [ ] Schema-only models have defects that surface once they are exposed:
-      `Finding.mark_reported()` (missing import), `Asset.create_hash()`
-      (does not call `encode`), `SystemConfig` encryption key (new key on
-      every start), and no transition into `Scan.PAUSED`. See
-      `docs/models.md`.
+- [ ] The CA private key is protected by file permissions only (0600 in a
+      0700 directory on POSIX; the profile ACL on Windows), not encrypted
+      at rest; see `docs/PhProxy_Guide.md`.
+- [ ] A CA created by an older version has no Subject Key Identifier, so
+      strict verifiers (Python 3.13+ clients) behind the proxy reject its
+      leaf certificates; regenerate the CA directory to fix it.
+- [ ] Scans cannot be paused; `Scan.PAUSED` is reserved and unreachable.
 
 ---
 

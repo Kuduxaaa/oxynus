@@ -1,0 +1,254 @@
+"""
+HTTP history tools: list, read, download, replay and clear flows.
+
+Results pass through the MCP redaction policy: credentials in URLs,
+headers and bodies are masked unless the user's policy reveals them.
+Replays may copy masked values from flow_get; with `from_flow_id` they are
+swapped back to the stored originals before sending.
+"""
+
+import base64
+
+from typing import Annotated, Any, Dict, List, Optional, Tuple
+
+from pydantic import Field
+
+from app.core.exceptions import PermissionDeniedError
+from app.core.redaction import redact_bytes
+from app.mcp.disclosure import RevealSecrets
+from app.mcp.guards import refuse_workstation_control
+from app.mcp.restore import refuse_placeholders, restore_body, restore_headers
+from app.mcp.toolkit import Toolkit
+from app.mcp.tools.flow_views import BODY_BYTES, BODY_BYTES_MAX, BODY_CHARS, body_mime, flow_result
+from app.mcp.tools.params import BodyChars, FlowId, TextArgument, VaultId
+from app.repositories import FlowFilter
+from app.schemas.proxy import BodyPart, HostSummary, ReplayRequest
+
+
+def register(toolkit: Toolkit) -> None:
+    """
+    Register the history and replay tools.
+
+    Args:
+        toolkit: Tool registry bound to the runtime.
+    """
+
+    api_prefix = toolkit.container.settings.API_V1_PREFIX
+
+    @toolkit.tool('flow_list', read_only=True)
+    async def flow_list(
+        vault_id:     VaultId,
+        before_id:    Annotated[Optional[int], Field(description='Cursor: only flows with a smaller id (use next_before_id).')] = None,
+        in_scope:     Annotated[Optional[bool], Field(description='Only in-scope (true) or out-of-scope (false) flows.')] = None,
+        host:         Annotated[Optional[str], Field(description='Exact host.', max_length=255)] = None,
+        method:       Annotated[Optional[str], Field(description='HTTP method, e.g. "POST".', max_length=16)] = None,
+        status_class: Annotated[Optional[int], Field(ge=1, le=5, description='Status class: 2 = 2xx, 4 = 4xx, ...')] = None,
+        search:       Annotated[Optional[str], Field(description='Substring of host, path or query.', max_length=255)] = None,
+        limit:        Annotated[int, Field(ge=1, le=1000, description='Page size.')] = 50,
+    ) -> Dict[str, Any]:
+        """
+        Page through the vault's HTTP history (proxy captures and replays), newest first.
+
+        Pass next_before_id back as before_id to get the next page; it is
+        null on the last page. Credentials in paths and queries are masked
+        by the MCP redaction policy.
+
+        Returns:
+            {flows: [FlowSummary {id, source, method, scheme, host, port, path,
+            query, status_code, response_size, mime_type, duration_ms,
+            in_scope, error, intercepted, edited, created_at}], next_before_id, redacted}.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        criteria = FlowFilter(
+            before_id    = before_id,
+            in_scope     = in_scope,
+            host         = host,
+            method       = method,
+            status_class = status_class,
+            search       = search,
+            limit        = limit,
+        )
+
+        async with toolkit.services() as services:
+            flows = await services.proxy.history(vault_id, criteria)
+
+        return {
+            'flows':          disclosure.flows(flows),
+            'next_before_id': flows[-1].id if len(flows) == limit else None,
+            **disclosure.marker,
+        }
+
+    @toolkit.tool('flow_hosts', read_only=True)
+    async def flow_hosts(vault_id: VaultId) -> List[HostSummary]:
+        """
+        Hosts seen in the vault's HTTP history with request counts.
+
+        Returns:
+            [{host, in_scope, count}].
+        """
+
+        async with toolkit.services() as services:
+            return await services.proxy.hosts(vault_id)
+
+    @toolkit.tool('flow_get', read_only=True)
+    async def flow_get(
+        vault_id:       VaultId,
+        flow_id:        FlowId,
+        max_body_chars: BodyChars = BODY_CHARS,
+        reveal_secrets: RevealSecrets = None,
+    ) -> Dict[str, Any]:
+        """
+        Full request and response of one flow, with bodies prepared for reading.
+
+        Bodies have content codings (gzip, br, ...) removed for display:
+        `content` is UTF-8 text or base64 (`encoding`), `decoded` tells whether
+        a coding was removed, `truncated` whether storage kept only the start,
+        `clipped` whether this answer cut the content. The exact stored bytes
+        are available from flow_body. Credentials are masked as
+        "•••••••• (<kind>, <n> chars)" unless the policy reveals them
+        (`redacted` tells which).
+
+        Returns:
+            FlowDetail: summary fields plus url, http_version,
+            request_headers / response_headers ([[name, value]]),
+            request_body / response_body, redacted.
+        """
+
+        disclosure = await toolkit.disclosure(reveal_secrets)
+
+        async with toolkit.services() as services:
+            flow = await services.proxy.get(vault_id, flow_id)
+
+        return flow_result(flow, disclosure, max_body_chars)
+
+    @toolkit.tool('flow_body', read_only=True)
+    async def flow_body(
+        vault_id:       VaultId,
+        flow_id:        FlowId,
+        part:           Annotated[BodyPart, Field(description='"request" or "response".')],
+        decoded:        Annotated[bool, Field(description='Remove content codings first; false returns the raw stored bytes.')] = False,
+        offset:         Annotated[int, Field(ge=0, description='First byte to return.')] = 0,
+        max_bytes:      Annotated[int, Field(ge=1, le=BODY_BYTES_MAX, description='Maximum bytes to return (up to 1 MiB).')] = BODY_BYTES,
+        reveal_secrets: RevealSecrets = None,
+    ) -> Dict[str, Any]:
+        """
+        Bytes of a stored body as base64, in slices.
+
+        Use for binary content or when flow_get clipped a body. Request the
+        next slice with offset = offset + length while `more` is true. When
+        the policy redacts, the bytes are the redacted body, offsets and
+        total_bytes refer to it, and raw bytes of a body with a content
+        coding are refused (ask for decoded=true).
+
+        Returns:
+            {flow_id, part, decoded, media_type, filename, total_bytes, offset,
+            length, more, data (base64), redacted}.
+        """
+
+        disclosure = await toolkit.disclosure(reveal_secrets)
+
+        async with toolkit.services() as services:
+            body = await services.proxy.body(vault_id, flow_id, part, decoded)
+            data = body.data
+
+            if not disclosure.reveal:
+                plain = body.data if decoded else (await services.proxy.body(vault_id, flow_id, part, True)).data
+
+                if plain != body.data:
+                    raise PermissionDeniedError(
+                        'Raw bytes with a content coding cannot be redacted; call again with decoded=true',
+                        details = {'policy': 'redaction.mcp'},
+                    )
+
+                data = redact_bytes(plain, body.media_type)
+
+        chunk = data[offset:offset + max_bytes]
+
+        return {
+            'flow_id':     flow_id,
+            'part':        part,
+            'decoded':     decoded,
+            'media_type':  body.media_type,
+            'filename':    body.filename,
+            'total_bytes': len(data),
+            'offset':      offset,
+            'length':      len(chunk),
+            'more':        offset + len(chunk) < len(data),
+            'data':        base64.b64encode(chunk).decode('ascii'),
+            **disclosure.marker,
+        }
+
+    @toolkit.tool('flow_replay', open_world=True)
+    async def flow_replay(
+        vault_id:       VaultId,
+        method:         Annotated[str, Field(description='HTTP method, e.g. "GET".')],
+        url:            Annotated[str, Field(description='Absolute URL; the host must be in the vault scope.')],
+        headers:        Annotated[Optional[List[Tuple[str, str]]], Field(description='Ordered [[name, value]] pairs; Content-Length is recomputed.')] = None,
+        body:           Annotated[TextArgument, Field(description='Request body as UTF-8 text.')] = None,
+        timeout:        Annotated[int, Field(ge=1, le=300, description='Seconds to wait for the response.')] = 30,
+        from_flow_id:   Annotated[Optional[int], Field(description=(
+            'Flow the request was copied from: masked header values and an unchanged masked body taken from '
+            'its flow_get are replaced with the stored originals before sending.'
+        ))] = None,
+        max_body_chars: BodyChars = BODY_CHARS,
+        reveal_secrets: RevealSecrets = None,
+    ) -> Dict[str, Any]:
+        """
+        Send an HTTP request (the Repeater) and record it in the vault's history.
+
+        Copy method, URL, headers and body from flow_get to resend a captured
+        request, changed or not; pass from_flow_id so masked credentials are
+        sent as stored. Redirects are not followed and TLS certificates are
+        not verified. Network failures are reported in the flow's `error`
+        field, not as a tool error. Fails with "out_of_scope" when the host
+        is outside the vault scope, "invalid_value" when masked placeholders
+        would be sent, and "permission_denied" for the workstation's own
+        settings or MCP endpoints.
+
+        Returns:
+            The recorded flow, like flow_get (source "replay").
+        """
+
+        disclosure = await toolkit.disclosure(reveal_secrets)
+        refuse_workstation_control(url, api_prefix)
+
+        async with toolkit.services() as services:
+            pairs = headers or []
+
+            if from_flow_id is not None:
+                source = await services.proxy.get(vault_id, from_flow_id)
+                original = source.request_body
+
+                pairs = restore_headers(pairs, source.request_headers)
+
+                if original is not None and original.encoding == 'utf-8':
+                    body = restore_body(body, original.content, 'utf-8', body_mime(original))
+
+            if not disclosure.reveal:
+                refuse_placeholders(pairs, body)
+
+            payload = ReplayRequest.model_validate({
+                'method':  method,
+                'url':     url,
+                'headers': pairs,
+                'body':    body,
+                'timeout': timeout,
+            })
+
+            flow = await services.proxy.replay(vault_id, payload)
+
+        return flow_result(flow, disclosure, max_body_chars)
+
+    @toolkit.tool('flow_clear', destructive=True)
+    async def flow_clear(vault_id: VaultId) -> Dict[str, Any]:
+        """
+        Delete the whole HTTP history of a vault. Confirm with the user first.
+
+        Returns:
+            {deleted: number of flows}.
+        """
+
+        async with toolkit.services() as services:
+            return {'deleted': await services.proxy.clear(vault_id)}

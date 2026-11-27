@@ -29,3 +29,13 @@ BodyChars = Annotated[int, Field(
     description = 'Maximum characters of each body `content` to return; longer content is cut and flagged '
                   '`clipped`. Use flow_body to fetch the exact bytes.',
 )]
+
+
+TextArgument = Annotated[str, Field(description='Text sent exactly as given; omit for none.')]
+"""
+A free-text argument that may be omitted (default None).
+
+Annotated as plain `str` on purpose: the SDK JSON-decodes string arguments
+of any other annotation, which would turn a JSON request body into an
+object and reject it.
+"""
