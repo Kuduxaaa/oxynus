@@ -216,7 +216,35 @@ user's own test material and is written to be loaded into other tools. The
 export redaction policy applies to captured traffic downloads; it does not
 apply here.
 
-## Separators
+## Interface
+
+The Payloads page (rail, or `G` then `L`) is the library:
+
+- The sidebar lists this vault's collections and the global ones with
+  their counts, filters them, and creates a collection inline (in this
+  vault or in the global library). Archived collections show on request.
+- A collection's header renames it in place and holds category (with the
+  backend's suggestions), tags and description. Its actions: Import,
+  Export (one per line, comma or tab separated, JSON, CSV), Duplicate
+  (next to it, into this vault or into the global library), Archive or
+  Restore, and Delete with an in-place confirmation.
+- Items are a virtualized list with line numbers, sizes and their source
+  (captured items name their flow). Click, Ctrl/Cmd+click and
+  Shift+click select; Ctrl+A selects the whole collection; Delete
+  removes the selection; the floating bar also trims, drops empty values
+  and removes duplicates. Double-click edits an item in place. The box
+  above the list adds values by hand, one per line or as one value.
+- Import opens in the docked panel: paste or a file (encoding detected
+  by the backend), format, separator (custom delimiters take the escapes
+  below), clean-up options, append or replace, and a live preview from
+  the same parser the import uses.
+- Every message viewer's selection menu has **Add to payloads**: recent
+  collections first, then the rest, and a field that creates a
+  collection and adds to it. The exact selected text is stored with its
+  flow and message part. A selection that still shows a masked secret is
+  refused; reveal secrets first.
+
+
 
 | Name | Splits on |
 |---|---|

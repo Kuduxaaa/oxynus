@@ -25,13 +25,16 @@
  *
  * The derived state lives in `useMessageContent`; this component only
  * picks which part renders it. Selected text gets the shared selection
- * menu (copy, scope actions for hosts and URLs).
+ * menu (copy, scope actions for hosts and URLs, add to payloads with
+ * the flow and part as its source).
  */
 
 import { useLocalStorage } from '@vueuse/core'
 import type { MessageBody } from '@/api/types'
 import { useMessageContent } from '@/composables/useMessageContent'
 import PSelectionMenu from '@/components/molecules/PSelectionMenu.vue'
+import PAddToPayloads from '@/components/payloads/PAddToPayloads.vue'
+import type { PayloadFlowPart } from '@/api/payloadTypes'
 import PMessageCode from './PMessageCode.vue'
 import PMessageEditor from './PMessageEditor.vue'
 import PMessageLocked from './PMessageLocked.vue'
@@ -47,6 +50,8 @@ interface Props {
   emptyText?:   string
   marks?:       string[]
   downloadUrl?: string | null
+  flowId?:      number | null
+  part?:        PayloadFlowPart | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -58,6 +63,8 @@ const props = withDefaults(defineProps<Props>(), {
   emptyText:   'No message',
   marks:       () => [],
   downloadUrl: null,
+  flowId:      null,
+  part:        null,
 })
 
 const model = defineModel<string>({ default: '' })
@@ -115,6 +122,10 @@ const {
       <PMessageCode v-else-if="mode === 'hex'" :text="hex" :wrap="wrap" />
 
       <PMessageCode v-else :tokens="shown" :wrap="wrap" />
+
+      <template #actions="{ selection }">
+        <PAddToPayloads :text="selection.text" :flow-id="flowId" :part="part" />
+      </template>
     </PSelectionMenu>
   </section>
 </template>

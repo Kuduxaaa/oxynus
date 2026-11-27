@@ -1,0 +1,133 @@
+<script setup lang="ts">
+/**
+ * Payload library: reusable lists of test values, in a vault or in the
+ * global library shared by every vault. Collections are filled by hand,
+ * by import, or from any text selected in a message viewer, and feed
+ * other tools (Intruder, scans) later.
+ */
+
+import { onMounted, ref } from 'vue'
+import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
+import PMainPanel from '@/components/organisms/PMainPanel.vue'
+import PPayloadAddBox from '@/components/payloads/PPayloadAddBox.vue'
+import PPayloadDetails from '@/components/payloads/PPayloadDetails.vue'
+import PPayloadHeader from '@/components/payloads/PPayloadHeader.vue'
+import PPayloadImport from '@/components/payloads/PPayloadImport.vue'
+import PPayloadList from '@/components/payloads/PPayloadList.vue'
+import PPayloadSidebar from '@/components/payloads/PPayloadSidebar.vue'
+import { usePayloadsStore } from '@/stores/payloads'
+
+const store = usePayloadsStore()
+
+const importing = ref<boolean>(false)
+
+onMounted(() => {
+  void store.load()
+
+  if (store.activeId !== null) {
+    void store.reloadItems()
+  }
+})
+</script>
+
+<template>
+  <PPayloadSidebar />
+
+  <PMainPanel>
+    <div v-if="store.active" :key="store.active.id" class="p-payloads">
+      <div class="p-payloads__top">
+        <PPayloadHeader :collection="store.active" @import="importing = true" />
+        <PPayloadDetails :collection="store.active" />
+        <PPayloadAddBox v-if="!store.active.archived" :collection-id="store.active.id" />
+      </div>
+
+      <div v-if="store.itemsLoading && !store.items.length" class="p-payloads__loading">
+        <span v-for="index in 8" :key="index" class="phantom-skeleton" />
+      </div>
+
+      <p v-else-if="store.itemsError" class="p-payloads__error">{{ store.itemsError }}</p>
+
+      <div v-else-if="!store.items.length" class="p-payloads__empty">
+        <strong>No payloads yet</strong>
+        <span>Type them above, import a list, or select text in any request or response and choose Add to payloads.</span>
+      </div>
+
+      <PPayloadList v-else :collection="store.active" />
+
+      <PPayloadImport v-model:open="importing" :collection="store.active" />
+    </div>
+
+    <PEmptyTorii
+      v-else
+      title="Payload library"
+      hint="Reusable lists of test values. Keep them in this vault or in the global library shared by every vault. Pick a collection, or create one with + in the sidebar."
+    />
+  </PMainPanel>
+</template>
+
+<style scoped>
+.p-payloads {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: p-payloads-in var(--dur-slow) var(--ease-out);
+}
+
+.p-payloads__top {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px 28px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.p-payloads__loading {
+  display: grid;
+  gap: 6px;
+  padding: 12px 28px;
+}
+
+.p-payloads__loading span {
+  height: 28px;
+  border-radius: var(--r-2);
+}
+
+.p-payloads__error {
+  margin: 0;
+  padding: 20px 28px;
+  font-size: 12.5px;
+  color: var(--err);
+}
+
+.p-payloads__empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 40px;
+  text-align: center;
+}
+
+.p-payloads__empty strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.p-payloads__empty span {
+  max-width: 420px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg-faint);
+}
+
+@keyframes p-payloads-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+</style>

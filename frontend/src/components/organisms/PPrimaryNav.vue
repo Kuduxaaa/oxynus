@@ -35,6 +35,7 @@ const PRIMARY: NavItem[] = [
   { id: 'scans',      icon: 'scan',      label: 'Scans',      path: '/scans',      shortcut: 'G S' },
   { id: 'findings',   icon: 'bug',       label: 'Findings',   path: '/findings',   shortcut: 'G F' },
   { id: 'signatures', icon: 'signature', label: 'Signatures', path: '/signatures', shortcut: 'G I' },
+  { id: 'payloads',   icon: 'payload',   label: 'Payloads',   path: '/payloads',   shortcut: 'G L' },
 ]
 
 const PLANNED: NavItem[] = [

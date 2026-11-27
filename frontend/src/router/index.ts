@@ -40,6 +40,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/SignaturesView.vue'),
   },
   {
+    path: '/payloads',
+    name: 'payloads',
+    meta: { title: 'Payloads' },
+    component: () => import('@/views/PayloadsView.vue'),
+  },
+  {
     path: '/proxy',
     name: 'proxy',
     meta: { title: 'Proxy' },

@@ -19,6 +19,7 @@ import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PComparerControls from './PComparerControls.vue'
 import PComparerRows from './PComparerRows.vue'
 import PSelectionMenu from '@/components/molecules/PSelectionMenu.vue'
+import PAddToPayloads from '@/components/payloads/PAddToPayloads.vue'
 import PComparerSlots from './PComparerSlots.vue'
 import PComparerSummary from './PComparerSummary.vue'
 import { useComparer } from '@/composables/useComparer'
@@ -101,6 +102,10 @@ const {
         @open-gap="openGap"
         @unfold="unfold"
       />
+
+      <template #actions="{ selection }">
+        <PAddToPayloads :text="selection.text" />
+      </template>
     </PSelectionMenu>
   </div>
 </template>

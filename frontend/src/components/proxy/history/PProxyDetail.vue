@@ -81,7 +81,14 @@ function bodyUrl(part: 'request' | 'response'): string | null {
       :style="split ? { gridTemplateRows: `minmax(0, ${ratio}fr) 10px minmax(0, ${1 - ratio}fr)` } : undefined"
     >
       <section v-if="showRequest" class="p-detail__card">
-        <PMessageView label="Request" :head="requestHead(flow)" :body="flow.request_body" :download-url="bodyUrl('request')" />
+        <PMessageView
+          label="Request"
+          :head="requestHead(flow)"
+          :body="flow.request_body"
+          :download-url="bodyUrl('request')"
+          :flow-id="flow.id"
+          part="request"
+        />
       </section>
 
       <PSplitDivider
@@ -101,6 +108,8 @@ function bodyUrl(part: 'request' | 'response'): string | null {
         <PMessageView
           v-else
           label="Response"
+          :flow-id="flow.id"
+          part="response"
           :head="responseHead(flow)"
           :body="flow.response_body"
           :mime="flow.mime_type"

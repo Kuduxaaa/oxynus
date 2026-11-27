@@ -30,6 +30,8 @@ defineProps<Props>()
 
     <template v-else-if="tab.response">
       <PMessageView
+        :flow-id="tab.response.id"
+        part="response"
         :label="`Response · ${tab.response.duration_ms ?? 0} ms · ${formatBytes(tab.response.response_size)}`"
         :head="responseHead(tab.response)"
         :body="tab.response.response_body"

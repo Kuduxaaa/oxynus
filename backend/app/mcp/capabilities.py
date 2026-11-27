@@ -313,9 +313,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'payload_collection_update', 'payload_collection_duplicate', 'payload_collection_archive',
             'payload_collection_delete',
         ),
+        gui    = (
+            'payloadsApi.collections', 'payloadsApi.create', 'payloadsApi.createGlobal', 'payloadsApi.categories',
+            'payloadsApi.update', 'payloadsApi.duplicate', 'payloadsApi.archive', 'payloadsApi.restore',
+            'payloadsApi.remove',
+        ),
         tests  = ('test_payload_api.py', 'test_payload_isolation.py', 'test_mcp_payloads.py'),
         policy = 'Vault-isolated; global reachable everywhere',
-        notes  = (('gui', 'interface planned with the Intruder workspace'),),
+        notes  = (('gui', 'Payloads page: sidebar, inline create, rename, duplicate, archive, delete'),),
     ),
     Capability(
         name   = 'Payload items',
@@ -332,9 +337,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'payload_items_list', 'payload_items_append', 'payload_items_update', 'payload_items_delete',
             'payload_items_normalize',
         ),
-        tests  = ('test_payload_api.py', 'test_payload_isolation.py', 'test_payload_parsing.py', 'test_mcp_payloads.py'),
+        gui    = (
+            'payloadsApi.items', 'payloadsApi.append', 'payloadsApi.editItem', 'payloadsApi.removeItems',
+            'payloadsApi.normalize',
+        ),
+        tests  = ('test_payload_api.py', 'test_payload_isolation.py', 'test_payload_parsing.py', 'test_mcp_payloads.py', 'payloads.spec.ts'),
         policy = 'Stored as given; MCP redacted by policy',
-        notes  = (('mcp', 'redacted, captured selections masked whole'), ('gui', 'selection menu action planned')),
+        notes  = (
+            ('mcp', 'redacted, captured selections masked whole'),
+            ('gui', 'virtualized list, bulk actions, inline edit; Add to payloads in every message viewer'),
+        ),
     ),
     Capability(
         name   = 'Payload import and export',
@@ -344,9 +356,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /collections/{collection_id}/export',
         ),
         mcp    = ('payload_import_preview', 'payload_import', 'payload_export'),
-        tests  = ('test_payload_transfer.py', 'test_payload_parsing.py', 'test_mcp_payloads.py'),
+        gui    = ('payloadsApi.preview', 'payloadsApi.importItems', 'link:payloads:/vaults/{}/payloads/collections/{}/export'),
+        tests  = ('test_payload_transfer.py', 'test_payload_parsing.py', 'test_mcp_payloads.py', 'payloads.spec.ts'),
         policy = 'Size limits enforced on backend',
-        notes  = (('mcp', 'export redacted'), ('gui', 'planned')),
+        notes  = (('mcp', 'export redacted'), ('gui', 'import panel with live preview; export menu')),
     ),
     Capability(
         name   = 'Asset inventory',

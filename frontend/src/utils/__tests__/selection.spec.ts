@@ -22,6 +22,9 @@ describe('classifySelection', () => {
     ['999.1.1.1'],
     ['ftp://files.example.com/x'],
     ['line one\nline two.com'],
+    ['cert.pem'],
+    ['app.min.js'],
+    ['index.php'],
   ])('treats %s as plain text', (text) => {
     expect(classifySelection(text)).toMatchObject({ kind: 'text', host: null })
   })

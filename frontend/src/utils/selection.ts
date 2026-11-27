@@ -15,6 +15,16 @@ const IPV4 = /^(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}
 const SCHEMES = ['http:', 'https:', 'ws:', 'wss:']
 
 /**
+ * Last labels that name files far more often than hosts, so `cert.pem` or
+ * `app.js` selected in a listing is not offered as a scope target.
+ */
+const FILE_SUFFIXES = new Set([
+  'pem', 'crt', 'key', 'txt', 'log', 'md', 'csv', 'json', 'xml', 'yml', 'yaml', 'html', 'htm', 'css', 'js', 'mjs',
+  'ts', 'map', 'php', 'asp', 'aspx', 'jsp', 'py', 'rb', 'sh', 'bat', 'exe', 'dll', 'png', 'jpg', 'jpeg', 'gif', 'svg',
+  'webp', 'ico', 'pdf', 'zip', 'gz', 'tar', 'bak', 'old', 'swp', 'env', 'ini', 'conf', 'cfg', 'sql', 'db', 'woff', 'woff2',
+])
+
+/**
  * Strip quotes, brackets and trailing punctuation that commonly come
  * along with a selection inside headers, JSON or prose.
  */
@@ -31,7 +41,11 @@ function tidy(text: string): string {
 function hostOf(value: string): string | null {
   const bare = value.toLowerCase().replace(/:\d{1,5}$/, '')
 
-  return HOST.test(bare) || IPV4.test(bare) ? bare : null
+  if (IPV4.test(bare)) {
+    return bare
+  }
+
+  return HOST.test(bare) && !FILE_SUFFIXES.has(bare.split('.').pop() ?? '') ? bare : null
 }
 
 /**

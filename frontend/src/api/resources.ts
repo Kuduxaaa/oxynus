@@ -4,6 +4,21 @@
 
 import { http } from './http'
 import type {
+  DuplicateTarget,
+  PayloadAppendInput,
+  PayloadCategories,
+  PayloadCollection,
+  PayloadCollectionInput,
+  PayloadImportPreview,
+  PayloadImportRequest,
+  PayloadImportResult,
+  PayloadItem,
+  PayloadItemChange,
+  PayloadItemPage,
+  PayloadNormalizeInput,
+  PayloadSelection,
+} from './payloadTypes'
+import type {
   EngineInfo,
   Finding,
   FindingInput,
@@ -144,4 +159,47 @@ export const interceptApi = {
   drop: (id: number) => http.post<InterceptReleased>(`/proxy/intercept/items/${id}/drop`),
   release: () => http.post<{ released: number }>('/proxy/intercept/release'),
   saveRules: (rules: InterceptRule[]) => http.put<InterceptState>('/proxy/intercept/rules', { rules }),
+}
+
+export interface PayloadListQuery {
+  visibility?: 'all' | 'vault' | 'global'
+  search?:     string
+  category?:   string
+  tag?:        string
+  archived?:   'exclude' | 'include' | 'only'
+}
+
+/**
+ * Payload library through a vault's tree, which reaches the vault's own
+ * collections and the global ones. The global tree is used to create a
+ * global collection.
+ */
+export const payloadsApi = {
+  collections: (vaultId: number, query: PayloadListQuery = {}) =>
+    http.get<PayloadCollection[]>(`/vaults/${vaultId}/payloads/collections`, { ...query }),
+  create: (vaultId: number, input: PayloadCollectionInput) =>
+    http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections`, input),
+  createGlobal: (input: PayloadCollectionInput) => http.post<PayloadCollection>('/payloads/collections', input),
+  categories: (vaultId: number) => http.get<PayloadCategories>(`/vaults/${vaultId}/payloads/categories`),
+  update: (vaultId: number, id: number, input: PayloadCollectionInput) =>
+    http.patch<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}`, input),
+  duplicate: (vaultId: number, id: number, target: DuplicateTarget, name?: string) =>
+    http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}/duplicate`, { target, name }),
+  archive: (vaultId: number, id: number) => http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}/archive`),
+  restore: (vaultId: number, id: number) => http.post<PayloadCollection>(`/vaults/${vaultId}/payloads/collections/${id}/restore`),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/payloads/collections/${id}`),
+  items: (vaultId: number, id: number, cursor: string | null = null, limit = 500) =>
+    http.get<PayloadItemPage>(`/vaults/${vaultId}/payloads/collections/${id}/items`, { cursor, limit }),
+  append: (vaultId: number, id: number, input: PayloadAppendInput) =>
+    http.post<PayloadItemChange>(`/vaults/${vaultId}/payloads/collections/${id}/items`, input),
+  editItem: (vaultId: number, id: number, itemId: number, value: string) =>
+    http.patch<PayloadItem>(`/vaults/${vaultId}/payloads/collections/${id}/items/${itemId}`, { value }),
+  removeItems: (vaultId: number, id: number, selection: PayloadSelection) =>
+    http.post<PayloadItemChange>(`/vaults/${vaultId}/payloads/collections/${id}/items/delete`, selection),
+  normalize: (vaultId: number, id: number, input: PayloadNormalizeInput) =>
+    http.post<PayloadItemChange>(`/vaults/${vaultId}/payloads/collections/${id}/items/normalize`, input),
+  preview: (vaultId: number, input: PayloadImportRequest & { collection_id?: number; preview_items?: number }) =>
+    http.post<PayloadImportPreview>(`/vaults/${vaultId}/payloads/import/preview`, input),
+  importItems: (vaultId: number, id: number, input: PayloadImportRequest & { mode: 'append' | 'replace' }) =>
+    http.post<PayloadImportResult>(`/vaults/${vaultId}/payloads/collections/${id}/import`, input),
 }
