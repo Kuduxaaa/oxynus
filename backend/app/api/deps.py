@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
+from app.services.capture import RetentionService
 from app.services.finding_service import FindingService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
@@ -165,6 +166,14 @@ def har_import_service(session: SessionDep, container: ContainerDep) -> HarImpor
     return HarImportService(session, container.bus)
 
 
+def retention_service(session: SessionDep, container: ContainerDep) -> RetentionService:
+    """
+    Provide a RetentionService with the live skip counters.
+    """
+
+    return RetentionService(session, container.bus, container.proxy.capture.skipped)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -178,3 +187,4 @@ BodyExports = Annotated[BodyExportService, Depends(body_export_service)]
 Annotations = Annotated[AnnotationServices, Depends(annotation_services)]
 HarExports = Annotated[HarExportService, Depends(har_export_service)]
 HarImports = Annotated[HarImportService, Depends(har_import_service)]
+Retention = Annotated[RetentionService, Depends(retention_service)]

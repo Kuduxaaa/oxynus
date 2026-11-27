@@ -4,13 +4,17 @@ Traffic capture primitives.
 The proxy reports every finished exchange to an optional FlowSink. The sink
 must not block: the proxy hands over a CapturedExchange and keeps relaying
 traffic. Bodies are copied into size-capped buffers so capturing never holds
-more than the configured limit per message in memory.
+more than the configured limit per message in memory; buffers given a
+MemoryBudget (`app.core.proxy.capture_budget`) also share a global cap.
 """
 
 import time
+import weakref
 
 from dataclasses import dataclass, field
 from typing import Iterable, List, Optional, Protocol, Tuple
+
+from app.core.proxy.capture_budget import MemoryBudget, Reservation
 
 
 Headers = List[Tuple[str, str]]
@@ -20,18 +24,29 @@ class BodyBuffer:
     """
     Accumulates a message body up to a byte limit.
 
+    With a budget, every kept byte is reserved from it; when the budget
+    runs out the buffer stops keeping data for good (a body never has a
+    gap), and `truncated` and `budget_truncated` are set.
+
     Attributes:
         limit: Maximum number of bytes kept.
         size: Total number of bytes seen, including discarded ones.
         truncated: True once data beyond the limit was discarded.
+        budget_truncated: True when the shared budget cut the body.
     """
 
-    def __init__(self, limit: int):
+    def __init__(self, limit: int, budget: Optional[MemoryBudget] = None):
         self.limit = limit
         self.size = 0
         self.truncated = False
+        self.budget_truncated = False
         self._chunks: List[bytes] = []
         self._kept = 0
+        self._reservation: Optional[Reservation] = None
+
+        if budget is not None:
+            self._reservation = Reservation(budget)
+            weakref.finalize(self, self._reservation.release)
 
     def feed(self, chunk: bytes) -> None:
         """
@@ -53,8 +68,38 @@ class BodyBuffer:
             self.truncated = True
             chunk = chunk[:room]
 
-        self._chunks.append(chunk)
-        self._kept += len(chunk)
+        granted = len(chunk)
+
+        if self._reservation is not None and chunk:
+            granted = self._reservation.take(len(chunk))
+
+        if granted:
+            self._chunks.append(chunk[:granted])
+            self._kept += granted
+
+        if granted < len(chunk):
+            self._cut_by_budget()
+
+    def _cut_by_budget(self) -> None:
+        """
+        Stop keeping data for good because the shared budget is exhausted.
+        """
+
+        self.truncated = True
+        self.limit = self._kept
+
+        if not self.budget_truncated:
+            self.budget_truncated = True
+            self._reservation.budget.truncations += 1
+
+    def release(self) -> None:
+        """
+        Return the reserved bytes to the budget; the kept bytes stay
+        readable. Called once the body is stored or dropped.
+        """
+
+        if self._reservation is not None:
+            self._reservation.release()
 
     def getvalue(self) -> bytes:
         """
@@ -127,6 +172,14 @@ class CapturedExchange:
         self.duration_ms = int((time.monotonic() - self.started) * 1000)
 
         return self
+
+    def release(self) -> None:
+        """
+        Return the memory both body buffers reserved from the budget.
+        """
+
+        self.request.release()
+        self.response.release()
 
     @property
     def url(self) -> str:

@@ -8,6 +8,7 @@ from app.repositories.annotation_object import AnnotationObjectRepository, findi
 from app.repositories.app_setting import AppSettingRepository
 from app.repositories.finding import FindingFilter, FindingRepository
 from app.repositories.flow_match import FlowMatch
+from app.repositories.flow_retention import FlowRetentionRepository, PruneMatch
 from app.repositories.payload_collection import CollectionFilter, PayloadCollectionRepository
 from app.repositories.payload_item import PayloadItemRepository
 from app.repositories.proxy_flow import FlowFilter, ProxyFlowRepository
@@ -31,9 +32,11 @@ __all__ = [
     'FindingRepository',
     'FlowFilter',
     'FlowMatch',
+    'FlowRetentionRepository',
     'PayloadCollectionRepository',
     'PayloadItemRepository',
     'ProxyFlowRepository',
+    'PruneMatch',
     'SavedViewRepository',
     'ScanRepository',
     'SignatureRepository',

@@ -41,12 +41,15 @@ class CaptureMixin(HandlerBase):
         exchange.finish(error)
 
         if self._sink is None:
+            exchange.release()
+
             return
 
         try:
             self._sink.submit(exchange)
 
         except Exception:
+            exchange.release()
             logger.exception('Flow sink rejected an exchange')
 
     def _new_exchange(
@@ -82,8 +85,8 @@ class CaptureMixin(HandlerBase):
             query            = parts.query or None,
             http_version     = http_version,
             request_headers  = headers,
-            request          = BodyBuffer(self._settings.body_limit),
-            response         = BodyBuffer(self._settings.body_limit),
+            request          = BodyBuffer(self._settings.body_limit, self._settings.budget),
+            response         = BodyBuffer(self._settings.body_limit, self._settings.budget),
         )
 
     async def _plan(self, exchange: CapturedExchange, tunnel: bool) -> Optional[InterceptPlan]:

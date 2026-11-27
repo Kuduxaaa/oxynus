@@ -9,7 +9,6 @@ from typing import Any, Dict, List
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
 from app.core.events import EventBus
 from app.core.har import EntryError, ImportedEntry, load_document, parse_entry
 from app.core.har.limits import IMPORT_BATCH
@@ -18,6 +17,7 @@ from app.models import FlowSource
 from app.repositories import ProxyFlowRepository
 from app.schemas.har import HarImportResult
 from app.services.base import BaseService
+from app.services.capture import CaptureService
 from app.services.har.import_report import ImportReport
 from app.services.vault_service import VaultService
 
@@ -122,12 +122,13 @@ class HarImportService(BaseService):
         document = load_document(data)
         report = ImportReport(options.preview, options.in_scope_only)
         accepted: List[tuple] = []
+        body_limit = await CaptureService(self.session, self.bus).body_limit()
 
         for index, raw in enumerate(document.entries):
             document.entries[index] = None
 
             try:
-                entry = parse_entry(raw, settings.PROXY_BODY_LIMIT)
+                entry = parse_entry(raw, body_limit)
 
             except EntryError as error:
                 report.skip(index, str(error))

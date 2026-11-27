@@ -8,7 +8,6 @@ import httpx
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
@@ -20,6 +19,7 @@ from app.runtime.flows import BodyContent, body_content, detail, flow_values, su
 from app.schemas.proxy import BodyPart, FlowDetail, FlowSummary, HostSummary, ReplayRequest
 from app.services.annotations import SavedViewService
 from app.services.base import BaseService
+from app.services.capture import CaptureService
 from app.services.upstream_tls_service import UpstreamTLSService
 from app.services.vault_service import VaultService
 
@@ -227,7 +227,9 @@ class ProxyService(BaseService):
         flow captured by the proxy. `response.content` would hold httpx's
         decoded body next to the original header, which is inconsistent.
         Decoding happens only for display. The whole response is read so the
-        recorded size is exact; only the first body-limit bytes are kept.
+        recorded size is exact; only the first `max_body_bytes` (capture
+        settings, `docs/capture.md`) are kept. Replayed flows are always
+        recorded: the capture filter applies to proxied traffic only.
 
         Args:
             vault_id: Owning vault.
@@ -256,6 +258,7 @@ class ProxyService(BaseService):
         body = payload.body.encode('utf-8') if payload.body else b''
         request_headers = [(name, value) for name, value in payload.headers if name.lower() != 'content-length']
         wire_headers = wire_header_pairs(request_headers)
+        body_limit = await CaptureService(self.session, self.bus).body_limit()
 
         exchange = CapturedExchange(
             method          = payload.method.upper(),
@@ -266,8 +269,8 @@ class ProxyService(BaseService):
             query           = parsed.query.decode('ascii', errors='replace') or None,
             http_version    = 'HTTP/1.1',
             request_headers = request_headers,
-            request         = BodyBuffer(settings.PROXY_BODY_LIMIT),
-            response        = BodyBuffer(settings.PROXY_BODY_LIMIT),
+            request         = BodyBuffer(body_limit),
+            response        = BodyBuffer(body_limit),
         )
 
         exchange.request.feed(body)

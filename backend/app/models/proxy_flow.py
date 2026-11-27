@@ -43,7 +43,8 @@ class ProxyFlow(BaseModel):
     `intercepted` and `edited` record that a side of the exchange was held in
     intercept and edited before it was sent; the stored messages are always
     the ones that were actually sent. `import_batch` names the HAR import
-    an imported flow came from.
+    an imported flow came from. Retention prunes by `created_at` per vault
+    (`ix_flow_vault_created`, `docs/capture.md`).
     """
 
     __tablename__ = 'proxy_flows'
@@ -84,6 +85,7 @@ class ProxyFlow(BaseModel):
 
     __table_args__ = (
         Index('ix_flow_vault_id_desc', 'vault_id', 'id'),
+        Index('ix_flow_vault_created', 'vault_id', 'created_at'),
     )
 
     def __repr__(self) -> str:

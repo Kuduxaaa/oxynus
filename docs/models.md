@@ -323,7 +323,7 @@ captured and displayed.
 
 The stored messages are always the ones that were actually sent.
 
-**Indexes:** `ix_flow_vault_id_desc (vault_id, id)` for newest-first paging.
+**Indexes:** `ix_flow_vault_id_desc (vault_id, id)` for newest-first paging; `ix_flow_vault_created (vault_id, created_at)` for retention by age ([capture.md](capture.md)).
 
 **Relationships:** `vault` (backref `Vault.proxy_flows`, `cascade='all,
 delete-orphan'`, `passive_deletes=True`).
@@ -359,6 +359,8 @@ Keys in use:
 | `proxy.listen` | `PUT /api/v1/proxy/settings` | `{"host": str, "port": int}` |
 | `proxy.intercept` | `PUT /api/v1/proxy/intercept` | `{"requests", "responses", "in_scope_only"}` booleans (the switch itself is not persisted) |
 | `proxy.intercept.rules` | `PUT /api/v1/proxy/intercept/rules` | Ordered list of intercept filter rules |
+| `proxy.capture` | `PUT /api/v1/proxy/capture` | Capture filter, rules and body limits ([capture.md](capture.md)) |
+| `proxy.retention` | `PUT /api/v1/proxy/retention` | History retention policy ([capture.md](capture.md#retention-proxyretention)) |
 
 ---
 

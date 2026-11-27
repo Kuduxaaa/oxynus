@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
+from app.services.capture import RetentionService
 from app.services.finding_service import FindingService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
@@ -129,3 +130,11 @@ class Services:
         """
 
         return HarImportService(self.session, self.container.bus)
+
+    @property
+    def retention(self) -> RetentionService:
+        """
+        History retention, prune previews and storage statistics.
+        """
+
+        return RetentionService(self.session, self.container.bus, self.container.proxy.capture.skipped)

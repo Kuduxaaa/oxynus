@@ -143,6 +143,8 @@ class ProxyStatus(ReadSchema):
         intercepting: The intercept switch is on (messages are held only
             while the listener runs).
         held: Number of messages waiting for a decision.
+        skipped: Exchanges relayed but not recorded by the capture filter
+            since the backend started (`docs/capture.md`).
     """
 
     running:      bool
@@ -155,6 +157,7 @@ class ProxyStatus(ReadSchema):
     error:        Optional[str] = None
     intercepting: bool = False
     held:         int = 0
+    skipped:      int = 0
 
 
 class ProxyInterface(ReadSchema):

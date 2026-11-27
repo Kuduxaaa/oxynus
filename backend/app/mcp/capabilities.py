@@ -182,6 +182,33 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'redacted'),),
     ),
     Capability(
+        name   = 'Capture filters and body limits',
+        rest   = ('GET /proxy/capture', 'PUT /proxy/capture'),
+        mcp    = ('proxy_capture_get',),
+        tests  = ('test_capture_filters.py', 'test_capture_rules.py', 'test_capture_budget.py', 'test_mcp_capture.py'),
+        policy = 'Bounded rules and memory; traffic always relayed',
+        notes  = (
+            ('mcp', 'read only: what is recorded stays a user decision'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'History retention, pruning and storage statistics',
+        rest   = (
+            'GET /proxy/retention',
+            'PUT /proxy/retention',
+            'GET /vaults/{vault_id}/flows/stats',
+            'POST /vaults/{vault_id}/flows/prune',
+        ),
+        mcp    = ('proxy_retention_get', 'flow_stats', 'flow_prune'),
+        tests  = ('test_retention_prune.py', 'test_retention_kept.py', 'test_retention_schedule.py', 'test_mcp_capture.py'),
+        policy = 'Annotated flows kept by default; agents preview only',
+        notes  = (
+            ('mcp', 'prune preview only; a real prune and policy changes are refused'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
         name   = 'HAR import and export',
         rest   = (
             'GET /vaults/{vault_id}/flows/export.har',

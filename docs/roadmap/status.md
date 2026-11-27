@@ -68,6 +68,14 @@
   and HAR import with a dry-run preview, per-entry validation, body-limit
   truncation and `source = import`; REST and MCP (redacted by the MCP
   policy). Interface still to be built. See `docs/har.md`.
+- Capture filters and retention (uncommitted, backend): record only
+  in-scope hosts, skip static assets, include/exclude rules with bounded
+  regex (traffic still relayed, skips counted); `max_body_bytes` as a
+  setting and a shared in-flight memory budget; a global retention policy
+  (per-vault flow count, body bytes, age; annotated flows kept) enforced
+  every few minutes and on demand with a dry run; vault storage
+  statistics. REST and MCP (agents read and preview only). Interface
+  still to be built. See `docs/capture.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -114,6 +122,7 @@
       credentials
 - [ ] WebSocket message history (frames are relayed today, not recorded)
 - [ ] Capture size limits, retention policy and storage quota as settings
+      — backend done (uncommitted, `docs/capture.md`), interface in progress
 - [ ] CA management: regenerate the CA, show its fingerprint and expiry in
       the interface
 - [ ] HTTP/2 interception; HTTP/3 (QUIC) evaluation

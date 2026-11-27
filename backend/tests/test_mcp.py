@@ -38,6 +38,7 @@ EXPECTED_TOOLS = {
     'proxy_status', 'proxy_start', 'proxy_stop', 'proxy_set_vault',
     'proxy_settings_get', 'proxy_settings_update', 'proxy_ca_certificate',
     'flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_replay', 'flow_clear', 'flow_export_har', 'flow_import_har',
+    'proxy_capture_get', 'proxy_retention_get', 'flow_stats', 'flow_prune',
     'intercept_get', 'intercept_update', 'intercept_list', 'intercept_get_item',
     'intercept_forward', 'intercept_drop', 'intercept_release_all',
     'intercept_rules_get', 'intercept_rules_set', 'intercept_rules_test',

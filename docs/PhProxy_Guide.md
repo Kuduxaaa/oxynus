@@ -80,7 +80,7 @@ Related settings in `backend/app/config.py`:
 |---|---|---|
 | `PROXY_HOST` | `127.0.0.1` | Bind interface |
 | `PROXY_PORT` | `8080` | Bind port |
-| `PROXY_BODY_LIMIT` | `524288` (512 KiB) | Stored bytes per body; also the largest body editable in intercept |
+| `PROXY_BODY_LIMIT` | `524288` (512 KiB) | Default stored bytes per body (overridden by `max_body_bytes` in `proxy.capture`); also the largest body editable in intercept |
 | `PROXY_INTERCEPT_TIMEOUT` | `300` s | Hold time before a message is forwarded unchanged |
 | `PROXY_CA_DIR` | `~/.ph-proxy` | CA certificate and key directory |
 | `PROXY_ADVERTISE_HOST` / `PROXY_ADVERTISE_PORT` | unset | Address users should configure when it differs from the bind address |
@@ -182,10 +182,14 @@ Each exchange becomes one `ProxyFlow` row (see [models.md](models.md#proxyflow))
   framing was removed. Content codings are kept: a gzip response is stored
   gzipped. The stored messages are the ones actually sent, so a request
   edited in intercept is stored with the edit.
-- **Body limit.** Each body is stored up to `PROXY_BODY_LIMIT` bytes.
-  `request_size`/`response_size` record the full size seen and
-  `request_truncated`/`response_truncated` are set when bytes were
-  discarded.
+- **Body limit.** Each body is stored up to `max_body_bytes` (the
+  `proxy.capture` setting, `PROXY_BODY_LIMIT` by default), and all bodies
+  in flight share a memory budget. `request_size`/`response_size` record
+  the full size seen and `request_truncated`/`response_truncated` are set
+  when bytes were discarded.
+- **Capture filters and retention.** What is recorded (scope, static
+  assets, include/exclude rules), the memory budget, retention limits,
+  pruning and storage statistics: [capture.md](capture.md).
 - **Headers** are stored as ordered `[name, value]` pairs, so order and
   duplicates (several `Set-Cookie`) are preserved.
 - **Metadata.** `mime_type` is the response `Content-Type` without

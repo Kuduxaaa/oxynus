@@ -8,6 +8,7 @@ operation of the REST API.
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools import (
     annotations,
+    capture,
     findings,
     flow_har,
     flows,
@@ -34,6 +35,7 @@ GROUPS = (
     proxy,
     flows,
     flow_har,
+    capture,
     intercept,
     payload_collections,
     payload_items,

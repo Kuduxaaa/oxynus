@@ -14,6 +14,10 @@ the MITM proxy to the network.
 Upstream certificates are verified under the policy held by `tls`
 (`app.runtime.upstream_tls`), read for every new upstream connection.
 
+What is recorded, and how many body bytes are kept, follows the capture
+settings held by `capture` (`app.runtime.capture`); stored history is
+pruned on a schedule by `retention` (`app.runtime.retention`).
+
 Interception is a separate switch owned by `InterceptRuntime`
 (`app.runtime.intercept`): the proxy can run with it off. Messages still
 held when the listener stops or moves are forwarded unchanged first.
@@ -35,9 +39,11 @@ from app.core.proxy.intercept import ReleaseReason
 from app.core.proxy.interfaces import local_address_for
 from app.core.proxy.server import ProxyServer
 from app.models import Vault
+from app.runtime.capture import CaptureRuntime
 from app.runtime.flow_writer import FlowWriter
 from app.runtime.intercept import InterceptRuntime
 from app.runtime.proxy_listen import ListenerMixin
+from app.runtime.retention import RetentionRuntime
 from app.runtime.upstream_tls import UpstreamTLSRuntime
 from app.schemas.proxy import ProxyStatus
 
@@ -72,9 +78,12 @@ class ProxyRuntime(ListenerMixin):
         self._error: Optional[str] = None
 
         self._lock = asyncio.Lock()
-        self._writer = FlowWriter(session_factory, bus)
 
+        self.capture = CaptureRuntime(session_factory, bus, settings)
+        self.retention = RetentionRuntime(session_factory, bus)
         self.tls = UpstreamTLSRuntime(session_factory, bus)
+
+        self._writer = FlowWriter(session_factory, bus, self.capture)
 
         self.intercept = InterceptRuntime(
             session_factory = session_factory,
@@ -141,27 +150,34 @@ class ProxyRuntime(ListenerMixin):
             error        = self._error,
             intercepting = self.intercept.enabled,
             held         = len(self.intercept.queue),
+            skipped      = sum(self.capture.skipped().values()),
         )
 
     async def open(self) -> None:
         """
-        Load the saved listener address, intercept options and upstream TLS
-        policy, and start the background flow writer.
+        Load the saved listener address, intercept options, upstream TLS
+        policy, capture settings and retention policy, and start the
+        background flow writer and retention task.
         """
 
         await self._load_listen_setting()
         await self.intercept.load()
         await self.tls.load()
+        await self.capture.load()
+        await self.retention.load()
 
         self._writer.start()
+        self.retention.start()
 
     async def close(self) -> None:
         """
-        Stop the proxy, flush pending flows and stop the writer.
+        Stop the proxy, flush pending flows and stop the writer and the
+        retention task.
         """
 
         await self.stop()
         await self._writer.close()
+        await self.retention.close()
 
     async def start(self, vault_id: int) -> ProxyStatus:
         """
@@ -283,6 +299,8 @@ class ProxyRuntime(ListenerMixin):
         """
 
         if self._vault_id is None:
+            exchange.release()
+
             return
 
         self._writer.submit(self._vault_id, exchange)

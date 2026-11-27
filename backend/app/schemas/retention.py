@@ -1,0 +1,178 @@
+"""
+History retention, pruning and storage statistics schemas
+(`docs/capture.md`).
+"""
+
+from typing import Dict, Optional
+
+from pydantic import Field
+
+from app.core.capture.limits import (
+    DEFAULT_PRUNE_INTERVAL,
+    MAX_PRUNE_INTERVAL,
+    MAX_RETAINED_BODY_BYTES,
+    MAX_RETAINED_FLOWS,
+    MAX_RETENTION_DAYS,
+    MIN_PRUNE_INTERVAL,
+)
+from app.schemas.common import ReadSchema, Schema, UTCDateTime
+
+
+class RetentionLimits(Schema):
+    """
+    Limits applied to each vault's history separately.
+
+    A limit left out (None) does not apply. Annotated flows (bookmark,
+    note or tag) count towards the limits but are kept unless
+    `include_annotated` is true.
+
+    Attributes:
+        max_flows: Flows kept per vault; the oldest go first.
+        max_body_bytes: Stored body bytes kept per vault; the oldest
+            flows go first.
+        max_age_days: Flows recorded longer ago than this go.
+        include_annotated: Annotated flows may be deleted too.
+    """
+
+    max_flows:         Optional[int] = Field(default=None, ge=1, le=MAX_RETAINED_FLOWS)
+    max_body_bytes:    Optional[int] = Field(default=None, ge=0, le=MAX_RETAINED_BODY_BYTES)
+    max_age_days:      Optional[int] = Field(default=None, ge=1, le=MAX_RETENTION_DAYS)
+    include_annotated: bool          = False
+
+    @property
+    def unlimited(self) -> bool:
+        """
+        Whether no limit is set.
+        """
+
+        return self.max_flows is None and self.max_body_bytes is None and self.max_age_days is None
+
+
+class RetentionPolicy(RetentionLimits):
+    """
+    The saved retention policy (full replacement on PUT).
+
+    Attributes:
+        enabled: Enforce the limits on a schedule.
+        interval_minutes: Minutes between scheduled runs.
+    """
+
+    enabled:          bool = False
+    interval_minutes: int  = Field(default=DEFAULT_PRUNE_INTERVAL, ge=MIN_PRUNE_INTERVAL, le=MAX_PRUNE_INTERVAL)
+
+    def limits(self) -> RetentionLimits:
+        """
+        The limits of the policy without its schedule.
+
+        Returns:
+            RetentionLimits.
+        """
+
+        return RetentionLimits(
+            max_flows         = self.max_flows,
+            max_body_bytes    = self.max_body_bytes,
+            max_age_days      = self.max_age_days,
+            include_annotated = self.include_annotated,
+        )
+
+
+class RetentionRun(ReadSchema):
+    """
+    Outcome of the last scheduled run.
+
+    Attributes:
+        at: When it finished.
+        vaults: Vaults checked.
+        deleted: Flows deleted across vaults.
+        bytes: Body bytes deleted across vaults.
+        error: Failure description, if the run failed.
+    """
+
+    at:      UTCDateTime
+    vaults:  int
+    deleted: int
+    bytes:   int
+    error:   Optional[str] = None
+
+
+class RetentionSettings(ReadSchema):
+    """
+    The saved policy and the last scheduled run.
+    """
+
+    policy:   RetentionPolicy
+    last_run: Optional[RetentionRun] = None
+
+
+class PruneRequest(Schema):
+    """
+    Prune one vault's history now.
+
+    Attributes:
+        dry_run: Count only; delete nothing.
+        limits: Limits to apply; the saved policy's limits when omitted
+            (whether or not scheduled enforcement is enabled).
+    """
+
+    dry_run: bool                      = False
+    limits:  Optional[RetentionLimits] = None
+
+
+class PruneResult(ReadSchema):
+    """
+    What a prune deleted, or would delete in a dry run.
+
+    Attributes:
+        vault_id: Vault.
+        dry_run: Nothing was deleted.
+        deleted: Flows deleted (or that would be).
+        bytes: Their stored body bytes.
+        by_reason: Deleted flows per first matching limit: age, count,
+            bytes.
+        annotated_kept: Annotated flows exempt from pruning.
+        remaining_flows: Flows left afterwards.
+        remaining_bytes: Stored body bytes left afterwards.
+        limits: Limits applied.
+    """
+
+    vault_id:        int
+    dry_run:         bool
+    deleted:         int
+    bytes:           int
+    by_reason:       Dict[str, int]
+    annotated_kept:  int
+    remaining_flows: int
+    remaining_bytes: int
+    limits:          RetentionLimits
+
+
+class FlowStats(ReadSchema):
+    """
+    Storage statistics of a vault's HTTP history.
+
+    Attributes:
+        vault_id: Vault.
+        flows: Stored flows.
+        body_bytes: Stored request and response body bytes.
+        request_body_bytes: Stored request body bytes.
+        response_body_bytes: Stored response body bytes.
+        oldest_at: Recording time of the oldest flow.
+        newest_at: Recording time of the newest flow.
+        by_source: Flows per source (proxy, replay, import).
+        annotated: Flows with a bookmark, note or tag.
+        skipped_by_filter: Exchanges into this vault the capture filter
+            did not record since the backend started.
+        skipped_by_reason: The same, per reason.
+    """
+
+    vault_id:            int
+    flows:               int
+    body_bytes:          int
+    request_body_bytes:  int
+    response_body_bytes: int
+    oldest_at:           Optional[UTCDateTime] = None
+    newest_at:           Optional[UTCDateTime] = None
+    by_source:           Dict[str, int]
+    annotated:           int
+    skipped_by_filter:   int
+    skipped_by_reason:   Dict[str, int]

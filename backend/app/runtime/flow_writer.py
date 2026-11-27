@@ -4,6 +4,11 @@ Capture pipeline of the embedded proxy.
 Captured exchanges are queued without blocking the proxy, written to the
 database in small batches and broadcast as `proxy.flow` events. A full
 queue drops new flows and logs how many were lost.
+
+Before an exchange is stored, the capture filter (`app.runtime.capture`)
+decides whether it is recorded; skipped exchanges are only counted. Every
+exchange returns its body memory to the capture budget once it is stored,
+skipped or dropped.
 """
 
 import asyncio
@@ -16,6 +21,7 @@ from app.core.events import EventBus
 from app.core.proxy.capture import CapturedExchange
 from app.core.scope import ScopePolicy
 from app.models import ProxyFlow, Vault
+from app.runtime.capture import CaptureRuntime
 from app.runtime.flows import flow_values, summary
 from app.utils.logger import logger
 
@@ -30,9 +36,10 @@ class FlowWriter:
     Background writer of captured flows.
     """
 
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession], bus: EventBus):
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession], bus: EventBus, capture: CaptureRuntime):
         self._session_factory = session_factory
         self._bus = bus
+        self._capture = capture
 
         self._queue: asyncio.Queue = asyncio.Queue(maxsize=QUEUE_LIMIT)
         self._task: Optional[asyncio.Task] = None
@@ -74,7 +81,9 @@ class FlowWriter:
             self._queue.put_nowait((vault_id, exchange))
 
         except asyncio.QueueFull:
+            exchange.release()
             self._dropped += 1
+            self._capture.dropped += 1
 
             if self._dropped % 1000 == 1:
                 logger.warning('Proxy capture queue full; %d flows dropped so far', self._dropped)
@@ -107,7 +116,8 @@ class FlowWriter:
                 logger.exception('Failed to persist %d captured flows', len(batch))
 
             finally:
-                for _ in batch:
+                for _vault_id, exchange in batch:
+                    exchange.release()
                     self._queue.task_done()
 
     async def _persist(self, batch: List[tuple]) -> None:
@@ -130,6 +140,9 @@ class FlowWriter:
                 policy = policies[vault_id]
 
                 if policy is None:
+                    continue
+
+                if self._capture.skips(vault_id, exchange, policy.allows(exchange.host)):
                     continue
 
                 flow = ProxyFlow(**flow_values(exchange, vault_id, policy))

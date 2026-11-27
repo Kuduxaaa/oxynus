@@ -1,0 +1,112 @@
+"""
+Capture settings, retention and storage statistics tools.
+
+Agents can read what the proxy records, the retention policy and a
+vault's storage statistics, and preview a prune. Changing the capture
+settings or the retention policy, and running a real prune, stay user
+decisions: a real prune is refused inside an MCP call, like a change to
+the redaction policies (`docs/capture.md`).
+"""
+
+from typing import Annotated, Optional
+
+from pydantic import Field
+
+from app.core.capture.limits import MAX_RETAINED_BODY_BYTES, MAX_RETAINED_FLOWS, MAX_RETENTION_DAYS
+from app.mcp.toolkit import Toolkit
+from app.mcp.tools.params import VaultId
+from app.schemas.capture import CaptureSettings
+from app.schemas.retention import FlowStats, PruneRequest, PruneResult, RetentionLimits, RetentionSettings
+
+
+def register(toolkit: Toolkit) -> None:
+    """
+    Register the capture and retention tools.
+
+    Args:
+        toolkit: Tool registry bound to the runtime.
+    """
+
+    runtime = toolkit.container.proxy
+
+    @toolkit.tool('proxy_capture_get', read_only=True)
+    async def proxy_capture_get() -> CaptureSettings:
+        """
+        What the proxy records in history and how many body bytes it keeps.
+
+        Traffic the filter does not record is still relayed. Rules have
+        intercept-rule semantics (include / exclude on host, method, path,
+        extension or mime). Counters run since the backend started.
+
+        Returns:
+            {in_scope_only, exclude_static, rules, max_body_bytes,
+            memory_budget_bytes, default_max_body_bytes, static_preset,
+            counters {skipped, skipped_by_reason, dropped, buffered_bytes,
+            budget_truncations}}.
+        """
+
+        return runtime.capture.settings()
+
+    @toolkit.tool('proxy_retention_get', read_only=True)
+    async def proxy_retention_get() -> RetentionSettings:
+        """
+        The history retention policy and the last scheduled run.
+
+        Limits apply to each vault separately; annotated flows are kept
+        unless include_annotated is set.
+
+        Returns:
+            {policy {enabled, interval_minutes, max_flows, max_body_bytes,
+            max_age_days, include_annotated}, last_run}.
+        """
+
+        return runtime.retention.settings()
+
+    @toolkit.tool('flow_stats', read_only=True)
+    async def flow_stats(vault_id: VaultId) -> FlowStats:
+        """
+        Storage statistics of a vault's HTTP history.
+
+        Returns:
+            {vault_id, flows, body_bytes, request_body_bytes,
+            response_body_bytes, oldest_at, newest_at, by_source, annotated,
+            skipped_by_filter, skipped_by_reason}.
+        """
+
+        async with toolkit.services() as services:
+            return await services.retention.stats(vault_id)
+
+    @toolkit.tool('flow_prune', read_only=True)
+    async def flow_prune(
+        vault_id:          VaultId,
+        dry_run:           Annotated[bool, Field(description='Must stay true: agents may only preview a prune.')] = True,
+        max_flows:         Annotated[Optional[int], Field(ge=1, le=MAX_RETAINED_FLOWS, description='Flows kept; the oldest go first.')] = None,
+        max_body_bytes:    Annotated[Optional[int], Field(ge=0, le=MAX_RETAINED_BODY_BYTES, description='Stored body bytes kept.')] = None,
+        max_age_days:      Annotated[Optional[int], Field(ge=1, le=MAX_RETENTION_DAYS, description='Flows older than this go.')] = None,
+        include_annotated: Annotated[Optional[bool], Field(description='Annotated flows may go too (default false).')] = None,
+    ) -> PruneResult:
+        """
+        Preview which flows retention limits would delete from a vault.
+
+        Without any limit argument the saved policy's limits are used.
+        Nothing is deleted: dry_run=false fails with "permission_denied",
+        because deleting history is a user decision (the user can prune
+        in the interface or over REST).
+
+        Returns:
+            {vault_id, dry_run, deleted, bytes, by_reason {age, count,
+            bytes}, annotated_kept, remaining_flows, remaining_bytes, limits}.
+        """
+
+        limits = None
+
+        if any(value is not None for value in (max_flows, max_body_bytes, max_age_days, include_annotated)):
+            limits = RetentionLimits(
+                max_flows         = max_flows,
+                max_body_bytes    = max_body_bytes,
+                max_age_days      = max_age_days,
+                include_annotated = bool(include_annotated),
+            )
+
+        async with toolkit.services() as services:
+            return await services.retention.prune(vault_id, PruneRequest(dry_run=dry_run, limits=limits))

@@ -137,6 +137,11 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   unchanged masked body are sent as stored. A request that would still
   send a placeholder fails with `invalid_value`.
 - `flow_clear`: delete the vault's history.
+- `proxy_capture_get`, `proxy_retention_get`, `flow_stats`: capture
+  settings and counters, the retention policy, a vault's storage
+  statistics ([capture.md](capture.md)).
+- `flow_prune`: preview what retention limits would delete. Agents may
+  only preview: `dry_run: false` fails with `permission_denied`.
 
 ### Intercept
 - `intercept_get`: the switch, options and held messages.
