@@ -731,11 +731,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'DELETE /vaults/{vault_id}/reports/{report_id}',
         ),
         mcp    = ('report_templates', 'report_list', 'report_get', 'report_create'),
-        tests  = ('test_reports_api.py', 'test_reports_isolation.py', 'test_mcp_reports.py'),
+        gui    = ('reportsApi.list', 'reportsApi.create', 'reportsApi.templates', 'reportsApi.get', 'reportsApi.update', 'reportsApi.remove'),
+        tests  = ('test_reports_api.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'reports.spec.ts'),
         policy = 'Vault-isolated; findings, notes and evidence by reference; actor recorded',
         notes  = (
             ('mcp', 'redacted by policy, actor agent; delete is a user action'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Reports: sidebar by status with search, template gallery, two-step new report (template, then chosen findings, details, notes, auto evidence), title, view, details and branding in place, delete confirmed'),
         ),
     ),
     Capability(
@@ -748,11 +749,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'DELETE /vaults/{vault_id}/reports/{report_id}/sections/{section_id}',
         ),
         mcp    = ('report_section_add', 'report_section_update'),
-        tests  = ('test_reports_sections.py', 'test_reports_isolation.py', 'test_mcp_reports.py'),
+        gui    = ('reportsApi.addSection', 'reportsApi.reorder', 'reportsApi.updateSection', 'reportsApi.refreshSection', 'reportsApi.removeSection'),
+        tests  = ('test_reports_sections.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'reports.spec.ts'),
         policy = 'Finding data read live; locked while final',
         notes  = (
             ('mcp', 'placeholders refused, append for drafts; reorder, refresh and delete are user actions'),
-            ('gui', 'interface in progress'),
+            ('gui', 'outline (drag or Alt+arrows to reorder, include toggle, add by kind or finding, delete in place), live Markdown section editor with autosave, live finding card with evidence and Refresh'),
         ),
     ),
     Capability(
@@ -768,11 +770,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}',
         ),
         mcp    = ('report_comment_add',),
+        gui    = (
+            'reportsApi.comments', 'reportsApi.addComment', 'reportsApi.updateComment', 'reportsApi.removeComment',
+            'reportsApi.status', 'reportsApi.snapshots', 'reportsApi.createSnapshot',
+        ),
         tests  = ('test_reports_review.py', 'test_reports_isolation.py', 'test_mcp_reports.py'),
         policy = 'Final only from review, validated, snapshotted and locked; finalise and reopen are user-only',
         notes  = (
             ('mcp', 'agents comment; status, snapshots and resolving are user actions (refused in agent calls)'),
-            ('gui', 'interface in progress'),
+            ('gui', 'status with Submit / Finalize (confirmed, errors listed, forcing needs a second click) / Reopen, lock banner, comments per section or report with resolve, snapshots drawer (snapshot content is read through its HTML export)'),
         ),
     ),
     Capability(
@@ -784,11 +790,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}/export',
         ),
         mcp    = ('report_validate', 'report_render'),
-        tests  = ('test_reports_export.py', 'test_reports_render.py', 'test_reports_isolation.py', 'test_mcp_reports.py'),
+        gui    = (
+            'reportsApi.validate', 'reportsApi.render',
+            'link:exportUrl:/vaults/{}/reports/{}/export', 'link:exportUrl:/vaults/{}/reports/{}/snapshots/{}/export',
+        ),
+        tests  = ('test_reports_export.py', 'test_reports_render.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'reports.spec.ts'),
         policy = 'Export redaction policy; blocking errors refuse export unless forced; safe HTML with no-script CSP',
         notes  = (
             ('mcp', 'preview and validation redacted; export refused in agent calls'),
-            ('gui', 'interface in progress'),
+            ('gui', 'validation panel and outline dots (click leads to the fix), preview in a frame with sandbox="", export Markdown / HTML / PDF (print dialog), 409 errors listed with Export anyway'),
         ),
     ),
     Capability(

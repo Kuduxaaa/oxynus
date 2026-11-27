@@ -70,6 +70,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/NotesView.vue'),
   },
   {
+    path: '/reports',
+    name: 'reports',
+    meta: { title: 'Reports' },
+    component: () => import('@/views/ReportsView.vue'),
+  },
+  {
     path: '/settings',
     name: 'settings',
     meta: { title: 'Settings' },

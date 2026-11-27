@@ -11,6 +11,10 @@ import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, typ
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
+import type {
+  Report, ReportComment, ReportCreate, ReportRender, ReportSection, ReportSummary, ReportTemplate, ReportUpdate,
+  ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, SnapshotSummary,
+} from './reportTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
@@ -248,4 +252,36 @@ export const notesApi = {
   createFolder: (vaultId: number, input: NoteFolderInput) => http.post<NoteFolder>(`/vaults/${vaultId}/notes/folders`, input),
   updateFolder: (vaultId: number, id: number, input: NoteFolderInput) => http.patch<NoteFolder>(`/vaults/${vaultId}/notes/folders/${id}`, input),
   removeFolder: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/notes/folders/${id}`),
+}
+
+/**
+ * Report Studio. Exports are downloads built from `API_BASE` where they
+ * are made (`utils/reports/exportUrl.ts`).
+ */
+export const reportsApi = {
+  list: (vaultId: number) => http.get<ReportSummary[]>(`/vaults/${vaultId}/reports`),
+  create: (vaultId: number, input: ReportCreate) => http.post<Report>(`/vaults/${vaultId}/reports`, input),
+  templates: (vaultId: number) => http.get<ReportTemplate[]>(`/vaults/${vaultId}/reports/templates`),
+  get: (vaultId: number, id: number) => http.get<Report>(`/vaults/${vaultId}/reports/${id}`),
+  update: (vaultId: number, id: number, input: ReportUpdate) => http.patch<Report>(`/vaults/${vaultId}/reports/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/reports/${id}`),
+  status: (vaultId: number, id: number, status: string, force = false) => http.post<Report>(`/vaults/${vaultId}/reports/${id}/status`, { status, force }),
+  addSection: (vaultId: number, id: number, input: SectionCreate) => http.post<ReportSection>(`/vaults/${vaultId}/reports/${id}/sections`, input),
+  reorder: (vaultId: number, id: number, sectionIds: number[]) => http.put<Report>(`/vaults/${vaultId}/reports/${id}/sections/order`, { section_ids: sectionIds }),
+  updateSection: (vaultId: number, id: number, sectionId: number, input: SectionUpdate) =>
+    http.patch<ReportSection>(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}`, input),
+  refreshSection: (vaultId: number, id: number, sectionId: number) => http.post<ReportSection>(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}/refresh`),
+  removeSection: (vaultId: number, id: number, sectionId: number) => http.delete(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}`),
+  comments: (vaultId: number, id: number) => http.get<ReportComment[]>(`/vaults/${vaultId}/reports/${id}/comments`),
+  addComment: (vaultId: number, id: number, body: string, sectionId: number | null) =>
+    http.post<ReportComment>(`/vaults/${vaultId}/reports/${id}/comments`, { body, section_id: sectionId }),
+  updateComment: (vaultId: number, id: number, commentId: number, input: { body?: string; resolved?: boolean }) =>
+    http.patch<ReportComment>(`/vaults/${vaultId}/reports/${id}/comments/${commentId}`, input),
+  removeComment: (vaultId: number, id: number, commentId: number) => http.delete(`/vaults/${vaultId}/reports/${id}/comments/${commentId}`),
+  validate: (vaultId: number, id: number) => http.get<ReportValidation>(`/vaults/${vaultId}/reports/${id}/validate`),
+  render: (vaultId: number, id: number, format: 'markdown' | 'html', view: ReportView) =>
+    http.get<ReportRender>(`/vaults/${vaultId}/reports/${id}/render`, { format, view }),
+  snapshots: (vaultId: number, id: number) => http.get<SnapshotSummary[]>(`/vaults/${vaultId}/reports/${id}/snapshots`),
+  createSnapshot: (vaultId: number, id: number, label: string | null) =>
+    http.post<Snapshot>(`/vaults/${vaultId}/reports/${id}/snapshots`, label ? { label } : {}),
 }

@@ -1,0 +1,145 @@
+.p-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.p-comments__new {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.p-comments__new textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-2);
+  outline: none;
+  resize: vertical;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg);
+}
+
+.p-comments__new textarea:focus {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-comments__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-comments__empty {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+.p-comments__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-comments__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.p-comments__item.is-resolved {
+  opacity: 0.6;
+}
+
+.p-comments__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-comments__meta strong {
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.p-comments__badge {
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--sev-info);
+  box-shadow: inset 0 0 0 1px var(--sev-info-bd);
+}
+
+.p-comments__where {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.p-comments__meta time {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.p-comments__body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.p-comments__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-comments__actions button {
+  font-weight: 600;
+  color: var(--fg-subtle);
+}
+
+.p-comments__actions button:hover {
+  color: var(--fg);
+}
+
+.p-comments__actions button.is-danger {
+  color: var(--err);
+}
+
+.p-comments__toggle {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-subtle);
+}
+
+.p-comments__toggle:hover {
+  color: var(--fg);
+}

@@ -1,0 +1,124 @@
+/**
+ * Export a report (or one of its snapshots) as Markdown, an HTML page or
+ * a PDF through the browser's print dialog, under the export redaction
+ * policy: credentials are masked unless the policy lets the user include
+ * them and they chose to.
+ *
+ * The backend validates a live export first. A refusal with blocking
+ * errors (409) is kept in `refusal` for the interface to show, with a
+ * `retry` that exports anyway (`force=true`).
+ */
+
+import { computed, ref } from 'vue'
+import { ApiError, fetchText } from '@/api/http'
+import type { ReportIssue, ReportSummary, ReportView, SnapshotSummary } from '@/api/reportTypes'
+import { useRedactionStore } from '@/stores/redaction'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
+import { filenameFrom, reportExportUrl, snapshotExportUrl } from '@/utils/reports/exportUrl'
+import { refusalErrors } from '@/utils/reports/validation'
+
+export type ReportExportKind = 'markdown' | 'html' | 'pdf'
+
+export interface ExportRefusal {
+  errors: ReportIssue[]
+  retry:  () => Promise<void>
+}
+
+export interface ExportRequest {
+  report:    ReportSummary
+  view:      ReportView
+  snapshot?: SnapshotSummary | null
+  force?:    boolean
+  flush?:    () => Promise<void>
+}
+
+const LABELS: Record<ReportExportKind, string> = { markdown: 'Markdown', html: 'HTML page', pdf: 'PDF' }
+
+export function useReportExport() {
+  const redaction = useRedactionStore()
+  const vaults = useVaultsStore()
+  const ui = useUiStore()
+
+  const reveal = ref<boolean>(false)
+  const busy = ref<boolean>(false)
+  const refusal = ref<ExportRefusal | null>(null)
+
+  const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
+
+  function url(kind: ReportExportKind, request: ExportRequest): string {
+    const options = { format: kind === 'markdown' ? 'markdown' as const : 'html' as const, view: request.view, reveal: reveal.value && canReveal.value, force: request.force }
+    const vault = request.report.vault_id
+
+    return request.snapshot ? snapshotExportUrl(vault, request.report.id, request.snapshot.id, options) : reportExportUrl(vault, request.report.id, options)
+  }
+
+  function save(text: string, headers: Headers, kind: ReportExportKind): void {
+    const type = kind === 'markdown' ? 'text/markdown;charset=utf-8' : 'text/html;charset=utf-8'
+    const href = URL.createObjectURL(new Blob([text], { type }))
+    const link = document.createElement('a')
+
+    link.href = href
+    link.download = filenameFrom(headers.get('content-disposition'), kind === 'markdown' ? 'report.md' : 'report.html')
+    link.rel = 'noopener'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(href), 10_000)
+  }
+
+  /**
+   * Print the exported page from a hidden frame that runs no script; the
+   * print dialog saves it as PDF.
+   */
+  function print(html: string): void {
+    const frame = document.createElement('iframe')
+
+    frame.setAttribute('sandbox', 'allow-modals allow-same-origin')
+    frame.setAttribute('aria-hidden', 'true')
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0'
+    frame.srcdoc = html
+    frame.addEventListener('load', () => {
+      frame.contentWindow?.print()
+      window.setTimeout(() => frame.remove(), 60_000)
+    }, { once: true })
+
+    document.body.appendChild(frame)
+  }
+
+  async function run(kind: ReportExportKind, request: ExportRequest): Promise<void> {
+    if (vaults.activeId === null || busy.value) {
+      return
+    }
+
+    busy.value = true
+    refusal.value = null
+
+    try {
+      await request.flush?.()
+      await redaction.ensure()
+
+      const { text, headers } = await fetchText(url(kind, request))
+      const masked = headers.get('x-phantom-redacted') === 'true'
+      const checksum = (headers.get('x-phantom-checksum') ?? '').slice(0, 8)
+
+      if (kind === 'pdf') {
+        print(text)
+      } else {
+        save(text, headers, kind)
+      }
+
+      ui.notify(`${kind === 'pdf' ? 'Printing' : 'Exported'} ${LABELS[kind]}${request.snapshot ? ` of snapshot ${request.snapshot.number}` : ''}${masked ? ', credentials masked' : ''}${checksum ? ` · ${checksum}` : ''}`)
+    } catch (failure) {
+      const errors = failure instanceof ApiError && failure.status === 409 ? refusalErrors(failure.details) : null
+
+      if (errors) {
+        refusal.value = { errors, retry: () => run(kind, { ...request, force: true }) }
+      } else {
+        ui.fail(failure)
+      }
+    } finally {
+      busy.value = false
+    }
+  }
+
+  return { reveal, busy, refusal, canReveal, run, ensurePolicy: () => redaction.ensure() }
+}

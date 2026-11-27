@@ -23,6 +23,7 @@ export const PRIMARY: NavItem[] = [
   { id: 'signatures', icon: 'signature', label: 'Signatures', path: '/signatures', shortcut: 'G I' },
   { id: 'payloads',   icon: 'payload',   label: 'Payloads',   path: '/payloads',   shortcut: 'G L' },
   { id: 'notes',      icon: 'note',      label: 'Notes',      path: '/notes',      shortcut: 'G N' },
+  { id: 'reports',    icon: 'report',    label: 'Reports',    path: '/reports',    shortcut: 'G R' },
 ]
 
 export const PLANNED: NavItem[] = [

@@ -1,0 +1,152 @@
+.p-snaps__new {
+  display: flex;
+  gap: 8px;
+}
+
+.p-snaps__new input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-2);
+  outline: none;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+}
+
+.p-snaps__new input:focus {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-snaps__empty {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+.p-snaps__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-snaps__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: var(--r-2);
+}
+
+.p-snaps__item:hover {
+  background: var(--hover);
+}
+
+.p-snaps__number {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.p-snaps__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p-snaps__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-snaps__title em {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--fg-subtle);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-snaps__title em.is-final {
+  color: var(--ok);
+}
+
+.p-snaps__meta {
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-snaps__meta code,
+.p-snaps__sum code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.p-snaps__tools {
+  flex-shrink: 0;
+  display: inline-flex;
+  gap: 2px;
+}
+
+.p-snaps__tools button,
+.p-snaps__back {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-1);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-subtle);
+}
+
+.p-snaps__tools button:hover:not(:disabled),
+.p-snaps__back:hover {
+  color: var(--fg);
+  background: var(--active);
+}
+
+.p-snaps__back {
+  align-self: flex-start;
+  margin: -8px 0 0 -8px;
+}
+
+.p-snaps__sum {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-snaps__read {
+  flex: 1;
+  min-height: 420px;
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--fg);
+}

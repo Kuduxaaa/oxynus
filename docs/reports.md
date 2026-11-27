@@ -5,8 +5,8 @@ section per explicitly chosen finding, the requests that prove it and
 notes embedded by reference, rendered to Markdown or a printable HTML
 page (PDF is the browser printing that page), validated before export,
 reviewed with comments, made final with a frozen snapshot. One backend
-service (`app/services/reports/`) serves REST and MCP. The interface is
-in progress.
+service (`app/services/reports/`) serves REST and MCP; the interface is
+the Reports page (see Interface).
 
 Everything is vault-scoped: a report, section, comment or snapshot of
 another vault answers exactly like one that does not exist, and a report
@@ -211,9 +211,100 @@ report, 256 KiB per body, 200 findings and 50 notes per report, 20
 evidence requests per finding, 2,000 comments, 200 snapshots, 200
 characters per detail.
 
+## Interface
+
+Rail entry **Reports** (`G R`, also in the command palette); `?report=<id>`
+opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
+`stores/reports.ts` (list, open report, sections), `stores/reportReview.ts`
+(comments, validation, snapshots), pure helpers in `utils/reports/`
+(tested in `reports.spec.ts`).
+
+- **Sidebar.** Reports grouped Draft, In review, Final (newest change
+  first), each with its template, finding count, open comments, a lock
+  when final, "Agent" when an agent wrote last, and the relative time
+  (exact on hover). Search matches every word over title, template,
+  client, program, tester and organisation. "+" starts a new report.
+- **Empty page.** What Report Studio does and the templates as cards
+  (sections in order, required ones marked, excluded ones faded, the
+  details each needs); a card starts a report from it.
+- **New report.** A docked panel in two steps. Step one: the templates
+  as a radio group (arrows move, Enter or double click continues). Step
+  two: the findings, most severe first, with search, a chip per severity
+  that selects or clears all of it, and "Select shown"; false positives
+  and duplicates are flagged as blocking. Then the title (the
+  template's when empty), the details with the template's required ones
+  first (version `1.0` by default; dates checked, end after start),
+  automatic evidence, and notes to embed. Create opens the report.
+- **Header.** Title in place (Enter or leaving saves, Escape reverts),
+  template, status with the next move (Submit for review; Back to draft
+  or Finalize; Reopen), Edit / Preview, Technical / Executive (saved as
+  the report's default view; executive fades the sections it leaves
+  out), validation at a glance (errors, warnings or Ready; click checks
+  again and opens the panel), Export, Snapshots, More (details,
+  comments, delete with a confirmation naming what goes), side panel.
+- **Finalize.** Always confirmed: it locks the report and stores a
+  snapshot. With blocking errors the dialog lists them (each leads to
+  its fix) and offers Fix first; "Finalize anyway…" needs a second,
+  explicit click before it forces.
+- **Outline.** Sections in order with kind icon, `F-01` numbers for
+  included finding sections, a red or amber dot from validation and open
+  comments. Drag a row (a line shows where it lands) or press Alt+Up/Down
+  on it to reorder (shown at once, undone if refused); Up/Down move
+  between rows. Each row includes or excludes its section and deletes it
+  in place (Delete key too; Enter deletes, Escape keeps). "+" adds a
+  section of any kind, or a finding not yet in the report, after the
+  selected one and opens it.
+- **Section.** The focus of the page: kind, title and body. The body is
+  the notes' live Markdown editor (`[[` link suggestions, `/` blocks,
+  selection toolbar); edits save 0.7 s after typing stops (only changed
+  fields), Ctrl/Cmd+S saves at once, and text changed elsewhere is
+  adopted only while nothing is unsaved. The section's own validation
+  issues sit above the text. Generated sections say what follows the
+  text; an embedded note links to Notes.
+- **Finding card.** Read live: severity, status, CVSS as stored, CWE /
+  CVE, asset, description, then steps to reproduce (a raw request or
+  curl as code, as the report renders it) and remediation on demand,
+  and the evidence requests (method, host, path, status; each opens in
+  History; deleted ones marked). Refresh takes the title from the
+  finding and adds newly linked requests. Rejected and unconfirmed
+  findings are called out; a deleted finding shows as missing.
+- **Final reports** show a banner (locked since when, comments still
+  allowed, Reopen as draft) and every section read-only in the safe
+  reading view.
+- **Side panel.** Validation: a verdict, then errors and warnings naming
+  their section; clicking goes to the section, the details, the
+  comments, or adds a missing section. Comments: on the open section,
+  the report, or all; Ctrl/Cmd+Enter posts, resolve or reopen, delete in
+  place, agent comments marked, resolved ones hidden unless shown.
+  Details: client, program, tester, dates, version (required ones
+  marked, missing ones flagged), organisation, accent colour (`#rrggbb`
+  only, with a swatch and picker) and footer, checked as typed and saved
+  with the button or Enter; read-only while final.
+- **Preview.** `GET /render?format=html` in the chosen view, in an
+  iframe with `sandbox=""` (no script, no same origin), on top of the
+  page's own no-script policy; size and checksum shown; it follows
+  changes.
+- **Export.** Markdown, the HTML page, or PDF through the print dialog
+  (the HTML export printed from a hidden frame that runs no script), in
+  the chosen view, under the export redaction policy (masked unless the
+  policy lets the user include credentials and they chose to). A 409
+  with validation errors lists them with "Export anyway"
+  (`force=true`). The file name comes from the answer; a toast says
+  whether credentials were masked and the start of the checksum.
+- **Snapshots.** A docked panel: take one with an optional label; the
+  list shows number, reason (Manual, Final), label, time, size, finding
+  count and checksum; View shows the snapshot's HTML export (masked) in
+  a `sandbox=""` frame; Export as Markdown, HTML or PDF.
+- **Realtime.** `report.updated` keeps the list and counts current,
+  reloads the open report when someone else changed it, re-validates
+  shortly after any change, and reloads comments and snapshots on their
+  actions; `report.deleted` drops it.
+
 ## Not yet
 
-The interface; logo images in branding (text branding only); DOCX;
+Choosing individual evidence requests per finding in the interface
+(the API takes them; the interface adds them automatically and through
+Refresh); "Add to report" from the Findings page; logo images in branding (text branding only); DOCX;
 evidence objects beyond HTTP requests (screenshots, files) once the
 evidence store exists; CVSS vectors (the finding's score is shown as
 stored); an approval history beyond the final snapshots; section
