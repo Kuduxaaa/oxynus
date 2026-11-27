@@ -1,13 +1,14 @@
 /**
  * State and actions of the signature editor: the YAML draft of the active
- * signature, debounced backend validation (only the latest answer is
- * kept), save, duplicate into a user copy, enable or disable, and delete.
+ * signature, a readable summary of it, debounced backend validation (only
+ * the latest answer is kept), save and revert, duplicate into a user copy,
+ * enable or disable, and delete.
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
-import type { PanelTab } from '@/components/molecules/PPanelHeader.vue'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
+import { summarizeSignature, type SignatureSummary } from '@/utils/signatureSummary'
 import { errorsOf } from '@/utils/signatureValidation'
 import { useSignatureValidation } from './useSignatureValidation'
 
@@ -15,8 +16,6 @@ export function useSignatureEditor() {
   const templates = useTemplatesStore()
 
   const ui = useUiStore()
-
-  const tabs: PanelTab[] = [{ id: 'source', label: 'Source' }]
 
   const draft = ref<string>('')
 
@@ -41,9 +40,7 @@ export function useSignatureEditor() {
   const validation = useSignatureValidation(draft, isUser, loadedYaml)
   const status = validation.status
 
-  const categories = computed<string[]>(() =>
-    Object.keys(templates.grouped).sort((a, b) => (a === 'custom' ? -1 : b === 'custom' ? 1 : a.localeCompare(b))),
-  )
+  const summary = computed<SignatureSummary | null>(() => (draft.value ? summarizeSignature(draft.value) : null))
 
   const successRate = computed<string>(() => {
     const t = templates.active
@@ -180,6 +177,13 @@ export function useSignatureEditor() {
     }
   }
 
+  /**
+   * Drop unsaved edits and return to the saved source.
+   */
+  function revert(): void {
+    draft.value = loadedYaml.value ?? ''
+  }
+
   function select(id: string): void {
     if (id !== templates.activeId) {
       templates.setActive(id).catch(ui.fail)
@@ -189,7 +193,6 @@ export function useSignatureEditor() {
   return {
     templates,
     ui,
-    tabs,
     draft,
     status,
     saving,
@@ -200,13 +203,14 @@ export function useSignatureEditor() {
     isUser,
     loadedYaml,
     dirty,
-    categories,
+    summary,
     successRate,
     footer,
     save,
     duplicate,
     setEnabled,
     remove,
+    revert,
     select,
   }
 }
