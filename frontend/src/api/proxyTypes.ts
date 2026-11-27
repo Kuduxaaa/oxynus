@@ -1,0 +1,114 @@
+/**
+ * Proxy history and listener transfer types: flow summaries and details,
+ * message bodies, hosts, replay, proxy status and settings, upstream TLS.
+ */
+
+import type { FlowSource } from './types'
+
+export interface FlowSummary {
+  id: number
+  vault_id: number
+  source: FlowSource
+  method: string
+  scheme: string
+  host: string
+  port: number
+  path: string
+  query: string | null
+  status_code: number | null
+  response_size: number
+  mime_type: string | null
+  duration_ms: number | null
+  in_scope: boolean
+  error: string | null
+  intercepted: boolean
+  edited: boolean
+  created_at: string | null
+  bookmarked?: boolean
+  tag_ids?: number[]
+  import_batch?: string | null
+}
+
+export interface MessageBody {
+  encoding: 'utf-8' | 'base64'
+  content: string
+  size: number
+  truncated: boolean
+  mime?: string | null
+  kind?: 'text' | 'image' | 'binary'
+  content_encoding?: string | null
+  decoded?: boolean
+  decoded_truncated?: boolean
+}
+
+export type HeaderPair = [string, string]
+
+export interface FlowDetail extends FlowSummary {
+  url: string
+  note?: string | null
+  http_version: string | null
+  request_headers: HeaderPair[]
+  request_body: MessageBody | null
+  response_headers: HeaderPair[]
+  response_body: MessageBody | null
+}
+
+export interface HostSummary {
+  host: string
+  in_scope: boolean
+  count: number
+}
+
+export interface ReplayInput {
+  method: string
+  url: string
+  headers: HeaderPair[]
+  body?: string | null
+  timeout?: number
+}
+
+export interface ProxyStatus {
+  running: boolean
+  host: string
+  port: number
+  bind_host: string
+  bind_port: number
+  intercepting: boolean
+  held: number
+  vault_id: number | null
+  ca_cert_url: string
+  error: string | null
+}
+
+export interface ProxyInterface {
+  address: string
+  label: string
+}
+
+export interface ProxySettings {
+  host: string
+  port: number
+  configurable: boolean
+  exposed: boolean
+  interfaces: ProxyInterface[]
+  advertise_host: string | null
+  advertise_port: number | null
+}
+
+export interface UpstreamTls {
+  allow_insecure: boolean
+  insecure_hosts: string[]
+  ca_bundle:      string | null
+  verify_default: boolean
+}
+
+export interface UpstreamTlsInput {
+  allow_insecure: boolean
+  insecure_hosts: string[]
+  ca_bundle:      string | null
+}
+
+export interface ProxySettingsInput {
+  host: string
+  port: number
+}

@@ -10,7 +10,7 @@
  */
 
 import { computed } from 'vue'
-import { tokenizeYamlLine, type TokenKind } from '@/utils/yaml'
+import { TOKEN_COLORS, tokenizeYamlLine } from '@/utils/yaml'
 
 /**
  * Validation state shown in the footer bar.
@@ -33,19 +33,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
-
-const TOKEN_COLORS: Record<TokenKind, string> = {
-  plain: 'var(--fg)',
-  indent: 'var(--fg)',
-  dash: 'var(--fg-subtle)',
-  key: 'var(--sev-info)',
-  colon: 'var(--fg-subtle)',
-  string: 'var(--ok)',
-  template: 'var(--accent)',
-  literal: 'var(--sev-medium)',
-  number: 'var(--sev-medium)',
-  comment: 'var(--fg-faint)',
-}
 
 const INDENT = '  '
 

@@ -7,269 +7,42 @@
  * validated by the backend, debounced, and only the latest answer is kept.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PYamlEditor from '@/components/organisms/PYamlEditor.vue'
-import type { YamlStatus } from '@/components/organisms/PYamlEditor.vue'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PPanelHeader from '@/components/molecules/PPanelHeader.vue'
-import type { PanelTab } from '@/components/molecules/PPanelHeader.vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PToggle from '@/components/atoms/PToggle.vue'
-import { useTemplatesStore } from '@/stores/templates'
-import { useUiStore } from '@/stores/ui'
+import { useSignatureEditor } from '@/composables/useSignatureEditor'
 
-const VALIDATE_DELAY_MS = 400
-
-const templates = useTemplatesStore()
-
-const ui = useUiStore()
-
-const tabs: PanelTab[] = [{ id: 'source', label: 'Source' }]
-
-const draft = ref<string>('')
-
-const status = ref<YamlStatus>({ state: 'idle' })
-
-const saving = ref<boolean>(false)
-
-const duplicating = ref<boolean>(false)
-
-const toggling = ref<boolean>(false)
-
-const confirmingDelete = ref<boolean>(false)
-
-const deleting = ref<boolean>(false)
-
-let validateTimer: number | undefined
-
-let validateSeq = 0
-
-const isUser = computed<boolean>(() => templates.active?.source === 'user')
-
-const loadedYaml = computed<string | null>(() =>
-  templates.detail && String(templates.detail.id) === templates.activeId ? templates.detail.template : null,
-)
-
-const dirty = computed<boolean>(() => loadedYaml.value !== null && draft.value !== loadedYaml.value)
-
-const categories = computed<string[]>(() =>
-  Object.keys(templates.grouped).sort((a, b) => (a === 'custom' ? -1 : b === 'custom' ? 1 : a.localeCompare(b))),
-)
-
-const successRate = computed<string>(() => {
-  const t = templates.active
-
-  if (!t || !t.execution_count) {
-    return '0.0'
-  }
-
-  return ((t.success_count / t.execution_count) * 100).toFixed(1)
-})
-
-const footer = computed<string>(
-  () => `${templates.items.length} templates · ${templates.items.filter((t) => t.is_active).length} active`,
-)
-
-onMounted(() => {
-  if (!templates.loaded) {
-    templates.load().catch(ui.fail)
-  }
-})
-
-onBeforeUnmount(() => window.clearTimeout(validateTimer))
-
-watch(
+const {
+  templates,
+  ui,
+  tabs,
+  draft,
+  status,
+  saving,
+  duplicating,
+  toggling,
+  confirmingDelete,
+  deleting,
+  isUser,
   loadedYaml,
-  (yaml) => {
-    draft.value = yaml ?? ''
-    confirmingDelete.value = false
-    scheduleValidation()
-  },
-  { immediate: true },
-)
-
-watch(draft, () => {
-  if (isUser.value && loadedYaml.value !== null) {
-    scheduleValidation()
-  }
-})
-
-/**
- * Validate the draft with the backend after a short pause in typing.
- * Built-in signatures are read-only and are not re-validated.
- */
-function scheduleValidation(): void {
-  window.clearTimeout(validateTimer)
-  validateSeq++
-
-  if (loadedYaml.value === null) {
-    status.value = { state: 'idle', message: 'Loading…' }
-    return
-  }
-
-  if (!isUser.value) {
-    status.value = { state: 'idle', message: 'Built-in signature · read-only, duplicate it to make changes' }
-    return
-  }
-
-  status.value = { state: 'checking' }
-
-  const seq = validateSeq
-  const source = draft.value
-
-  validateTimer = window.setTimeout(async () => {
-    try {
-      const report = await templates.validate(source)
-
-      if (seq !== validateSeq) {
-        return
-      }
-
-      status.value = report.valid
-        ? { state: 'valid', message: validMessage(report.metadata) }
-        : { state: 'invalid', message: `${report.errors.length} ${report.errors.length === 1 ? 'error' : 'errors'}`, errors: report.errors }
-    } catch (error) {
-      if (seq === validateSeq) {
-        status.value = { state: 'invalid', message: error instanceof Error ? error.message : 'Validation failed' }
-      }
-    }
-  }, VALIDATE_DELAY_MS)
-}
-
-function validMessage(metadata: { requests?: number; matchers?: number }): string {
-  const parts = ['Valid']
-
-  if (metadata.requests !== undefined) {
-    parts.push(`${metadata.requests} ${metadata.requests === 1 ? 'request' : 'requests'}`)
-  }
-
-  if (metadata.matchers !== undefined) {
-    parts.push(`${metadata.matchers} ${metadata.matchers === 1 ? 'matcher' : 'matchers'}`)
-  }
-
-  return parts.join(' · ')
-}
-
-/**
- * Backend validation errors carried by a failed save or create.
- */
-function errorsOf(error: unknown): string[] {
-  const details = (error as { details?: unknown }).details
-
-  return Array.isArray(details) ? details.map(String) : []
-}
-
-async function save(): Promise<void> {
-  const template = templates.active
-
-  if (!template || !isUser.value) {
-    return
-  }
-
-  saving.value = true
-
-  try {
-    await templates.save(template.pk, draft.value)
-    ui.notify(`Saved ${template.name}`)
-  } catch (error) {
-    const errors = errorsOf(error)
-
-    if (errors.length) {
-      validateSeq++
-      status.value = { state: 'invalid', message: 'Not saved · fix the errors below', errors }
-    } else {
-      ui.fail(error)
-    }
-  } finally {
-    saving.value = false
-  }
-}
-
-/**
- * Create an editable user copy of the active signature.
- *
- * Only the top-level `id` and `name` lines are rewritten; the backend
- * parses and validates the result.
- */
-async function duplicate(): Promise<void> {
-  const template = templates.active
-
-  if (!template || loadedYaml.value === null) {
-    return
-  }
-
-  const copy = loadedYaml.value
-    .replace(/^id:.*$/m, `id: ${template.signature_id}-copy`)
-    .replace(/^name:.*$/m, `name: ${JSON.stringify(`${template.name} (copy)`)}`)
-
-  duplicating.value = true
-
-  try {
-    const created = await templates.create(copy)
-
-    ui.notify(`Created ${created.name}`)
-  } catch (error) {
-    const errors = errorsOf(error)
-
-    ui.fail(errors.length ? new Error(errors.join('; ')) : error)
-  } finally {
-    duplicating.value = false
-  }
-}
-
-async function setEnabled(enabled: boolean): Promise<void> {
-  const template = templates.active
-
-  if (!template) {
-    return
-  }
-
-  toggling.value = true
-
-  try {
-    await templates.setEnabled(template.pk, enabled)
-  } catch (error) {
-    ui.fail(error)
-  } finally {
-    toggling.value = false
-  }
-}
-
-async function remove(): Promise<void> {
-  const template = templates.active
-
-  if (!template || !isUser.value) {
-    return
-  }
-
-  deleting.value = true
-
-  try {
-    await templates.remove(template.pk)
-    ui.notify(`Deleted ${template.name}`)
-
-    if (templates.activeId) {
-      await templates.setActive(templates.activeId)
-    }
-  } catch (error) {
-    ui.fail(error)
-  } finally {
-    deleting.value = false
-    confirmingDelete.value = false
-  }
-}
-
-function select(id: string): void {
-  if (id !== templates.activeId) {
-    templates.setActive(id).catch(ui.fail)
-  }
-}
+  dirty,
+  categories,
+  successRate,
+  footer,
+  save,
+  duplicate,
+  setEnabled,
+  remove,
+  select,
+} = useSignatureEditor()
 </script>
 
 <template>

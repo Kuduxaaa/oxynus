@@ -7,6 +7,7 @@
 
 import { computed } from 'vue'
 import type { ScanViewState } from '@/composables/useScanView'
+import PScanStages from './PScanStages.vue'
 import type { ScanRecord } from '@/types'
 import { MATCH_SEVERITIES } from '@/utils/scanView'
 
@@ -60,13 +61,7 @@ const label = computed<string>(() => {
       </div>
     </div>
 
-    <ul v-if="state.stages.value.length && !state.isFinished.value" class="p-scan-progress__stages">
-      <li v-for="stage in state.stages.value" :key="stage.name">
-        <span>{{ stage.name }}</span>
-        <span class="p-scan-progress__stage-bar"><span :style="{ width: `${stage.total ? (stage.done / stage.total) * 100 : 0}%` }" /></span>
-        <span class="p-scan-progress__stage-count">{{ stage.done }}/{{ stage.total }}</span>
-      </li>
-    </ul>
+    <PScanStages v-if="state.stages.value.length && !state.isFinished.value" :stages="state.stages.value" />
 
     <dl v-if="state.isFinished.value && state.summary.value.length" class="p-scan-progress__summary">
       <div v-for="part in state.summary.value" :key="part.label">
@@ -161,45 +156,6 @@ const label = computed<string>(() => {
   font-family: var(--font-mono);
   font-weight: 500;
   color: var(--fg);
-}
-
-.p-scan-progress__stages {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.p-scan-progress__stages li {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) 72px;
-  align-items: center;
-  gap: 12px;
-  font-size: 12.5px;
-  color: var(--fg-muted);
-  text-transform: capitalize;
-}
-
-.p-scan-progress__stage-bar {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  overflow: hidden;
-}
-
-.p-scan-progress__stage-bar span {
-  display: block;
-  height: 100%;
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
-  transition: width var(--dur-slow) var(--ease-out);
-}
-
-.p-scan-progress__stage-count {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-align: right;
-  color: var(--fg-subtle);
 }
 
 .p-scan-progress__summary {

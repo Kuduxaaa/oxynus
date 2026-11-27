@@ -1,19 +1,14 @@
 <script setup lang="ts">
 /**
- * Top of a target's page: its identifier, type, IP and risk, the actions
- * that start research on it (re-scan, open, run scan), and deletion with
- * a second, explicit click in place.
+ * Top of a target's page: breadcrumb, its identifier, type, IP and risk,
+ * and the actions that start research on it (PTargetActions).
  */
 
-import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import PButton from '@/components/atoms/PButton.vue'
-import PIcon from '@/components/atoms/PIcon.vue'
 import PRiskMeter from '@/components/atoms/PRiskMeter.vue'
 import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
+import PTargetActions from './PTargetActions.vue'
 import type { Target } from '@/types'
-import { useTargetsStore } from '@/stores/targets'
-import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
 interface Props {
@@ -22,7 +17,7 @@ interface Props {
   scanned:  boolean
 }
 
-const props = defineProps<Props>()
+defineProps<Props>()
 
 const emit = defineEmits<{
   open:   []
@@ -30,33 +25,8 @@ const emit = defineEmits<{
   scan:   []
 }>()
 
-const targets = useTargetsStore()
 const vaults = useVaultsStore()
-const ui = useUiStore()
 const router = useRouter()
-
-const confirming = ref<boolean>(false)
-const deleting = ref<boolean>(false)
-
-watch(() => props.target.id, () => {
-  confirming.value = false
-})
-
-async function remove(): Promise<void> {
-  const identifier = props.target.identifier
-
-  deleting.value = true
-
-  try {
-    await targets.remove(props.target.id)
-    ui.notify(`Target ${identifier} deleted`)
-  } catch (error) {
-    ui.fail(error)
-  } finally {
-    deleting.value = false
-    confirming.value = false
-  }
-}
 </script>
 
 <template>
@@ -85,29 +55,7 @@ async function remove(): Promise<void> {
         </div>
       </div>
 
-      <Transition name="p-target-hero-swap" mode="out-in">
-        <div v-if="confirming" key="confirm" class="p-target-hero__actions">
-          <span class="p-target-hero__warn">Deletes the target and its findings.</span>
-          <PButton variant="ghost" :disabled="deleting" @click="confirming = false">Cancel</PButton>
-          <button type="button" class="p-target-hero__danger" :disabled="deleting" @click="remove">Delete target</button>
-        </div>
-
-        <div v-else key="actions" class="p-target-hero__actions">
-          <PButton variant="ghost" @click="confirming = true">Delete</PButton>
-          <PButton v-if="scanned" variant="ghost" @click="emit('rescan')">
-            <template #icon><PIcon name="refresh" :size="12" /></template>
-            Re-scan
-          </PButton>
-          <PButton v-if="canOpen" variant="secondary" @click="emit('open')">
-            <template #icon><PIcon name="external" :size="12" /></template>
-            Open
-          </PButton>
-          <PButton variant="primary" @click="emit('scan')">
-            <template #icon><PIcon name="scan" :size="12" /></template>
-            Run scan
-          </PButton>
-        </div>
-      </Transition>
+      <PTargetActions :target="target" :can-open="canOpen" :scanned="scanned" @open="emit('open')" @rescan="emit('rescan')" @scan="emit('scan')" />
     </div>
   </header>
 </template>
@@ -218,44 +166,5 @@ async function remove(): Promise<void> {
   height: 3px;
   border-radius: 50%;
   background: var(--fg-faint);
-}
-
-.p-target-hero__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.p-target-hero__warn {
-  font-size: 12px;
-  color: var(--fg-subtle);
-}
-
-.p-target-hero__danger {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: var(--r-2);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #fff;
-  background: var(--err);
-  transition: background-color var(--dur-fast) var(--ease);
-}
-
-.p-target-hero__danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--err) 85%, #fff);
-}
-
-.p-target-hero-swap-enter-active,
-.p-target-hero-swap-leave-active {
-  transition:
-    opacity var(--dur) var(--ease),
-    transform var(--dur) var(--ease-out);
-}
-
-.p-target-hero-swap-enter-from,
-.p-target-hero-swap-leave-to {
-  opacity: 0;
-  transform: translateX(6px);
 }
 </style>

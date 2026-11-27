@@ -5,6 +5,12 @@
  * are the lower-case strings the API returns.
  */
 
+import type { ProxyStatus } from './proxyTypes'
+
+export type * from './proxyTypes'
+export type * from './interceptTypes'
+export type * from './settingsTypes'
+
 export type Platform = 'hackerone' | 'bugcrowd' | 'intigriti' | 'yeswehack' | 'custom'
 
 export type TargetType = 'web' | 'api' | 'mobile' | 'network' | 'cloud' | 'other'
@@ -224,114 +230,6 @@ export interface ValidationReport {
   metadata: { id?: string; name?: string; severity?: string; requests?: number; matchers?: number }
 }
 
-export interface FlowSummary {
-  id: number
-  vault_id: number
-  source: FlowSource
-  method: string
-  scheme: string
-  host: string
-  port: number
-  path: string
-  query: string | null
-  status_code: number | null
-  response_size: number
-  mime_type: string | null
-  duration_ms: number | null
-  in_scope: boolean
-  error: string | null
-  intercepted: boolean
-  edited: boolean
-  created_at: string | null
-  bookmarked?: boolean
-  tag_ids?: number[]
-  import_batch?: string | null
-}
-
-export interface MessageBody {
-  encoding: 'utf-8' | 'base64'
-  content: string
-  size: number
-  truncated: boolean
-  mime?: string | null
-  kind?: 'text' | 'image' | 'binary'
-  content_encoding?: string | null
-  decoded?: boolean
-  decoded_truncated?: boolean
-}
-
-export type HeaderPair = [string, string]
-
-export interface FlowDetail extends FlowSummary {
-  url: string
-  note?: string | null
-  http_version: string | null
-  request_headers: HeaderPair[]
-  request_body: MessageBody | null
-  response_headers: HeaderPair[]
-  response_body: MessageBody | null
-}
-
-export interface HostSummary {
-  host: string
-  in_scope: boolean
-  count: number
-}
-
-export interface ReplayInput {
-  method: string
-  url: string
-  headers: HeaderPair[]
-  body?: string | null
-  timeout?: number
-}
-
-export interface ProxyStatus {
-  running: boolean
-  host: string
-  port: number
-  bind_host: string
-  bind_port: number
-  intercepting: boolean
-  held: number
-  vault_id: number | null
-  ca_cert_url: string
-  error: string | null
-}
-
-export interface ProxyInterface {
-  address: string
-  label: string
-}
-
-export interface ProxySettings {
-  host: string
-  port: number
-  configurable: boolean
-  exposed: boolean
-  interfaces: ProxyInterface[]
-  advertise_host: string | null
-  advertise_port: number | null
-}
-
-export interface UpstreamTls {
-  allow_insecure: boolean
-  insecure_hosts: string[]
-  ca_bundle:      string | null
-  verify_default: boolean
-}
-
-export interface UpstreamTlsInput {
-  allow_insecure: boolean
-  insecure_hosts: string[]
-  ca_bundle:      string | null
-}
-
-export interface ProxySettingsInput {
-  host: string
-  port: number
-}
-
 export interface SystemInfo {
   name: string
   version: string
@@ -344,102 +242,4 @@ export interface RealtimeMessage<T = unknown> {
   vault_id: number | null
   ts?: number
   data: T
-}
-
-export type InterceptDirection = 'request' | 'response'
-
-export interface InterceptItemSummary {
-  id: number
-  direction: InterceptDirection
-  vault_id: number | null
-  method: string
-  url: string
-  scheme: string
-  host: string
-  port: number
-  in_scope: boolean
-  status_code: number | null
-  body_size: number
-  body_editable: boolean
-  created_at: string
-  expires_at: string
-}
-
-export interface RawBody {
-  encoding: 'utf-8' | 'base64'
-  content: string
-  size: number
-}
-
-export interface InterceptItemDetail extends InterceptItemSummary {
-  http_version: string | null
-  reason: string | null
-  headers: HeaderPair[]
-  body: MessageBody | null
-  raw_body: RawBody | null
-  request_headers: HeaderPair[]
-  request_body: MessageBody | null
-}
-
-export interface InterceptOptions {
-  enabled: boolean
-  requests: boolean
-  responses: boolean
-  in_scope_only: boolean
-  timeout: number
-  rules?: InterceptRule[]
-}
-
-export type InterceptRuleField = 'host' | 'method' | 'path' | 'url' | 'query' | 'header' | 'status' | 'mime' | 'body'
-
-export type InterceptRuleOperator = 'equals' | 'contains' | 'starts_with' | 'ends_with' | 'wildcard' | 'regex'
-
-export interface InterceptRule {
-  id: string
-  enabled: boolean
-  action: 'include' | 'exclude'
-  target: 'request' | 'response' | 'both'
-  field: InterceptRuleField
-  header_name?: string | null
-  operator: InterceptRuleOperator
-  value: string
-  negate: boolean
-  note?: string | null
-}
-
-export interface InterceptState extends InterceptOptions {
-  held: InterceptItemSummary[]
-  rules?: InterceptRule[]
-}
-
-export interface InterceptEdit {
-  method?: string
-  url?: string
-  status_code?: number
-  reason?: string
-  headers?: HeaderPair[]
-  body?: string
-  body_encoding?: 'utf-8' | 'base64'
-}
-
-export interface InterceptReleased {
-  id: number
-  direction: InterceptDirection
-  vault_id: number | null
-  decision: 'forward' | 'drop'
-  reason: 'user' | 'release' | 'disabled' | 'timeout' | 'stopped' | 'cancelled'
-  edited: boolean
-}
-
-export type McpRedactionMode = 'redact' | 'reveal'
-export type ExportRedactionMode = 'redact' | 'reveal' | 'ask'
-
-export interface RedactionSettings {
-  mcp:    { mode: McpRedactionMode; allow_reveal_argument: boolean }
-  export: { mode: ExportRedactionMode }
-}
-
-export interface RedactionSettingsInput {
-  mcp?:    RedactionSettings['mcp']
-  export?: RedactionSettings['export']
 }

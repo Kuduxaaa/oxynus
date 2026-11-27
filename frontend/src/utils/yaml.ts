@@ -69,3 +69,19 @@ export function tokenizeYamlLine(line: string): Token[] {
   if (comment) out.push({ text: comment, kind: 'comment' })
   return out
 }
+
+/**
+ * Colour of each YAML token kind in the editor.
+ */
+export const TOKEN_COLORS: Record<TokenKind, string> = {
+  plain: 'var(--fg)',
+  indent: 'var(--fg)',
+  dash: 'var(--fg-subtle)',
+  key: 'var(--sev-info)',
+  colon: 'var(--fg-subtle)',
+  string: 'var(--ok)',
+  template: 'var(--accent)',
+  literal: 'var(--sev-medium)',
+  number: 'var(--sev-medium)',
+  comment: 'var(--fg-faint)',
+}

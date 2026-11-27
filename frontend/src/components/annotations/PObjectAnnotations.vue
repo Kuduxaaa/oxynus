@@ -11,11 +11,12 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PObjectNote from './PObjectNote.vue'
 import PTagChip from './PTagChip.vue'
 import PTagPopover from './PTagPopover.vue'
 import type { AnnotationKind, Tag } from '@/api/annotationTypes'
 import { useObjectAnnotation } from '@/composables/useObjectAnnotation'
-import { NOTE_LIMIT, useNoteDraft } from '@/composables/useNoteDraft'
+import { useNoteDraft } from '@/composables/useNoteDraft'
 import { useAnnotationsStore } from '@/stores/annotations'
 
 interface Props {
@@ -24,8 +25,6 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-
-const STATE_LABEL = { idle: '', saving: 'Saving…', saved: 'Saved', error: 'Not saved' } as const
 
 const annotations = useAnnotationsStore()
 const router = useRouter()
@@ -38,7 +37,6 @@ const storedNote = computed<string | null>(() => state.value.note)
 const { draft, state: noteState, edit } = useNoteDraft(draftId, storedNote, props.kind)
 
 const tagsOpen = ref<boolean>(false)
-const field = ref<HTMLTextAreaElement | null>(null)
 
 const tags = computed<Tag[]>(() => state.value.tag_ids.map((tagId) => annotations.tagById.get(tagId)).filter((tag): tag is Tag => tag !== undefined))
 const target = computed(() => [{ id: props.objectId, tag_ids: state.value.tag_ids }])
@@ -49,14 +47,6 @@ function openTag(event: Event, tag: Tag): void {
   }
 
   void router.push({ path: '/proxy', query: { tag: String(tag.id) } })
-}
-
-function onInput(event: Event): void {
-  const area = event.target as HTMLTextAreaElement
-
-  edit(area.value)
-  area.style.height = 'auto'
-  area.style.height = `${Math.min(area.scrollHeight, 260)}px`
 }
 </script>
 
@@ -98,23 +88,7 @@ function onInput(event: Event): void {
       </PTagPopover>
     </div>
 
-    <div class="p-objannot__note">
-      <textarea
-        ref="field"
-        :value="draft"
-        :maxlength="NOTE_LIMIT"
-        :disabled="!loaded"
-        rows="2"
-        placeholder="Your notes: hypotheses, what you tried, what to check next. Markdown is fine."
-        spellcheck="true"
-        aria-label="Note"
-        @input="onInput"
-      />
-      <div class="p-objannot__meta">
-        <span :class="`is-${noteState}`">{{ STATE_LABEL[noteState] }}</span>
-        <span v-if="draft.length > NOTE_LIMIT * 0.8">{{ draft.length.toLocaleString() }} / {{ NOTE_LIMIT.toLocaleString() }}</span>
-      </div>
-    </div>
+    <PObjectNote :draft="draft" :state="noteState" :disabled="!loaded" @edit="edit" />
   </section>
 </template>
 
@@ -208,51 +182,6 @@ function onInput(event: Event): void {
   color: var(--fg);
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.p-objannot__note {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.p-objannot__note textarea {
-  width: 100%;
-  min-height: 60px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: var(--r-3);
-  outline: none;
-  resize: none;
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--fg);
-  transition: box-shadow var(--dur-fast) var(--ease);
-}
-
-.p-objannot__note textarea:focus {
-  box-shadow:
-    inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
-}
-
-.p-objannot__note textarea::placeholder {
-  color: var(--fg-faint);
-}
-
-.p-objannot__meta {
-  display: flex;
-  justify-content: space-between;
-  min-height: 14px;
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
-.p-objannot__meta .is-error {
-  color: var(--err);
 }
 
 .p-objannot-tag-enter-from,

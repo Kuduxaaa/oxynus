@@ -8,6 +8,7 @@
 
 import { nextTick, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PTagDeleteConfirm from './PTagDeleteConfirm.vue'
 import type { Tag, TagColor } from '@/api/annotationTypes'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useUiStore } from '@/stores/ui'
@@ -119,11 +120,7 @@ function remove(): void {
       />
     </div>
 
-    <div v-if="confirming" class="p-tagrow__confirm">
-      <span>{{ tag.count ? `Removes it from ${tag.count.toLocaleString()} ${tag.count === 1 ? 'object' : 'objects'} and from saved views.` : 'Not used anywhere.' }}</span>
-      <button type="button" :disabled="busy" @click="confirming = false">Keep</button>
-      <button type="button" class="is-danger" :disabled="busy" @click="remove">Delete</button>
-    </div>
+    <PTagDeleteConfirm v-if="confirming" :count="tag.count" :busy="busy" @keep="confirming = false" @remove="remove" />
   </li>
 </template>
 
@@ -227,33 +224,5 @@ function remove(): void {
   box-shadow:
     0 0 0 2px var(--surface-2),
     0 0 0 3.5px var(--fg);
-}
-
-.p-tagrow__confirm {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-left: 24px;
-}
-
-.p-tagrow__confirm span {
-  flex: 1;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--fg-subtle);
-}
-
-.p-tagrow__confirm button {
-  height: 26px;
-  padding: 0 10px;
-  border-radius: var(--r-1);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg-muted);
-}
-
-.p-tagrow__confirm button.is-danger {
-  color: #fff;
-  background: var(--err);
 }
 </style>

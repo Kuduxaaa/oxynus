@@ -12,6 +12,7 @@
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import PProxyHostList from './PProxyHostList.vue'
 import PProxyViewList from './PProxyViewList.vue'
 import type { ProxyScope, ProxyTool, ToolItem } from '@/composables/useProxyTools'
 import { useAnnotationsStore } from '@/stores/annotations'
@@ -104,23 +105,7 @@ function removed(id: number): void {
       <PProxyViewList :views="annotations.otherViews" :active="activeView" @pick="(id: number) => pickScope(`view:${id}`)" @removed="removed" />
     </div>
 
-    <div v-if="sortedHosts.length" class="p-proxy-group">
-      <div class="p-proxy-group__label">Hosts <span>{{ sortedHosts.length }}</span></div>
-
-      <button
-        v-for="item in sortedHosts"
-        :key="item.host"
-        type="button"
-        class="p-proxy-host"
-        :class="{ 'is-active': host === item.host }"
-        :title="item.in_scope ? item.host : `${item.host} · out of scope`"
-        @click="pickHost(item.host)"
-      >
-        <span class="p-proxy-host__dot" :class="{ 'is-in': item.in_scope }" />
-        <span class="p-proxy-host__name">{{ item.host }}</span>
-        <span class="p-proxy-nav__count">{{ item.count.toLocaleString() }}</span>
-      </button>
-    </div>
+    <PProxyHostList v-if="sortedHosts.length" :hosts="sortedHosts" :active="host" @pick="pickHost" />
   </PSecondaryNav>
 </template>
 
@@ -214,51 +199,5 @@ function removed(id: number): void {
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--fg-faint);
-}
-
-.p-proxy-host {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: var(--r-2);
-  font-size: 13px;
-  color: var(--fg-muted);
-  text-align: left;
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-}
-
-.p-proxy-host:hover {
-  background: var(--hover);
-  color: var(--fg);
-}
-
-.p-proxy-host.is-active {
-  background: var(--active);
-  color: var(--fg);
-}
-
-.p-proxy-host__dot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--fg-faint);
-  opacity: 0.6;
-}
-
-.p-proxy-host__dot.is-in {
-  background: var(--ok);
-  opacity: 1;
-}
-
-.p-proxy-host__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 </style>

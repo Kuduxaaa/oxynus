@@ -5,22 +5,18 @@
  * owner with their item counts. Archived collections appear on request.
  */
 
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import PPayloadCreateForm from './PPayloadCreateForm.vue'
 import type { PayloadCollection } from '@/api/payloadTypes'
-import { usePayloadActions } from '@/composables/usePayloadActions'
 import { usePayloadsStore } from '@/stores/payloads'
 
 const store = usePayloadsStore()
-const actions = usePayloadActions()
 
 const search = ref<string>('')
 const creating = ref<boolean>(false)
-const name = ref<string>('')
-const global = ref<boolean>(false)
-const input = ref<HTMLInputElement | null>(null)
 
 function matches(collection: PayloadCollection): boolean {
   const query = search.value.trim().toLowerCase()
@@ -43,30 +39,8 @@ const footer = computed<string>(() => {
   return `${count} ${count === 1 ? 'collection' : 'collections'}`
 })
 
-async function startCreate(): Promise<void> {
+function startCreate(): void {
   creating.value = true
-  await nextTick()
-  input.value?.focus()
-}
-
-function cancel(): void {
-  creating.value = false
-  name.value = ''
-}
-
-async function create(): Promise<void> {
-  const value = name.value.trim()
-
-  if (!value) {
-    return cancel()
-  }
-
-  const created = await actions.create({ name: value }, global.value)
-
-  if (created) {
-    cancel()
-    await store.open(created.id)
-  }
 }
 </script>
 
@@ -84,15 +58,7 @@ async function create(): Promise<void> {
         <input v-model="search" type="search" placeholder="Filter collections" aria-label="Filter collections" />
       </label>
 
-      <form v-if="creating" class="p-payside__create" @submit.prevent="create" @keydown.esc="cancel">
-        <input ref="input" v-model="name" type="text" placeholder="Collection name" aria-label="Collection name" maxlength="120" />
-        <div class="p-payside__create-row">
-          <button type="button" class="p-payside__scope" :class="{ 'is-on': !global }" @click="global = false">This vault</button>
-          <button type="button" class="p-payside__scope" :class="{ 'is-on': global }" @click="global = true">Global</button>
-          <span class="p-payside__spacer" />
-          <button type="submit" class="p-payside__create-go" :disabled="!name.trim()">Create</button>
-        </div>
-      </form>
+      <PPayloadCreateForm v-if="creating" @close="creating = false" />
 
       <div v-if="!store.loaded && store.loading" class="p-payside__loading">
         <span v-for="index in 4" :key="index" class="phantom-skeleton" />
@@ -166,8 +132,7 @@ async function create(): Promise<void> {
   color: var(--fg-faint);
 }
 
-.p-payside__search input,
-.p-payside__create input {
+.p-payside__search input {
   flex: 1;
   min-width: 0;
   border: 0;
@@ -175,60 +140,6 @@ async function create(): Promise<void> {
   background: transparent;
   font-size: 12.5px;
   color: var(--fg);
-}
-
-.p-payside__create {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  animation: p-payside-in var(--dur) var(--ease-out);
-}
-
-.p-payside__create input {
-  height: 28px;
-  font-size: 13px;
-}
-
-.p-payside__create-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.p-payside__spacer {
-  flex: 1;
-}
-
-.p-payside__scope {
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
-  font-size: 11.5px;
-  color: var(--fg-faint);
-}
-
-.p-payside__scope.is-on {
-  color: var(--fg);
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.p-payside__create-go {
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--bg);
-  background: var(--fg);
-}
-
-.p-payside__create-go:disabled {
-  opacity: 0.35;
 }
 
 .p-payside__group {
@@ -291,12 +202,5 @@ async function create(): Promise<void> {
 
 .p-payside__archived input {
   accent-color: var(--accent);
-}
-
-@keyframes p-payside-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 </style>

@@ -21,7 +21,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useFlowTable } from '@/composables/useFlowTable'
 import { useFlowTableKeys } from '@/composables/useFlowTableKeys'
 import type { ProxyEntry } from '@/types'
-import { selectMode, type SelectMode } from '@/utils/rowSelection'
+import { rowFromEvent, selectMode, type SelectMode } from '@/utils/rowSelection'
 
 interface Props {
   rows:        ProxyEntry[]
@@ -97,15 +97,8 @@ watch(
   },
 )
 
-function rowAt(event: Event): ProxyEntry | null {
-  const element = (event.target as HTMLElement).closest<HTMLElement>('[data-row]')
-  const id = element ? Number(element.dataset.row) : NaN
-
-  return props.rows.find((row) => row.id === id) ?? null
-}
-
 function onContextMenu(event: MouseEvent): void {
-  menuRow.value = rowAt(event)
+  menuRow.value = rowFromEvent(event, props.rows)
 
   if (!menuRow.value) {
     event.preventDefault()

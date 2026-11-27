@@ -13,7 +13,8 @@ import { computed, nextTick, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PTagChip from '@/components/annotations/PTagChip.vue'
 import PTagPopover from '@/components/annotations/PTagPopover.vue'
-import { NOTE_LIMIT, useNoteDraft } from '@/composables/useNoteDraft'
+import PFlowNote from './PFlowNote.vue'
+import { useNoteDraft } from '@/composables/useNoteDraft'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
@@ -32,7 +33,7 @@ const tagsOpen = defineModel<boolean>('tagsOpen', { default: false })
 const annotations = useAnnotationsStore()
 const ui = useUiStore()
 
-const field = ref<HTMLTextAreaElement | null>(null)
+const field = ref<InstanceType<typeof PFlowNote> | null>(null)
 const writing = ref<boolean>(false)
 
 const flowId = computed<number | null>(() => (props.loaded ? props.request.id : null))
@@ -42,8 +43,6 @@ const { draft, state, edit } = useNoteDraft(flowId, stored)
 
 const tags = computed(() => props.request.tag_ids.map((id) => annotations.tagById.get(id)).filter((tag) => tag !== undefined))
 const showNote = computed<boolean>(() => writing.value || Boolean(draft.value))
-
-const STATE_LABEL = { idle: '', saving: 'Saving…', saved: 'Saved', error: 'Not saved' } as const
 
 watch(() => props.request.id, () => (writing.value = false))
 
@@ -62,14 +61,6 @@ function toggleStar(): void {
 
 function removeTag(id: number): void {
   annotations.retag([props.request.id], [], [id]).catch(ui.fail)
-}
-
-function grow(event: Event): void {
-  const target = event.target as HTMLTextAreaElement
-
-  edit(target.value)
-  target.style.height = 'auto'
-  target.style.height = `${Math.min(target.scrollHeight, 220)}px`
 }
 </script>
 
@@ -104,23 +95,7 @@ function grow(event: Event): void {
       </button>
     </div>
 
-    <div v-if="showNote" class="p-annot__note">
-      <textarea
-        ref="field"
-        :value="draft"
-        :maxlength="NOTE_LIMIT"
-        rows="2"
-        placeholder="What is interesting here? Markdown is fine."
-        spellcheck="true"
-        aria-label="Note"
-        @input="grow"
-        @blur="!draft && (writing = false)"
-      />
-      <div class="p-annot__meta">
-        <span :class="`is-${state}`">{{ STATE_LABEL[state] }}</span>
-        <span v-if="draft.length > NOTE_LIMIT * 0.8">{{ draft.length.toLocaleString() }} / {{ NOTE_LIMIT.toLocaleString() }}</span>
-      </div>
-    </div>
+    <PFlowNote v-if="showNote" ref="field" :draft="draft" :state="state" @edit="edit" @leave="writing = false" />
   </section>
 </template>
 
@@ -190,52 +165,6 @@ function grow(event: Event): void {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-.p-annot__note {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  animation: p-annot-in var(--dur) var(--ease-out);
-}
-
-.p-annot__note textarea {
-  width: 100%;
-  min-height: 52px;
-  padding: 9px 11px;
-  border: 0;
-  border-radius: var(--r-2);
-  outline: none;
-  resize: none;
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--fg);
-  transition: box-shadow var(--dur-fast) var(--ease);
-}
-
-.p-annot__note textarea:focus {
-  box-shadow:
-    inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
-}
-
-.p-annot__note textarea::placeholder {
-  color: var(--fg-faint);
-}
-
-.p-annot__meta {
-  display: flex;
-  justify-content: space-between;
-  min-height: 14px;
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
-.p-annot__meta .is-error {
-  color: var(--err);
-}
-
 .p-annot__tag-enter-from,
 .p-annot__tag-leave-to {
   opacity: 0;
@@ -244,12 +173,5 @@ function grow(event: Event): void {
 
 .p-annot__tag-leave-active {
   transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
-}
-
-@keyframes p-annot-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 </style>

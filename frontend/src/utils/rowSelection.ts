@@ -61,3 +61,13 @@ export function tagCoverage(rows: { tag_ids: number[] }[], tagId: number): 'all'
 
   return carrying === rows.length ? 'all' : 'some'
 }
+
+/**
+ * The row an event happened on, from the nearest `[data-row]` element.
+ */
+export function rowFromEvent<T extends { id: number }>(event: Event, rows: T[]): T | null {
+  const element = (event.target as HTMLElement).closest<HTMLElement>('[data-row]')
+  const id = element ? Number(element.dataset.row) : NaN
+
+  return rows.find((row) => row.id === id) ?? null
+}

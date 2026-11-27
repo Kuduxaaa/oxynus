@@ -19,10 +19,9 @@ import PHistoryDetailAside from './PHistoryDetailAside.vue'
 import PHistoryEmpty from './PHistoryEmpty.vue'
 import PHistoryToolbar from './PHistoryToolbar.vue'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
-import { useFlowActions } from '@/composables/useFlowActions'
 import { useHistoryFilters } from '@/composables/useHistoryFilters'
+import { useHistoryRowActions } from '@/composables/useHistoryRowActions'
 import { isTyping, useHistorySelection } from '@/composables/useHistorySelection'
-import { useComparerStore } from '@/stores/comparer'
 import { useHistoryStore } from '@/stores/history'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
@@ -52,8 +51,6 @@ const emit = defineEmits<{
 const proxy = useProxyStore()
 const history = useHistoryStore()
 const ui = useUiStore()
-const actions = useFlowActions()
-const comparer = useComparerStore()
 
 const toolbar = ref<InstanceType<typeof PHistoryToolbar> | null>(null)
 const noteFocus = ref<number>(0)
@@ -68,38 +65,16 @@ const { search, methods, statuses, tagIds, filters, filtered, activeFilters, cle
 
 const selection = useHistorySelection(filtered)
 
+const { repeat, compare } = useHistoryRowActions({
+  repeat:   (send) => emit('repeat', send),
+  compared: (full) => emit('compared', full),
+})
+
 const openRow = computed<ProxyEntry | undefined>(() => history.rows.find((row) => row.id === proxy.selectedId) ?? proxy.selected)
 
 const total = computed<number>(() => proxy.hosts.reduce((sum, host) => sum + host.count, 0))
 
 const narrowed = computed<boolean>(() => history.filtered || statuses.value.size > 0)
-
-/**
- * Load the row's full exchange, then hand it to the repeater.
- */
-async function repeat(row: ProxyEntry, send: boolean): Promise<void> {
-  try {
-    await proxy.select(row.id)
-    emit('repeat', send)
-  } catch (error) {
-    ui.fail(error)
-  }
-}
-
-/**
- * Put the row into the next comparer slot; once both slots are filled,
- * switch to the comparer.
- */
-async function compare(row: ProxyEntry): Promise<void> {
-  try {
-    const side = comparer.place(await actions.load(row))
-
-    ui.notify(side === 'left' ? 'Added as A — pick a second request to compare' : 'Added as B')
-    emit('compared', side === 'right')
-  } catch (error) {
-    ui.fail(error)
-  }
-}
 
 function writeNote(row: ProxyEntry): void {
   proxy.select(row.id).catch(ui.fail)

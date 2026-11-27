@@ -1,13 +1,11 @@
 <script setup lang="ts">
 /**
- * "New scan" modal — queues a scan of a target through the scans store.
+ * "New scan" panel — queues a scan of a target through the scans store.
  *
  * Picks the engines, narrows the signatures by severity and tag, and tunes
  * crawl depth and HTTP behaviour. Backend refusals (an out-of-scope start
  * URL, for instance) are shown inline. Two-way bound via `v-model:open`.
  */
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
@@ -16,11 +14,8 @@ import PTextarea from '../atoms/PTextarea.vue'
 import PToggle from '../atoms/PToggle.vue'
 import PFilterChip from '../atoms/PFilterChip.vue'
 import PButton from '../atoms/PButton.vue'
-import { useScansStore } from '@/stores/scans'
-import { useTargetsStore } from '@/stores/targets'
-import { useUiStore } from '@/stores/ui'
-import type { EngineInfo, Severity } from '@/api/types'
-import type { Target } from '@/types'
+import { useNewScanForm } from '@/composables/useNewScanForm'
+import { toggle } from '@/utils/scanForm'
 
 interface Props {
   open: boolean
@@ -31,169 +26,31 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
-const scans = useScansStore()
-const targets = useTargetsStore()
-const ui = useUiStore()
-const router = useRouter()
-
-const DEFAULT_ENGINES = ['crawler', 'signature']
-const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low', 'info']
-
-const targetId = ref<string>('')
-const url = ref<string>('')
-const selectedEngines = ref<string[]>([])
-const severities = ref<Severity[]>([])
-const tags = ref<string>('')
-const depth = ref<string>('3')
-const maxPages = ref<string>('100')
-const concurrency = ref<string>('10')
-const followRedirects = ref<boolean>(false)
-const headers = ref<string>('')
-const error = ref<string>('')
-const submitting = ref<boolean>(false)
-
-const available = computed<EngineInfo[]>(() => scans.engines)
-
-const scannable = computed<Target[]>(() => targets.items.filter((t) => !t.is_wildcard))
-
-const targetOptions = computed(() =>
-  scannable.value.map((t) => ({ value: String(t.id), label: t.identifier })),
-)
-
-const target = computed<Target | undefined>(() => scannable.value.find((t) => String(t.id) === targetId.value))
-
-const canSubmit = computed<boolean>(
-  () => !!target.value && url.value.trim() !== '' && selectedEngines.value.length > 0 && !submitting.value,
-)
-
-function defaultUrl(t: Target | undefined): string {
-  return t ? `https://${t.identifier}/` : ''
-}
-
-/**
- * Restore defaults and preselect the requested (or active) target.
- */
-function reset(): void {
-  const preferred =
-    scannable.value.find((t) => t.id === props.targetId) ??
-    scannable.value.find((t) => t.id === targets.activeId) ??
-    scannable.value[0]
-
-  const names = available.value.map((e) => e.name)
-
-  targetId.value = preferred ? String(preferred.id) : ''
-  url.value = defaultUrl(preferred)
-  selectedEngines.value = names.length ? DEFAULT_ENGINES.filter((name) => names.includes(name)) : [...DEFAULT_ENGINES]
-  severities.value = []
-  tags.value = ''
-  depth.value = '3'
-  maxPages.value = '100'
-  concurrency.value = '10'
-  followRedirects.value = false
-  headers.value = ''
-  error.value = ''
-}
-
-watch(
-  () => props.open,
-  (open) => {
-    if (open) {
-      reset()
-    }
-  },
-  { immediate: true },
-)
-
-watch(
-  () => scannable.value.length,
-  () => {
-    if (!target.value && scannable.value[0]) {
-      targetId.value = String(scannable.value[0].id)
-    }
-  },
-)
-
-watch(targetId, () => {
-  url.value = defaultUrl(target.value)
-  error.value = ''
-})
-
-function toggle<T>(list: T[], value: T): T[] {
-  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
-}
-
-/**
- * Parse "Name: value" lines into a header map.
- */
-function parseHeaders(text: string): Record<string, string> {
-  const result: Record<string, string> = {}
-
-  for (const line of text.split('\n')) {
-    const index = line.indexOf(':')
-
-    if (index <= 0) {
-      continue
-    }
-
-    const name = line.slice(0, index).trim()
-    const value = line.slice(index + 1).trim()
-
-    if (name) {
-      result[name] = value
-    }
-  }
-
-  return result
-}
-
-function toInt(value: string, fallback: number): number {
-  const parsed = Number.parseInt(value, 10)
-
-  return Number.isFinite(parsed) ? parsed : fallback
-}
-
 function close(): void {
   emit('update:open', false)
 }
 
-async function submit(): Promise<void> {
-  if (!canSubmit.value || !target.value) {
-    return
-  }
-
-  submitting.value = true
-  error.value = ''
-
-  try {
-    const scan = await scans.create({
-      target_id: target.value.id,
-      url: url.value.trim(),
-      config: {
-        engines: selectedEngines.value,
-        crawl: { depth: toInt(depth.value, 3), max_pages: toInt(maxPages.value, 100) },
-        signatures: {
-          ids: [],
-          tags: tags.value.split(',').map((tag) => tag.trim()).filter(Boolean),
-          severities: severities.value,
-        },
-        http: {
-          concurrency: toInt(concurrency.value, 10),
-          timeout: 15,
-          follow_redirects: followRedirects.value,
-          headers: parseHeaders(headers.value),
-        },
-      },
-    })
-
-    ui.notify(`Scan #${scan.id} queued for ${target.value.identifier}`)
-    close()
-    await router.push('/scans')
-  } catch (failure) {
-    error.value = failure instanceof Error ? failure.message : 'Could not start the scan'
-  } finally {
-    submitting.value = false
-  }
-}
+const {
+  SEVERITIES,
+  targetId,
+  url,
+  selectedEngines,
+  severities,
+  tags,
+  depth,
+  maxPages,
+  concurrency,
+  followRedirects,
+  headers,
+  error,
+  submitting,
+  available,
+  scannable,
+  targetOptions,
+  target,
+  canSubmit,
+  submit,
+} = useNewScanForm(props, close)
 </script>
 
 <template>

@@ -14,36 +14,10 @@ import { useRoute, useRouter } from 'vue-router'
 import PIcon from '../atoms/PIcon.vue'
 import PToriiMark from '../atoms/PToriiMark.vue'
 import PRailButton from '../molecules/PRailButton.vue'
-import type { IconName } from '../icons/icon-paths'
-import type { ViewKey } from '@/types'
 import { useSidebarPanel } from '@/composables/usePanels'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-
-interface NavItem {
-  id:       ViewKey
-  icon:     IconName
-  label:    string
-  path:     string
-  shortcut: string
-}
-
-const PRIMARY: NavItem[] = [
-  { id: 'vaults',     icon: 'vault',     label: 'Vaults',     path: '/',           shortcut: 'G V' },
-  { id: 'proxy',      icon: 'proxy',     label: 'Proxy',      path: '/proxy',      shortcut: 'G P' },
-  { id: 'targets',    icon: 'target',    label: 'Targets',    path: '/targets',    shortcut: 'G T' },
-  { id: 'scans',      icon: 'scan',      label: 'Scans',      path: '/scans',      shortcut: 'G S' },
-  { id: 'findings',   icon: 'bug',       label: 'Findings',   path: '/findings',   shortcut: 'G F' },
-  { id: 'signatures', icon: 'signature', label: 'Signatures', path: '/signatures', shortcut: 'G I' },
-  { id: 'payloads',   icon: 'payload',   label: 'Payloads',   path: '/payloads',   shortcut: 'G L' },
-]
-
-const PLANNED: NavItem[] = [
-  { id: 'workflows', icon: 'workflow', label: 'Workflows', path: '/workflows', shortcut: 'G W' },
-  { id: 'notes',     icon: 'note',     label: 'Notes',     path: '/notes',     shortcut: 'G N' },
-]
-
-const SETTINGS: NavItem = { id: 'settings', icon: 'settings', label: 'Settings', path: '/settings', shortcut: 'G ,' }
+import { PLANNED, PRIMARY, SETTINGS, type NavItem } from '@/utils/navItems'
 
 const CHORD_MS = 900
 

@@ -13,6 +13,8 @@ import { computed, ref } from 'vue'
 import PTimelineTip from './PTimelineTip.vue'
 import {
   latencyPoints,
+  pxToTime,
+  timeToPx,
   timelineTicks,
   zoomWindow,
   TIMELINE_BUCKETS,
@@ -55,17 +57,8 @@ const ticks = computed<TimelineTick[]>(() => timelineTicks(props.windowRange, wi
 
 const hovered = computed<TimelineBucket | null>(() => (hover.value === null ? null : (props.buckets[hover.value] ?? null)))
 
-function x(time: number): number {
-  const { start, end } = props.windowRange
-
-  return ((time - start) / (end - start)) * width.value
-}
-
-function timeAt(px: number): number {
-  const { start, end } = props.windowRange
-
-  return start + (Math.min(Math.max(px, 0), width.value) / Math.max(width.value, 1)) * (end - start)
-}
+const x = (time: number): number => timeToPx(time, props.windowRange, width.value)
+const timeAt = (px: number): number => pxToTime(px, props.windowRange, width.value)
 
 function pointerX(event: PointerEvent | WheelEvent): number {
   const rect = frame.value?.getBoundingClientRect()

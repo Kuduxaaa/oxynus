@@ -224,3 +224,17 @@ export function timelineHosts(entries: ProxyEntry[], limit = TIMELINE_HOST_LIMIT
     .sort((a, b) => b.count - a.count)
     .slice(0, limit)
 }
+
+/**
+ * Horizontal position of a time in a plot of the given width.
+ */
+export function timeToPx(time: number, range: TimelineRange, width: number): number {
+  return ((time - range.start) / (range.end - range.start)) * width
+}
+
+/**
+ * Time at a horizontal position, clamped to the plot.
+ */
+export function pxToTime(px: number, range: TimelineRange, width: number): number {
+  return range.start + (Math.min(Math.max(px, 0), width) / Math.max(width, 1)) * (range.end - range.start)
+}
