@@ -41,7 +41,7 @@ All unchecked items are proposed work or verification tasks. Do not mark a featu
 | Crawler, multi-step requests, concurrency and filtering | Previously inspected source / README |
 | HTTP/HTTPS MITM proxy, CA management, WebSocket tunneling | Previously inspected source; latest behavior not independently tested |
 | Vaults, scope models, findings, assets and UI component system | Previously inspected source; latest backend integration not independently tested |
-| MCP server | Previously inspected source; full feature parity not established |
+| MCP server | In-process Streamable HTTP at `/mcp`; tools cover every REST operation through the same services (docs/mcp.md); no per-agent permissions yet |
 | Redesigned Proxy History, Repeater, Timeline, Settings and message viewer | Latest screenshots; behavior not independently tested |
 | HTTP/2, binary capture support and Botonomus | Maintainer-reported additions; compatibility and integration tests needed |
 
@@ -418,14 +418,14 @@ Official researcher API: <https://docs.bugcrowd.com/hacker-api/getting-started/>
 
 - [ ] Maintain a machine-readable capability manifest and feature parity matrix for GUI, CLI, REST and MCP.
 - [ ] Expose typed research resources: authorized vault metadata, scope snapshots, asset inventory, findings, evidence references, job status and report drafts.
-- [ ] Provide bounded, permission-checked operations through the same application services; separate read-only capabilities from operations with side effects.
+- [x] Provide bounded operations through the same application services; separate read-only capabilities from operations with side effects (tool hints). Permission checks per actor remain open.
 - [ ] Return structured results, stable references, pagination and explicit unsupported/denied states.
 - [ ] Support actor identity, least-privilege tool grants, per-engagement permissions and revocation.
 - [ ] Require explicit human approvals for sensitive active testing and external submissions; do not grant agents unrestricted proxy, credential or network access.
 - [ ] Protect against prompt injection in captured messages, websites, reports and imported content by treating them as untrusted data.
 - [ ] Redact secrets from model-facing tool outputs; expose only necessary evidence and metadata.
 - [ ] Add interface contract and authorization parity tests; permissions may intentionally differ between human and agent interfaces.
-- [ ] Document MCP setup, transport, capability discovery, configuration and errors.
+- [x] Document MCP setup, transport, capability discovery, configuration and errors (docs/mcp.md).
 
 **Exit gate:** The same supported read operation returns consistent canonical state across clients. Policy denials cannot be bypassed by switching interfaces. Plugins and workflows cannot silently gain new capabilities.
 
@@ -611,7 +611,7 @@ Provider access, schemas, platform terms and engagement policies may change. Rec
 - **ph-proxy**: forward proxy with MITM TLS (auto-generated CA), WebSocket
   tunnelling.
 - **CLI** (`ph scan`, `ph template list|validate|info`, `ph proxy`).
-- **MCP server** for AI agents (scan, crawl, templates, raw HTTP).
+- **MCP server** inside the backend with the same tools as the interface (vaults, targets, findings, scans, signatures, proxy, history, replay, intercept).
 
 ### Workstation (foundation milestone)
 - REST API and WebSocket realtime channel.

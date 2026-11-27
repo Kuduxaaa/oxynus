@@ -1,0 +1,162 @@
+"""
+Scan tools: engines, start, follow, cancel and delete scans.
+
+Scans run in the backend's scan runner, the same one the interface uses;
+progress and logs are visible in both while the scan executes.
+"""
+
+from typing import Annotated, Any, Dict, List, Optional
+
+from pydantic import Field
+
+from app.models import ScanStatus
+from app.mcp.toolkit import Toolkit
+from app.mcp.tools.params import ScanId, TargetId, VaultId
+from app.schemas.scan import EngineInfo, ScanConfig, ScanCreate, ScanRead
+
+
+def register(toolkit: Toolkit) -> None:
+    """
+    Register the scan tools.
+
+    Args:
+        toolkit: Tool registry bound to the runtime.
+    """
+
+    @toolkit.tool('engine_list', read_only=True)
+    async def engine_list() -> List[EngineInfo]:
+        """
+        List the scan engines that can be used in a scan pipeline.
+
+        Engines run in order and pass artifacts along (the crawler produces
+        endpoints the signature engine consumes).
+
+        Returns:
+            [{name, title, description, consumes, produces}].
+        """
+
+        async with toolkit.services() as services:
+            return services.scans.engines()
+
+    @toolkit.tool('scan_list', read_only=True)
+    async def scan_list(
+        vault_id:  VaultId,
+        target_id: Annotated[Optional[int], Field(description='Only scans of this target.')] = None,
+        status:    Annotated[Optional[ScanStatus], Field(description='Only scans in this state.')] = None,
+    ) -> List[ScanRead]:
+        """
+        List the scans of a vault, newest first.
+
+        Returns:
+            [Scan] with id, target_id, target_identifier, status, config,
+            result_summary, findings_count, started_at, completed_at.
+        """
+
+        async with toolkit.services() as services:
+            return await services.scans.list(vault_id, target_id, status)
+
+    @toolkit.tool('scan_start', open_world=True)
+    async def scan_start(
+        vault_id:  VaultId,
+        target_id: TargetId,
+        url:       Annotated[Optional[str], Field(description='Start URL; defaults to https://<target>. Must be in scope.', max_length=2048)] = None,
+        config:    Annotated[Optional[ScanConfig], Field(description=(
+            'Pipeline options. engines (default ["crawler","signature"]); crawl {depth 0-10, max_pages}; '
+            'signatures {ids, tags, severities} (empty = all active); http {concurrency, timeout, '
+            'follow_redirects, headers}. Omit for defaults.'
+        ))] = None,
+    ) -> ScanRead:
+        """
+        Queue a scan of a target; it starts as soon as a worker is free.
+
+        The start URL must be in the vault scope and the target must not be a
+        wildcard. Every request the engines send is checked against the scope
+        too. Follow it with scan_get / scan_logs; findings appear in
+        finding_list as they are found.
+
+        Returns:
+            The queued scan (status "queued").
+        """
+
+        payload = ScanCreate.model_validate({
+            key: value
+            for key, value in {'target_id': target_id, 'url': url, 'config': config}.items()
+            if value is not None
+        })
+
+        async with toolkit.services() as services:
+            return await services.scans.create(vault_id, payload)
+
+    @toolkit.tool('scan_get', read_only=True)
+    async def scan_get(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+        """
+        Status and live progress of a scan, without its log.
+
+        Poll this while a scan is queued or running.
+
+        Returns:
+            Scan fields plus progress {stage, done, total, ...} and
+            log_lines (number of log lines available from scan_logs).
+        """
+
+        async with toolkit.services() as services:
+            detail = await services.scans.detail(vault_id, scan_id)
+
+        result = detail.model_dump(mode='json', exclude={'log'})
+        result['log_lines'] = len(detail.log)
+
+        return result
+
+    @toolkit.tool('scan_logs', read_only=True)
+    async def scan_logs(
+        vault_id: VaultId,
+        scan_id:  ScanId,
+        tail:     Annotated[int, Field(ge=1, le=5000, description='Number of most recent lines to return.')] = 200,
+    ) -> Dict[str, Any]:
+        """
+        Activity log of a scan: live while it runs, stored once it finished.
+
+        Returns:
+            {id, status, total, lines: [{ts, level, text}]} with the last
+            `tail` lines.
+        """
+
+        async with toolkit.services() as services:
+            detail = await services.scans.detail(vault_id, scan_id)
+
+        return {
+            'id':     detail.id,
+            'status': detail.status,
+            'total':  len(detail.log),
+            'lines':  detail.log[-tail:],
+        }
+
+    @toolkit.tool('scan_cancel')
+    async def scan_cancel(vault_id: VaultId, scan_id: ScanId) -> ScanRead:
+        """
+        Cancel a queued or running scan.
+
+        Fails with "invalid_state" when it already finished.
+
+        Returns:
+            The scan as it is now.
+        """
+
+        async with toolkit.services() as services:
+            return await services.scans.cancel(vault_id, scan_id)
+
+    @toolkit.tool('scan_delete', destructive=True)
+    async def scan_delete(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+        """
+        Delete a finished scan; its findings are kept.
+
+        Cancel an active scan first.
+
+        Returns:
+            {deleted: scan_id}.
+        """
+
+        async with toolkit.services() as services:
+            await services.scans.delete(vault_id, scan_id)
+
+        return {'deleted': scan_id}

@@ -28,11 +28,20 @@ class OriginGuardMiddleware:
     Origin header that is not allowed, or is marked `Sec-Fetch-Site:
     cross-site` by the browser. Non-browser clients send neither header and
     are unaffected.
+
+    Endpoints that must not be driven by other websites at all, such as the
+    MCP endpoint, pass an empty `safe_methods` so every method is checked.
     """
 
-    def __init__(self, app: ASGIApp, allowed_origins: Iterable[str]):
+    def __init__(
+        self,
+        app:             ASGIApp,
+        allowed_origins: Iterable[str],
+        safe_methods:    Iterable[str] = SAFE_METHODS,
+    ):
         self.app = app
         self.allowed = frozenset(allowed_origins)
+        self.safe_methods = frozenset(safe_methods)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """
@@ -44,7 +53,7 @@ class OriginGuardMiddleware:
             send: ASGI send callable.
         """
 
-        if scope['type'] != 'http' or scope['method'] in SAFE_METHODS:
+        if scope['type'] != 'http' or scope['method'] in self.safe_methods:
             await self.app(scope, receive, send)
             return
 

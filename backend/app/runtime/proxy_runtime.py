@@ -63,6 +63,7 @@ class ProxyRuntime:
         advertise_host:    Optional[str] = None,
         advertise_port:    Optional[int] = None,
         intercept_timeout: float = HOLD_TIMEOUT,
+        ca_cert_url:       str = '/api/v1/proxy/ca.pem',
     ):
         self._session_factory = session_factory
         self._bus = bus
@@ -70,6 +71,7 @@ class ProxyRuntime:
         self._ca_dir = ca_dir
         self._advertise_host = advertise_host
         self._advertise_port = advertise_port
+        self._ca_cert_url = ca_cert_url
 
         self._certs: Optional[CertManager] = None
         self._server: Optional[ProxyServer] = None
@@ -142,7 +144,7 @@ class ProxyRuntime:
             bind_host    = self._settings.host,
             bind_port    = self._settings.port,
             vault_id     = self._vault_id,
-            ca_cert_url  = '/api/v1/proxy/ca.pem',
+            ca_cert_url  = self._ca_cert_url,
             error        = self._error,
             intercepting = self.intercept.enabled,
             held         = len(self.intercept.queue),

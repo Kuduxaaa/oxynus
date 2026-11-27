@@ -4,7 +4,8 @@ Phantom API application.
 `create_app` builds a fully wired FastAPI application. The runtime container
 (event bus, scan runner, proxy) lives on `app.state` and is started and
 stopped by the lifespan handler, so every application instance, including
-test instances, is isolated.
+test instances, is isolated. The MCP server is built on the same container
+and served at `/mcp`, so agents and the interface share one live state.
 """
 
 from contextlib import asynccontextmanager
@@ -20,6 +21,7 @@ from app.api.security import OriginGuardMiddleware
 from app.api.v1 import api_router
 from app.config import Settings, settings as default_settings
 from app.database import SessionFactory
+from app.mcp.server import build_server as build_mcp_server, mount as mount_mcp
 from app.runtime.container import Container
 from app.utils.logger import logger
 
@@ -41,18 +43,20 @@ def create_app(
 
     settings = settings or default_settings
     container = Container.build(settings, session_factory or SessionFactory)
+    mcp_server = build_mcp_server(container)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         """
-        Start and stop the runtime container.
+        Start and stop the runtime container and the MCP session manager.
         """
 
         logger.info('Starting %s %s', settings.PROJECT_NAME, settings.VERSION)
         await container.start()
 
         try:
-            yield
+            async with mcp_server.session_manager.run():
+                yield
 
         finally:
             await container.stop()
@@ -66,6 +70,7 @@ def create_app(
     )
 
     app.state.container = container
+    app.state.mcp = mcp_server
 
     app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.CORS_ORIGINS)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
@@ -80,6 +85,7 @@ def create_app(
 
     register_error_handlers(app)
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+    mount_mcp(app, mcp_server, settings)
 
     return app
 

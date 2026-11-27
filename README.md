@@ -54,6 +54,21 @@ python ph template validate
 python ph proxy                                        # standalone proxy on 127.0.0.1:8080
 ```
 
+### MCP (AI agents)
+
+The backend serves an MCP endpoint whose tools do everything the interface
+does. They run on the same live workstation: proxy, intercept, history,
+replay, scans, findings, signatures and vaults.
+
+```bash
+claude mcp add --transport http phantom http://127.0.0.1:8000/mcp
+# Docker: http://127.0.0.1:3000/api/v1/mcp
+```
+
+`backend/mcp_server.py` is a stdio bridge to that endpoint, for clients that
+can only launch a command. See [docs/mcp.md](docs/mcp.md) for the tool list
+and safety notes.
+
 ### Tests
 
 ```bash
@@ -77,7 +92,8 @@ cd backend && pip install -r requirements-dev.txt && python -m pytest
 - **Signatures**: 26 built-in templates plus your own, validated by the
   backend parser and validator.
 - **Findings** with evidence and triage status.
-- **CLI** (`ph`) and an **MCP server** for AI agents.
+- **MCP server** inside the backend with the same tools as the interface
+  ([docs/mcp.md](docs/mcp.md)), and the `ph` CLI.
 
 Everything that is not built yet is listed in [ROADMAP.md](ROADMAP.md).
 

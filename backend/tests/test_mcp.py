@@ -1,0 +1,481 @@
+"""
+MCP tests: the tool set, the HTTP endpoint and its guards, and the tools
+driving the live workstation end to end.
+
+Tool calls go through the mounted Streamable HTTP endpoint (`/mcp`) of the
+running test application, the same path a real MCP client uses, so the
+tools act on the same container, proxy and intercept queue as the REST API
+the tests compare them with.
+"""
+
+import base64
+import json
+
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, List, Optional, Tuple
+
+from fastapi.testclient import TestClient
+from mcp import Client
+
+from app.config import Settings
+from tests.test_api import VALID_TEMPLATE
+from tests.test_proxy_intercept import EchoServer, browse, echo, pool, wait_until  # noqa: F401
+
+
+HEADERS = {
+    'Accept':       'application/json, text/event-stream',
+    'Content-Type': 'application/json',
+}
+
+EXPECTED_TOOLS = {
+    'system_info',
+    'vault_list', 'vault_get', 'vault_create', 'vault_update', 'vault_delete',
+    'target_list', 'target_get', 'target_create', 'target_update', 'target_delete',
+    'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_delete',
+    'engine_list', 'scan_list', 'scan_start', 'scan_get', 'scan_logs', 'scan_cancel', 'scan_delete',
+    'signature_list', 'signature_get', 'signature_validate', 'signature_create',
+    'signature_update', 'signature_set_active', 'signature_delete',
+    'proxy_status', 'proxy_start', 'proxy_stop', 'proxy_set_vault',
+    'proxy_settings_get', 'proxy_settings_update', 'proxy_ca_certificate',
+    'flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_replay', 'flow_clear',
+    'intercept_get', 'intercept_update', 'intercept_list', 'intercept_get_item',
+    'intercept_forward', 'intercept_drop', 'intercept_release_all',
+}
+
+
+def rpc(client: TestClient, method: str, params: Optional[dict] = None, path: str = '/mcp', **headers: str) -> Any:
+    """
+    Send one JSON-RPC request to the MCP endpoint.
+
+    Args:
+        client: Application client.
+        method: JSON-RPC method.
+        params: Request parameters.
+        path: Endpoint path.
+        **headers: Extra HTTP headers.
+
+    Returns:
+        The httpx response.
+    """
+
+    message = {'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params or {}}
+
+    return client.post(path, headers={**HEADERS, **headers}, json=message)
+
+
+def call(client: TestClient, name: str, /, **arguments: Any) -> Tuple[bool, Any]:
+    """
+    Call a tool over the HTTP endpoint.
+
+    Args:
+        client: Application client.
+        name: Tool name.
+        **arguments: Tool arguments.
+
+    Returns:
+        (is_error, decoded JSON result).
+    """
+
+    response = rpc(client, 'tools/call', {'name': name, 'arguments': arguments})
+
+    assert response.status_code == 200, response.text
+
+    result = response.json()['result']
+
+    return bool(result.get('isError')), json.loads(result['content'][0]['text'])
+
+
+def tool(client: TestClient, name: str, /, **arguments: Any) -> Any:
+    """
+    Call a tool that must succeed.
+
+    Returns:
+        Decoded JSON result.
+    """
+
+    is_error, result = call(client, name, **arguments)
+
+    assert not is_error, result
+
+    return result
+
+
+def tool_error(client: TestClient, name: str, /, **arguments: Any) -> Dict[str, Any]:
+    """
+    Call a tool that must fail.
+
+    Returns:
+        The error object {code, message, details}.
+    """
+
+    is_error, result = call(client, name, **arguments)
+
+    assert is_error, result
+
+    return result['error']
+
+
+def test_lists_every_tool_with_schema_and_hints(client: TestClient) -> None:
+    """
+    An MCP client sees the full tool set, each with a description, an input
+    schema and read-only / destructive hints.
+    """
+
+    async def listing() -> List[Any]:
+        """
+        List tools through the SDK client connected in-process.
+        """
+
+        async with Client(client.app.state.mcp) as session:
+            return (await session.list_tools()).tools
+
+    tools = {item.name: item for item in client.portal.call(listing)}
+
+    assert set(tools) == EXPECTED_TOOLS
+
+    for item in tools.values():
+        assert item.description and item.input_schema['type'] == 'object'
+
+    assert tools['flow_list'].annotations.read_only_hint is True
+    assert tools['vault_delete'].annotations.destructive_hint is True
+    assert tools['target_create'].input_schema['required'] == ['vault_id', 'identifier']
+
+
+def test_http_endpoint_handshake_and_origin_guard(client: TestClient) -> None:
+    """
+    Local MCP clients (no Origin) can use both endpoint paths; other
+    websites, cross-site browser requests and unknown hosts are refused.
+    """
+
+    initialize = {
+        'protocolVersion': '2025-06-18',
+        'capabilities':    {},
+        'clientInfo':      {'name': 'pytest', 'version': '1'},
+    }
+
+    for path in ('/mcp', '/api/v1/mcp'):
+        response = rpc(client, 'initialize', initialize, path=path)
+
+        assert response.status_code == 200
+        assert response.json()['result']['serverInfo']['name'] == 'phantom'
+        assert 'vault' in response.json()['result']['instructions']
+
+    assert rpc(client, 'tools/list', Origin='http://127.0.0.1:5173').status_code == 200
+
+    foreign = rpc(client, 'tools/list', Origin='https://attacker.example')
+
+    assert foreign.status_code == 403
+    assert foreign.json()['error']['code'] == 'forbidden_origin'
+    assert rpc(client, 'tools/list', **{'Sec-Fetch-Site': 'cross-site'}).status_code == 403
+    assert client.get('/mcp', headers={'Origin': 'https://attacker.example'}).status_code == 403
+    assert rpc(client, 'tools/list', Host='attacker.example').status_code == 400
+
+    form = client.post('/mcp', content=b'x=1', headers={'Content-Type': 'application/x-www-form-urlencoded'})
+
+    assert form.status_code == 400
+
+
+def test_vault_target_finding_workflow_matches_rest(client: TestClient) -> None:
+    """
+    Vaults, targets and findings created through MCP are the same records
+    the REST API (and so the interface) serves.
+    """
+
+    vault = tool(client, 'vault_create', name='Lab', target_domain='127.0.0.1', scope_in=['127.0.0.1', 'localhost'])
+
+    assert vault['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': []}
+
+    updated = tool(client, 'vault_update', vault_id=vault['id'], scope_out=['localhost'])
+
+    assert updated['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': ['localhost']}
+    assert tool(client, 'vault_get', vault_id=vault['id'])['name'] == 'Lab'
+    assert [item['id'] for item in tool(client, 'vault_list')] == [vault['id']]
+
+    target = tool(client, 'target_create', vault_id=vault['id'], identifier='http://127.0.0.1:8000/login')
+
+    assert target['identifier'] == '127.0.0.1'
+    assert tool(client, 'target_get', vault_id=vault['id'], target_id=target['id'])['id'] == target['id']
+    assert tool(client, 'target_update', vault_id=vault['id'], target_id=target['id'], tech_stack=['nginx'])['tech_stack'] == ['nginx']
+    assert tool_error(client, 'target_create', vault_id=vault['id'], identifier='127.0.0.1')['code'] == 'conflict'
+
+    finding = tool(
+        client, 'finding_create',
+        vault_id     = vault['id'],
+        target_id    = target['id'],
+        title        = 'Reflected XSS',
+        severity     = 'high',
+        affected_url = 'http://127.0.0.1/search?q=x',
+    )
+
+    assert finding['status'] == 'new'
+    assert finding['target_identifier'] == '127.0.0.1'
+
+    listed = tool(client, 'finding_list', vault_id=vault['id'], severity=['high'], status=['new'])
+
+    assert [item['id'] for item in listed] == [finding['id']]
+    assert tool(client, 'finding_list', vault_id=vault['id'], severity=['low']) == []
+
+    reported = tool(client, 'finding_update', vault_id=vault['id'], finding_id=finding['id'], status='reported', poc='curl ...')
+
+    assert reported['reported_at'] is not None
+
+    rest = client.get(f'/api/v1/vaults/{vault["id"]}/findings/{finding["id"]}').json()
+
+    assert rest == tool(client, 'finding_get', vault_id=vault['id'], finding_id=finding['id'])
+    assert rest['status'] == 'reported'
+    assert rest['poc'] == 'curl ...'
+
+    assert tool(client, 'finding_delete', vault_id=vault['id'], finding_id=finding['id']) == {'deleted': finding['id']}
+    assert tool(client, 'target_delete', vault_id=vault['id'], target_id=target['id']) == {'deleted': target['id']}
+    assert tool(client, 'vault_delete', vault_id=vault['id']) == {'deleted': vault['id']}
+    assert client.get('/api/v1/vaults').json() == []
+    assert tool_error(client, 'vault_get', vault_id=vault['id'])['code'] == 'not_found'
+
+
+def test_scope_violations_are_clear_tool_errors(client: TestClient, vault: dict) -> None:
+    """
+    Out-of-scope targets, scans and replays are refused with the API's
+    error code and a message naming the host and the vault.
+    """
+
+    error = tool_error(client, 'target_create', vault_id=vault['id'], identifier='evil.example')
+
+    assert error['code'] == 'out_of_scope'
+    assert error['message'] == 'evil.example is outside the scope of vault "Lab"'
+
+    target = tool(client, 'target_create', vault_id=vault['id'], identifier='127.0.0.1')
+
+    assert tool_error(client, 'scan_start', vault_id=vault['id'], target_id=target['id'], url='http://evil.example/')['code'] == 'out_of_scope'
+    assert tool_error(client, 'flow_replay', vault_id=vault['id'], method='GET', url='http://evil.example/')['code'] == 'out_of_scope'
+    assert client.get(f'/api/v1/vaults/{vault["id"]}/scans').json() == []
+
+    invalid = tool_error(client, 'vault_update', vault_id=vault['id'], scope_in=['not a host'])
+
+    assert invalid['code'] == 'invalid_value'
+    assert invalid['details'][0]['field'] == 'in.0'
+
+
+def test_proxy_settings_and_intercept_share_live_state(client: TestClient, vault: dict, settings: Settings) -> None:
+    """
+    Proxy settings and the intercept switch read and written through MCP
+    are the runtime state the REST API reports.
+    """
+
+    assert tool(client, 'proxy_settings_get') == client.get('/api/v1/proxy/settings').json()
+    assert tool(client, 'system_info')['proxy'] == client.get('/api/v1/proxy/status').json()
+
+    state = tool(client, 'intercept_get')
+
+    assert state == client.get('/api/v1/proxy/intercept').json()
+    assert state['enabled'] is False
+
+    updated = tool(client, 'intercept_update', enabled=True, responses=True)
+
+    assert updated['enabled'] is True
+    assert updated['responses'] is True
+    assert client.get('/api/v1/proxy/intercept').json()['enabled'] is True
+    assert client.get('/api/v1/proxy/status').json()['intercepting'] is True
+    assert tool(client, 'intercept_list') == []
+    assert tool_error(client, 'intercept_get_item', item_id=1)['code'] == 'not_found'
+
+    certificate = tool(client, 'proxy_ca_certificate', include_pem=True)
+
+    assert certificate['pem'] == client.get('/api/v1/proxy/ca.pem').text
+    assert 'PRIVATE' not in certificate['pem']
+    assert certificate['download_url'] == client.get('/api/v1/proxy/status').json()['ca_cert_url']
+
+    status = tool(client, 'proxy_start', vault_id=vault['id'])
+
+    assert status['running'] is True
+    assert status['bind_port'] == settings.PROXY_PORT
+    assert client.get('/api/v1/proxy/status').json()['running'] is True
+    assert tool(client, 'proxy_set_vault', vault_id=vault['id'])['vault_id'] == vault['id']
+    assert tool_error(client, 'proxy_set_vault', vault_id=9999)['code'] == 'not_found'
+    assert tool(client, 'proxy_stop')['running'] is False
+
+
+def test_recorded_flow_list_detail_body_and_clear(
+    client:   TestClient,
+    vault:    dict,
+    echo:     EchoServer,
+    settings: Settings,
+    pool:     ThreadPoolExecutor,
+) -> None:
+    """
+    Traffic captured by the proxy started through MCP is listed, inspected
+    and downloaded through MCP.
+    """
+
+    tool(client, 'proxy_start', vault_id=vault['id'])
+
+    response = browse(pool, settings, 'POST', f'{echo.url}/submit?x=1', content=b'  payload  ').result(timeout=30)
+
+    assert response.status_code == 200
+
+    page = wait_until(lambda: (lambda result: result if result['flows'] else None)(
+        tool(client, 'flow_list', vault_id=vault['id'])
+    ))
+
+    flow = page['flows'][0]
+
+    assert page['next_before_id'] is None
+    assert flow['method'] == 'POST'
+    assert flow['path'] == '/submit'
+    assert flow['in_scope'] is True
+    assert tool(client, 'flow_list', vault_id=vault['id'], method='GET')['flows'] == []
+    assert tool(client, 'flow_list', vault_id=vault['id'], status_class=2, search='submit')['flows'][0]['id'] == flow['id']
+    assert tool(client, 'flow_hosts', vault_id=vault['id']) == [{'host': '127.0.0.1', 'in_scope': True, 'count': 1}]
+
+    detail = tool(client, 'flow_get', vault_id=vault['id'], flow_id=flow['id'])
+
+    assert detail['request_body']['content'] == '  payload  '
+    assert detail['response_body']['clipped'] is False
+    assert json.loads(detail['response_body']['content'])['body'] == '  payload  '
+
+    clipped = tool(client, 'flow_get', vault_id=vault['id'], flow_id=flow['id'], max_body_chars=5)
+
+    assert clipped['response_body']['clipped'] is True
+    assert len(clipped['response_body']['content']) == 5
+
+    rest = client.get(f'/api/v1/vaults/{vault["id"]}/flows/{flow["id"]}/body/response').content
+    first = tool(client, 'flow_body', vault_id=vault['id'], flow_id=flow['id'], part='response', max_bytes=10)
+    rest_of = tool(client, 'flow_body', vault_id=vault['id'], flow_id=flow['id'], part='response', offset=10)
+
+    assert first['total_bytes'] == len(rest)
+    assert first['more'] is True
+    assert rest_of['more'] is False
+    assert base64.b64decode(first['data']) + base64.b64decode(rest_of['data']) == rest
+
+    replayed = tool(client, 'flow_replay', vault_id=vault['id'], method='PUT', url=f'{echo.url}/again', body='\n body \n')
+
+    assert replayed['source'] == 'replay'
+    assert echo.received[-1]['body'] == '\n body \n'
+
+    assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 2}
+    assert client.get(f'/api/v1/vaults/{vault["id"]}/flows').json() == []
+
+    tool(client, 'proxy_stop')
+
+
+def test_intercept_forward_with_edit_and_drop(
+    client:   TestClient,
+    vault:    dict,
+    echo:     EchoServer,
+    settings: Settings,
+    pool:     ThreadPoolExecutor,
+) -> None:
+    """
+    A request held by the proxy is seen, edited and forwarded through MCP;
+    the next one is dropped.
+    """
+
+    tool(client, 'proxy_start', vault_id=vault['id'])
+    tool(client, 'intercept_update', enabled=True)
+
+    pending = browse(pool, settings, 'POST', f'{echo.url}/submit', content=b'original')
+    item = wait_until(lambda: (tool(client, 'intercept_list') or [None])[0])
+
+    assert item['direction'] == 'request'
+    assert client.get('/api/v1/proxy/intercept').json()['held'][0]['id'] == item['id']
+
+    detail = tool(client, 'intercept_get_item', item_id=item['id'])
+
+    assert detail['raw_body'] == {'encoding': 'utf-8', 'content': 'original', 'size': 8}
+
+    released = tool(client, 'intercept_forward', item_id=item['id'], body='edited by agent', url=f'{echo.url}/edited')
+
+    assert released['decision'] == 'forward'
+    assert released['edited'] is True
+    assert pending.result(timeout=30).status_code == 200
+    assert echo.received[-1]['path'] == '/edited'
+    assert echo.received[-1]['body'] == 'edited by agent'
+    assert tool_error(client, 'intercept_forward', item_id=item['id'])['code'] == 'conflict'
+    assert tool_error(client, 'intercept_forward', item_id=item['id'] + 1, status_code=200)['code'] == 'not_found'
+
+    dropped = browse(pool, settings, 'GET', f'{echo.url}/drop-me')
+    item = wait_until(lambda: (tool(client, 'intercept_list') or [None])[0])
+
+    assert tool(client, 'intercept_drop', item_id=item['id'])['decision'] == 'drop'
+    assert dropped.result(timeout=30).status_code == 502
+
+    kept = browse(pool, settings, 'GET', f'{echo.url}/released')
+    wait_until(lambda: tool(client, 'intercept_list'))
+
+    assert tool(client, 'intercept_release_all') == {'released': 1}
+    assert kept.result(timeout=30).status_code == 200
+
+    tool(client, 'intercept_update', enabled=False)
+    tool(client, 'proxy_stop')
+
+
+def test_signature_tools_follow_api_rules(client: TestClient) -> None:
+    """
+    Signatures are validated by the engine; built-ins stay read-only.
+    """
+
+    builtin = tool(client, 'signature_list', source='builtin')
+
+    assert len(builtin) >= 20
+    assert 'template' in tool(client, 'signature_get', signature_pk=builtin[0]['id'])
+
+    assert tool(client, 'signature_validate', template=VALID_TEMPLATE)['valid'] is True
+    assert tool(client, 'signature_validate', template='id: x\nseverity: extreme\n')['valid'] is False
+    assert tool_error(client, 'signature_create', template='id: x\nseverity: extreme\n')['code'] == 'signature_invalid'
+
+    created = tool(client, 'signature_create', template=VALID_TEMPLATE)
+
+    assert created['source'] == 'user'
+    assert tool_error(client, 'signature_create', template=VALID_TEMPLATE)['code'] == 'conflict'
+
+    renamed = tool(client, 'signature_update', signature_pk=created['id'], template=VALID_TEMPLATE.replace('Lab reflection', 'Renamed'))
+
+    assert renamed['name'] == 'Renamed'
+    assert tool(client, 'signature_set_active', signature_pk=created['id'], active=False)['is_active'] is False
+    assert tool(client, 'signature_list', search='lab-reflection', active=False)[0]['id'] == created['id']
+    assert tool(client, 'signature_delete', signature_pk=created['id']) == {'deleted': created['id']}
+
+    assert tool_error(client, 'signature_update', signature_pk=builtin[0]['id'], template=VALID_TEMPLATE)['code'] == 'conflict'
+    assert tool_error(client, 'signature_delete', signature_pk=builtin[0]['id'])['code'] == 'conflict'
+    assert tool(client, 'signature_set_active', signature_pk=builtin[0]['id'], active=False)['is_active'] is False
+
+
+def test_scan_started_through_mcp_runs_and_reports(client: TestClient, vault: dict, lab_server: str) -> None:
+    """
+    A scan started through MCP runs in the shared scan runner, exposes its
+    progress and log, and records findings.
+    """
+
+    assert {engine['name'] for engine in tool(client, 'engine_list')} >= {'crawler', 'signature'}
+
+    target = tool(client, 'target_create', vault_id=vault['id'], identifier='127.0.0.1')
+
+    scan = tool(
+        client, 'scan_start',
+        vault_id  = vault['id'],
+        target_id = target['id'],
+        url       = f'{lab_server}/',
+        config    = {'signatures': {'tags': ['xss']}},
+    )
+
+    assert scan['status'] == 'queued'
+
+    final = wait_until(
+        lambda: (lambda current: current if current['status'] in {'completed', 'failed', 'cancelled'} else None)(
+            tool(client, 'scan_get', vault_id=vault['id'], scan_id=scan['id'])
+        ),
+        timeout = 120,
+    )
+
+    assert final['status'] == 'completed'
+    assert final['log_lines'] > 0
+    assert 'log' not in final
+
+    logs = tool(client, 'scan_logs', vault_id=vault['id'], scan_id=scan['id'], tail=1)
+
+    assert logs['total'] == final['log_lines']
+    assert logs['lines'][0]['text'].startswith('Scan completed')
+    assert any('/search' in (item['affected_url'] or '') for item in tool(client, 'finding_list', vault_id=vault['id']))
+    assert tool(client, 'scan_list', vault_id=vault['id'], status='completed')[0]['id'] == scan['id']
+    assert tool_error(client, 'scan_cancel', vault_id=vault['id'], scan_id=scan['id'])['code'] == 'invalid_state'
+    assert tool(client, 'scan_delete', vault_id=vault['id'], scan_id=scan['id']) == {'deleted': scan['id']}
+    assert tool(client, 'scan_list', vault_id=vault['id']) == []

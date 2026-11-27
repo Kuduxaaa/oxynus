@@ -7,7 +7,11 @@ from app.config import settings
 def setup_logger(name: str) -> logging.Logger:
     """
     Setup application logger.
-    
+
+    The logger writes through its own handler and does not propagate to the
+    root logger, so a library that configures the root logger (the MCP SDK
+    calls `logging.basicConfig`) cannot print its lines twice.
+
     Args:
         name: Logger name
         
@@ -28,7 +32,9 @@ def setup_logger(name: str) -> logging.Logger:
     
     handler.setFormatter(formatter)
     logger.addHandler(handler)
-    
+
+    logger.propagate = False
+
     return logger
 
 
