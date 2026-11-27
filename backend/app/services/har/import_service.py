@@ -14,11 +14,12 @@ from app.core.har import EntryError, ImportedEntry, load_document, parse_entry
 from app.core.har.limits import IMPORT_BATCH
 from app.core.redaction import in_agent_call
 from app.models import FlowSource
-from app.repositories import ProxyFlowRepository
+from app.repositories import ProxyFlowRepository, WsFrameRepository, WsSessionRepository
 from app.schemas.har import HarImportResult
 from app.services.base import BaseService
 from app.services.capture import CaptureService
 from app.services.har.import_report import ImportReport
+from app.services.har.import_websocket import frame_rows, session_values
 from app.services.vault_service import VaultService
 
 
@@ -76,6 +77,7 @@ def flow_row(entry: ImportedEntry, vault_id: int, in_scope: bool, batch: str) ->
         'edited':             entry.edited,
         'import_batch':       batch,
         'created_at':         entry.finished_at,
+        'kind':               entry.kind,
     }
 
 
@@ -93,6 +95,8 @@ class HarImportService(BaseService):
 
         self.vaults = VaultService(session, bus)
         self.flows = ProxyFlowRepository(session)
+        self.sessions = WsSessionRepository(session)
+        self.frames = WsFrameRepository(session)
 
     async def run(self, vault_id: int, data: bytes, options: HarImportOptions) -> HarImportResult:
         """
@@ -122,13 +126,15 @@ class HarImportService(BaseService):
         document = load_document(data)
         report = ImportReport(options.preview, options.in_scope_only)
         accepted: List[tuple] = []
-        body_limit = await CaptureService(self.session, self.bus).body_limit()
+        capture = CaptureService(self.session, self.bus)
+        body_limit = await capture.body_limit()
+        ws_limits = await capture.ws_import_limits()
 
         for index, raw in enumerate(document.entries):
             document.entries[index] = None
 
             try:
-                entry = parse_entry(raw, body_limit)
+                entry = parse_entry(raw, body_limit, ws_limits)
 
             except EntryError as error:
                 report.skip(index, str(error))
@@ -170,6 +176,31 @@ class HarImportService(BaseService):
         accepted.sort(key=lambda item: item[0].finished_at)
 
         for start in range(0, len(accepted), IMPORT_BATCH):
-            rows = [flow_row(entry, vault_id, in_scope, batch) for entry, in_scope in accepted[start:start + IMPORT_BATCH]]
+            chunk = accepted[start:start + IMPORT_BATCH]
 
-            await self.flows.insert_many(rows)
+            if all(entry.websocket is None for entry, _in_scope in chunk):
+                await self.flows.insert_many([flow_row(entry, vault_id, in_scope, batch) for entry, in_scope in chunk])
+
+                continue
+
+            for entry, in_scope in chunk:
+                flow_id = await self.flows.insert_one(flow_row(entry, vault_id, in_scope, batch))
+
+                if entry.websocket is not None:
+                    await self.store_session(flow_id, entry)
+
+    async def store_session(self, flow_id: int, entry: ImportedEntry) -> None:
+        """
+        Store the summary and messages of an imported WebSocket session.
+
+        Args:
+            flow_id: Its stored handshake flow.
+            entry: The imported entry.
+        """
+
+        await self.sessions.insert(session_values(flow_id, entry))
+
+        rows = frame_rows(flow_id, entry.websocket or [])
+
+        for start in range(0, len(rows), IMPORT_BATCH):
+            await self.frames.insert_many(rows[start:start + IMPORT_BATCH])

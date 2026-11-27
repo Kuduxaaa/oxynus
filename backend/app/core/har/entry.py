@@ -39,20 +39,23 @@ class HarExchange:
         finished_at: When the flow was recorded.
         duration_ms: Time to the end of the response, if measured.
         phantom: The `_phantom` field.
+        websocket_messages: `_webSocketMessages` of a WebSocket session
+            (`app.core.har.websocket`), None for an HTTP exchange.
     """
 
-    url:              str
-    query:            Optional[str]
-    method:           str
-    http_version:     Optional[str]
-    request_headers:  Pairs
-    request_body:     Optional[HarBody]
-    status_code:      Optional[int]
-    response_headers: Pairs
-    response_body:    Optional[HarBody]
-    finished_at:      Optional[datetime]
-    duration_ms:      Optional[int]
-    phantom:          Dict[str, Any] = field(default_factory=dict)
+    url:                str
+    query:              Optional[str]
+    method:             str
+    http_version:       Optional[str]
+    request_headers:    Pairs
+    request_body:       Optional[HarBody]
+    status_code:        Optional[int]
+    response_headers:   Pairs
+    response_body:      Optional[HarBody]
+    finished_at:        Optional[datetime]
+    duration_ms:        Optional[int]
+    phantom:            Dict[str, Any] = field(default_factory=dict)
+    websocket_messages: Optional[List[Dict[str, Any]]] = None
 
 
 def timestamp(moment: Optional[datetime]) -> str:
@@ -174,6 +177,10 @@ def build_entry(exchange: HarExchange) -> Dict[str, Any]:
         'timings':         {'send': 0, 'wait': duration, 'receive': 0},
         '_phantom':        exchange.phantom,
     }
+
+    if exchange.websocket_messages is not None:
+        entry['_resourceType'] = 'websocket'
+        entry['_webSocketMessages'] = exchange.websocket_messages
 
     data = post_data(request)
 

@@ -4,7 +4,9 @@ Proxy runtime.
 Owns the embedded intercepting proxy: starts and stops it and decides which
 vault captured traffic belongs to. Captured exchanges arrive through
 `submit` (the FlowSink contract) and are persisted by the `FlowWriter`
-(`app.runtime.flow_writer`). Status changes are broadcast as `proxy.status`.
+(`app.runtime.flow_writer`); WebSocket handshakes arrive through
+`open_websocket` and their frames are persisted by the `WsWriter`
+(`app.runtime.ws_writer`). Status changes are broadcast as `proxy.status`.
 
 The listener address can be changed at runtime and is persisted under the
 `proxy.listen` setting (`app.runtime.proxy_listen`), which overrides
@@ -38,6 +40,7 @@ from app.core.proxy.constants import HOLD_TIMEOUT
 from app.core.proxy.intercept import ReleaseReason
 from app.core.proxy.interfaces import local_address_for
 from app.core.proxy.server import ProxyServer
+from app.core.websocket import WsSessionCapture
 from app.models import Vault
 from app.runtime.capture import CaptureRuntime
 from app.runtime.flow_writer import FlowWriter
@@ -45,6 +48,7 @@ from app.runtime.intercept import InterceptRuntime
 from app.runtime.proxy_listen import ListenerMixin
 from app.runtime.retention import RetentionRuntime
 from app.runtime.upstream_tls import UpstreamTLSRuntime
+from app.runtime.ws_writer import WsWriter
 from app.schemas.proxy import ProxyStatus
 
 
@@ -84,6 +88,7 @@ class ProxyRuntime(ListenerMixin):
         self.tls = UpstreamTLSRuntime(session_factory, bus)
 
         self._writer = FlowWriter(session_factory, bus, self.capture)
+        self._ws = WsWriter(session_factory, bus, self.capture)
 
         self.intercept = InterceptRuntime(
             session_factory = session_factory,
@@ -167,6 +172,7 @@ class ProxyRuntime(ListenerMixin):
         await self.retention.load()
 
         self._writer.start()
+        self._ws.start()
         self.retention.start()
 
     async def close(self) -> None:
@@ -177,6 +183,7 @@ class ProxyRuntime(ListenerMixin):
 
         await self.stop()
         await self._writer.close()
+        await self._ws.close()
         await self.retention.close()
 
     async def start(self, vault_id: int) -> ProxyStatus:
@@ -304,6 +311,34 @@ class ProxyRuntime(ListenerMixin):
             return
 
         self._writer.submit(self._vault_id, exchange)
+
+    def open_websocket(
+        self,
+        exchange:   CapturedExchange,
+        extensions: Optional[str],
+        protocol:   Optional[str],
+    ) -> Optional[WsSessionCapture]:
+        """
+        WebSocketSink contract: record a handshake and start its session.
+
+        Args:
+            exchange: The finished upgrade exchange.
+            extensions: Negotiated extensions.
+            protocol: Negotiated subprotocol.
+
+        Returns:
+            Session capture to feed, or None without a capture vault.
+        """
+
+        if self._vault_id is None:
+            exchange.release()
+
+            return None
+
+        handle = self._ws.open(self._vault_id, extensions, protocol)
+        self._writer.submit(self._vault_id, exchange, handle)
+
+        return handle.capture
 
     async def _ensure_vault(self, vault_id: int) -> None:
         """

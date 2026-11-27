@@ -13,8 +13,8 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
 from app.core.scope import extract_host
 from app.core.tls import tls_failure_message
-from app.models import AnnotationKind, FlowSource, ProxyFlow
-from app.repositories import AnnotationMarkRepository, AnnotationRepository, FlowFilter, ProxyFlowRepository
+from app.models import AnnotationKind, FlowKind, FlowSource, ProxyFlow
+from app.repositories import AnnotationMarkRepository, AnnotationRepository, FlowFilter, ProxyFlowRepository, WsSessionRepository
 from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
 from app.schemas.proxy import BodyPart, FlowDetail, FlowSummary, HostSummary, ReplayRequest
 from app.services.annotations import SavedViewService
@@ -75,8 +75,9 @@ class ProxyService(BaseService):
         criteria = await self.resolve(vault_id, criteria)
         flows = await self.flows.page_for_vault(vault_id, criteria)
         marks = await AnnotationMarkRepository(self.session).marks(vault_id, AnnotationKind.FLOW, [flow.id for flow in flows])
+        sessions = await WsSessionRepository(self.session).for_flows([flow.id for flow in flows if flow.kind == FlowKind.WEBSOCKET.value])
 
-        return [summary(flow, marks.get(flow.id)) for flow in flows]
+        return [summary(flow, marks.get(flow.id), sessions.get(flow.id)) for flow in flows]
 
     async def resolve(self, vault_id: int, criteria: FlowFilter) -> FlowFilter:
         """
@@ -98,7 +99,7 @@ class ProxyService(BaseService):
 
         return criteria
 
-    async def _flow(self, vault_id: int, flow_id: int) -> ProxyFlow:
+    async def owned(self, vault_id: int, flow_id: int) -> ProxyFlow:
         """
         Load a flow of a vault.
 
@@ -135,7 +136,13 @@ class ProxyService(BaseService):
             NotFoundError: If the flow is not in this vault.
         """
 
-        result = detail(await self._flow(vault_id, flow_id))
+        flow = await self.owned(vault_id, flow_id)
+        session = None
+
+        if flow.kind == FlowKind.WEBSOCKET.value:
+            session = await WsSessionRepository(self.session).for_flow(flow_id)
+
+        result = detail(flow, session)
         found = await self.annotations.for_objects(vault_id, AnnotationKind.FLOW, [flow_id])
 
         if not found:
@@ -164,7 +171,7 @@ class ProxyService(BaseService):
             NotFoundError: If the flow is not in this vault or has no such body.
         """
 
-        content = body_content(await self._flow(vault_id, flow_id), part, decoded)
+        content = body_content(await self.owned(vault_id, flow_id), part, decoded)
 
         if content is None:
             raise NotFoundError(f'{part.capitalize()} body of flow', flow_id)

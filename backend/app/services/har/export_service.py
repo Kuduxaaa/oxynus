@@ -17,10 +17,11 @@ from app.core.har import build_entry, entry_text, har_document, head, tail, time
 from app.core.har.limits import EXPORT_PAGE, MAX_EXPORT_ENTRIES
 from app.core.redaction import export_decision
 from app.core.redaction.policy import EXPORT_SETTING
-from app.models import AnnotationKind, ProxyFlow
-from app.repositories import AnnotationMarkRepository, FlowFilter, ProxyFlowRepository, TagRepository
+from app.core.websocket.limits import HAR_MESSAGES_MAX, MCP_HAR_MESSAGES
+from app.models import AnnotationKind, FlowKind, ProxyFlow
+from app.repositories import AnnotationMarkRepository, FlowFilter, ProxyFlowRepository, TagRepository, WsFrameRepository, WsSessionRepository
 from app.services.base import BaseService
-from app.services.har.exchange import HarOptions, flow_exchange
+from app.services.har.exchange import HarOptions, SessionFrames, flow_exchange
 from app.services.proxy_service import ProxyService
 from app.services.setting_service import SettingService
 
@@ -200,8 +201,28 @@ class HarExportService(BaseService):
         """
 
         marks = await AnnotationMarkRepository(self.session).marks(vault_id, AnnotationKind.FLOW, [flow.id for flow in flows])
+        websockets = await self.websockets(flows, options)
 
-        return [build_entry(flow_exchange(flow, marks.get(flow.id), tags, options)) for flow in flows]
+        return [build_entry(flow_exchange(flow, marks.get(flow.id), tags, options, websockets.get(flow.id))) for flow in flows]
+
+    async def websockets(self, flows: List[ProxyFlow], options: HarOptions) -> Dict[int, SessionFrames]:
+        """
+        Session summaries and frames of the WebSocket flows of a page.
+
+        A REST export writes up to `HAR_MESSAGES_MAX` messages per
+        session, an MCP export (clipped) `MCP_HAR_MESSAGES`.
+        """
+
+        ids = [flow.id for flow in flows if flow.kind == FlowKind.WEBSOCKET.value]
+
+        if not ids:
+            return {}
+
+        limit = MCP_HAR_MESSAGES if options.clip is not None else HAR_MESSAGES_MAX
+        sessions = await WsSessionRepository(self.session).for_flows(ids)
+        frames = await WsFrameRepository(self.session).for_flows(ids, limit)
+
+        return {flow_id: (sessions.get(flow_id), frames.get(flow_id, [])) for flow_id in ids}
 
     async def tag_names(self, vault_id: int) -> Dict[int, str]:
         """

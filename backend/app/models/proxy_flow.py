@@ -33,6 +33,20 @@ class FlowSource(str, enum.Enum):
     IMPORT = 'import'
 
 
+class FlowKind(str, enum.Enum):
+    """
+    What a flow recorded.
+
+    HTTP flows are request/response exchanges; WEBSOCKET flows are the
+    upgrade handshake of a WebSocket session, whose messages are stored in
+    `ws_frames` with a summary in `ws_sessions` (`docs/websocket.md`).
+    Stored as the value, so the column needs no database enum type.
+    """
+
+    HTTP      = 'http'
+    WEBSOCKET = 'websocket'
+
+
 class ProxyFlow(BaseModel):
     """
     One HTTP request/response exchange in a vault's history.
@@ -44,7 +58,9 @@ class ProxyFlow(BaseModel):
     intercept and edited before it was sent; the stored messages are always
     the ones that were actually sent. `import_batch` names the HAR import
     an imported flow came from. Retention prunes by `created_at` per vault
-    (`ix_flow_vault_created`, `docs/capture.md`).
+    (`ix_flow_vault_created`, `docs/capture.md`). `kind` is 'websocket' for
+    the handshake of a WebSocket session; its frames go with the flow
+    (ON DELETE CASCADE).
     """
 
     __tablename__ = 'proxy_flows'
@@ -82,6 +98,8 @@ class ProxyFlow(BaseModel):
     edited = Column(Boolean, default=False, server_default=false(), nullable=False)
 
     import_batch = Column(String(32), nullable=True)
+
+    kind = Column(String(16), default=FlowKind.HTTP.value, server_default=FlowKind.HTTP.value, nullable=False)
 
     __table_args__ = (
         Index('ix_flow_vault_id_desc', 'vault_id', 'id'),

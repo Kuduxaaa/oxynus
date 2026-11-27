@@ -7,8 +7,8 @@ left, and each deletes the oldest eligible flows first:
 1. age: flows recorded more than `max_age_days` ago;
 2. count: while more than `max_flows` flows remain, the oldest eligible
    ones, by id;
-3. bytes: while the stored body bytes exceed `max_body_bytes`, the oldest
-   eligible ones, by id.
+3. bytes: while the stored bytes (bodies and WebSocket frame payloads)
+   exceed `max_body_bytes`, the oldest eligible ones, by id.
 
 Annotated flows count towards the limits but are never eligible unless
 `include_annotated` is set, so a vault can stay above a limit. The plan
@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from typing import Dict
 
 from app.core.capture.limits import PRUNE_PAGE
-from app.repositories import FlowRetentionRepository, PruneMatch
+from app.repositories import FlowRetentionRepository, PruneMatch, WsSessionRepository
 from app.schemas.retention import RetentionLimits
 
 
@@ -33,10 +33,10 @@ class PrunePlan:
     Attributes:
         match: The flows deleted.
         deleted: Number of flows.
-        bytes: Their body bytes.
+        bytes: Their stored bytes (bodies and frame payloads).
         by_reason: Flows per first matching limit (age, count, bytes).
         total_flows: Flows before the prune.
-        total_bytes: Body bytes before the prune.
+        total_bytes: Stored bytes before the prune.
     """
 
     match:       PruneMatch
@@ -67,12 +67,13 @@ async def plan_prune(
     """
 
     total_flows, request_bytes, response_bytes, _oldest, _newest = await flows.totals(vault_id)
+    frame_bytes = await WsSessionRepository(flows.session).stored_bytes(vault_id)
     match = PruneMatch(vault_id=vault_id, include_annotated=limits.include_annotated)
 
     if limits.max_age_days is not None:
         match = replace(match, cutoff=now - timedelta(days=limits.max_age_days))
 
-    plan = PrunePlan(match=match, total_flows=total_flows, total_bytes=request_bytes + response_bytes)
+    plan = PrunePlan(match=match, total_flows=total_flows, total_bytes=request_bytes + response_bytes + frame_bytes)
     plan.by_reason['age'] = (await flows.measure(match.doomed()))[0]
 
     if limits.max_flows is not None:

@@ -20,6 +20,7 @@ from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
 from app.services.target_service import TargetService
 from app.services.vault_service import VaultService
+from app.services.websocket import WsFrameService
 
 
 class Services:
@@ -138,3 +139,11 @@ class Services:
         """
 
         return RetentionService(self.session, self.container.bus, self.container.proxy.capture.skipped)
+
+    @property
+    def ws_frames(self) -> WsFrameService:
+        """
+        Frames of WebSocket sessions.
+        """
+
+        return WsFrameService(self.session, self.container.bus)

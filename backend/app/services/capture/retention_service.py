@@ -22,7 +22,7 @@ from app.core.events import EventBus
 from app.core.exceptions import PermissionDeniedError
 from app.core.redaction.channel import in_agent_call
 from app.models import Vault
-from app.repositories import FlowRetentionRepository, VaultRepository
+from app.repositories import FlowRetentionRepository, VaultRepository, WsSessionRepository
 from app.schemas.retention import FlowStats, PruneRequest, PruneResult, RetentionLimits, RetentionPolicy
 from app.services.base import BaseService
 from app.services.capture.prune_plan import plan_prune
@@ -189,14 +189,18 @@ class RetentionService(BaseService):
         await self.vaults.get(vault_id)
 
         flows, request_bytes, response_bytes, oldest, newest = await self.flows.totals(vault_id)
+        sessions = WsSessionRepository(self.session)
+        frame_bytes = await sessions.stored_bytes(vault_id)
         skipped = self._skipped(vault_id)
 
         return FlowStats(
             vault_id            = vault_id,
             flows               = flows,
-            body_bytes          = request_bytes + response_bytes,
+            body_bytes          = request_bytes + response_bytes + frame_bytes,
             request_body_bytes  = request_bytes,
             response_body_bytes = response_bytes,
+            frame_bytes         = frame_bytes,
+            websocket_sessions  = await sessions.count_for_vault(vault_id),
             oldest_at           = oldest,
             newest_at           = newest,
             by_source           = await self.flows.by_source(vault_id),

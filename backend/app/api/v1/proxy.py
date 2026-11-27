@@ -3,7 +3,7 @@ Proxy control, upstream TLS, intercept, HTTP history and replay endpoints.
 """
 
 from pathlib import Path
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse, Response
@@ -220,6 +220,7 @@ async def list_flows(
     search:       Optional[str] = Query(default=None, max_length=MAX_SEARCH_LENGTH),
     tag:          Annotated[Optional[List[int]], Query(max_length=MAX_QUERY_TAGS)] = None,
     bookmarked:   Optional[bool] = None,
+    kind:         Optional[Literal['http', 'websocket']] = None,
     view_id:      Optional[int] = None,
     limit:        int = Query(default=200, ge=1, le=1000),
 ) -> List[FlowSummary]:
@@ -228,7 +229,8 @@ async def list_flows(
 
     `host`, `method`, `status_class` and `tag` repeat (any of the values);
     different filters and the saved view `view_id` must all hold. Each
-    summary carries its `bookmarked` flag and `tag_ids`.
+    summary carries its `bookmarked` flag and `tag_ids`; `kind=websocket`
+    keeps WebSocket sessions only, each with its `websocket` summary.
     """
 
     criteria = FlowFilter(
@@ -240,6 +242,7 @@ async def list_flows(
         search         = search,
         tag_ids        = tag or [],
         bookmarked     = bookmarked,
+        kind           = kind,
         view_id        = view_id,
         limit          = limit,
     )

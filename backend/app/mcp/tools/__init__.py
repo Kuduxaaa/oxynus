@@ -23,6 +23,7 @@ from app.mcp.tools import (
     tags,
     vaults,
     views,
+    websocket,
 )
 
 
@@ -35,6 +36,7 @@ GROUPS = (
     proxy,
     flows,
     flow_har,
+    websocket,
     capture,
     intercept,
     payload_collections,

@@ -4,7 +4,8 @@ Relay of decrypted HTTP/1.x exchanges inside a CONNECT tunnel.
 Requests and responses are parsed just enough to frame them (chunked,
 Content-Length or connection close), so each exchange can be captured,
 held in intercept and the connection kept alive. 1xx responses are passed
-through; after `101 Switching Protocols` bytes are piped unparsed.
+through; after `101 Switching Protocols` bytes are piped untouched, and a
+WebSocket session is read frame by frame from a copy (`ws_capture`).
 """
 
 import asyncio
@@ -14,11 +15,12 @@ from app.core.proxy.handler.base import logger
 from app.core.proxy.handler.bodies import relay_body, relay_request_body
 from app.core.proxy.handler.connect import TUNNEL_ERRORS
 from app.core.proxy.handler.tunnel_hold import TunnelHoldMixin
-from app.core.proxy.handler.wire import log_headers, pipe, read_headers, split_request_line, status_code
+from app.core.proxy.handler.wire import log_headers, read_headers, split_request_line, status_code
+from app.core.proxy.handler.ws_capture import WsCaptureMixin
 from app.core.proxy.upstream import UpstreamConnection
 
 
-class TunnelMixin(TunnelHoldMixin):
+class TunnelMixin(TunnelHoldMixin, WsCaptureMixin):
     """
     Exchange-by-exchange relay of a MITM tunnel.
     """
@@ -176,8 +178,7 @@ class TunnelMixin(TunnelHoldMixin):
 
         if code == 101:
             await client_writer.drain()
-            self._emit(exchange)
-            await pipe(client_reader, client_writer, upstream.reader, upstream.writer)
+            await self._relay_upgraded(exchange, client_reader, client_writer, upstream)
 
             return False
 

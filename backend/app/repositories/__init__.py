@@ -18,6 +18,8 @@ from app.repositories.signature import SignatureRepository
 from app.repositories.tag import TagRepository
 from app.repositories.target import TargetRepository
 from app.repositories.vault import VaultRepository
+from app.repositories.ws_frame import FrameFilter, WsFrameRepository
+from app.repositories.ws_session import WsSessionRepository
 
 
 __all__ = [
@@ -31,6 +33,7 @@ __all__ = [
     'FindingFilter',
     'FindingRepository',
     'FlowFilter',
+    'FrameFilter',
     'FlowMatch',
     'FlowRetentionRepository',
     'PayloadCollectionRepository',
@@ -43,5 +46,7 @@ __all__ = [
     'TagRepository',
     'TargetRepository',
     'VaultRepository',
+    'WsFrameRepository',
+    'WsSessionRepository',
     'findings_of_target',
 ]

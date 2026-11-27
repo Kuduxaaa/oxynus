@@ -25,6 +25,8 @@ their default).
 | `rules` | `[]` | Include / exclude rules, at most 200 |
 | `max_body_bytes` | `null` = `PROXY_BODY_LIMIT` (512 KiB) | Bytes kept per request or response body; 1 KiB to 64 MiB |
 | `memory_budget_bytes` | `null` = 128 MiB | Bytes all captured bodies in flight may hold together; 1 MiB to 4 GiB, at least `max_body_bytes` |
+| `ws_max_frames` | `null` = 10,000 | WebSocket messages recorded per session; 1 to 1,000,000 ([websocket.md](websocket.md)) |
+| `ws_max_bytes` | `null` = 32 MiB | WebSocket payload bytes stored per session; 0 to 4 GiB |
 
 Checks run in order and the first that rejects gives the skip reason:
 `out_of_scope`, `static`, `excluded` (an enabled exclude rule matched),
@@ -127,9 +129,12 @@ A real prune that deleted flows emits one `proxy.pruned` event
 ## Storage statistics
 
 `GET /api/v1/vaults/{vault_id}/flows/stats`: `flows`, `body_bytes`,
-`request_body_bytes`, `response_body_bytes`, `oldest_at`, `newest_at`,
-`by_source` (`proxy`, `replay`, `import`), `annotated`,
-`skipped_by_filter` and `skipped_by_reason` (since start).
+`request_body_bytes`, `response_body_bytes`, `frame_bytes`,
+`websocket_sessions`, `oldest_at`, `newest_at`, `by_source` (`proxy`,
+`replay`, `import`), `annotated`, `skipped_by_filter` and
+`skipped_by_reason` (since start). `body_bytes` includes WebSocket frame
+payload bytes, and so does the `max_body_bytes` retention limit: a
+session's frames count as its flow's stored bytes and are pruned with it.
 
 ## Agents (MCP)
 

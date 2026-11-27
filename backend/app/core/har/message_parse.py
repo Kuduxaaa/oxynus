@@ -21,6 +21,8 @@ TOKEN = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,16}$")
 
 LINE_BREAK = re.compile(r'[\r\n\x00]')
 
+WEBSOCKET_SCHEMES = {'ws': 'http', 'wss': 'https'}
+
 
 @dataclass(frozen=True)
 class Target:
@@ -75,7 +77,8 @@ def target(value: Any) -> Target:
     Require an absolute http(s) URL with a host.
 
     User information (`user:pass@`) and the fragment are not part of a
-    request and are dropped.
+    request and are dropped. A `ws://` or `wss://` URL (browsers write
+    WebSocket handshakes that way) is stored as `http` or `https`.
 
     Raises:
         EntryError: The URL is missing, too long, not http(s), has no
@@ -89,7 +92,7 @@ def target(value: Any) -> Target:
         raise EntryError('request.url is too long or contains a line break')
 
     parts = urlsplit(value)
-    scheme = parts.scheme.lower()
+    scheme = WEBSOCKET_SCHEMES.get(parts.scheme.lower(), parts.scheme.lower())
 
     if scheme not in ('http', 'https'):
         raise EntryError('request.url is not an http or https URL')

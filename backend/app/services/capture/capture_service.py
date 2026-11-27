@@ -12,7 +12,8 @@ from typing import Tuple
 
 from app.config import settings as app_settings
 from app.core.capture import CaptureFilter
-from app.core.capture.limits import CAPTURE_SETTING
+from app.core.capture.limits import CAPTURE_SETTING, DEFAULT_WS_MAX_BYTES, DEFAULT_WS_MAX_FRAMES
+from app.core.har import WsImportLimits
 from app.schemas.capture import CaptureRuleSpec, CaptureSettingsUpdate
 from app.services.base import BaseService
 from app.services.capture.filter_builder import build_filter, load_settings, rule_read
@@ -79,3 +80,20 @@ class CaptureService(BaseService):
         saved = await self.saved()
 
         return saved.max_body_bytes if saved.max_body_bytes is not None else app_settings.PROXY_BODY_LIMIT
+
+    async def ws_import_limits(self) -> WsImportLimits:
+        """
+        Bounds of imported WebSocket messages: the same body limit and
+        session caps as captured ones.
+
+        Returns:
+            WsImportLimits.
+        """
+
+        saved = await self.saved()
+
+        return WsImportLimits(
+            payload_bytes = await self.body_limit(),
+            max_frames    = saved.ws_max_frames if saved.ws_max_frames is not None else DEFAULT_WS_MAX_FRAMES,
+            max_bytes     = saved.ws_max_bytes if saved.ws_max_bytes is not None else DEFAULT_WS_MAX_BYTES,
+        )

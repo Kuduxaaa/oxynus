@@ -160,7 +160,7 @@ runtime layer (`app/runtime/`) connects it to storage and the event bus.
 | `content.py` | Removes content codings (gzip, deflate, br, zstd, stacked) and classifies media types for display only, with bounded decoders |
 | `errors.py` | Helpers for the proxy's own 400, 502 and 504 responses |
 | `framing.py` | HTTP/1.x framing used when relaying inside a CONNECT tunnel and when re-serialising a message edited in intercept |
-| `handler/` | `ProxyHandler` (`from app.core.proxy.handler import ProxyHandler`), split by concern: `proxy_handler` (dispatch), `plain` and `plain_hold` (absolute-form HTTP), `connect` (CONNECT, MITM TLS, refusal on upstream TLS failure), `tunnel` and `tunnel_hold` (relay and holds inside a tunnel), `bodies` and `wire` (framing helpers), `websocket`, `capture_hooks` (capture and intercept hooks), `base` (shared state) |
+| `handler/` | `ProxyHandler` (`from app.core.proxy.handler import ProxyHandler`), split by concern: `proxy_handler` (dispatch), `plain` and `plain_hold` (absolute-form HTTP), `connect` (CONNECT, MITM TLS, refusal on upstream TLS failure), `tunnel` and `tunnel_hold` (relay and holds inside a tunnel), `bodies` and `wire` (framing helpers), `websocket` (plain-path relay), `ws_capture` (WebSocket handshake recording and frame parsing in a tunnel), `capture_hooks` (capture and intercept hooks), `base` (shared state) |
 | `headers.py` | Strips hop-by-hop headers |
 | `intercept.py` | Intercept types: editable request and response messages, decisions, release reasons and the `InterceptQueue` |
 | `intercept_rules.py` | Intercept filter rules: pure matching logic that decides which messages are held |
@@ -168,7 +168,7 @@ runtime layer (`app/runtime/`) connects it to storage and the event bus.
 | `server.py` | `ProxyServer` lifecycle for embedding, and the blocking `run()` used by the CLI |
 | `upstream.py` | Upstream TLS connection of a CONNECT tunnel, reopened when the server closed it while idle |
 | `transport/streamer.py` | Streams an upstream response body to the client in 64 KiB chunks, with an optional tap for capture |
-| `transport/websocket.py` | Detects WebSocket upgrades and tunnels messages in both directions on the plain `ws://` path |
+| `transport/websocket.py` | Detects WebSocket upgrades and relays messages in both directions on the plain `ws://` path, recording them when a session capture is given ([websocket.md](websocket.md)) |
 
 The upstream certificate policy lives outside the proxy package, in
 `backend/app/core/tls/` (`policy.py`, `patterns.py`, `failures.py`),

@@ -7,10 +7,12 @@ Handles three kinds of client requests:
 - CONNECT, answered with a man-in-the-middle TLS tunnel using a certificate
   generated for the requested host (`connect`), then relayed as HTTP/1.1
   (`tunnel`, `tunnel_hold`);
-- WebSocket upgrades, tunnelled in both directions (`websocket`).
+- WebSocket upgrades, relayed in both directions (`websocket`).
 
 Every finished HTTP exchange is handed to an optional FlowSink for capture
-(`capture_hooks`). The handler has no knowledge of storage or vaults.
+(`capture_hooks`); a WebSocket handshake opens a session capture on a sink
+that records frames (`ws_capture`, `app.core.proxy.ws_sink`). The handler
+has no knowledge of storage or vaults.
 
 With an optional Interceptor, a request can be held before it is sent
 upstream and a response before it is returned to the client. Holding reads

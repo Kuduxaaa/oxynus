@@ -28,8 +28,8 @@ class RetentionLimits(Schema):
 
     Attributes:
         max_flows: Flows kept per vault; the oldest go first.
-        max_body_bytes: Stored body bytes kept per vault; the oldest
-            flows go first.
+        max_body_bytes: Stored bytes (bodies and WebSocket frame
+            payloads) kept per vault; the oldest flows go first.
         max_age_days: Flows recorded longer ago than this go.
         include_annotated: Annotated flows may be deleted too.
     """
@@ -153,9 +153,12 @@ class FlowStats(ReadSchema):
     Attributes:
         vault_id: Vault.
         flows: Stored flows.
-        body_bytes: Stored request and response body bytes.
+        body_bytes: Stored bytes: request and response bodies plus
+            WebSocket frame payloads (what `max_body_bytes` limits).
         request_body_bytes: Stored request body bytes.
         response_body_bytes: Stored response body bytes.
+        frame_bytes: Stored WebSocket frame payload bytes.
+        websocket_sessions: WebSocket sessions (flows of kind websocket).
         oldest_at: Recording time of the oldest flow.
         newest_at: Recording time of the newest flow.
         by_source: Flows per source (proxy, replay, import).
@@ -170,6 +173,8 @@ class FlowStats(ReadSchema):
     body_bytes:          int
     request_body_bytes:  int
     response_body_bytes: int
+    frame_bytes:         int = 0
+    websocket_sessions:  int = 0
     oldest_at:           Optional[UTCDateTime] = None
     newest_at:           Optional[UTCDateTime] = None
     by_source:           Dict[str, int]

@@ -229,6 +229,24 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'WebSocket sessions and frames',
+        rest   = (
+            'GET /vaults/{vault_id}/flows/{flow_id}/frames',
+            'GET /vaults/{vault_id}/flows/{flow_id}/frames/export.jsonl',
+            'GET /vaults/{vault_id}/flows/{flow_id}/frames/{seq}',
+        ),
+        mcp    = ('ws_frames_list', 'ws_frame_get'),
+        tests  = (
+            'test_websocket_capture.py', 'test_websocket_parser.py', 'test_websocket_api.py',
+            'test_websocket_har.py', 'test_websocket_retention.py', 'test_mcp_websocket.py',
+        ),
+        policy = 'Export redaction policy (REST export); MCP redaction policy (MCP); bounded capture',
+        notes  = (
+            ('mcp', 'redacted, bounded payloads'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
         name   = 'Intercept',
         rest   = (
             'GET /proxy/intercept',

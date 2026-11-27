@@ -132,6 +132,9 @@ def redact_flow(flow: Any) -> Record:
         if record.get(field):
             record[field] = redact_message_body(record[field])
 
+    if record.get('websocket'):
+        record['websocket']['close_reason'] = redact_optional(record['websocket'].get('close_reason'))
+
     return record
 
 

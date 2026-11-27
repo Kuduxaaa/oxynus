@@ -77,6 +77,14 @@
   statistics. REST and MCP (agents read and preview only). Interface in
   Proxy → Settings (uncommitted): what gets recorded, memory, storage and
   retention with a cleanup preview. See `docs/capture.md`.
+- WebSocket sessions (uncommitted, backend): handshakes recorded as
+  `websocket` flows on the tunnel and plain paths, every message with
+  direction, opcode, sizes, truncation, masking, compression and close
+  code (permessage-deflate inflated), bounded per message, per session
+  and by the capture memory budget, written in batches with throttled
+  events; frame API with paging, filters, search and a redacted JSON
+  lines export; MCP tools (redacted); HAR `_webSocketMessages`; frame
+  bytes in retention. Interface in progress. See `docs/websocket.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -119,7 +127,8 @@
 - [ ] Automate / intruder-style fuzzing from a captured request
 - [ ] HAR import and export, with optional redaction of cookies, tokens and
       credentials
-- [ ] WebSocket message history (frames are relayed today, not recorded)
+- [ ] WebSocket message history — backend uncommitted (`docs/websocket.md`), interface in progress;
+      intercept, edit and replay of messages planned
 - [x] Capture size limits, retention policy and storage quota as settings
       — backend `15ce3c5`, interface uncommitted (Proxy → Settings, `docs/capture.md`)
 - [ ] CA management: regenerate the CA, show its fingerprint and expiry in

@@ -127,6 +127,19 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         if rows:
             await self.session.execute(insert(ProxyFlow), rows)
 
+    async def insert_one(self, values: Dict[str, Any]) -> int:
+        """
+        Insert one flow without loading it back.
+
+        Args:
+            values: Column values.
+
+        Returns:
+            The new flow id.
+        """
+
+        return int(await self.session.scalar(insert(ProxyFlow).values(**values).returning(ProxyFlow.id)))
+
     async def hosts_for_vault(self, vault_id: int) -> List[tuple]:
         """
         List distinct hosts seen in a vault's history with request counts.

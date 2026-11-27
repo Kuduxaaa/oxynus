@@ -8,6 +8,7 @@ from pydantic import Field, StringConstraints
 
 from app.models import FlowSource
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
+from app.schemas.websocket import WsSessionSummary
 
 
 Method = Annotated[str, StringConstraints(min_length=1, max_length=16, pattern=r'^[A-Za-z]+$')]
@@ -26,7 +27,9 @@ class FlowSummary(ReadSchema):
     `edited` when a held side was changed before it was sent. `bookmarked`
     and `tag_ids` come from the flow's annotation (`docs/annotations.md`),
     read for a whole page in one query. `import_batch` names the HAR import
-    an imported flow (`source: import`) came from.
+    an imported flow (`source: import`) came from. `kind` is 'websocket'
+    for a WebSocket handshake; `websocket` then summarises its session
+    (`docs/websocket.md`) where the history loads it.
     """
 
     id:            int
@@ -47,6 +50,8 @@ class FlowSummary(ReadSchema):
     intercepted:   bool = False
     edited:        bool = False
     import_batch:  Optional[str] = None
+    kind:          Literal['http', 'websocket'] = 'http'
+    websocket:     Optional[WsSessionSummary] = None
     bookmarked:    bool = False
     tag_ids:       List[int] = Field(default_factory=list)
     created_at:    Optional[UTCDateTime] = None

@@ -19,11 +19,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.capture import RECORD_ALL, STATIC_EXTENSIONS, STATIC_MIME_PREFIXES, STATIC_MIME_TYPES, CaptureFilter, CaptureSample
-from app.core.capture.limits import DEFAULT_MEMORY_BUDGET
+from app.core.capture.limits import DEFAULT_MEMORY_BUDGET, DEFAULT_WS_MAX_BYTES, DEFAULT_WS_MAX_FRAMES
 from app.core.events import EventBus
 from app.core.proxy.capture import CapturedExchange
 from app.core.proxy.capture_budget import MemoryBudget
 from app.core.proxy.config import ProxySettings
+from app.core.websocket import WsLimits
 from app.schemas.capture import CaptureCounters, CaptureSettings, CaptureSettingsUpdate, StaticPreset
 from app.services.capture import CaptureService
 from app.services.capture.filter_builder import build_filter, rule_read
@@ -46,6 +47,7 @@ class CaptureRuntime:
         budget: Memory budget shared by captured bodies in flight.
         saved: Settings the filter was built from.
         dropped: Exchanges lost to a full write queue.
+        ws_dropped: WebSocket messages relayed but not recorded.
     """
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession], bus: EventBus, settings: ProxySettings):
@@ -58,6 +60,7 @@ class CaptureRuntime:
         self.budget = MemoryBudget(DEFAULT_MEMORY_BUDGET)
         self.saved = CaptureSettingsUpdate()
         self.dropped = 0
+        self.ws_dropped = 0
 
         self._skipped: DefaultDict[int, Counter] = defaultdict(Counter)
 
@@ -140,6 +143,38 @@ class CaptureRuntime:
 
         return self.saved.memory_budget_bytes if self.saved.memory_budget_bytes is not None else DEFAULT_MEMORY_BUDGET
 
+    @property
+    def ws_max_frames(self) -> int:
+        """
+        WebSocket messages recorded per session.
+        """
+
+        return self.saved.ws_max_frames if self.saved.ws_max_frames is not None else DEFAULT_WS_MAX_FRAMES
+
+    @property
+    def ws_max_bytes(self) -> int:
+        """
+        WebSocket payload bytes stored per session.
+        """
+
+        return self.saved.ws_max_bytes if self.saved.ws_max_bytes is not None else DEFAULT_WS_MAX_BYTES
+
+    def ws_limits(self) -> WsLimits:
+        """
+        Bounds of a new WebSocket session: the body limit per payload, the
+        session caps and the shared memory budget.
+
+        Returns:
+            WsLimits.
+        """
+
+        return WsLimits(
+            payload_bytes = self.max_body_bytes,
+            max_frames    = self.ws_max_frames,
+            max_bytes     = self.ws_max_bytes,
+            budget        = self.budget,
+        )
+
     def skips(self, vault_id: int, exchange: CapturedExchange, in_scope: bool) -> bool:
         """
         Decide whether an exchange is left out of history, and count it.
@@ -200,6 +235,7 @@ class CaptureRuntime:
             dropped            = self.dropped,
             buffered_bytes     = self.budget.used,
             budget_truncations = self.budget.truncations,
+            ws_dropped_frames  = self.ws_dropped,
         )
 
     def settings(self) -> CaptureSettings:
@@ -217,6 +253,8 @@ class CaptureRuntime:
             max_body_bytes         = self.max_body_bytes,
             memory_budget_bytes    = self.memory_budget_bytes,
             default_max_body_bytes = self._default_body_limit,
+            ws_max_frames          = self.ws_max_frames,
+            ws_max_bytes           = self.ws_max_bytes,
             static_preset          = STATIC_PRESET,
             counters               = self.counters(),
         )

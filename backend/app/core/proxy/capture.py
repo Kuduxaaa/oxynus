@@ -133,6 +133,7 @@ class CapturedExchange:
         error: Error description when the exchange failed.
         intercepted: A side of the exchange was held by the interceptor.
         edited: A held side was edited before it was sent.
+        kind: 'http', or 'websocket' for a completed WebSocket upgrade.
         started: Monotonic start time.
         duration_ms: Total duration once finished.
     """
@@ -152,6 +153,7 @@ class CapturedExchange:
     error:            Optional[str] = None
     intercepted:      bool = False
     edited:           bool = False
+    kind:             str = 'http'
     started:          float = field(default_factory=time.monotonic)
     duration_ms:      Optional[int] = None
 

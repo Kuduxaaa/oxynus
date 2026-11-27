@@ -127,17 +127,28 @@ scan HTTP client also returns `tls_error: true` with such a response.
 
 ## WebSocket
 
-- `ws://` through the plain proxy: the upgrade is answered by aiohttp and
-  a second connection is opened upstream with `ws_connect`. Messages
-  (text, binary, ping, pong) are forwarded until either side closes.
-  Nothing is captured, not even the handshake.
+Sessions are captured in both relay paths; [websocket.md](websocket.md)
+has the model, limits, API, MCP tools and HAR mapping.
+
 - `wss://` inside a CONNECT tunnel: the upgrade request and its `101`
-  response are captured as an ordinary exchange. After that, bytes are
-  piped in both directions without parsing, so frames are not captured.
-- Needed for frame capture: parse RFC 6455 frames in the tunnel pipe (or
-  relay at message level as the plain path does), store messages in their
-  own table linked to the handshake flow, and emit them on the realtime
-  bus; also record the handshake on the plain `ws://` path.
+  response are recorded as a flow of kind `websocket`. After that the
+  bytes are piped untouched, and a copy is parsed frame by frame (RFC
+  6455: masking, fragmentation, control frames between fragments,
+  permessage-deflate inflated per direction) into messages with their
+  direction, opcode, sizes and close code.
+- `ws://` (and absolute `wss://`) on the plain path: the upstream
+  handshake is made first, so a refused upgrade answers 502 and is
+  recorded; a completed one is recorded as a `websocket` flow and the
+  messages (text, binary, ping, pong, close codes) are relayed and
+  recorded one by one. Automatic ping and close answers are off, so
+  pings and close codes reach the other side.
+- Messages are bounded per message (body limit), per session (frame and
+  byte caps) and by the capture memory budget, written in batches, and
+  announced with throttled `proxy.ws.frames` and one `proxy.ws.closed`
+  event. The capture filter applies to the handshake: a skipped session
+  records no frames.
+- Not supported: holding or editing messages in intercept, replaying a
+  session, WebSocket over HTTP/2 (RFC 8441; the tunnel is HTTP/1.1 only).
 
 ## HTTP/3 and QUIC
 

@@ -15,9 +15,10 @@ from typing import Any, Dict, List, Optional, Tuple
 from app.core.proxy.capture import CapturedExchange
 from app.core.proxy.content import content_codings, decode_content, is_textual, media_type, sniff_mime
 from app.core.scope import ScopePolicy
-from app.models import FlowSource, ProxyFlow
+from app.models import FlowSource, ProxyFlow, WsSession
 from app.repositories.annotation_mark import AnnotationMark
 from app.schemas.proxy import BodyKind, BodyPart, FlowDetail, FlowSummary, MessageBody
+from app.schemas.websocket import WsSessionSummary
 
 
 def flow_values(
@@ -64,6 +65,7 @@ def flow_values(
         'error':              exchange.error,
         'intercepted':        exchange.intercepted,
         'edited':             exchange.edited,
+        'kind':               exchange.kind,
     }
 
 
@@ -241,32 +243,38 @@ def body_content(flow: ProxyFlow, part: BodyPart, decoded: bool) -> Optional[Bod
     )
 
 
-def summary(flow: ProxyFlow, mark: Optional[AnnotationMark] = None) -> FlowSummary:
+def summary(flow: ProxyFlow, mark: Optional[AnnotationMark] = None, session: Optional[WsSession] = None) -> FlowSummary:
     """
     Serialise a flow for history lists.
 
     Args:
         flow: ProxyFlow entity.
         mark: The flow's bookmark and tags, if it has an annotation.
+        session: Its WebSocket session summary, if it has one.
 
     Returns:
         FlowSummary.
     """
 
     result = FlowSummary.model_validate(flow)
+    update: Dict[str, Any] = {}
 
-    if mark is None:
-        return result
+    if mark is not None:
+        update.update({'bookmarked': mark.bookmarked, 'tag_ids': list(mark.tag_ids)})
 
-    return result.model_copy(update={'bookmarked': mark.bookmarked, 'tag_ids': list(mark.tag_ids)})
+    if session is not None:
+        update['websocket'] = WsSessionSummary.model_validate(session)
+
+    return result.model_copy(update=update) if update else result
 
 
-def detail(flow: ProxyFlow) -> FlowDetail:
+def detail(flow: ProxyFlow, session: Optional[WsSession] = None) -> FlowDetail:
     """
     Serialise a flow with headers and bodies.
 
     Args:
         flow: ProxyFlow entity.
+        session: Its WebSocket session summary, if it has one.
 
     Returns:
         FlowDetail.
@@ -276,7 +284,7 @@ def detail(flow: ProxyFlow) -> FlowDetail:
     response_headers = [tuple(pair) for pair in flow.response_headers or []]
 
     return FlowDetail(
-        **summary(flow).model_dump(),
+        **summary(flow, session=session).model_dump(),
         url              = flow.url,
         http_version     = flow.http_version,
         request_headers  = request_headers,

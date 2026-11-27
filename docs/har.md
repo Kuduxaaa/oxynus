@@ -139,6 +139,13 @@ Nothing in a file is executed, fetched or sent. Entries are only copied.
   `proxy.imported {count, batch, actor}` event, not one `proxy.flow` per
   entry. The MCP `phantom://vault/{id}/flows/recent` resource updates.
 
+## WebSocket sessions
+
+A session's entry carries `_resourceType: "websocket"` and its messages in
+`_webSocketMessages` (Chrome's extension), redacted like bodies; import
+reads them back from Phantom and browser files, within the capture limits.
+The mapping is in [websocket.md](websocket.md#har).
+
 ## MCP
 
 - `flow_export_har` returns the newest `limit` matching flows (1-100,

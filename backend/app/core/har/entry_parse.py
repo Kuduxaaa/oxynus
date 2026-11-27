@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from app.core.har import message_parse as check
 from app.core.har.body import EntryError, read_text
 from app.core.har.fields import header
+from app.core.har.websocket_parse import ImportedFrame, WsImportLimits, entry_messages
 from app.core.proxy.content import media_type
 
 
@@ -57,6 +58,9 @@ class ImportedEntry:
         error: Why there is no response, if there is none.
         intercepted: A Phantom export marked the flow as intercepted.
         edited: A Phantom export marked the flow as edited.
+        websocket: Messages of a WebSocket handshake (`_webSocketMessages`,
+            or an empty list for a 101 websocket upgrade without them);
+            None for an HTTP exchange.
     """
 
     target:           check.Target
@@ -73,6 +77,15 @@ class ImportedEntry:
     error:            Optional[str]
     intercepted:      bool = False
     edited:           bool = False
+    websocket:        Optional[List[ImportedFrame]] = None
+
+    @property
+    def kind(self) -> str:
+        """
+        'websocket' for a WebSocket handshake, else 'http'.
+        """
+
+        return 'http' if self.websocket is None else 'websocket'
 
     @property
     def finished_at(self) -> datetime:
@@ -176,13 +189,15 @@ def response_mime(headers: List[List[str]], content: Dict[str, Any]) -> Optional
     return None if mime in (None, 'x-unknown') else mime[:255]
 
 
-def parse_entry(raw: Any, body_limit: int) -> ImportedEntry:
+def parse_entry(raw: Any, body_limit: int, ws_limits: Optional[WsImportLimits] = None) -> ImportedEntry:
     """
     Validate one HAR entry.
 
     Args:
         raw: Entry from `log.entries`.
         body_limit: Bytes kept per body (`PROXY_BODY_LIMIT`).
+        ws_limits: Bounds of imported WebSocket messages; the defaults
+            when None.
 
     Returns:
         ImportedEntry.
@@ -217,4 +232,5 @@ def parse_entry(raw: Any, body_limit: int) -> ImportedEntry:
         error            = None if status_code else no_response_error(entry, response, phantom),
         intercepted      = phantom.get('intercepted') is True,
         edited           = phantom.get('edited') is True,
+        websocket        = entry_messages(entry, status_code, response_headers, ws_limits or WsImportLimits(body_limit)),
     )

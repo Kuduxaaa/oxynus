@@ -8,7 +8,8 @@ from app.models.module import Module, ModuleType, ModuleStatus
 from app.models.signature import Signature, SignatureType, SignatureLanguage, SignatureSource
 from app.models.workflow import Workflow, WorkflowStatus
 from app.models.notes import Note, NoteType
-from app.models.proxy_flow import ProxyFlow, FlowSource
+from app.models.proxy_flow import ProxyFlow, FlowKind, FlowSource
+from app.models.websocket import WsFrame, WsSession
 from app.models.app_setting import AppSetting
 from app.models.payload_collection import PayloadCollection, PayloadActor, CollectionOrigin
 from app.models.payload_item import PayloadItem, PayloadSource
@@ -46,7 +47,10 @@ __all__ = [
     'Note',
     'NoteType',
     'ProxyFlow',
+    'FlowKind',
     'FlowSource',
+    'WsFrame',
+    'WsSession',
     'AppSetting',
     'PayloadCollection',
     'PayloadActor',

@@ -12,7 +12,8 @@ Forward intercepting proxy handler, split by concern.
 | `tunnel_hold` | Intercept holds of tunnelled requests and responses |
 | `bodies` | Body relay, read-ahead and sending of held bodies |
 | `wire` | Header blocks, start lines, chunked/length relay, pipe, verbose log |
-| `websocket` | Plain-path WebSocket tunnelling |
+| `websocket` | Plain-path WebSocket relay (upstream handshake first, message-level capture) |
+| `ws_capture` | WebSocket handshake recording, session capture, frame parsing of a tunnelled session |
 | `capture_hooks` | Exchange capture and intercept plan/hold hooks |
 """
 

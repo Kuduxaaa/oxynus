@@ -19,6 +19,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 | Capture filters and body limits | Yes (Proxy settings: what gets recorded (scope, static preset, rules, live counters) and memory) | No | Yes | Yes (read only: what is recorded stays a user decision) | Yes | Bounded rules and memory; traffic always relayed |
 | History retention, pruning and storage statistics | Yes (Proxy settings: storage stats, policy, cleanup preview and confirmed cleanup) | No | Yes | Yes (prune preview only; a real prune and policy changes are refused) | Yes | Annotated flows kept by default; agents preview only |
 | HAR import and export | Yes (History: HAR menu (filters or selection, masked or as captured), row menu, import panel with dry run) | No | Yes | Yes (redacted, bounded document) | Yes | Export redaction policy (REST); MCP redaction policy (MCP); bounded |
+| WebSocket sessions and frames | No (interface in progress) | No | Yes | Yes (redacted, bounded payloads) | Yes | Export redaction policy (REST export); MCP redaction policy (MCP); bounded capture |
 | Intercept | Yes (rule tester not wired) | No | Yes | Yes (redacted, masked values restored on forward) | Yes | Required |
 | Manual request workspace (replay) | Yes | No | Yes | Yes (redacted, `from_flow_id` restores masked values) | Yes | Scope-checked |
 | Signature validation | Yes | `ph template validate` | Yes | Yes | Yes | Required |
@@ -40,7 +41,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 
 ## Entry points
 
-Checked against the code: 112 REST routes, 93 MCP tools and resources, 87 interface calls. Every one is named below or exempted.
+Checked against the code: 115 REST routes, 95 MCP tools and resources, 87 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|
@@ -55,6 +56,7 @@ Checked against the code: 112 REST routes, 93 MCP tools and resources, 87 interf
 | Capture filters and body limits | `GET /proxy/capture`<br>`PUT /proxy/capture` | `proxy_capture_get` | `captureApi.settings`<br>`captureApi.save` | `test_capture_filters.py`<br>`test_capture_rules.py`<br>`test_capture_budget.py`<br>`test_mcp_capture.py`<br>`captureLimits.spec.ts` |
 | History retention, pruning and storage statistics | `GET /proxy/retention`<br>`PUT /proxy/retention`<br>`GET /vaults/{vault_id}/flows/stats`<br>`POST /vaults/{vault_id}/flows/prune` | `proxy_retention_get`<br>`flow_stats`<br>`flow_prune` | `captureApi.retention`<br>`captureApi.saveRetention`<br>`captureApi.stats`<br>`captureApi.prune` | `test_retention_prune.py`<br>`test_retention_kept.py`<br>`test_retention_schedule.py`<br>`test_mcp_capture.py`<br>`captureLimits.spec.ts` |
 | HAR import and export | `GET /vaults/{vault_id}/flows/export.har`<br>`POST /vaults/{vault_id}/flows/import` | `flow_export_har`<br>`flow_import_har` | `proxyApi.importHar`<br>`link:har:/vaults/{}/flows/export.har` | `test_har_export.py`<br>`test_har_export_limits.py`<br>`test_har_import.py`<br>`test_har_roundtrip.py`<br>`test_har_parsing.py`<br>`test_mcp_har.py`<br>`har.spec.ts` |
+| WebSocket sessions and frames | `GET /vaults/{vault_id}/flows/{flow_id}/frames`<br>`GET /vaults/{vault_id}/flows/{flow_id}/frames/export.jsonl`<br>`GET /vaults/{vault_id}/flows/{flow_id}/frames/{seq}` | `ws_frames_list`<br>`ws_frame_get` | - | `test_websocket_capture.py`<br>`test_websocket_parser.py`<br>`test_websocket_api.py`<br>`test_websocket_har.py`<br>`test_websocket_retention.py`<br>`test_mcp_websocket.py` |
 | Intercept | `GET /proxy/intercept`<br>`PUT /proxy/intercept`<br>`PUT /proxy/intercept/rules`<br>`POST /proxy/intercept/rules/test`<br>`POST /proxy/intercept/release`<br>`GET /proxy/intercept/items/{item_id}`<br>`POST /proxy/intercept/items/{item_id}/forward`<br>`POST /proxy/intercept/items/{item_id}/drop` | `intercept_get`<br>`intercept_update`<br>`intercept_list`<br>`intercept_get_item`<br>`intercept_forward`<br>`intercept_drop`<br>`intercept_release_all`<br>`intercept_rules_get`<br>`intercept_rules_set`<br>`intercept_rules_test`<br>`phantom://intercept/queue` | `interceptApi.state`<br>`interceptApi.update`<br>`interceptApi.item`<br>`interceptApi.forward`<br>`interceptApi.drop`<br>`interceptApi.release`<br>`interceptApi.saveRules` | `test_proxy_intercept.py`<br>`test_proxy_intercept_rules.py`<br>`test_intercept_rules.py`<br>`test_mcp.py`<br>`test_mcp_redaction.py` |
 | Manual request workspace (replay) | `POST /vaults/{vault_id}/replay` | `flow_replay` | `proxyApi.replay` | `test_proxy_content.py`<br>`test_mcp.py`<br>`test_mcp_redaction.py` |
 | Signature validation | `POST /signatures/validate` | `signature_validate` | `signaturesApi.validate` | `test_api.py`<br>`test_mcp.py` |

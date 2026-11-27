@@ -21,7 +21,15 @@ def test_defaults_record_everything(client: TestClient) -> None:
 
     assert state['in_scope_only'] is False and state['exclude_static'] is False and state['rules'] == []
     assert 'png' in state['static_preset']['extensions'] and 'image/' in state['static_preset']['mime_prefixes']
-    assert state['counters'] == {'skipped': 0, 'skipped_by_reason': {}, 'dropped': 0, 'buffered_bytes': 0, 'budget_truncations': 0}
+    assert state['counters'] == {
+        'skipped':            0,
+        'skipped_by_reason':  {},
+        'dropped':            0,
+        'buffered_bytes':     0,
+        'budget_truncations': 0,
+        'ws_dropped_frames':  0,
+    }
+    assert state['ws_max_frames'] == 10_000 and state['ws_max_bytes'] == 32 * 1024 * 1024
 
 
 def test_rules_are_validated_with_their_index(client: TestClient) -> None:

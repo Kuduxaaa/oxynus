@@ -8,11 +8,14 @@ verbose header log.
 
 import asyncio
 
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from app.core.proxy.capture import Headers
 from app.core.proxy.constants import BUFFER_SIZE
 from app.core.proxy.handler.base import logger
+
+
+Tap = Callable[[bytes], None]
 
 
 async def read_headers(reader: asyncio.StreamReader) -> Tuple[List[bytes], Headers]:
@@ -179,18 +182,25 @@ async def pipe(
     client_writer:   asyncio.StreamWriter,
     upstream_reader: asyncio.StreamReader,
     upstream_writer: asyncio.StreamWriter,
+    client_tap:      Optional[Tap] = None,
+    upstream_tap:    Optional[Tap] = None,
 ) -> None:
     """
     Copy bytes in both directions after a protocol switch (101).
+
+    A tap receives a copy of every chunk after it was handed to the other
+    side's writer, so it never delays or changes the relay.
 
     Args:
         client_reader: Decrypted client stream.
         client_writer: Writer to the client.
         upstream_reader: Upstream stream.
         upstream_writer: Writer to the upstream.
+        client_tap: Called with each chunk the client sent.
+        upstream_tap: Called with each chunk the upstream sent.
     """
 
-    async def copy(source: asyncio.StreamReader, destination: asyncio.StreamWriter) -> None:
+    async def copy(source: asyncio.StreamReader, destination: asyncio.StreamWriter, tap: Optional[Tap]) -> None:
         """
         Forward data until the source closes.
         """
@@ -202,11 +212,15 @@ async def pipe(
                 return
 
             destination.write(data)
+
+            if tap is not None:
+                tap(data)
+
             await destination.drain()
 
     tasks = [
-        asyncio.create_task(copy(client_reader, upstream_writer)),
-        asyncio.create_task(copy(upstream_reader, client_writer)),
+        asyncio.create_task(copy(client_reader, upstream_writer, client_tap)),
+        asyncio.create_task(copy(upstream_reader, client_writer, upstream_tap)),
     ]
 
     await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)

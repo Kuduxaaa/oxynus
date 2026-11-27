@@ -5,6 +5,11 @@ A prune is described by a `PruneMatch`: flows recorded before a cutoff,
 and/or flows up to a boundary id (the oldest ones), never annotated flows
 unless they are included. The same match counts a dry run and deletes a
 real one, so both always agree.
+
+A flow's stored bytes are its request and response bodies plus, for a
+WebSocket session, the frame payload bytes it stored
+(`ws_sessions.stored_bytes`); frames are deleted with their flow by the
+database (ON DELETE CASCADE).
 """
 
 from dataclasses import dataclass
@@ -13,12 +18,23 @@ from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import ColumnElement, delete, func, or_, select
 
-from app.models import Annotation, AnnotationKind, ProxyFlow
+from app.models import Annotation, AnnotationKind, ProxyFlow, WsSession
 from app.repositories.annotation import AnnotationRepository
 from app.repositories.base import BaseRepository
 
 
-BODY_BYTES = func.coalesce(func.length(ProxyFlow.request_body), 0) + func.coalesce(func.length(ProxyFlow.response_body), 0)
+FRAME_BYTES = (
+    select(WsSession.stored_bytes)
+    .where(WsSession.flow_id == ProxyFlow.id)
+    .correlate(ProxyFlow)
+    .scalar_subquery()
+)
+
+BODY_BYTES = (
+    func.coalesce(func.length(ProxyFlow.request_body), 0)
+    + func.coalesce(func.length(ProxyFlow.response_body), 0)
+    + func.coalesce(FRAME_BYTES, 0)
+)
 
 
 def annotated_flow() -> ColumnElement:

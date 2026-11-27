@@ -14,12 +14,15 @@ from app.core.har import HarBody, HarExchange
 from app.core.har.fields import header
 from app.core.proxy.content import content_codings, decode_content, media_type, sniff_mime
 from app.core.redaction import prepare_body_export, redact_headers, redact_text, redact_url
-from app.models import ProxyFlow
+from app.models import ProxyFlow, WsFrame, WsSession
 from app.repositories import AnnotationMark
 from app.schemas.proxy import BodyPart
+from app.services.har.websocket import har_messages, session_fields
 
 
 OCTET_STREAM = 'application/octet-stream'
+
+SessionFrames = Tuple[Optional[WsSession], List[WsFrame]]
 
 
 @dataclass(frozen=True)
@@ -108,6 +111,7 @@ def phantom_fields(
         'edited':       flow.edited,
         'error':        error,
         'import_batch': flow.import_batch,
+        'kind':         flow.kind,
     }
 
     if options.clip is not None:
@@ -116,7 +120,13 @@ def phantom_fields(
     return fields
 
 
-def flow_exchange(flow: ProxyFlow, mark: Optional[AnnotationMark], tags: Dict[int, str], options: HarOptions) -> HarExchange:
+def flow_exchange(
+    flow:      ProxyFlow,
+    mark:      Optional[AnnotationMark],
+    tags:      Dict[int, str],
+    options:   HarOptions,
+    websocket: Optional[SessionFrames] = None,
+) -> HarExchange:
     """
     A stored flow prepared for `build_entry`.
 
@@ -125,6 +135,7 @@ def flow_exchange(flow: ProxyFlow, mark: Optional[AnnotationMark], tags: Dict[in
         mark: Its bookmark and tag ids, if annotated.
         tags: Tag names of the vault by id.
         options: Export options.
+        websocket: Session summary and frames of a WebSocket flow.
 
     Returns:
         HarExchange.
@@ -140,18 +151,26 @@ def flow_exchange(flow: ProxyFlow, mark: Optional[AnnotationMark], tags: Dict[in
         url = redact_url(url)
 
     bodies = (flow_body(flow, 'request', options), flow_body(flow, 'response', options))
+    phantom = phantom_fields(flow, mark, tags, bodies, options)
+    messages = None
+
+    if websocket is not None:
+        session, frames = websocket
+        messages = har_messages(frames, options.redact, options.clip)
+        phantom['websocket'] = session_fields(session, len(messages), options.redact)
 
     return HarExchange(
-        url              = url,
-        query            = url.partition('?')[2] if flow.query else None,
-        method           = flow.method,
-        http_version     = flow.http_version,
-        request_headers  = request_headers,
-        request_body     = bodies[0],
-        status_code      = flow.status_code,
-        response_headers = response_headers,
-        response_body    = bodies[1],
-        finished_at      = flow.created_at,
-        duration_ms      = flow.duration_ms,
-        phantom          = phantom_fields(flow, mark, tags, bodies, options),
+        url                = url,
+        query              = url.partition('?')[2] if flow.query else None,
+        method             = flow.method,
+        http_version       = flow.http_version,
+        request_headers    = request_headers,
+        request_body       = bodies[0],
+        status_code        = flow.status_code,
+        response_headers   = response_headers,
+        response_body      = bodies[1],
+        finished_at        = flow.created_at,
+        duration_ms        = flow.duration_ms,
+        phantom            = phantom,
+        websocket_messages = messages,
     )

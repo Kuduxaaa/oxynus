@@ -28,6 +28,7 @@ class FlowMatch:
         search: Case-insensitive substring of host or path.
         tag_ids: Flows carrying any of these tags.
         bookmarked: Only bookmarked (True) or not bookmarked (False) flows.
+        kind: Only flows of this kind ('http' or 'websocket').
     """
 
     in_scope:       Optional[bool] = None
@@ -37,6 +38,7 @@ class FlowMatch:
     search:         Optional[str] = None
     tag_ids:        Sequence[int] = ()
     bookmarked:     Optional[bool] = None
+    kind:           Optional[str] = None
 
 
 def flow_annotation() -> ColumnElement:
@@ -120,5 +122,8 @@ def match_conditions(match: FlowMatch) -> List[ColumnElement]:
 
     if match.bookmarked is not None:
         conditions.append(bookmark_condition(match.bookmarked))
+
+    if match.kind is not None:
+        conditions.append(ProxyFlow.kind == match.kind)
 
     return conditions

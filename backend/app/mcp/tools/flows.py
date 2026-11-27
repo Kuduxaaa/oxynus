@@ -9,7 +9,7 @@ swapped back to the stored originals before sending.
 
 import base64
 
-from typing import Annotated, Any, Dict, List, Optional, Tuple
+from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple
 
 from pydantic import Field
 
@@ -52,6 +52,7 @@ def register(toolkit: Toolkit) -> None:
         tag:            Annotated[Optional[List[int]], Field(description='Flows carrying any of these tag ids (from tag_list).', max_length=MAX_QUERY_TAGS)] = None,
         bookmarked:     Annotated[Optional[bool], Field(description='Only bookmarked (true) or not bookmarked (false) flows.')] = None,
         view_id:        Annotated[Optional[int], Field(description='Saved history view (from view_list) whose query must also hold.')] = None,
+        kind:           Annotated[Optional[Literal['http', 'websocket']], Field(description='Only HTTP exchanges or only WebSocket sessions.')] = None,
         limit:          Annotated[int, Field(ge=1, le=1000, description='Page size.')] = 50,
     ) -> Dict[str, Any]:
         """
@@ -66,7 +67,9 @@ def register(toolkit: Toolkit) -> None:
         Returns:
             {flows: [FlowSummary {id, source, method, scheme, host, port, path,
             query, status_code, response_size, mime_type, duration_ms,
-            in_scope, error, intercepted, edited, bookmarked, tag_ids,
+            in_scope, error, intercepted, edited, kind, websocket (session
+            summary of a WebSocket flow: frame counts, bytes, close code; read
+            its messages with ws_frames_list), bookmarked, tag_ids,
             created_at}], next_before_id, redacted}.
         """
 
@@ -81,6 +84,7 @@ def register(toolkit: Toolkit) -> None:
             search         = search,
             tag_ids        = tag or [],
             bookmarked     = bookmarked,
+            kind           = kind,
             view_id        = view_id,
             limit          = limit,
         )

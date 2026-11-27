@@ -25,6 +25,7 @@ from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
 from app.services.target_service import TargetService
 from app.services.vault_service import VaultService
+from app.services.websocket import WsFrameService
 
 
 def get_container(request: Request) -> Container:
@@ -174,6 +175,14 @@ def retention_service(session: SessionDep, container: ContainerDep) -> Retention
     return RetentionService(session, container.bus, container.proxy.capture.skipped)
 
 
+def ws_frame_service(session: SessionDep, container: ContainerDep) -> WsFrameService:
+    """
+    Provide a WsFrameService.
+    """
+
+    return WsFrameService(session, container.bus)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -188,3 +197,4 @@ Annotations = Annotated[AnnotationServices, Depends(annotation_services)]
 HarExports = Annotated[HarExportService, Depends(har_export_service)]
 HarImports = Annotated[HarImportService, Depends(har_import_service)]
 Retention = Annotated[RetentionService, Depends(retention_service)]
+WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]

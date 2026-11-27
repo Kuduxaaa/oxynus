@@ -20,6 +20,7 @@ Each model is marked with how it is exposed today:
 | [Finding](#finding) | `findings` | API: `/findings` |
 | [Signature](#signature) | `signatures` | API: `/signatures` |
 | [ProxyFlow](#proxyflow) | `proxy_flows` | API: `/vaults/{id}/flows`, `/vaults/{id}/replay` |
+| [WsSession, WsFrame](#wssession-wsframe) | `ws_sessions`, `ws_frames` | API: `/vaults/{id}/flows/{flow_id}/frames` ([websocket.md](websocket.md)) |
 | [AppSetting](#appsetting) | `app_settings` | Indirect: through `/proxy/settings`, `/proxy/intercept` and `/proxy/intercept/rules` |
 | [Asset](#asset) | `assets` | Schema only, not exposed yet |
 | [Module](#module) | `modules` | Schema only, not exposed yet |
@@ -320,6 +321,7 @@ captured and displayed.
 | `error` | Text | Nullable, for example `Dropped in intercept` |
 | `intercepted` | Boolean | Not null, default `False` (server default `false`): a side was held in intercept |
 | `edited` | Boolean | Not null, default `False` (server default `false`): a held side was edited before sending |
+| `kind` | String(16) | Not null, default `http` (server default): `websocket` for the handshake of a WebSocket session ([websocket.md](websocket.md)) |
 
 The stored messages are always the ones that were actually sent.
 
@@ -334,6 +336,32 @@ query string.
 ### `FlowSource`
 `PROXY` (`proxy`, captured by the intercepting proxy), `REPLAY` (`replay`,
 sent from the replay tool)
+
+### `FlowKind`
+`HTTP` (`http`), `WEBSOCKET` (`websocket`); stored as the value.
+
+---
+
+## WsSession, WsFrame
+
+**File:** `websocket.py` · **Tables:** `ws_sessions`, `ws_frames` · **Exposure:** API ([websocket.md](websocket.md))
+
+`WsSession` (BaseModel) is the summary of one WebSocket session: `flow_id`
+(FK → `proxy_flows.id`, unique, `ON DELETE CASCADE`), `client_frames`,
+`server_frames`, `client_bytes`, `server_bytes`, `stored_bytes`,
+`dropped_frames` (integers, server default `0`), `extensions`,
+`protocol` (String(255)), `opened_at`, `closed_at` (DateTime tz),
+`close_code`, `close_reason`, `closed_by` (`client`/`server`), `error`.
+
+`WsFrame` (plain `Base`, no created/updated stamps) is one message:
+`flow_id` (FK → `proxy_flows.id`, `ON DELETE CASCADE`), `seq`, `direction`
+(String(8)), `opcode` (SmallInteger, RFC 6455 number), `payload`
+(LargeBinary, nullable), `size`, `wire_size`, `truncated`, `masked`,
+`compressed`, `inflated`, `fragments`, `close_code`, `close_reason`,
+`observed_at` (DateTime tz, not null).
+
+**Constraints and indexes:** `uq_ws_frame_flow_seq (flow_id, seq)` for
+keyset paging; `ix_ws_frame_flow_direction (flow_id, direction, seq)`.
 
 ---
 

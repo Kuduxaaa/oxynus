@@ -12,6 +12,7 @@ from app.core.har.document import entry_text, har_document, head, tail
 from app.core.har.document_parse import HarDocument, check_size, load_document
 from app.core.har.entry import HarExchange, build_entry, timestamp
 from app.core.har.entry_parse import ImportedEntry, StoredBody, parse_entry
+from app.core.har.websocket_parse import ImportedFrame, WsImportLimits
 
 
 __all__ = [
@@ -20,7 +21,9 @@ __all__ = [
     'HarDocument',
     'HarExchange',
     'ImportedEntry',
+    'ImportedFrame',
     'StoredBody',
+    'WsImportLimits',
     'build_entry',
     'check_size',
     'entry_text',

@@ -120,9 +120,13 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   ask for it. Only the public part is returned.
 - `flow_list`: every history filter (`in_scope`, `host`, `method`,
   `status_class`, `search`, the lists `hosts`, `methods`,
-  `status_classes`, and `tag`, `bookmarked`, `view_id`), evaluated on the
-  server and paged with the `before_id` cursor; the result includes
-  `next_before_id`. Summaries carry `bookmarked` and `tag_ids`.
+  `status_classes`, and `tag`, `bookmarked`, `view_id`, `kind`), evaluated
+  on the server and paged with the `before_id` cursor; the result includes
+  `next_before_id`. Summaries carry `bookmarked`, `tag_ids`, `kind` and,
+  for a WebSocket session, its `websocket` summary.
+- `ws_frames_list`, `ws_frame_get`: messages of a WebSocket session in
+  sequence pages, payloads as text or base64, clipped to
+  `max_payload_chars` after redaction ([websocket.md](websocket.md)).
 - `flow_hosts`.
 - `flow_get`: headers, plus bodies with content codings removed for display.
   Bodies are flagged `clipped` when cut to `max_body_chars`. Redaction runs
@@ -243,6 +247,7 @@ the interface):
   refused with `permission_denied`. It is never silently ignored.
 
 Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
+`ws_frames_list`, `ws_frame_get`,
 `intercept_get`, `intercept_update`, `intercept_rules_set`,
 `intercept_list`, `intercept_get_item`, `finding_list`, `finding_get`,
 `finding_create`, `finding_update`, `scan_list`, `scan_start`, `scan_get`,
