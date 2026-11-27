@@ -668,8 +668,15 @@ class SignatureScanner:
             The joined full URL.
         """
         
-        base_url = base_url.rstrip('/')
-        
+        # Templates may build a full URL themselves (e.g. {{RootURL}}/...)
+        if path.startswith(('http://', 'https://')):
+            return path
+
+        # Drop query/fragment from the base so template paths are not
+        # appended after an existing query string (e.g. '?q=1/?url=...')
+        parsed = urlparse(base_url)
+        base_url = f'{parsed.scheme}://{parsed.netloc}{parsed.path}'.rstrip('/')
+
         if not path.startswith('/'):
             path = '/' + path
         

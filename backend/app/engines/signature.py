@@ -1,0 +1,159 @@
+"""
+Signature engine.
+
+Runs YAML detection signatures against the target. Signatures are prepared
+by the runner as `inputs['signatures']` (already filtered and compiled), and
+injection points published by earlier stages are merged into fuzzing
+templates. Every match is reported as one finding per signature.
+"""
+
+import asyncio
+import copy
+
+from typing import Any, Dict, List
+from urllib.parse import urlsplit, urlunsplit
+
+from app.core.scanners.injection import expand_injection_paths
+from app.core.scanners.signature_scanner import SignatureScanner
+from app.engines.base import Engine, FindingReport, ScanContext
+from app.engines.registry import engine_registry
+
+
+MAX_EVIDENCE_MATCHES = 20
+
+
+def strip_query(url: str) -> str:
+    """
+    Remove query string and fragment from a URL.
+
+    Args:
+        url: Absolute URL.
+
+    Returns:
+        URL with only scheme, host and path.
+    """
+
+    parts = urlsplit(url)
+
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, '', ''))
+
+
+@engine_registry.register
+class SignatureEngine(Engine):
+    """
+    Executes detection signatures.
+    """
+
+    name = 'signature'
+    title = 'Signatures'
+    description = 'Runs active detection signatures, fuzzing parameters discovered by earlier stages.'
+    consumes = ('endpoints',)
+    produces = ('findings',)
+
+    async def run(self, context: ScanContext) -> Dict[str, Any]:
+        """
+        Run every prepared signature.
+
+        Args:
+            context: Shared scan context.
+
+        Returns:
+            Signature, match and error counters.
+        """
+
+        signatures: List[Dict[str, Any]] = context.inputs.get('signatures', [])
+        endpoints = context.consume('endpoints')
+        concurrency = int(context.config.get('http', {}).get('concurrency', 10))
+
+        total = len(signatures)
+        state = {'done': 0, 'matched': 0, 'errors': 0}
+        semaphore = asyncio.Semaphore(max(1, concurrency // 2))
+
+        await context.log(f'Running {total} signatures against {context.base_url}')
+        await context.progress(self.name, 0, total)
+
+        async def execute(entry: Dict[str, Any]) -> None:
+            """
+            Run one signature and report its outcome.
+
+            Args:
+                entry: Prepared signature (pk, definition).
+            """
+
+            async with semaphore:
+                definition = expand_injection_paths(copy.deepcopy(entry['definition']), endpoints)
+                scanner = SignatureScanner(http_client=context.http, concurrency=concurrency)
+
+                try:
+                    result = await scanner.scan_with_signature(definition, context.base_url)
+
+                except Exception as error:
+                    result = {'success': False, 'error': str(error)}
+
+                finally:
+                    await scanner.close()
+
+                state['done'] += 1
+
+                if result.get('success') is False:
+                    state['errors'] += 1
+                    await context.log(f'{definition.get("id")}: {result.get("error")}', 'error')
+
+                elif result.get('matched'):
+                    state['matched'] += 1
+                    await context.report(self._finding(entry, result))
+
+                await context.progress(self.name, state['done'], total)
+
+        await asyncio.gather(*(execute(entry) for entry in signatures))
+
+        return {
+            'signatures': total,
+            'matched':    state['matched'],
+            'errors':     state['errors'],
+        }
+
+    @staticmethod
+    def _finding(entry: Dict[str, Any], result: Dict[str, Any]) -> FindingReport:
+        """
+        Build a finding report from a matched signature result.
+
+        Args:
+            entry: Prepared signature (pk, definition).
+            result: SignatureScanner result with `results` matches.
+
+        Returns:
+            Finding report.
+        """
+
+        definition = entry['definition']
+        metadata = definition.get('metadata') or {}
+        matches = result.get('results', [])
+        first_url = matches[0].get('url', '') if matches else ''
+
+        evidence = {
+            'matches': [
+                {
+                    'url':         match.get('url'),
+                    'method':      match.get('method'),
+                    'status_code': match.get('status_code'),
+                    'payload':     match.get('payload'),
+                    'payloads':    match.get('payloads'),
+                    'extracted':   match.get('extracted'),
+                }
+                for match in matches[:MAX_EVIDENCE_MATCHES]
+            ],
+            'total_matches': len(matches),
+            'signature_id':  definition.get('id'),
+        }
+
+        return FindingReport(
+            title        = str(definition.get('name') or definition.get('id')),
+            severity     = str(definition.get('severity') or 'info').lower(),
+            affected_url = strip_query(first_url) if first_url else None,
+            signature_pk = entry.get('pk'),
+            description  = (definition.get('description') or '').strip() or None,
+            remediation  = metadata.get('remediation'),
+            cwe_id       = metadata.get('cwe_id'),
+            evidence     = evidence,
+        )

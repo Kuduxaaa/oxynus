@@ -1,22 +1,86 @@
-from pydantic_settings import BaseSettings
+"""
+Application configuration.
+
+All runtime settings are read from environment variables (or `backend/.env`).
+Defaults are safe for a single-user local workstation: every network listener
+binds to loopback unless explicitly configured otherwise.
+"""
+
+import secrets
+
+from pathlib import Path
+from typing import List, Optional
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
     """
-    Application configuration settings.
+    Typed application settings.
+
+    Attributes:
+        PROJECT_NAME: Human readable product name.
+        VERSION: Application version reported by the API.
+        API_V1_PREFIX: Mount point of the v1 REST API.
+        DEBUG: Enables verbose logging and SQL echo.
+        DATABASE_URL: SQLAlchemy async URL. PostgreSQL in Docker, SQLite is
+            accepted for local development and tests.
+        SECRET_KEY: Server secret. Generated per process when not provided.
+        CORS_ORIGINS: Browser origins allowed to call the API and to open
+            the realtime WebSocket.
+        ALLOWED_HOSTS: Accepted Host headers (protects against DNS
+            rebinding while the API has no authentication).
+        TEMPLATES_DIR: Directory with built-in YAML signature templates.
+        SCAN_CONCURRENCY: Maximum number of scans executing at once.
+        PROXY_HOST: Interface the intercepting proxy binds to.
+        PROXY_PORT: Port the intercepting proxy listens on.
+        PROXY_BODY_LIMIT: Maximum stored bytes per request/response body.
+        PROXY_CA_DIR: Directory holding the interception CA certificate.
+        PROXY_ADVERTISE_HOST: Address users should configure in their
+            browser when it differs from the bind address (Docker).
+        PROXY_ADVERTISE_PORT: Port users should configure (Docker port map).
     """
 
-    PROJECT_NAME: str = 'Phanthom'
-    VERSION: str = '0.1.0'
+    model_config = SettingsConfigDict(
+        env_file       = BACKEND_DIR / '.env',
+        case_sensitive = True,
+        extra          = 'ignore',
+    )
+
+    PROJECT_NAME: str = 'Phantom'
+    VERSION: str = '0.2.0'
     API_V1_PREFIX: str = '/api/v1'
     DEBUG: bool = False
-    
-    DATABASE_URL: str
-    SECRET_KEY: str
-    
-    class Config:
-        env_file = '.env'
-        case_sensitive = True
+
+    DATABASE_URL: str = f'sqlite+aiosqlite:///{(BACKEND_DIR / "phantom.db").as_posix()}'
+    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
+
+    CORS_ORIGINS: List[str] = [
+        'http://127.0.0.1:5173',
+        'http://localhost:5173',
+    ]
+
+    ALLOWED_HOSTS: List[str] = [
+        '127.0.0.1',
+        'localhost',
+        '[::1]',
+        'testserver',
+    ]
+
+    TEMPLATES_DIR: Path = BACKEND_DIR / 'templates'
+
+    SCAN_CONCURRENCY: int = Field(default=2, ge=1, le=32)
+
+    PROXY_HOST: str = '127.0.0.1'
+    PROXY_PORT: int = Field(default=8080, ge=1, le=65535)
+    PROXY_BODY_LIMIT: int = Field(default=512 * 1024, ge=0)
+    PROXY_CA_DIR: Path = Path.home() / '.ph-proxy'
+    PROXY_ADVERTISE_HOST: Optional[str] = None
+    PROXY_ADVERTISE_PORT: Optional[int] = Field(default=None, ge=1, le=65535)
 
 
 settings = Settings()

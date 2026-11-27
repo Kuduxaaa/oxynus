@@ -1,7 +1,7 @@
 import enum
 
-from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Dict, FrozenSet
 
 from sqlalchemy import (
     Column,
@@ -12,16 +12,18 @@ from sqlalchemy import (
     JSON,
     Text,
     Enum as SaEnum,
-    Boolean,
     Index
 )
 
 from sqlalchemy.orm import relationship, backref
+
+from app.core.exceptions import InvalidStateError
 from app.models.base import BaseModel
+
 
 class ScanType(str, enum.Enum):
     """
-    Enumeration of scan operation types
+    Enumeration of scan operation types.
     """
 
     SUBDOMAIN_ENUM       = 'subdomain_enumeration'
@@ -42,17 +44,51 @@ class ScanStatus(str, enum.Enum):
     Enumeration of scan execution status.
     """
 
-    QUEUED = 'queued'
-    RUNNING = 'running'
-    PAUSED = 'paused'
+    QUEUED    = 'queued'
+    RUNNING   = 'running'
+    PAUSED    = 'paused'
     COMPLETED = 'completed'
     CANCELLED = 'cancelled'
-    FAILED = 'failed'
+    FAILED    = 'failed'
+
+
+ACTIVE_STATUSES: FrozenSet[ScanStatus] = frozenset({
+    ScanStatus.QUEUED,
+    ScanStatus.RUNNING,
+    ScanStatus.PAUSED,
+})
+
+TERMINAL_STATUSES: FrozenSet[ScanStatus] = frozenset({
+    ScanStatus.COMPLETED,
+    ScanStatus.CANCELLED,
+    ScanStatus.FAILED,
+})
+
+TRANSITIONS: Dict[ScanStatus, FrozenSet[ScanStatus]] = {
+    ScanStatus.QUEUED:  frozenset({ScanStatus.RUNNING, ScanStatus.CANCELLED, ScanStatus.FAILED}),
+    ScanStatus.RUNNING: frozenset({ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED}),
+    ScanStatus.PAUSED:  frozenset({ScanStatus.RUNNING, ScanStatus.CANCELLED, ScanStatus.FAILED}),
+}
+
+
+def _utcnow() -> datetime:
+    """
+    Current UTC time as an aware datetime.
+
+    Returns:
+        Timezone-aware datetime in UTC.
+    """
+
+    return datetime.now(timezone.utc)
 
 
 class Scan(BaseModel):
     """
-    Represents a scan operation execution.
+    One execution of an engine pipeline against a target.
+
+    The lifecycle is an explicit state machine (see TRANSITIONS):
+    queued -> running -> completed | failed | cancelled. Any other transition
+    raises InvalidStateError, so the stored status always reflects reality.
     """
 
     __tablename__ = 'scans'
@@ -65,7 +101,7 @@ class Scan(BaseModel):
 
     scan_type = Column(SaEnum(ScanType), nullable=False)
     status = Column(SaEnum(ScanStatus), default=ScanStatus.QUEUED, nullable=False)
-    
+
     config = Column(JSON, default=lambda: {})
     result_summary = Column(JSON, default=lambda: {})
     error_message = Column(Text, nullable=True)
@@ -73,52 +109,102 @@ class Scan(BaseModel):
     assets_discovered = Column(Integer, default=0)
     findings_count = Column(Integer, default=0)
 
-    started_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    completed_at = Column(DateTime, nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
     duration_seconds = Column(Integer, nullable=True)
     triggered_by = Column(String(50), default='manual')
 
     __table_args__ = (
         Index('ix_scan_target_status', 'target_id', 'status'),
-        Index('ix_scan_module_type', 'module_id', 'scan_type')
+        Index('ix_scan_module_type', 'module_id', 'scan_type'),
     )
 
-    def __repr__(self) -> None:
+    def __repr__(self) -> str:
         """
         Text representation of Scan.
         """
 
         return f'<Scan {self.scan_type} - {self.status}>'
 
-    def start(self) -> None:
+    @property
+    def is_active(self) -> bool:
         """
-        Mark scan as started.
+        Whether the scan is queued, running or paused.
+
+        Returns:
+            True for non-terminal statuses.
         """
 
-        self.status = ScanStatus.RUNNING
-        self.started_at = datetime.utcnow()
+        return self.status in ACTIVE_STATUSES
+
+    def _transition(self, new_status: ScanStatus) -> None:
+        """
+        Move to a new status if the state machine allows it.
+
+        Args:
+            new_status: Target status.
+
+        Raises:
+            InvalidStateError: If the transition is not allowed.
+        """
+
+        allowed = TRANSITIONS.get(self.status, frozenset())
+
+        if new_status not in allowed:
+            raise InvalidStateError(
+                f'Scan cannot go from {self.status.value} to {new_status.value}'
+            )
+
+        self.status = new_status
+
+    def _finish(self, status: ScanStatus) -> None:
+        """
+        Enter a terminal status and record timing.
+
+        Args:
+            status: Terminal status to enter.
+        """
+
+        self._transition(status)
+        self.completed_at = _utcnow()
+
+        if self.started_at:
+            started = self.started_at
+
+            if started.tzinfo is None:
+                started = started.replace(tzinfo=timezone.utc)
+
+            self.duration_seconds = int((self.completed_at - started).total_seconds())
+
+    def start(self) -> None:
+        """
+        Mark the scan as running.
+        """
+
+        self._transition(ScanStatus.RUNNING)
+        self.started_at = _utcnow()
 
     def complete(self) -> None:
         """
-        Mark scan as completed.
+        Mark the scan as completed.
         """
 
-        self.status = ScanStatus.COMPLETED
-        self.completed_at = datetime.utcnow()
+        self._finish(ScanStatus.COMPLETED)
 
-        if self.started_at:
-            delta = self.completed_at - self.started_at
-            self.duration_seconds = int(delta.total_seconds())
+    def cancel(self) -> None:
+        """
+        Mark the scan as cancelled.
+        """
+
+        self._finish(ScanStatus.CANCELLED)
 
     def fail(self, error: str) -> None:
         """
-        Mark scan as failed.
+        Mark the scan as failed.
+
+        Args:
+            error: Human readable failure reason.
         """
 
-        self.status = ScanStatus.FAILED
+        self._finish(ScanStatus.FAILED)
         self.error_message = error
-        self.completed_at = datetime.utcnow()
-
-        if self.started_at:
-            delta = self.completed_at - self.started_at
-            self.duration_seconds = int(delta.total_seconds())

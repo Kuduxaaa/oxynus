@@ -53,8 +53,8 @@ class Finding(BaseModel):
     
     __tablename__ = 'findings'
     
-    scan_id = Column(Integer, ForeignKey('scans.id', ondelete='CASCADE'), nullable=True, index=True)
-    scan = relationship('Scan', backref=backref('findings', cascade='all, delete-orphan'))
+    scan_id = Column(Integer, ForeignKey('scans.id', ondelete='SET NULL'), nullable=True, index=True)
+    scan = relationship('Scan', backref=backref('findings', passive_deletes=True))
     
     target_id = Column(Integer, ForeignKey('targets.id', ondelete='CASCADE'), nullable=False, index=True)
     target = relationship('Target', backref=backref('findings', cascade='all, delete-orphan'))

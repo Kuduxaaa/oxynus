@@ -1,22 +1,21 @@
 import enum
-import fnmatch
 
-from typing import List, Union
 from sqlalchemy import (
-    Column, 
-    String, 
-    JSON, 
+    Column,
+    String,
+    JSON,
     Enum as SaEnum
 )
 
-from sqlalchemy.orm import relationship
+from app.core.scope import ScopePolicy
 from app.models.base import BaseModel
+
 
 class PlatformType(str, enum.Enum):
     """
     Enum representing supported bug bounty platforms.
     """
-    
+
     HACKERONE = 'hackerone'
     BUGCROWD  = 'bugcrowd'
     INTIGRITI = 'intigriti'
@@ -26,10 +25,12 @@ class PlatformType(str, enum.Enum):
 
 class Vault(BaseModel):
     """
-    Represents a Bug Bounty Program vault.
+    Represents a research program (bug bounty program or engagement).
 
-    Each vault may have multiple research entries associated with it.
-    Scope rules are defined as JSON with "in" and "out" patterns.
+    A vault is the context of the whole workstation: targets, scans,
+    findings, proxy traffic and notes all belong to one vault. Scope rules
+    are stored as JSON with "in" and "out" wildcard pattern lists, for
+    example {"in": ["*.example.com"], "out": ["dev.example.com"]}.
     """
 
     __tablename__ = 'vaults'
@@ -37,68 +38,56 @@ class Vault(BaseModel):
     name = Column(String(255), nullable=False, index=True)
     platform = Column(SaEnum(PlatformType), default=PlatformType.CUSTOM, nullable=False)
     target_domain = Column(String(255), nullable=False)
-
-    program_url = Column(String(255), nullable=True) # TODO: We can automaticlly fetch in/out scope patterns, policy or rules using API.
-    scope_rules = Column(JSON, nullable=False) # TODO: We using system casted JSON. Sample: {"in": ["*.example.com", "*.example.ge"], "out": "dev.example.com"}
+    program_url = Column(String(255), nullable=True)
+    scope_rules = Column(JSON, nullable=False, default=lambda: {'in': [], 'out': []})
 
     def __repr__(self) -> str:
         """
         Return developer-friendly representation.
         """
-        
+
         return f'<Vault {self.name} ({self.platform})>'
 
     def __str__(self) -> str:
         """
         Return user-friendly representation.
         """
-        
+
         return f'<Vault "{self.name}" on {self.platform}>'
+
+    @property
+    def scope(self) -> ScopePolicy:
+        """
+        Scope policy built from the stored rules.
+
+        Returns:
+            Immutable ScopePolicy for this vault.
+        """
+
+        return ScopePolicy.from_rules(self.scope_rules)
 
     def is_in_scope(self, domain: str) -> bool:
         """
-        Check if a domain is considered in-scope for this vault.
+        Check if a domain or URL is in scope for this vault.
 
         Args:
-            domain (str): The domain to check.
+            domain: Host, URL or wildcard identifier.
 
         Returns:
-            bool: True if the domain matches in-scope rules and is not
-                explicitly out-of-scope, False otherwise.
-
-        Notes:
-            Supports wildcard patterns using fnmatch (e.g., '*.example.com').
-            Out-of-scope patterns override in-scope patterns.
+            True if it matches an in-scope pattern and no out-of-scope one.
         """
 
-        in_patterns: Union[List[str], str] = self.scope_rules.get('in', [])
-        out_patterns: Union[List[str], str] = self.scope_rules.get('out', [])
-
-        if isinstance(in_patterns, str):
-            in_patterns = [in_patterns]
-
-        if isinstance(out_patterns, str):
-            out_patterns = [out_patterns]
-
-        for pattern in out_patterns:
-            if fnmatch.fnmatch(domain, pattern):
-                return False
-
-        for pattern in in_patterns:
-            if fnmatch.fnmatch(domain, pattern):
-                return True
-
-        return False
+        return self.scope.allows(domain)
 
     def is_out_scope(self, domain: str) -> bool:
         """
-        Check if a domain is explicitly out-of-scope.
+        Check if a domain or URL is out of scope.
 
         Args:
-            domain (str): The domain to check.
+            domain: Host, URL or wildcard identifier.
 
         Returns:
-            bool: True if the domain is out-of-scope, False otherwise.
+            True if the domain is not in scope.
         """
 
         return not self.is_in_scope(domain)

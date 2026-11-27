@@ -1,0 +1,576 @@
+"""
+Scan runner.
+
+Executes queued scans in the API process with a bounded number of workers.
+The runner is the only component that moves a scan through its lifecycle
+(queued -> running -> completed | failed | cancelled), so the stored status
+always matches what is actually happening. Activity is streamed over the
+event bus as it happens:
+
+- `scan.updated`  full scan representation after every status change
+- `scan.log`      one activity log line
+- `scan.progress` stage progress (throttled)
+
+The runner sits behind a small interface (submit / cancel / snapshot) so a
+queue-backed remote executor can replace it without touching the API.
+"""
+
+import asyncio
+import time
+
+from collections import deque
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any, Deque, Dict, List, Optional, Set
+
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.core.events import EventBus
+from app.core.signatures.compiler import compile_signature
+from app.engines import FindingReport, ScanContext
+from app.engines.http import ScopedHTTPClient
+from app.engines.registry import EngineRegistry
+from app.models import Scan, ScanStatus, Signature, Target, TargetStatus
+from app.models.scan import ACTIVE_STATUSES
+from app.repositories import ScanRepository, SignatureRepository
+from app.schemas.scan import ScanRead
+from app.services.finding_service import FindingService
+from app.services.target_service import TargetService
+from app.utils.logger import logger
+
+
+LOG_LIMIT = 2000
+STORED_LOG_LIMIT = 500
+PROGRESS_INTERVAL = 0.25
+
+
+@dataclass
+class RunState:
+    """
+    In-memory state of a scan that is executing.
+
+    Attributes:
+        scan_id: Scan primary key.
+        vault_id: Owning vault.
+        log: Recent activity lines.
+        progress: Latest progress per stage.
+        findings: Number of findings recorded.
+        task: Asyncio task executing the scan.
+        cancel_requested: True when a user asked to cancel.
+        last_progress_emit: Monotonic time of the last progress event.
+        matched_signatures: Signature primary keys that produced a finding.
+    """
+
+    scan_id:            int
+    vault_id:           int
+    log:                Deque[Dict[str, Any]] = field(default_factory=lambda: deque(maxlen=LOG_LIMIT))
+    progress:           Dict[str, Dict[str, int]] = field(default_factory=dict)
+    findings:           int = 0
+    task:               Optional[asyncio.Task] = None
+    cancel_requested:   bool = False
+    last_progress_emit: float = 0.0
+    matched_signatures: Set[int] = field(default_factory=set)
+
+
+class ScanRunner:
+    """
+    In-process executor for scans.
+    """
+
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        bus:             EventBus,
+        registry:        EngineRegistry,
+        concurrency:     int = 2,
+    ):
+        self._session_factory = session_factory
+        self._bus = bus
+        self._registry = registry
+        self._concurrency = concurrency
+
+        self._queue: asyncio.Queue[int] = asyncio.Queue()
+        self._workers: List[asyncio.Task] = []
+        self._states: Dict[int, RunState] = {}
+        self._cancelled_queued: Set[int] = set()
+
+    async def start(self) -> None:
+        """
+        Recover scans interrupted by a restart and start the workers.
+        """
+
+        await self._recover()
+
+        self._workers = [
+            asyncio.create_task(self._worker(index), name=f'scan-worker-{index}')
+            for index in range(self._concurrency)
+        ]
+
+    async def stop(self) -> None:
+        """
+        Stop the workers; running scans are marked as interrupted.
+        """
+
+        running = [state.task for state in self._states.values() if state.task and not state.task.done()]
+
+        for task in running + self._workers:
+            task.cancel()
+
+        await asyncio.gather(*running, *self._workers, return_exceptions=True)
+
+        self._workers.clear()
+
+    async def submit(self, scan_id: int) -> None:
+        """
+        Queue a scan for execution.
+
+        Args:
+            scan_id: Primary key of a scan in the queued status.
+        """
+
+        await self._queue.put(scan_id)
+
+    async def cancel(self, scan_id: int) -> bool:
+        """
+        Cancel a queued or running scan.
+
+        Args:
+            scan_id: Scan primary key.
+
+        Returns:
+            True if the scan was active and is now being cancelled.
+        """
+
+        state = self._states.get(scan_id)
+
+        if state is not None and state.task is not None and not state.task.done():
+            if not state.cancel_requested:
+                state.cancel_requested = True
+                state.task.cancel()
+
+            return True
+
+        async with self._session_factory() as session:
+            scan = await ScanRepository(session).get_with_target(scan_id)
+
+            if scan is None or scan.status != ScanStatus.QUEUED:
+                return False
+
+            self._cancelled_queued.add(scan_id)
+            scan.cancel()
+
+            await session.commit()
+            await self._announce_scan(scan)
+
+        return True
+
+    def snapshot(self, scan_id: int) -> Optional[Dict[str, Any]]:
+        """
+        Live log and progress of an executing scan.
+
+        Args:
+            scan_id: Scan primary key.
+
+        Returns:
+            Dictionary with `log` and `progress`, or None if not executing.
+        """
+
+        state = self._states.get(scan_id)
+
+        if state is None:
+            return None
+
+        return {'log': list(state.log), 'progress': dict(state.progress)}
+
+    async def _recover(self) -> None:
+        """
+        Fail scans left running by a previous process and requeue queued ones.
+        """
+
+        async with self._session_factory() as session:
+            scans = await ScanRepository(session).list_active()
+
+            for scan in scans:
+                if scan.status == ScanStatus.QUEUED:
+                    await self._queue.put(scan.id)
+
+                else:
+                    scan.fail('Interrupted: Phantom restarted while the scan was running')
+
+            await session.commit()
+
+    async def _worker(self, index: int) -> None:
+        """
+        Pull scans from the queue and execute them one at a time.
+
+        Args:
+            index: Worker number (for task naming only).
+        """
+
+        while True:
+            scan_id = await self._queue.get()
+
+            try:
+                if scan_id in self._cancelled_queued:
+                    self._cancelled_queued.discard(scan_id)
+                    continue
+
+                task = asyncio.create_task(self._execute(scan_id), name=f'scan-{scan_id}')
+
+                await asyncio.wait({task})
+
+            except asyncio.CancelledError:
+                raise
+
+            except Exception:
+                logger.exception('Scan worker %s failed while handling scan %s', index, scan_id)
+
+            finally:
+                self._queue.task_done()
+
+    async def _execute(self, scan_id: int) -> None:
+        """
+        Run one scan through its engine pipeline.
+
+        The scan is claimed with an atomic queued -> running update, so a scan
+        cancelled while it waited in the queue can never start. Run state is
+        registered before the first await, so a cancel request always reaches
+        this task. Once a user cancel has been delivered, further cancels are
+        ignored (see `cancel`), which keeps the final persistence intact.
+
+        Args:
+            scan_id: Scan primary key.
+        """
+
+        state = RunState(scan_id=scan_id, vault_id=0, task=asyncio.current_task())
+        self._states[scan_id] = state
+
+        try:
+            async with self._session_factory() as session:
+                claimed = await session.execute(
+                    update(Scan)
+                    .where(Scan.id == scan_id, Scan.status == ScanStatus.QUEUED)
+                    .values(status=ScanStatus.RUNNING, started_at=datetime.now(timezone.utc))
+                )
+
+                await session.commit()
+
+                if claimed.rowcount == 0:
+                    return
+
+                scan = await ScanRepository(session).get_with_target(scan_id)
+                await self._run_claimed(session, scan, state)
+
+        except asyncio.CancelledError:
+            await self._abandon(scan_id, state)
+
+            if not state.cancel_requested:
+                raise
+
+        finally:
+            self._states.pop(scan_id, None)
+
+    async def _run_claimed(self, session: AsyncSession, scan: Scan, state: RunState) -> None:
+        """
+        Execute a scan that this worker has claimed (status running).
+
+        Args:
+            session: Database session holding the scan.
+            scan: Scan with target and vault loaded.
+            state: Run state of the scan.
+        """
+
+        target = scan.target
+        vault = target.vault
+        config = scan.config or {}
+        http_options = config.get('http', {})
+
+        state.vault_id = vault.id
+
+        await self._announce_scan(scan)
+
+        http = ScopedHTTPClient(
+            vault.scope,
+            timeout          = int(http_options.get('timeout', 15)),
+            follow_redirects = bool(http_options.get('follow_redirects', False)),
+            headers          = dict(http_options.get('headers', {})),
+        )
+
+        context = ScanContext(
+            scan_id     = scan.id,
+            base_url    = config['url'],
+            config      = config,
+            http        = http,
+            on_log      = lambda level, text: self._log(state, level, text),
+            on_progress = lambda stage, done, total: self._progress(state, stage, done, total),
+            on_finding  = lambda finding: self._record_finding(state, target.id, finding),
+        )
+
+        summary: Dict[str, Any] = {}
+        interrupted = False
+
+        try:
+            engines = self._registry.pipeline(list(config.get('engines', [])))
+
+            if 'signature' in config.get('engines', []):
+                context.inputs['signatures'] = await self._prepare_signatures(session, config, state)
+
+            for engine in engines:
+                await self._log(state, 'info', f'Stage: {engine.title}')
+                summary[engine.name] = await engine.run(context)
+
+            await self._count_signature_runs(session, context.inputs.get('signatures', []), state)
+
+            if http.blocked_hosts:
+                summary['blocked_hosts'] = sorted(http.blocked_hosts)
+                await self._log(state, 'warn', f'Refused {len(http.blocked_hosts)} out-of-scope host(s)')
+
+            scan.complete()
+            await self._log(state, 'info', f'Scan completed with {state.findings} new finding(s)')
+
+        except asyncio.CancelledError:
+            interrupted = True
+
+            if state.cancel_requested:
+                scan.cancel()
+                await self._log(state, 'warn', 'Scan cancelled')
+
+            else:
+                scan.fail('Interrupted: Phantom stopped while the scan was running')
+
+        except Exception as error:
+            logger.exception('Scan %s failed', scan.id)
+            scan.fail(str(error) or error.__class__.__name__)
+            await self._log(state, 'error', f'Scan failed: {error}')
+
+        finally:
+            await http.close()
+
+            summary['log'] = list(state.log)[-STORED_LOG_LIMIT:]
+            scan.result_summary = summary
+            scan.findings_count = state.findings
+            target.last_scanned_at = datetime.now(timezone.utc)
+
+            if state.findings and target.status == TargetStatus.ACTIVE:
+                target.status = TargetStatus.VULNERABLE
+
+            await session.commit()
+            await self._announce_scan(scan)
+            await self._announce_target(session, target)
+
+        if interrupted and not state.cancel_requested:
+            raise asyncio.CancelledError
+
+    async def _abandon(self, scan_id: int, state: RunState) -> None:
+        """
+        Make sure a scan interrupted before or during its claim ends in a
+        terminal state.
+
+        Args:
+            scan_id: Scan primary key.
+            state: Run state of the scan.
+        """
+
+        status = ScanStatus.CANCELLED if state.cancel_requested else ScanStatus.FAILED
+
+        async with self._session_factory() as session:
+            await session.execute(
+                update(Scan)
+                .where(Scan.id == scan_id, Scan.status.in_(ACTIVE_STATUSES))
+                .values(
+                    status        = status,
+                    completed_at  = datetime.now(timezone.utc),
+                    error_message = None if state.cancel_requested else 'Interrupted: Phantom stopped',
+                )
+            )
+
+            await session.commit()
+
+            scan = await ScanRepository(session).get_with_target(scan_id)
+
+            if scan is not None:
+                await self._announce_scan(scan)
+
+    async def _prepare_signatures(
+        self,
+        session: AsyncSession,
+        config:  Dict[str, Any],
+        state:   RunState,
+    ) -> List[Dict[str, Any]]:
+        """
+        Select and compile the signatures a scan should run.
+
+        Args:
+            session: Database session.
+            config: Scan configuration.
+            state: Run state used for logging.
+
+        Returns:
+            Prepared entries with signature primary key and definition.
+        """
+
+        options = config.get('signatures', {})
+        wanted_ids = set(options.get('ids') or [])
+        wanted_tags = set(options.get('tags') or [])
+        wanted_severities = {str(s).lower() for s in options.get('severities') or []}
+
+        candidates: List[Signature] = await SignatureRepository(session).search(active=True)
+        prepared: List[Dict[str, Any]] = []
+
+        for signature in candidates:
+            if wanted_ids and signature.signature_id not in wanted_ids:
+                continue
+
+            if wanted_tags and not wanted_tags.intersection(signature.tags or []):
+                continue
+
+            if wanted_severities and signature.severity not in wanted_severities:
+                continue
+
+            compiled = compile_signature(signature.template)
+
+            if not compiled.is_valid:
+                await self._log(state, 'warn', f'Skipping invalid signature {signature.signature_id}')
+                continue
+
+            prepared.append({'pk': signature.id, 'definition': compiled.definition})
+
+        return prepared
+
+    @staticmethod
+    async def _count_signature_runs(
+        session:  AsyncSession,
+        prepared: List[Dict[str, Any]],
+        state:    RunState,
+    ) -> None:
+        """
+        Increment execution and success counters of the signatures a scan ran.
+
+        Args:
+            session: Database session of the scan.
+            prepared: Signatures that were executed.
+            state: Run state holding the signatures that matched.
+        """
+
+        executed = [entry['pk'] for entry in prepared]
+
+        if not executed:
+            return
+
+        await session.execute(
+            update(Signature)
+            .where(Signature.id.in_(executed))
+            .values(execution_count=Signature.execution_count + 1)
+        )
+
+        if state.matched_signatures:
+            await session.execute(
+                update(Signature)
+                .where(Signature.id.in_(state.matched_signatures))
+                .values(success_count=Signature.success_count + 1)
+            )
+
+    async def _record_finding(self, state: RunState, target_id: int, report: FindingReport) -> None:
+        """
+        Persist a finding reported by an engine in its own session.
+
+        Args:
+            state: Run state of the scan.
+            target_id: Scanned target.
+            report: Finding produced by the engine.
+        """
+
+        values = {
+            'title':              report.title,
+            'severity':           report.severity,
+            'affected_url':       report.affected_url,
+            'affected_parameter': report.affected_parameter,
+            'description':        report.description,
+            'remediation':        report.remediation,
+            'cwe_id':             report.cwe_id,
+            'evidence':           report.evidence,
+        }
+
+        async with self._session_factory() as session:
+            created = await FindingService(session, self._bus).record_from_engine(
+                vault_id     = state.vault_id,
+                target_id    = target_id,
+                scan_id      = state.scan_id,
+                signature_id = report.signature_pk,
+                values       = values,
+            )
+
+        if report.signature_pk is not None:
+            state.matched_signatures.add(report.signature_pk)
+
+        if created is not None:
+            state.findings += 1
+            await self._log(state, 'finding', f'[{report.severity}] {report.title} at {report.affected_url or "-"}')
+
+    async def _log(self, state: RunState, level: str, text: str) -> None:
+        """
+        Record and broadcast one activity line.
+
+        Args:
+            state: Run state of the scan.
+            level: info | warn | error | finding.
+            text: Message.
+        """
+
+        line = {'ts': time.time(), 'level': level, 'text': text}
+        state.log.append(line)
+
+        await self._bus.emit('scan.log', {'scan_id': state.scan_id, **line}, vault_id=state.vault_id)
+
+    async def _progress(self, state: RunState, stage: str, done: int, total: int) -> None:
+        """
+        Record progress and broadcast it at most every PROGRESS_INTERVAL.
+
+        Args:
+            state: Run state of the scan.
+            stage: Engine name.
+            done: Units completed.
+            total: Units planned.
+        """
+
+        state.progress[stage] = {'done': done, 'total': total}
+        now = time.monotonic()
+
+        if done < total and now - state.last_progress_emit < PROGRESS_INTERVAL:
+            return
+
+        state.last_progress_emit = now
+
+        await self._bus.emit(
+            'scan.progress',
+            {'scan_id': state.scan_id, 'stage': stage, 'done': done, 'total': total},
+            vault_id=state.vault_id,
+        )
+
+    async def _announce_target(self, session: AsyncSession, target: Target) -> None:
+        """
+        Broadcast a target whose scan state (last scan, status) changed.
+
+        Args:
+            session: Database session of the scan.
+            target: Scanned target.
+        """
+
+        result = await TargetService(session, self._bus).read(target)
+
+        await self._bus.emit('target.updated', result.model_dump(mode='json'), vault_id=target.vault_id)
+
+    async def _announce_scan(self, scan: Scan) -> None:
+        """
+        Broadcast the current representation of a scan.
+
+        Args:
+            scan: Scan entity with its target loaded.
+        """
+
+        await self._bus.emit(
+            'scan.updated',
+            ScanRead.from_entity(scan).model_dump(mode='json'),
+            vault_id=scan.target.vault_id,
+        )

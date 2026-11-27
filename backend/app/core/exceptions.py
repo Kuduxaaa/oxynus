@@ -1,68 +1,93 @@
-from fastapi import HTTPException, status
+"""
+Domain exceptions.
+
+Services raise these framework-agnostic errors. The API layer maps them to
+HTTP responses in one place (`app.api.errors`), so business logic never
+depends on FastAPI.
+"""
+
+from typing import Any, List, Optional
 
 
-class AppException(Exception):
+class PhantomError(Exception):
     """
-    Base application exception.
-    """
+    Base class for every expected, user-facing error.
 
-    pass
-
-
-class NotFoundException(AppException):
-    """
-    Resource not found exception.
-    """
-
-    pass
-
-
-class ValidationException(AppException):
-    """
-    Validation error exception.
+    Attributes:
+        code: Stable machine-readable error code.
+        message: Human readable explanation.
+        details: Optional structured context for clients.
     """
 
-    pass
+    code = 'error'
+
+    def __init__(self, message: str, details: Optional[Any] = None):
+        super().__init__(message)
+
+        self.message = message
+        self.details = details
 
 
-class ModuleException(AppException):
+class NotFoundError(PhantomError):
     """
-    Module execution exception.
-    """
-
-    pass
-
-
-def not_found(resource: str, id: int) -> HTTPException:
-    """
-    Generate 404 HTTPException.
-    
-    Args:
-        resource: Resource type
-        id: Resource ID
-        
-    Returns:
-        HTTPException with 404 status
+    Raised when a requested resource does not exist.
     """
 
-    return HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f'{resource} with id {id} not found'
-    )
+    code = 'not_found'
+
+    def __init__(self, resource: str, identifier: Any):
+        super().__init__(f'{resource} {identifier} was not found')
+
+        self.resource = resource
+        self.identifier = identifier
 
 
-def validation_error(detail: str) -> HTTPException:
+class ConflictError(PhantomError):
     """
-    Generate 422 HTTPException.
-    
-    Args:
-        detail: Error detail message
-        
-    Returns:
-        HTTPException with 422 status
+    Raised when an operation conflicts with the current state.
     """
 
-    return HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        detail=detail
-    )
+    code = 'conflict'
+
+
+class ScopeViolationError(PhantomError):
+    """
+    Raised when an action targets a host outside the vault scope.
+    """
+
+    code = 'out_of_scope'
+
+    def __init__(self, host: str, vault_name: str):
+        super().__init__(f'{host} is outside the scope of vault "{vault_name}"')
+
+        self.host = host
+        self.vault_name = vault_name
+
+
+class InvalidStateError(PhantomError):
+    """
+    Raised when a lifecycle transition is not allowed.
+    """
+
+    code = 'invalid_state'
+
+
+class SignatureInvalidError(PhantomError):
+    """
+    Raised when a signature template fails parsing or validation.
+    """
+
+    code = 'signature_invalid'
+
+    def __init__(self, errors: List[str]):
+        super().__init__('Signature template is invalid', details=errors)
+
+        self.errors = errors
+
+
+class ServiceUnavailableError(PhantomError):
+    """
+    Raised when a runtime component (proxy, runner) cannot serve a request.
+    """
+
+    code = 'unavailable'

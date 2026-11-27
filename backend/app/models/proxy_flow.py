@@ -1,0 +1,97 @@
+import enum
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Enum as SaEnum,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    LargeBinary,
+    String,
+    Text,
+)
+
+from sqlalchemy.orm import relationship, backref
+
+from app.models.base import BaseModel
+
+
+class FlowSource(str, enum.Enum):
+    """
+    How a flow entered the history.
+
+    PROXY flows were captured by the intercepting proxy; REPLAY flows were
+    sent from the workstation's replay tool.
+    """
+
+    PROXY  = 'proxy'
+    REPLAY = 'replay'
+
+
+class ProxyFlow(BaseModel):
+    """
+    One HTTP request/response exchange in a vault's history.
+
+    Bodies are stored as raw bytes, truncated to the configured body limit;
+    the `*_truncated` flags record when that happened. Headers are stored as
+    ordered lists of [name, value] pairs so duplicates (Set-Cookie) survive.
+    """
+
+    __tablename__ = 'proxy_flows'
+
+    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False, index=True)
+    vault = relationship('Vault', backref=backref('proxy_flows', cascade='all, delete-orphan', passive_deletes=True))
+
+    source = Column(SaEnum(FlowSource), default=FlowSource.PROXY, nullable=False)
+
+    method = Column(String(16), nullable=False)
+    scheme = Column(String(8), nullable=False)
+    host = Column(String(255), nullable=False, index=True)
+    port = Column(Integer, nullable=False)
+    path = Column(Text, nullable=False)
+    query = Column(Text, nullable=True)
+    http_version = Column(String(16), nullable=True)
+
+    request_headers = Column(JSON, default=lambda: [])
+    request_body = Column(LargeBinary, nullable=True)
+    request_size = Column(Integer, default=0)
+    request_truncated = Column(Boolean, default=False)
+
+    status_code = Column(Integer, nullable=True, index=True)
+    response_headers = Column(JSON, default=lambda: [])
+    response_body = Column(LargeBinary, nullable=True)
+    response_size = Column(Integer, default=0)
+    response_truncated = Column(Boolean, default=False)
+    mime_type = Column(String(255), nullable=True)
+
+    duration_ms = Column(Integer, nullable=True)
+    in_scope = Column(Boolean, default=False, nullable=False, index=True)
+    error = Column(Text, nullable=True)
+
+    __table_args__ = (
+        Index('ix_flow_vault_id_desc', 'vault_id', 'id'),
+    )
+
+    def __repr__(self) -> str:
+        """
+        Text representation of a flow.
+        """
+
+        return f'<ProxyFlow {self.method} {self.scheme}://{self.host}{self.path} -> {self.status_code}>'
+
+    @property
+    def url(self) -> str:
+        """
+        Full request URL.
+
+        Returns:
+            Absolute URL including non-default port and query string.
+        """
+
+        default_port = 443 if self.scheme == 'https' else 80
+        netloc = self.host if self.port == default_port else f'{self.host}:{self.port}'
+        query = f'?{self.query}' if self.query else ''
+
+        return f'{self.scheme}://{netloc}{self.path}{query}'

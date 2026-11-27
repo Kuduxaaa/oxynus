@@ -124,7 +124,7 @@ async def scan(
         errors = []
 
         for path in templates:
-            yaml_content = path.read_text()
+            yaml_content = path.read_text(encoding='utf-8')
             try:
                 signature = sig_parser.parse_yaml(yaml_content)
             except ValueError as e:
@@ -301,7 +301,7 @@ async def get_template(template_path: str) -> str:
     results = []
     for path in templates:
         meta = parse_template_meta(path)
-        yaml_content = path.read_text()
+        yaml_content = path.read_text(encoding='utf-8')
 
         try:
             parsed = SignatureParser.parse_yaml(yaml_content)
@@ -347,7 +347,7 @@ async def validate_templates(template_filter: str | None = None) -> str:
 
     for path in templates:
         rel = str(path.relative_to(TEMPLATES_DIR)).replace("\\", "/")
-        yaml_content = path.read_text()
+        yaml_content = path.read_text(encoding='utf-8')
 
         try:
             parsed = SignatureParser.parse_yaml(yaml_content)

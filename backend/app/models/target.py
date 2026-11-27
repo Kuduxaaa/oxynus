@@ -53,8 +53,8 @@ class Target(BaseModel):
     identifier = Column(String(512), nullable=False, index=True)
     target_type = Column(SaEnum(TargetType), default=TargetType.WEB, nullable=False)
 
-    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='SET NULL'), nullable=True)
-    vault = relationship('Vault', backref=backref('targets', cascade='all, delete-orphan'))
+    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=True, index=True)
+    vault = relationship('Vault', backref=backref('targets', cascade='all, delete-orphan', passive_deletes=True))
 
     parent_id = Column(Integer, ForeignKey('targets.id', ondelete='SET NULL'), nullable=True)
     children = relationship(

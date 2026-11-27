@@ -28,6 +28,18 @@ class SignatureType(str, enum.Enum):
     CUSTOM                 = 'custom'
 
 
+class SignatureSource(str, enum.Enum):
+    """
+    Where a signature comes from.
+
+    BUILTIN signatures are synced from the bundled template directory and are
+    read-only; USER signatures are created and edited in the workstation.
+    """
+
+    BUILTIN = 'builtin'
+    USER    = 'user'
+
+
 class SignatureLanguage(str, enum.Enum):
     """
     Enumeration of signature template languages.
@@ -47,7 +59,7 @@ class Signature(BaseModel):
     
     __tablename__ = 'signatures'
     
-    name = Column(String(255), unique=True, nullable=False, index=True)
+    name = Column(String(255), nullable=False, index=True)
     signature_id = Column(String(100), unique=True, nullable=False, index=True)
     signature_type = Column(SaEnum(SignatureType), nullable=False)
     version = Column(String(50), default='1.0', nullable=False)
@@ -72,6 +84,9 @@ class Signature(BaseModel):
     success_count = Column(Integer, default=0)
     category = Column(String(100), nullable=True, index=True)
     requires_auth = Column(Boolean, default=False)
+
+    source = Column(SaEnum(SignatureSource), default=SignatureSource.USER, nullable=False, index=True)
+    source_path = Column(String(500), nullable=True)
     
     signature_metadata = Column(JSON, default=lambda: {})
     

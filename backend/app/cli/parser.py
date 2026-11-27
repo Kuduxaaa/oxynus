@@ -191,6 +191,10 @@ def _add_proxy_args(p: argparse.ArgumentParser):
         help="proxy listen port (default: 8080)",
     )
     p.add_argument(
+        "--host", default="127.0.0.1",
+        help="interface to bind (default: 127.0.0.1; 0.0.0.0 exposes the proxy to your network)",
+    )
+    p.add_argument(
         "-v", "--verbose", action="store_true",
         help="enable debug logging",
     )

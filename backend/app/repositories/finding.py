@@ -1,0 +1,138 @@
+"""
+Finding queries.
+"""
+
+from dataclasses import dataclass, field
+from typing import List, Optional, Sequence
+
+from sqlalchemy import case, func, or_, select
+from sqlalchemy.orm import selectinload
+
+from app.models import Finding, FindingStatus, Severity, Target
+from app.repositories.base import BaseRepository
+
+
+SEVERITY_RANK = case(
+    (Finding.severity == Severity.CRITICAL, 0),
+    (Finding.severity == Severity.HIGH, 1),
+    (Finding.severity == Severity.MEDIUM, 2),
+    (Finding.severity == Severity.LOW, 3),
+    else_=4,
+)
+
+
+@dataclass
+class FindingFilter:
+    """
+    Criteria for listing findings.
+
+    Attributes:
+        severities: Keep only these severities (empty means all).
+        statuses: Keep only these statuses (empty means all).
+        target_id: Restrict to one target.
+        search: Case-insensitive substring of title or affected URL.
+    """
+
+    severities: Sequence[Severity] = field(default_factory=list)
+    statuses:   Sequence[FindingStatus] = field(default_factory=list)
+    target_id:  Optional[int] = None
+    search:     Optional[str] = None
+
+
+class FindingRepository(BaseRepository[Finding]):
+    """
+    Data access for findings.
+    """
+
+    model = Finding
+
+    async def list_for_vault(self, vault_id: int, criteria: FindingFilter) -> List[Finding]:
+        """
+        List the findings of a vault, most severe and newest first.
+
+        Args:
+            vault_id: Owning vault.
+            criteria: Filter criteria.
+
+        Returns:
+            Matching findings with their target loaded.
+        """
+
+        query = (
+            select(Finding)
+            .join(Target, Finding.target_id == Target.id)
+            .where(Target.vault_id == vault_id)
+            .options(selectinload(Finding.target))
+            .order_by(SEVERITY_RANK, Finding.created_at.desc(), Finding.id.desc())
+        )
+
+        if criteria.severities:
+            query = query.where(Finding.severity.in_(criteria.severities))
+
+        if criteria.statuses:
+            query = query.where(Finding.status.in_(criteria.statuses))
+
+        if criteria.target_id is not None:
+            query = query.where(Finding.target_id == criteria.target_id)
+
+        if criteria.search:
+            pattern = f'%{criteria.search.lower()}%'
+
+            query = query.where(or_(
+                func.lower(Finding.title).like(pattern),
+                func.lower(Finding.affected_url).like(pattern),
+            ))
+
+        return await self.all(query)
+
+    async def get_with_target(self, finding_id: int) -> Optional[Finding]:
+        """
+        Fetch one finding with its target eagerly loaded.
+
+        Args:
+            finding_id: Finding primary key.
+
+        Returns:
+            The finding or None.
+        """
+
+        query = (
+            select(Finding)
+            .where(Finding.id == finding_id)
+            .options(selectinload(Finding.target))
+        )
+
+        result = await self.session.execute(query)
+
+        return result.scalars().first()
+
+    async def find_duplicate(
+        self,
+        target_id:    int,
+        signature_id: Optional[int],
+        title:        str,
+        affected_url: Optional[str],
+    ) -> Optional[Finding]:
+        """
+        Find an existing finding describing the same issue.
+
+        Args:
+            target_id: Target of the new finding.
+            signature_id: Signature that produced it, if any.
+            title: Finding title.
+            affected_url: Affected URL.
+
+        Returns:
+            Existing equivalent finding or None.
+        """
+
+        query = select(Finding).where(
+            Finding.target_id == target_id,
+            Finding.signature_id == signature_id,
+            Finding.title == title,
+            Finding.affected_url == affected_url,
+        )
+
+        result = await self.session.execute(query)
+
+        return result.scalars().first()

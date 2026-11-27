@@ -1,10 +1,16 @@
+"""
+Proxy configuration.
+"""
+
 from dataclasses import dataclass
 
 from app.core.proxy.constants import (
     CONNECT_TIMEOUT,
+    DEFAULT_BODY_LIMIT,
+    DEFAULT_PROXY_HOST,
+    DEFAULT_PROXY_PORT,
     READ_TIMEOUT,
     TOTAL_TIMEOUT,
-    DEFAULT_PROXY_PORT,
 )
 
 
@@ -12,9 +18,20 @@ from app.core.proxy.constants import (
 class ProxySettings:
     """
     Configuration for the ph-proxy forward proxy.
+
+    Attributes:
+        host: Interface to bind. Loopback by default; binding to all
+            interfaces exposes the proxy to the local network.
+        port: Listening port.
+        connect_timeout: Upstream connect timeout in seconds.
+        read_timeout: Upstream read timeout in seconds.
+        total_timeout: Upstream total timeout in seconds.
+        body_limit: Maximum captured bytes per request/response body.
     """
 
+    host:            str   = DEFAULT_PROXY_HOST
     port:            int   = DEFAULT_PROXY_PORT
     connect_timeout: float = CONNECT_TIMEOUT
     read_timeout:    float = READ_TIMEOUT
     total_timeout:   float = TOTAL_TIMEOUT
+    body_limit:      int   = DEFAULT_BODY_LIMIT

@@ -22,6 +22,7 @@ from app.cli.commands.template import (
 from app.core.scanners.signature_scanner import SignatureScanner
 from app.core.scanners.http_client import HTTPClient
 from app.core.scanners.crawler import Crawler
+from app.core.scanners.injection import expand_injection_paths
 from app.core.signatures.parser import SignatureParser
 
 
@@ -109,7 +110,7 @@ def _resolve_targets(args, display: Display) -> list[str]:
         if not path.exists():
             display.error(f"file not found: {args.url_list}")
             return []
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#"):
                 targets.append(line)
@@ -142,20 +143,6 @@ def _parse_headers(raw: list[str] | None) -> dict:
             headers[key.strip()] = value.strip()
     
     return headers
-
-
-def _uses_param_injection(paths: list[str]) -> bool:
-    """
-    Check if any request path uses query parameter injection markers.
-
-    Args:
-        paths: List of URL path templates.
-
-    Returns:
-        True if any path contains injection placeholders.
-    """
-
-    return any("?" in p and "={{" in p for p in paths)
 
 
 async def _scan_target(
@@ -334,7 +321,7 @@ async def _scan_target(
             progress[0] += 1
             display.progress_update(progress[0], total, template_name)
 
-            yaml_content = path.read_text()
+            yaml_content = path.read_text(encoding="utf-8")
 
             try:
                 signature = sig_parser.parse_yaml(yaml_content)
@@ -343,15 +330,7 @@ async def _scan_target(
                 errors[0] += 1
                 return
 
-            if injection_paths:
-                for req in signature.get("requests", []):
-                    if req.get("payloads") and _uses_param_injection(
-                        req.get("path", [])
-                    ):
-                        existing = set(req.get("path", []))
-                        for ip in injection_paths:
-                            if ip not in existing:
-                                req["path"].append(ip)
+            expand_injection_paths(signature, injection_paths)
 
             scanner = SignatureScanner(http_client=client)
             
@@ -484,5 +463,5 @@ def _write_json(results: list[dict], path: str, display: Display):
 
     cy = display.c(Color.CYAN)
     r = display.c(Color.RESET)
-    Path(path).write_text(json.dumps(output, indent=2))
+    Path(path).write_text(json.dumps(output, indent=2), encoding="utf-8")
     display.info(f"results saved to {cy}{path}{r}")

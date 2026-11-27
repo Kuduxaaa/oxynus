@@ -1,21 +1,111 @@
+"""
+FastAPI dependencies.
+
+Services are created per request with a request-scoped session and the
+application's runtime container, so routers stay thin and never construct
+infrastructure themselves.
+"""
+
+from typing import Annotated, AsyncIterator
+
+from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import AsyncSessionLocal
+from app.runtime.container import Container
+from app.services.finding_service import FindingService
+from app.services.proxy_service import ProxyService
+from app.services.scan_service import ScanService
+from app.services.signature_service import SignatureService
+from app.services.target_service import TargetService
+from app.services.vault_service import VaultService
 
-from typing import AsyncGenerator
 
-
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
+def get_container(request: Request) -> Container:
     """
-    Dependency for getting async database sessions.
-    
+    Runtime container of the running application.
+
+    Args:
+        request: Incoming request.
+
+    Returns:
+        The container stored on application state.
+    """
+
+    return request.app.state.container
+
+
+ContainerDep = Annotated[Container, Depends(get_container)]
+
+
+async def get_session(container: ContainerDep) -> AsyncIterator[AsyncSession]:
+    """
+    Request-scoped database session.
+
+    Args:
+        container: Runtime container.
+
     Yields:
-        AsyncSession: Database session
+        AsyncSession closed after the response is sent.
     """
 
-    async with AsyncSessionLocal() as session:
-        try:
-            yield session
+    async with container.session_factory() as session:
+        yield session
 
-        finally:
-            await session.close()
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+def vault_service(session: SessionDep, container: ContainerDep) -> VaultService:
+    """
+    Provide a VaultService.
+    """
+
+    return VaultService(session, container.bus)
+
+
+def target_service(session: SessionDep, container: ContainerDep) -> TargetService:
+    """
+    Provide a TargetService.
+    """
+
+    return TargetService(session, container.bus)
+
+
+def finding_service(session: SessionDep, container: ContainerDep) -> FindingService:
+    """
+    Provide a FindingService.
+    """
+
+    return FindingService(session, container.bus)
+
+
+def signature_service(session: SessionDep, container: ContainerDep) -> SignatureService:
+    """
+    Provide a SignatureService.
+    """
+
+    return SignatureService(session, container.bus)
+
+
+def scan_service(session: SessionDep, container: ContainerDep) -> ScanService:
+    """
+    Provide a ScanService.
+    """
+
+    return ScanService(session, container.bus, container.runner, container.registry)
+
+
+def proxy_service(session: SessionDep, container: ContainerDep) -> ProxyService:
+    """
+    Provide a ProxyService.
+    """
+
+    return ProxyService(session, container.bus)
+
+
+Vaults = Annotated[VaultService, Depends(vault_service)]
+Targets = Annotated[TargetService, Depends(target_service)]
+Findings = Annotated[FindingService, Depends(finding_service)]
+Signatures = Annotated[SignatureService, Depends(signature_service)]
+Scans = Annotated[ScanService, Depends(scan_service)]
+Proxy = Annotated[ProxyService, Depends(proxy_service)]

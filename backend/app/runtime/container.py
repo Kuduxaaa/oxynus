@@ -1,0 +1,110 @@
+"""
+Runtime container.
+
+Holds the long-lived components of a running workstation (event bus, scan
+runner, proxy runtime, engine registry) and manages their lifecycle. One
+container is created per application instance, which keeps tests isolated
+and avoids module-level singletons.
+"""
+
+from dataclasses import dataclass
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.config import Settings
+from app.core.events import EventBus, InMemoryEventBus
+from app.core.proxy.config import ProxySettings
+from app.engines import engine_registry
+from app.engines.registry import EngineRegistry
+from app.runtime.proxy_runtime import ProxyRuntime
+from app.runtime.scan_runner import ScanRunner
+from app.services.signature_service import SignatureService
+from app.utils.logger import logger
+
+
+@dataclass
+class Container:
+    """
+    Long-lived runtime components.
+
+    Attributes:
+        settings: Application settings.
+        session_factory: Database session factory.
+        bus: Event bus.
+        registry: Engine registry.
+        runner: Scan runner.
+        proxy: Proxy runtime.
+    """
+
+    settings:        Settings
+    session_factory: async_sessionmaker[AsyncSession]
+    bus:             EventBus
+    registry:        EngineRegistry
+    runner:          ScanRunner
+    proxy:           ProxyRuntime
+
+    @classmethod
+    def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
+        """
+        Wire the runtime components together.
+
+        Args:
+            settings: Application settings.
+            session_factory: Database session factory.
+
+        Returns:
+            A container ready to be started.
+        """
+
+        bus = InMemoryEventBus()
+
+        runner = ScanRunner(
+            session_factory = session_factory,
+            bus             = bus,
+            registry        = engine_registry,
+            concurrency     = settings.SCAN_CONCURRENCY,
+        )
+
+        proxy = ProxyRuntime(
+            session_factory = session_factory,
+            bus             = bus,
+            ca_dir          = str(settings.PROXY_CA_DIR),
+            advertise_host  = settings.PROXY_ADVERTISE_HOST,
+            advertise_port  = settings.PROXY_ADVERTISE_PORT,
+            settings        = ProxySettings(
+                host       = settings.PROXY_HOST,
+                port       = settings.PROXY_PORT,
+                body_limit = settings.PROXY_BODY_LIMIT,
+            ),
+        )
+
+        return cls(
+            settings        = settings,
+            session_factory = session_factory,
+            bus             = bus,
+            registry        = engine_registry,
+            runner          = runner,
+            proxy           = proxy,
+        )
+
+    async def start(self) -> None:
+        """
+        Sync built-in signatures and start background components.
+        """
+
+        if self.settings.TEMPLATES_DIR.is_dir():
+            async with self.session_factory() as session:
+                count = await SignatureService(session, self.bus).sync_builtin(self.settings.TEMPLATES_DIR)
+
+            logger.info('Synced %d built-in signatures', count)
+
+        await self.runner.start()
+        await self.proxy.open()
+
+    async def stop(self) -> None:
+        """
+        Stop background components.
+        """
+
+        await self.proxy.close()
+        await self.runner.stop()

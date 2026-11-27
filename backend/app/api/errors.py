@@ -1,0 +1,118 @@
+"""
+HTTP error mapping.
+
+Domain errors are translated into JSON responses in one place. Every error
+body has the same shape so clients can rely on it:
+
+    {"error": {"code": "...", "message": "...", "details": ...}}
+"""
+
+from typing import Any, Dict, Type
+
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
+
+from app.core.exceptions import (
+    ConflictError,
+    InvalidStateError,
+    NotFoundError,
+    PhantomError,
+    ScopeViolationError,
+    ServiceUnavailableError,
+    SignatureInvalidError,
+)
+from app.engines.registry import UnknownEngineError
+
+
+STATUS_BY_ERROR: Dict[Type[PhantomError], int] = {
+    NotFoundError:           status.HTTP_404_NOT_FOUND,
+    ConflictError:           status.HTTP_409_CONFLICT,
+    InvalidStateError:       status.HTTP_409_CONFLICT,
+    ScopeViolationError:     status.HTTP_422_UNPROCESSABLE_CONTENT,
+    SignatureInvalidError:   status.HTTP_422_UNPROCESSABLE_CONTENT,
+    UnknownEngineError:      status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ServiceUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
+}
+
+
+def error_body(code: str, message: str, details: Any = None) -> Dict[str, Any]:
+    """
+    Build the standard error payload.
+
+    Args:
+        code: Machine-readable code.
+        message: Human readable message.
+        details: Optional structured context.
+
+    Returns:
+        JSON-serialisable error body.
+    """
+
+    return {'error': {'code': code, 'message': message, 'details': details}}
+
+
+def _status_for(error: PhantomError) -> int:
+    """
+    Resolve the HTTP status for a domain error, honouring inheritance.
+
+    Args:
+        error: Raised domain error.
+
+    Returns:
+        HTTP status code.
+    """
+
+    for cls in type(error).__mro__:
+        if cls in STATUS_BY_ERROR:
+            return STATUS_BY_ERROR[cls]
+
+    return status.HTTP_400_BAD_REQUEST
+
+
+async def handle_phantom_error(_request: Request, error: PhantomError) -> JSONResponse:
+    """
+    Convert a domain error into a JSON response.
+
+    Args:
+        _request: Incoming request (unused).
+        error: Raised domain error.
+
+    Returns:
+        JSON error response.
+    """
+
+    return JSONResponse(
+        status_code = _status_for(error),
+        content     = error_body(error.code, error.message, error.details),
+    )
+
+
+async def handle_integrity_error(_request: Request, _error: IntegrityError) -> JSONResponse:
+    """
+    Convert a database constraint violation into a 409 response.
+
+    Args:
+        _request: Incoming request (unused).
+        _error: Raised integrity error (details are not exposed).
+
+    Returns:
+        JSON error response.
+    """
+
+    return JSONResponse(
+        status_code = status.HTTP_409_CONFLICT,
+        content     = error_body('conflict', 'The change conflicts with existing data'),
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    """
+    Install the error handlers on an application.
+
+    Args:
+        app: FastAPI application.
+    """
+
+    app.add_exception_handler(PhantomError, handle_phantom_error)
+    app.add_exception_handler(IntegrityError, handle_integrity_error)

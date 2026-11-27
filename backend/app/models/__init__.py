@@ -2,12 +2,13 @@ from app.models.base import BaseModel
 from app.models.vault import Vault, PlatformType
 from app.models.target import Target, TargetType, TargetStatus
 from app.models.asset import Asset, AssetType, AssetStatus
-from app.models.scan import Scan, ScanType, ScanStatus
+from app.models.scan import Scan, ScanType, ScanStatus, ACTIVE_STATUSES, TERMINAL_STATUSES
 from app.models.finding import Finding, Severity, FindingStatus
 from app.models.module import Module, ModuleType, ModuleStatus
-from app.models.signature import Signature, SignatureType, SignatureLanguage
+from app.models.signature import Signature, SignatureType, SignatureLanguage, SignatureSource
 from app.models.workflow import Workflow, WorkflowStatus
 from app.models.notes import Note, NoteType
+from app.models.proxy_flow import ProxyFlow, FlowSource
 
 __all__ = [
     'BaseModel',
@@ -22,6 +23,8 @@ __all__ = [
     'Scan',
     'ScanType',
     'ScanStatus',
+    'ACTIVE_STATUSES',
+    'TERMINAL_STATUSES',
     'Finding',
     'Severity',
     'FindingStatus',
@@ -31,8 +34,11 @@ __all__ = [
     'Signature',
     'SignatureType',
     'SignatureLanguage',
+    'SignatureSource',
     'Workflow',
     'WorkflowStatus',
     'Note',
     'NoteType',
+    'ProxyFlow',
+    'FlowSource',
 ]

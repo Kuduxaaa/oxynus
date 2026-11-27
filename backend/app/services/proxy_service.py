@@ -1,0 +1,188 @@
+"""
+HTTP history and replay use cases.
+"""
+
+from typing import List
+
+import httpx
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import settings
+from app.core.events import EventBus
+from app.core.exceptions import InvalidStateError, NotFoundError, ScopeViolationError
+from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
+from app.core.scope import extract_host
+from app.models import FlowSource, ProxyFlow
+from app.repositories import FlowFilter, ProxyFlowRepository
+from app.runtime.flows import detail, flow_values, summary
+from app.schemas.proxy import FlowDetail, FlowSummary, HostSummary, ReplayRequest
+from app.services.base import BaseService
+from app.services.vault_service import VaultService
+
+
+class ProxyService(BaseService):
+    """
+    Browse, clear and replay a vault's HTTP history.
+    """
+
+    def __init__(self, session: AsyncSession, bus: EventBus):
+        super().__init__(session, bus)
+
+        self.vaults = VaultService(session, bus)
+
+    @property
+    def flows(self) -> ProxyFlowRepository:
+        """
+        Flow repository bound to this unit of work.
+        """
+
+        return ProxyFlowRepository(self.session)
+
+    async def history(self, vault_id: int, criteria: FlowFilter) -> List[FlowSummary]:
+        """
+        Page through HTTP history.
+
+        Args:
+            vault_id: Owning vault.
+            criteria: Filters and cursor.
+
+        Returns:
+            Flow summaries, newest first.
+        """
+
+        await self.vaults.get(vault_id)
+
+        return [summary(flow) for flow in await self.flows.page_for_vault(vault_id, criteria)]
+
+    async def get(self, vault_id: int, flow_id: int) -> FlowDetail:
+        """
+        Full exchange for one flow.
+
+        Args:
+            vault_id: Owning vault.
+            flow_id: Flow primary key.
+
+        Returns:
+            Flow detail.
+
+        Raises:
+            NotFoundError: If the flow is not in this vault.
+        """
+
+        flow = await self.flows.get(flow_id)
+
+        if flow is None or flow.vault_id != vault_id:
+            raise NotFoundError('Flow', flow_id)
+
+        return detail(flow)
+
+    async def hosts(self, vault_id: int) -> List[HostSummary]:
+        """
+        Hosts seen in the vault's history.
+
+        Args:
+            vault_id: Owning vault.
+
+        Returns:
+            Hosts with request counts.
+        """
+
+        await self.vaults.get(vault_id)
+
+        return [
+            HostSummary(host=host, in_scope=in_scope, count=count)
+            for host, in_scope, count in await self.flows.hosts_for_vault(vault_id)
+        ]
+
+    async def clear(self, vault_id: int) -> int:
+        """
+        Delete the vault's HTTP history.
+
+        Args:
+            vault_id: Owning vault.
+
+        Returns:
+            Number of deleted flows.
+        """
+
+        await self.vaults.get(vault_id)
+
+        deleted = await self.flows.clear_vault(vault_id)
+        await self.commit()
+
+        await self.announce('proxy.cleared', {'deleted': deleted}, vault_id=vault_id)
+
+        return deleted
+
+    async def replay(self, vault_id: int, payload: ReplayRequest) -> FlowDetail:
+        """
+        Send a request from the replay tool and record it in history.
+
+        Network failures are recorded on the flow (error field) rather than
+        raised, exactly like captured traffic.
+
+        Args:
+            vault_id: Owning vault.
+            payload: Request to send.
+
+        Returns:
+            The recorded flow.
+
+        Raises:
+            ScopeViolationError: If the URL host is out of scope.
+        """
+
+        vault = await self.vaults.get(vault_id)
+        url = payload.url if '://' in payload.url else f'https://{payload.url}'
+
+        if not vault.scope.allows(url):
+            raise ScopeViolationError(extract_host(url) or url, vault.name)
+
+        try:
+            parsed = httpx.URL(url)
+
+        except httpx.InvalidURL as error:
+            raise InvalidStateError(f'Invalid URL: {error}') from error
+
+        body = payload.body.encode('utf-8') if payload.body else b''
+        request_headers = [(name, value) for name, value in payload.headers if name.lower() != 'content-length']
+
+        exchange = CapturedExchange(
+            method          = payload.method.upper(),
+            scheme          = parsed.scheme,
+            host            = parsed.host.lower(),
+            port            = parsed.port or (443 if parsed.scheme == 'https' else 80),
+            path            = parsed.path or '/',
+            query           = parsed.query.decode('ascii', errors='replace') or None,
+            http_version    = 'HTTP/1.1',
+            request_headers = request_headers,
+            request         = BodyBuffer(settings.PROXY_BODY_LIMIT),
+            response        = BodyBuffer(settings.PROXY_BODY_LIMIT),
+        )
+
+        exchange.request.feed(body)
+
+        try:
+            async with httpx.AsyncClient(verify=False, follow_redirects=False, timeout=payload.timeout, trust_env=False) as client:
+                response = await client.request(
+                    payload.method.upper(),
+                    url,
+                    headers = request_headers,
+                    content = body or None,
+                )
+
+            exchange.status_code = response.status_code
+            exchange.response_headers = header_pairs(response.headers.multi_items())
+            exchange.response.feed(response.content)
+            exchange.finish()
+
+        except httpx.HTTPError as error:
+            exchange.finish(f'{error.__class__.__name__}: {error}')
+
+        flow = await self.flows.add(ProxyFlow(**flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY)))
+        await self.commit()
+
+        await self.announce('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=vault_id)
+
+        return detail(flow)

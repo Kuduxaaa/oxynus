@@ -6,12 +6,12 @@ used by both the 'template' and 'scan' commands, plus the CLI handlers
 for 'ph template list|validate|info'.
 """
 
-import asyncio
 import yaml
 from pathlib import Path
 
 from app.cli.display import Display, Color
-from app.core.scanners.signature_scanner import SignatureScanner
+from app.core.signatures.parser import SignatureParser
+from app.core.signatures.validator import SignatureValidator
 
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[3] / "templates"
@@ -111,7 +111,7 @@ def parse_template_meta(path: Path) -> dict:
         Dictionary with id, name, severity, description, author, tags.
     """
     try:
-        data = yaml.safe_load(path.read_text())
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return _default_meta(path)
 
@@ -194,23 +194,8 @@ def handle_validate(args, display: Display) -> int:
     Returns:
         Exit code: 0 if all passed, 1 if any failed.
     """
-    return asyncio.run(_validate_async(args, display))
-
-
-async def _validate_async(args, display: Display) -> int:
-    """
-    Async validation runner for all matching templates.
-
-    Args:
-        args: Parsed CLI arguments.
-        display: Display instance for terminal output.
-
-    Returns:
-        Exit code: 0 if all passed, 1 if any failed.
-    """
     filter_path = getattr(args, "template", None)
     templates = discover_templates(filter_path)
-    scanner = SignatureScanner()
     passed = failed = 0
 
     b = display.c(Color.BOLD)
@@ -220,23 +205,24 @@ async def _validate_async(args, display: Display) -> int:
     for path in templates:
         rel = path.relative_to(TEMPLATES_DIR)
         try:
-            yaml_content = path.read_text()
-            result = await scanner.scan_with_yaml(yaml_content, "http://localhost")
-            if result.get("success") is False:
-                error = result.get("error", "Unknown")
-                details = result.get("validation_errors", [])
-                display.validation_result(rel, False, error=error, details=details)
+            yaml_content = path.read_text(encoding="utf-8")
+            # Static check only: parse + validate, no network requests
+            signature = SignatureParser.parse_yaml(yaml_content)
+            is_valid, errors = SignatureValidator.validate(signature)
+            if not is_valid:
+                display.validation_result(
+                    rel, False, error="Validation failed", details=errors
+                )
                 failed += 1
             else:
                 display.validation_result(
-                    rel, True, sig_id=result.get("signature_id", "")
+                    rel, True, sig_id=signature.get("id", "")
                 )
                 passed += 1
         except Exception as e:
             display.validation_result(rel, False, error=str(e))
             failed += 1
 
-    await scanner.close()
     display.validation_summary(passed, failed)
     return 0 if failed == 0 else 1
 

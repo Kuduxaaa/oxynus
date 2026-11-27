@@ -21,6 +21,7 @@ def main():
     from app.cli.parser import build_parser
     from app.cli.display import Display
 
+    _force_utf8_stdio()
     _apply_default_subcommand()
 
     parser = build_parser()
@@ -45,6 +46,18 @@ def main():
         exit_code = 130
 
     sys.exit(exit_code or 0)
+
+
+def _force_utf8_stdio():
+    """
+    Switch stdout/stderr to UTF-8.
+
+    Windows consoles default to a legacy codepage (e.g. cp1252) that
+    cannot encode the box-drawing and torii glyphs used by Display.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
 
 
 def _apply_default_subcommand():

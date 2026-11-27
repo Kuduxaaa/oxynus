@@ -1,51 +1,146 @@
+"""
+Proxy server lifecycle.
+
+`ProxyServer` starts and stops the listener inside a running event loop, so
+the API can embed it. `run()` is the blocking entry point used by the CLI.
+"""
+
 import asyncio
 import logging
 
+from typing import Optional
+
 from aiohttp import web
 
+from app.core.proxy.capture import FlowSink
 from app.core.proxy.certs import CertManager
 from app.core.proxy.config import ProxySettings
 from app.core.proxy.handler import ProxyHandler
 
+
 logger = logging.getLogger('ph-proxy.server')
 
 
-async def _serve(settings: ProxySettings, verbose: bool = False) -> None:
-    certs   = CertManager()
-    handler = ProxyHandler(settings, verbose=verbose, certs=certs)
-    await handler.start()
+class ProxyServer:
+    """
+    Embeddable intercepting proxy.
 
-    server = web.Server(handler.handle)
-    runner = web.ServerRunner(server)
-    await runner.setup()
+    Attributes:
+        settings: Listener and timeout configuration.
+        certs: CA and per-host certificate manager.
+    """
+
+    def __init__(
+        self,
+        settings: ProxySettings,
+        certs:    Optional[CertManager] = None,
+        sink:     Optional[FlowSink] = None,
+        verbose:  bool = False,
+    ):
+        self.settings = settings
+        self.certs = certs or CertManager()
+
+        self._handler = ProxyHandler(settings, verbose=verbose, certs=self.certs, sink=sink)
+        self._runner: Optional[web.ServerRunner] = None
+
+    @property
+    def running(self) -> bool:
+        """
+        Whether the listener is active.
+
+        Returns:
+            True after a successful start and before stop.
+        """
+
+        return self._runner is not None
+
+    async def start(self) -> None:
+        """
+        Bind the listener.
+
+        Raises:
+            OSError: If the address is already in use or not permitted.
+        """
+
+        if self._runner is not None:
+            return
+
+        await self._handler.start()
+
+        runner = web.ServerRunner(web.Server(self._handler.handle), handle_signals=False)
+        await runner.setup()
+
+        try:
+            await web.TCPSite(runner, self.settings.host, self.settings.port).start()
+
+        except Exception:
+            await runner.cleanup()
+            await self._handler.stop()
+
+            raise
+
+        self._runner = runner
+
+        logger.info('ph-proxy listening on %s:%d', self.settings.host, self.settings.port)
+
+    async def stop(self) -> None:
+        """
+        Close the listener and the upstream session.
+        """
+
+        if self._runner is None:
+            return
+
+        await self._runner.cleanup()
+        await self._handler.stop()
+
+        self._runner = None
+
+        logger.info('ph-proxy stopped')
+
+
+async def _serve(settings: ProxySettings, verbose: bool) -> None:
+    """
+    Run a standalone proxy until cancelled.
+
+    Args:
+        settings: Proxy configuration.
+        verbose: Log full headers.
+    """
+
+    server = ProxyServer(settings, verbose=verbose)
+    await server.start()
+
+    logger.info('CA certificate: %s', server.certs.ca_cert_path)
+    logger.info('Install the CA in your browser/system to inspect HTTPS traffic')
 
     try:
-        site = web.TCPSite(runner, '0.0.0.0', settings.port)
-        await site.start()
-
-        logger.info('ph-proxy listening on port %d', settings.port)
-        logger.info('CA certificate: %s', certs.ca_cert_path)
-        logger.info('Install the CA in your browser/system to inspect HTTPS traffic')
-
         await asyncio.Event().wait()
+
     finally:
-        await handler.stop()
-        await runner.cleanup()
+        await server.stop()
 
 
-def run(port: int = 8080, verbose: bool = False, **kwargs) -> None:
+def run(port: int = 8080, verbose: bool = False, host: str = '127.0.0.1', **kwargs) -> None:
     """
-    Start ph-proxy as a forward intercepting proxy with MITM support.
+    Start ph-proxy as a blocking standalone process (CLI entry point).
+
+    Args:
+        port: Listening port.
+        verbose: Log full request and response headers.
+        host: Interface to bind; loopback by default.
+        **kwargs: Extra ProxySettings fields.
     """
 
     logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s [%(name)s] %(levelname)s: %(message)s',
+        level  = logging.INFO,
+        format = '%(asctime)s [%(name)s] %(levelname)s: %(message)s',
     )
 
-    settings = ProxySettings(port=port, **kwargs)
+    settings = ProxySettings(host=host, port=port, **kwargs)
 
     try:
-        asyncio.run(_serve(settings, verbose=verbose))
+        asyncio.run(_serve(settings, verbose))
+
     except KeyboardInterrupt:
         logger.info('ph-proxy shutdown complete')

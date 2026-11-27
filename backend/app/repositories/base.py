@@ -1,117 +1,169 @@
-from abc import ABC
+"""
+Generic repository.
+
+Repositories encapsulate queries for one model. They never commit: the
+service that owns the use case decides the transaction boundary, so a use
+case touching several repositories stays atomic.
+"""
+
+from typing import Any, Dict, Generic, List, Optional, Sequence, Type, TypeVar
+
+from sqlalchemy import Select, delete as sa_delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 
-from typing import Generic, TypeVar, Type, Optional, List
-
-ModelType = TypeVar('ModelType')
+from app.database import Base
 
 
-class BaseRepository(ABC, Generic[ModelType]):
+ModelType = TypeVar('ModelType', bound=Base)
+
+
+class BaseRepository(Generic[ModelType]):
     """
-    Generic repository pattern for database operations.
+    CRUD primitives shared by every repository.
+
+    Attributes:
+        model: Mapped model class handled by the repository.
+        session: Database session of the current unit of work.
     """
 
-    def __init__(self, model: Type[ModelType], db: AsyncSession):
-        self.model = model
-        self.db = db
-    
+    model: Type[ModelType]
+
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
     async def get(self, id: int) -> Optional[ModelType]:
         """
-        Get single record by ID.
-        
+        Fetch one record by primary key.
+
         Args:
-            id: Record ID
-            
+            id: Primary key.
+
         Returns:
-            Model instance or None
+            The record or None.
         """
 
-        result = await self.db.execute(
-            select(self.model).where(self.model.id == id)
-        )
-        
-        return result.scalar_one_or_none()
-    
-    async def list(self, skip: int = 0, limit: int = 100) -> List[ModelType]:
+        return await self.session.get(self.model, id)
+
+    async def list(
+        self,
+        *conditions: Any,
+        order_by:    Sequence[Any] = (),
+        offset:      int = 0,
+        limit:       Optional[int] = None,
+    ) -> List[ModelType]:
         """
-        List records with pagination.
-        
+        List records matching the given SQL conditions.
+
         Args:
-            skip: Records to skip
-            limit: Max records to return
-            
+            *conditions: SQLAlchemy boolean expressions combined with AND.
+            order_by: Ordering expressions.
+            offset: Number of rows to skip.
+            limit: Maximum number of rows, or None for all.
+
         Returns:
-            List of model instances
+            Matching records.
         """
 
-        result = await self.db.execute(
-            select(self.model).offset(skip).limit(limit)
-        )
-        
+        query = select(self.model).where(*conditions).order_by(*order_by).offset(offset)
+
+        if limit is not None:
+            query = query.limit(limit)
+
+        return await self.all(query)
+
+    async def count(self, *conditions: Any) -> int:
+        """
+        Count records matching the given SQL conditions.
+
+        Args:
+            *conditions: SQLAlchemy boolean expressions combined with AND.
+
+        Returns:
+            Number of matching rows.
+        """
+
+        query = select(func.count()).select_from(self.model).where(*conditions)
+        result = await self.session.execute(query)
+
+        return int(result.scalar_one())
+
+    async def all(self, query: Select) -> List[ModelType]:
+        """
+        Execute a select statement and return its entities.
+
+        Args:
+            query: Select statement for this repository's model.
+
+        Returns:
+            Resulting entities.
+        """
+
+        result = await self.session.execute(query)
+
         return list(result.scalars().all())
-    
-    async def create(self, obj_in: dict) -> ModelType:
+
+    async def add(self, entity: ModelType) -> ModelType:
         """
-        Create new record.
-        
+        Stage a new entity, flush it and load server-generated values.
+
         Args:
-            obj_in: Data dictionary
-            
+            entity: Transient entity.
+
         Returns:
-            Created model instance
+            The persisted entity.
         """
 
-        db_obj = self.model(**obj_in)
-        
-        self.db.add(db_obj)
-        await self.db.commit()
-        await self.db.refresh(db_obj)
-        
-        return db_obj
-    
-    async def update(self, id: int, obj_in: dict) -> Optional[ModelType]:
+        self.session.add(entity)
+
+        await self.session.flush()
+        await self.session.refresh(entity)
+
+        return entity
+
+    async def create(self, values: Dict[str, Any]) -> ModelType:
         """
-        Update existing record.
-        
+        Build and stage a new entity from a values dictionary.
+
         Args:
-            id: Record ID
-            obj_in: Update data
-            
+            values: Column values.
+
         Returns:
-            Updated model instance or None
+            The persisted entity.
         """
 
-        db_obj = await self.get(id)
-        
-        if not db_obj:
-            return None
-        
-        for field, value in obj_in.items():
-            setattr(db_obj, field, value)
-        
-        await self.db.commit()
-        await self.db.refresh(db_obj)
-        
-        return db_obj
-    
-    async def delete(self, id: int) -> bool:
+        return await self.add(self.model(**values))
+
+    async def update(self, entity: ModelType, values: Dict[str, Any]) -> ModelType:
         """
-        Delete record.
-        
+        Apply values, flush and reload server-generated values.
+
         Args:
-            id: Record ID
-            
+            entity: Persistent entity.
+            values: Column values to set.
+
         Returns:
-            True if deleted, False if not found
+            The updated entity.
         """
 
-        db_obj = await self.get(id)
-        
-        if not db_obj:
-            return False
-        
-        await self.db.delete(db_obj)
-        await self.db.commit()
-        
-        return True
+        for key, value in values.items():
+            setattr(entity, key, value)
+
+        await self.session.flush()
+        await self.session.refresh(entity)
+
+        return entity
+
+    async def delete(self, entity: ModelType) -> None:
+        """
+        Delete an entity with a single DELETE statement.
+
+        Dependent rows are removed by the database's ON DELETE rules rather
+        than by ORM cascades, which would lazy-load collections (not allowed
+        in async sessions) and scale poorly for large vaults.
+
+        Args:
+            entity: Persistent entity.
+        """
+
+        await self.session.execute(sa_delete(self.model).where(self.model.id == entity.id))
+        self.session.expunge(entity)
