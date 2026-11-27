@@ -1,5 +1,9 @@
 /**
  * Route table — one entry per primary view in the application shell.
+ *
+ * Each route names itself in `meta.title`; the document title follows
+ * the route as "<title> · Phantom", so browser tabs and history read
+ * clearly when several Phantom views are open.
  */
 
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
@@ -8,40 +12,43 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'vaults',
+    meta: { title: 'Vaults' },
     component: () => import('@/views/VaultsView.vue'),
   },
   {
     path: '/targets',
     name: 'targets',
+    meta: { title: 'Targets' },
     component: () => import('@/views/TargetsView.vue'),
   },
   {
     path: '/findings',
     name: 'findings',
+    meta: { title: 'Findings' },
     component: () => import('@/views/FindingsView.vue'),
   },
   {
     path: '/scans',
     name: 'scans',
+    meta: { title: 'Scans' },
     component: () => import('@/views/ScansView.vue'),
   },
   {
     path: '/signatures',
     name: 'signatures',
+    meta: { title: 'Signatures' },
     component: () => import('@/views/SignaturesView.vue'),
   },
   {
     path: '/proxy',
     name: 'proxy',
+    meta: { title: 'Proxy' },
     component: () => import('@/views/ProxyView.vue'),
-  },
-  {
-    path: '/:pathMatch(.*)*',
-    redirect: '/',
   },
   {
     path: '/workflows',
     name: 'workflows',
+    meta: { title: 'Workflows' },
     component: () => import('@/views/PlaceholderView.vue'),
     props: {
       title: 'Workflows are planned',
@@ -51,17 +58,28 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/notes',
     name: 'notes',
+    meta: { title: 'Notes' },
     component: () => import('@/views/PlaceholderView.vue'),
     props: {
       title: 'Notes are planned',
       hint: 'Markdown notes attached to a vault or a target, stored with the rest of the vault. Not built yet; tracked in ROADMAP.md.',
     },
   },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/',
+  },
 ]
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+})
+
+router.afterEach((to) => {
+  const title = typeof to.meta.title === 'string' ? to.meta.title : ''
+
+  document.title = title ? `${title} · Phantom` : 'Phantom'
 })
 
 export default router
