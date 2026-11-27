@@ -3,11 +3,13 @@
  * One folder in the notes sidebar. Click filters the list by it, the
  * chevron folds its subfolders, double click renames it in place. Notes
  * and folders dropped on it move into it. Its menu adds a subfolder,
- * renames, or deletes with an in-place confirmation (notes move up).
+ * renames, or deletes with an in-place confirmation (notes move up);
+ * the same actions are on its right-click menu.
  */
 
 import { nextTick, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { FolderNode } from '@/utils/notes/folders'
 
 interface Props {
@@ -62,49 +64,64 @@ function onDrop(event: DragEvent): void {
 </script>
 
 <template>
-  <div
-    class="p-folder-row"
-    :class="{ 'is-active': active, 'is-over': over }"
-    :style="{ paddingLeft: `${6 + node.depth * 14}px` }"
-    @dragover.prevent="over = true"
-    @dragleave="over = false"
-    @drop.prevent="onDrop"
-  >
-    <button type="button" class="p-folder-row__chev" :class="{ 'is-empty': !node.children.length, 'is-collapsed': collapsed }" :aria-label="collapsed ? 'Expand' : 'Collapse'" :tabindex="node.children.length ? 0 : -1" @click="emit('toggle')">
-      <PIcon name="chevron-down" :size="12" />
-    </button>
+  <ContextMenu :modal="false">
+    <ContextMenuTrigger as-child>
+      <div
+        class="p-folder-row"
+        :class="{ 'is-active': active, 'is-over': over }"
+        :style="{ paddingLeft: `${6 + node.depth * 14}px` }"
+        @dragover.prevent="over = true"
+        @dragleave="over = false"
+        @drop.prevent="onDrop"
+      >
+        <button type="button" class="p-folder-row__chev" :class="{ 'is-empty': !node.children.length, 'is-collapsed': collapsed }" :aria-label="collapsed ? 'Expand' : 'Collapse'" :tabindex="node.children.length ? 0 : -1" @click="emit('toggle')">
+          <PIcon name="chevron-down" :size="12" />
+        </button>
 
-    <input v-if="editing" ref="input" v-model="draft" class="p-folder-row__input" maxlength="100" aria-label="Folder name" @keydown.enter.prevent="finish(true)" @keydown.esc.stop.prevent="finish(false)" @blur="finish(true)" />
+        <input v-if="editing" ref="input" v-model="draft" class="p-folder-row__input" maxlength="100" aria-label="Folder name" @keydown.enter.prevent="finish(true)" @keydown.esc.stop.prevent="finish(false)" @blur="finish(true)" />
 
-    <button
-      v-else
-      type="button"
-      class="p-folder-row__name p-nav-row"
-      draggable="true"
-      @click="emit('select')"
-      @dblclick="startRename"
-      @dragstart="(event) => event.dataTransfer?.setData('application/x-phantom-note', `folder:${node.folder.id}`)"
-    >
-      <PIcon name="layers" :size="13" />
-      <span>{{ node.folder.name }}</span>
-      <em>{{ node.folder.note_count || '' }}</em>
-    </button>
+        <button
+          v-else
+          type="button"
+          class="p-folder-row__name p-nav-row"
+          draggable="true"
+          @click="emit('select')"
+          @dblclick="startRename"
+          @dragstart="(event) => event.dataTransfer?.setData('application/x-phantom-note', `folder:${node.folder.id}`)"
+        >
+          <PIcon name="layers" :size="13" />
+          <span>{{ node.folder.name }}</span>
+          <em>{{ node.folder.note_count || '' }}</em>
+        </button>
 
-    <template v-if="!editing">
-      <template v-if="confirming">
-        <button type="button" class="p-folder-row__act is-danger" @click="emit('remove'); confirming = false">Delete</button>
-        <button type="button" class="p-folder-row__act" @click="confirming = false">Keep</button>
-      </template>
-      <div v-else class="p-folder-row__tools">
-        <button type="button" class="p-folder-row__act" aria-label="New subfolder" title="New subfolder" @click="emit('subfolder')"><PIcon name="plus" :size="12" /></button>
-        <button type="button" class="p-folder-row__act" aria-label="Rename folder" title="Rename" @click="startRename">Aa</button>
-        <button type="button" class="p-folder-row__act" aria-label="Delete folder" title="Delete (notes move up)" @click="confirming = true"><PIcon name="close" :size="12" /></button>
+        <template v-if="!editing">
+          <template v-if="confirming">
+            <button type="button" class="p-folder-row__act is-danger" @click="emit('remove'); confirming = false">Delete</button>
+            <button type="button" class="p-folder-row__act" @click="confirming = false">Keep</button>
+          </template>
+          <div v-else class="p-folder-row__tools">
+            <button type="button" class="p-folder-row__act" aria-label="New subfolder" title="New subfolder" @click="emit('subfolder')"><PIcon name="plus" :size="12" /></button>
+            <button type="button" class="p-folder-row__act" aria-label="Rename folder" title="Rename" @click="startRename">Aa</button>
+            <button type="button" class="p-folder-row__act" aria-label="Delete folder" title="Delete (notes move up)" @click="confirming = true"><PIcon name="close" :size="12" /></button>
+          </div>
+        </template>
       </div>
-    </template>
-  </div>
+    </ContextMenuTrigger>
+
+    <ContextMenuContent class="w-52">
+      <ContextMenuItem @select="startRename"><PIcon name="decoder" :size="14" /> Rename</ContextMenuItem>
+      <ContextMenuItem @select="emit('subfolder')"><PIcon name="plus" :size="14" /> New subfolder</ContextMenuItem>
+      <ContextMenuSeparator class="bg-hair" />
+      <ContextMenuItem class="p-folder-row__menu-danger" @select="confirming = true"><PIcon name="trash" :size="14" /> Delete…</ContextMenuItem>
+    </ContextMenuContent>
+  </ContextMenu>
 </template>
 
 <style scoped>
+.p-folder-row__menu-danger {
+  color: var(--err);
+}
+
 .p-folder-row {
   display: flex;
   align-items: center;

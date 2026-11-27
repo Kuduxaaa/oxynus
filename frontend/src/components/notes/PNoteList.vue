@@ -1,61 +1,123 @@
 <script setup lang="ts">
 /**
- * Notes matching the sidebar filters: pinned first, then by last change,
- * with task progress and a first line. Rows drag onto folders.
+ * The notes matching the search and filters, pinned ones as their own
+ * group, in the chosen order. Up and down arrows move between notes
+ * (Home and End jump), Enter opens; each row has its menu, rename and
+ * delete in place. While a search runs the previous results stay, so the
+ * list never flashes empty; an empty result says why and how to undo it.
  */
 
-import { computed } from 'vue'
-import PIcon from '@/components/atoms/PIcon.vue'
+import { computed, nextTick, ref } from 'vue'
 import type { NoteSummary } from '@/api/notesTypes'
+import { useNoteListView } from '@/composables/useNoteListView'
 import { useNotesStore } from '@/stores/notes'
-import { plainExcerpt } from '@/utils/notes/inline'
-import { maskText } from '@/utils/secrets'
-import { fmtRel } from '@/utils/time'
+import PNoteRow from './PNoteRow.vue'
 
 const notes = useNotesStore()
+const { groups, ordered, activeFilters, clearFilters } = useNoteListView()
 
-const ordered = computed<NoteSummary[]>(() => [...notes.notes].sort((a, b) => Number(b.pinned) - Number(a.pinned)))
+const list = ref<HTMLElement | null>(null)
+const renaming = ref<number | null>(null)
+const confirming = ref<number | null>(null)
 
-function drag(event: DragEvent, note: NoteSummary): void {
-  event.dataTransfer?.setData('application/x-phantom-note', `note:${note.id}`)
+const query = computed<string>(() => notes.filter.search.trim())
+const sections = computed(() => [
+  { key: 'pinned', label: 'Pinned', items: groups.value.pinned },
+  { key: 'rest',   label: notes.filter.archived ? 'Archived' : groups.value.pinned.length ? 'Notes' : '', items: groups.value.rest },
+].filter((section) => section.items.length))
+
+function rows(): HTMLElement[] {
+  return [...(list.value?.querySelectorAll<HTMLElement>('[data-note-row]') ?? [])]
 }
+
+function focusAt(index: number): void {
+  const all = rows()
+
+  all[Math.max(0, Math.min(index, all.length - 1))]?.focus()
+}
+
+/**
+ * Arrow-key movement between rows.
+ */
+function onKey(event: KeyboardEvent): void {
+  const all = rows()
+  const at = all.indexOf(document.activeElement as HTMLElement)
+
+  if (at < 0) {
+    return
+  }
+
+  const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }
+
+  if (event.key in moves) {
+    event.preventDefault()
+    focusAt(moves[event.key]!)
+  }
+}
+
+async function rename(note: NoteSummary, title: string): Promise<void> {
+  await notes.change(note.id, { title }, 'Renamed')
+}
+
+async function remove(note: NoteSummary): Promise<void> {
+  const at = ordered.value.findIndex((item) => item.id === note.id)
+
+  confirming.value = null
+  await notes.remove(note.id)
+  await nextTick()
+  focusAt(at)
+}
+
+function clearSearch(): void {
+  notes.filter.search = ''
+}
+
+defineExpose({ focusFirst: () => focusAt(0) })
 </script>
 
 <template>
-  <section class="p-note-list" aria-label="Notes">
-    <div class="p-note-list__head">
-      <span>{{ notes.filter.archived ? 'Archived' : 'Notes' }}</span>
-      <em>{{ notes.notes.length }}{{ notes.cursor ? '+' : '' }}</em>
-    </div>
-
+  <section ref="list" class="p-note-list" aria-label="Notes" @keydown="onKey">
     <div v-if="notes.loading && !notes.notes.length" class="p-note-list__loading" role="status" aria-busy="true" aria-label="Loading">
       <span v-for="index in 4" :key="index" class="phantom-skeleton" aria-hidden="true" />
     </div>
 
     <p v-else-if="notes.error" class="p-note-list__empty is-error">{{ notes.error }}</p>
-    <p v-else-if="!notes.notes.length" class="p-note-list__empty">{{ notes.filter.search ? 'No note matches.' : 'No notes here yet.' }}</p>
 
-    <button
-      v-for="note in ordered"
-      :key="note.id"
-      type="button"
-      class="p-note-list__row p-nav-row"
-      :class="{ 'is-active': notes.active?.id === note.id }"
-      draggable="true"
-      @dragstart="(event) => drag(event, note)"
-      @click="notes.open(note.id)"
-    >
-      <span class="p-note-list__title">
-        <PIcon v-if="note.pinned" name="star" :size="11" />
-        {{ maskText(note.title) }}
-      </span>
-      <span class="p-note-list__excerpt">{{ maskText(plainExcerpt(note.excerpt)) || 'Empty note' }}</span>
-      <span class="p-note-list__meta">
-        <span>{{ note.updated_at ? fmtRel(new Date(note.updated_at)) : '' }}</span>
-        <span v-if="note.tasks_total">{{ note.tasks_done }}/{{ note.tasks_total }} done</span>
-        <span v-if="note.link_count">{{ note.link_count }} {{ note.link_count === 1 ? 'link' : 'links' }}</span>
-      </span>
-    </button>
+    <div v-else-if="!ordered.length && !notes.loading" class="p-note-list__empty">
+      <template v-if="query">
+        <span>No note matches “{{ query }}”.</span>
+        <button type="button" @click="clearSearch">Clear search</button>
+      </template>
+      <template v-else-if="activeFilters">
+        <span>No notes match these filters.</span>
+        <button type="button" @click="clearFilters">Clear filters</button>
+      </template>
+      <span v-else>{{ notes.filter.archived ? 'Nothing archived.' : 'No notes here yet.' }}</span>
+    </div>
+
+    <template v-for="section in sections" :key="section.key">
+      <div v-if="section.label" class="p-note-list__head">
+        <span>{{ section.label }}</span>
+        <em>{{ section.items.length }}</em>
+      </div>
+
+      <TransitionGroup tag="div" name="p-note-list-row" class="p-note-list__rows">
+        <div v-for="note in section.items" :key="note.id" class="p-note-list__item">
+          <PNoteRow
+            :note="note"
+            :active="notes.active?.id === note.id"
+            :query="query"
+            :renaming="renaming === note.id"
+            :confirming="confirming === note.id"
+            @open="notes.open(note.id)"
+            @rename="(start) => (renaming = start ? note.id : null)"
+            @title="(title) => rename(note, title)"
+            @confirm="(start) => (confirming = start ? note.id : null)"
+            @remove="remove(note)"
+          />
+        </div>
+      </TransitionGroup>
+    </template>
 
     <button v-if="notes.cursor" type="button" class="p-note-list__more" @click="notes.load(true)">Load more</button>
   </section>
@@ -63,6 +125,13 @@ function drag(event: DragEvent, note: NoteSummary): void {
 
 <style scoped>
 .p-note-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p-note-list__rows {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -84,66 +153,24 @@ function drag(event: DragEvent, note: NoteSummary): void {
   font-family: var(--font-mono);
 }
 
-.p-note-list__row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
+.p-note-list__loading {
+  display: grid;
+  gap: 8px;
+  padding: 8px 4px;
+}
+
+.p-note-list__loading span {
+  height: 54px;
   border-radius: var(--r-2);
-  text-align: left;
-  transition: background-color var(--dur-fast) var(--ease);
-}
-
-.p-note-list__row:hover {
-  background: var(--hover);
-}
-
-.p-note-list__row.is-active,
-.p-note-list__row.is-active:hover {
-  background: var(--selected);
-}
-
-.p-note-list__row.is-active .p-note-list__excerpt {
-  color: var(--fg-muted);
-}
-
-.p-note-list__title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fg);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.p-note-list__title :deep(svg) {
-  flex-shrink: 0;
-  color: var(--accent);
-}
-
-.p-note-list__excerpt {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--fg-subtle);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.p-note-list__meta {
-  display: flex;
-  gap: 10px;
-  font-size: 11px;
-  color: var(--fg-faint);
 }
 
 .p-note-list__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 14px 10px;
   font-size: 12.5px;
   color: var(--fg-faint);
 }
@@ -152,26 +179,44 @@ function drag(event: DragEvent, note: NoteSummary): void {
   color: var(--err);
 }
 
-.p-note-list__loading {
-  display: grid;
-  gap: 6px;
+.p-note-list__empty button,
+.p-note-list__more {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
 }
 
-.p-note-list__loading span {
-  height: 52px;
-  border-radius: var(--r-2);
+.p-note-list__empty button:hover,
+.p-note-list__more:hover {
+  color: var(--fg);
 }
 
 .p-note-list__more {
-  margin-top: 4px;
-  height: 28px;
-  border-radius: var(--r-2);
-  font-size: 12px;
-  color: var(--fg-subtle);
+  align-self: center;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-1);
 }
 
-.p-note-list__more:hover {
-  background: var(--hover);
-  color: var(--fg);
+.p-note-list-row-enter-active,
+.p-note-list-row-leave-active {
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur) var(--ease-out);
+}
+
+.p-note-list-row-leave-active {
+  position: absolute;
+  width: 100%;
+}
+
+.p-note-list-row-move {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.p-note-list-row-enter-from,
+.p-note-list-row-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 </style>

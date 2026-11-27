@@ -270,10 +270,35 @@ write records `actor: agent`.
 Rail entry **Notes** (`G N`, also in the command palette); `?note=<id>`
 opens a note.
 
-- **Sidebar.** Search on the backend (every word in title or body),
-  Pinned and Archived filters, a tag filter, the folder tree (All notes,
-  Unfiled, then folders: create, rename by double click, delete with an
-  in-place confirmation that says notes move up) and the matching notes.
+- **Sidebar search.** On the backend (every word in title or body), as
+  you type (150 ms); `/` or Ctrl/Cmd+Shift+F focuses it, Escape clears
+  it, the down arrow moves into the results. Matching words are
+  highlighted in titles and excerpts over the masked text, so a hidden
+  credential never shows. A line counts the matches ("3 notes match
+  'jwt'", Clear); while a folder is selected a chip ("in Recon" ×) says
+  the search is limited to it. Previous results stay while a search
+  runs, so the list never flashes empty; an empty result says why and
+  offers Clear search or Clear filters.
+- **Sidebar filters.** One bar: Pinned and Archived as toggles, a Filter
+  menu (tags with their colours, several at once; template; has open
+  tasks; written by an agent) and a Sort menu (Last edited, Created,
+  Title A–Z, Open tasks; kept as a UI preference). Tags, template, pinned
+  and archived filter on the backend; open tasks, agent and sort apply to
+  the loaded notes. Active filters show as removable chips with "Clear
+  all".
+- **Sidebar list.** Pinned notes come first as their own group; notes an
+  agent wrote carry an "Agent" badge; the relative time shows the exact
+  time on hover. Up/Down, Home and End move between notes, Enter opens.
+  Right click (or Shift+F10, or the context-menu key) opens a note's
+  menu: Open, Rename (in place, F2; Enter saves, Escape cancels),
+  Pin/Unpin, Move to (a folder, Unfiled, or a new folder named in
+  place), Duplicate ("(copy)" with the same body, folder, template and
+  tags), Copy link (`[[note:<id>]]`), Export (Markdown, HTML, PDF),
+  Archive/Restore and Delete (Delete key too), which asks in the row
+  itself (Enter deletes, Escape keeps).
+- **Folders.** All notes, Unfiled, then the folder tree: create, rename
+  by double click, delete with an in-place confirmation that says notes
+  move up; right click a folder for Rename, New subfolder and Delete.
   Drag a note or a folder onto a folder, or onto Unfiled for the top
   level; a folder never moves into its own subtree. "+" starts a blank
   note or one of the templates; the empty page shows them as a gallery.

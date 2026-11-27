@@ -15,10 +15,22 @@ import { notesApi } from '@/api/resources'
 import type { Note, NoteInput, NoteListQuery, NoteSummary, NoteTemplate, NoteTemplateName } from '@/api/notesTypes'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
+import { duplicateInput } from '@/utils/notes/listView'
 
 const LOCAL_ECHO_MS = 3000
 
 export type FolderFilter = number | 'all' | 'unfiled'
+
+export interface NoteFilter {
+  search:    string
+  folder:    FolderFilter
+  tags:      number[]
+  template:  NoteTemplateName | null
+  pinned:    boolean
+  archived:  boolean
+  openTasks: boolean
+  agent:     boolean
+}
 
 export const useNotesStore = defineStore('notes', () => {
   const vaults = useVaultsStore()
@@ -31,8 +43,8 @@ export const useNotesStore = defineStore('notes', () => {
   const templates = ref<NoteTemplate[]>([])
   const active = ref<Note | null>(null)
   const lastLocalSave = ref<number>(0)
-  const filter = reactive<{ search: string; folder: FolderFilter; tag: number | null; pinned: boolean; archived: boolean }>({
-    search: '', folder: 'all', tag: null, pinned: false, archived: false,
+  const filter = reactive<NoteFilter>({
+    search: '', folder: 'all', tags: [], template: null, pinned: false, archived: false, openTasks: false, agent: false,
   })
 
   const pinned = computed(() => notes.value.filter((note) => note.pinned))
@@ -50,7 +62,8 @@ export const useNotesStore = defineStore('notes', () => {
       search:    filter.search.trim() || undefined,
       folder_id: typeof filter.folder === 'number' ? filter.folder : undefined,
       unfiled:   filter.folder === 'unfiled' || undefined,
-      tag:       filter.tag !== null ? [filter.tag] : undefined,
+      tag:       filter.tags.length ? [...filter.tags] : undefined,
+      template:  filter.template ?? undefined,
       pinned:    filter.pinned || undefined,
       archived:  filter.archived || undefined,
       limit:     100,
@@ -168,6 +181,41 @@ export const useNotesStore = defineStore('notes', () => {
     }
   }
 
+  /**
+   * Copy a note (body, folder, template, tags) as "<title> (copy)" and
+   * open the copy.
+   */
+  async function duplicate(id: number): Promise<void> {
+    try {
+      const copy = await notesApi.create(vaultId(), duplicateInput(await notesApi.get(vaultId(), id)))
+
+      upsert(copy)
+      active.value = copy
+      ui.notify(`Duplicated as ${copy.title}`)
+    } catch (failure) {
+      ui.fail(failure)
+    }
+  }
+
+  /**
+   * Change a note from the list (rename, pin, move); failures toast.
+   */
+  async function change(id: number, input: NoteInput, message?: string): Promise<boolean> {
+    try {
+      await update(id, input)
+
+      if (message) {
+        ui.notify(message)
+      }
+
+      return true
+    } catch (failure) {
+      ui.fail(failure)
+
+      return false
+    }
+  }
+
   function forget(id: number): void {
     notes.value = notes.value.filter((note) => note.id !== id)
 
@@ -196,7 +244,7 @@ export const useNotesStore = defineStore('notes', () => {
     void load()
   })
 
-  watch(() => [filter.search, filter.folder, filter.tag, filter.pinned, filter.archived], () => void load())
+  watch(() => [filter.search, filter.folder, filter.tags.join(','), filter.template, filter.pinned, filter.archived], () => void load())
 
-  return { notes, pinned, cursor, loading, error, templates, active, filter, load, loadTemplates, open, create, update, setArchived, remove, upsert }
+  return { notes, pinned, cursor, loading, error, templates, active, filter, load, loadTemplates, open, create, update, change, duplicate, setArchived, remove, upsert }
 })
