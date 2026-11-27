@@ -117,7 +117,7 @@
   Notes page with folders, templates, an autosaving writer with `[[`
   link autocomplete, a safe reading view, revisions, export, and
   backlinks on target, finding and request panels. See `docs/notes.md`.
-- Report Studio (backend, uncommitted): reports per vault from the
+- Report Studio (backend, `bc3614e`): reports per vault from the
   bug bounty, pentest, executive and custom templates, built from
   explicitly chosen findings (one live section each), their evidence
   requests and embedded notes; ordered Markdown sections with
