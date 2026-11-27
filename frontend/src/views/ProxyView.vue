@@ -34,7 +34,7 @@ const route = useRoute()
 const requested = String(route.query.tool ?? '') as ProxyTool
 const tool = ref<ProxyTool>(TOOLS.includes(requested) ? requested : 'history')
 const scope = ref<ProxyScope>('all')
-const hostFilter = ref<string | null>(null)
+const hostFilter = ref<string | null>(typeof route.query.host === 'string' ? route.query.host : null)
 const repeater = ref<InstanceType<typeof PProxyRepeaterPane> | null>(null)
 
 const { tools } = useProxyTools(() => repeater.value?.count ?? 0)

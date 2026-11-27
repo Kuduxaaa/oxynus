@@ -5,7 +5,7 @@ Proxy flow queries.
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from app.models import ProxyFlow
 from app.repositories.base import BaseRepository
@@ -91,6 +91,56 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         result = await self.session.execute(query)
 
         return [tuple(row) for row in result.all()]
+
+    async def distinct_hosts(self, vault_id: int) -> List[str]:
+        """
+        Every host seen in a vault's history.
+
+        Args:
+            vault_id: Owning vault.
+
+        Returns:
+            Distinct hosts.
+        """
+
+        result = await self.session.execute(
+            select(ProxyFlow.host).where(ProxyFlow.vault_id == vault_id).distinct()
+        )
+
+        return [row[0] for row in result.all()]
+
+    async def set_in_scope(self, vault_id: int, hosts: List[str], in_scope: bool) -> int:
+        """
+        Set the in-scope flag of every flow to the given hosts.
+
+        Only rows whose flag differs are written. Hosts are sent in chunks
+        to stay below the database parameter limit.
+
+        Args:
+            vault_id: Owning vault.
+            hosts: Hosts to update.
+            in_scope: New flag.
+
+        Returns:
+            Number of flows changed.
+        """
+
+        changed = 0
+
+        for start in range(0, len(hosts), 500):
+            result = await self.session.execute(
+                update(ProxyFlow)
+                .where(
+                    ProxyFlow.vault_id == vault_id,
+                    ProxyFlow.host.in_(hosts[start:start + 500]),
+                    ProxyFlow.in_scope.is_not(in_scope),
+                )
+                .values(in_scope=in_scope)
+                .execution_options(synchronize_session=False)
+            )
+            changed += int(result.rowcount or 0)
+
+        return changed
 
     async def clear_vault(self, vault_id: int) -> int:
         """

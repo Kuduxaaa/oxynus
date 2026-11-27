@@ -8,7 +8,7 @@ from typing import List
 
 from app.core.exceptions import NotFoundError
 from app.models import Vault
-from app.repositories import VaultRepository
+from app.repositories import ProxyFlowRepository, VaultRepository
 from app.schemas.vault import VaultCreate, VaultRead, VaultStats, VaultUpdate
 from app.services.base import BaseService
 
@@ -145,12 +145,43 @@ class VaultService(BaseService):
             changes['scope_rules'] = payload.scope_rules.to_rules()
 
         await self.vaults.update(vault, changes)
+
+        rescoped = await self.rescope_history(vault) if 'scope_rules' in changes else 0
+
         await self.commit()
 
         result = await self.read(vault)
         await self.announce('vault.updated', result.model_dump(mode='json'))
 
+        if rescoped:
+            await self.announce('proxy.rescoped', {'vault_id': vault_id, 'changed': rescoped}, vault_id=vault_id)
+
         return result
+
+    async def rescope_history(self, vault: Vault) -> int:
+        """
+        Re-flag stored history against the vault's current scope, in the
+        same transaction as the scope change.
+
+        Scope depends only on the host, so each distinct host is checked
+        once and flows are updated in bulk.
+
+        Args:
+            vault: Vault with its new scope rules.
+
+        Returns:
+            Number of flows whose in-scope flag changed.
+        """
+
+        flows = ProxyFlowRepository(self.session)
+        hosts = await flows.distinct_hosts(vault.id)
+        scope = vault.scope
+
+        inside = [host for host in hosts if scope.allows(f'http://[{host}]/' if ':' in host else host)]
+        chosen = set(inside)
+        outside = [host for host in hosts if host not in chosen]
+
+        return await flows.set_in_scope(vault.id, inside, True) + await flows.set_in_scope(vault.id, outside, False)
 
     async def delete(self, vault_id: int) -> None:
         """
