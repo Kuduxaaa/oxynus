@@ -221,6 +221,23 @@ are served as `application/octet-stream`. Every download has
 default-src 'none'` and `Cache-Control: no-store`, so captured content
 cannot render in the workstation's origin.
 
+Downloads follow the export redaction policy (`GET`/`PUT
+/api/v1/settings/redaction`, `export.mode`):
+
+| Mode | Download |
+| --- | --- |
+| `redact` (default) | Credentials masked. A body that still carries a content coding is served decoded, because coded bytes cannot be masked. `?reveal=true` is refused with 403. |
+| `reveal` | The stored bytes. `?reveal=false` masks this one download. |
+| `ask` | 409 `conflict` until the request says `?reveal=true` or `?reveal=false`. |
+
+`X-Phantom-Redacted: true|false` tells which one was served.
+
+### Replay headers
+
+Replay sends header values as UTF-8 bytes exactly as written, so
+non-ASCII values reach the target unchanged. Header names must be ASCII;
+anything else is refused with 422 `invalid_value`.
+
 Other history endpoints: `GET /vaults/{id}/flows` (paged, newest first,
 filters `in_scope`, `host`, `method`, `status_class`, `search`),
 `GET /vaults/{id}/flows/hosts`, `DELETE /vaults/{id}/flows`, and

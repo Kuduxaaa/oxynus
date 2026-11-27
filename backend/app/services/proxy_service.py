@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core.events import EventBus
-from app.core.exceptions import InvalidStateError, NotFoundError, ScopeViolationError
+from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
 from app.core.scope import extract_host
 from app.core.tls import tls_failure_message
@@ -185,6 +185,7 @@ class ProxyService(BaseService):
 
         Raises:
             ScopeViolationError: If the URL host is out of scope.
+            InvalidValueError: If a header name is not ASCII.
         """
 
         vault = await self.vaults.get(vault_id)
@@ -201,6 +202,7 @@ class ProxyService(BaseService):
 
         body = payload.body.encode('utf-8') if payload.body else b''
         request_headers = [(name, value) for name, value in payload.headers if name.lower() != 'content-length']
+        wire_headers = wire_header_pairs(request_headers)
 
         exchange = CapturedExchange(
             method          = payload.method.upper(),
@@ -231,7 +233,7 @@ class ProxyService(BaseService):
                 async with client.stream(
                     payload.method.upper(),
                     url,
-                    headers = request_headers,
+                    headers = wire_headers,
                     content = body or None,
                 ) as response:
                     exchange.status_code = response.status_code
@@ -251,3 +253,32 @@ class ProxyService(BaseService):
         await self.announce('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=vault_id)
 
         return detail(flow)
+
+
+def wire_header_pairs(headers: List[tuple]) -> List[tuple]:
+    """
+    Encode replay headers for the wire.
+
+    Values are sent as UTF-8 bytes, so a researcher can send non-ASCII
+    header values exactly as written instead of failing on encoding.
+    Names must be ASCII tokens.
+
+    Args:
+        headers: (name, value) string pairs.
+
+    Returns:
+        (name, value) byte pairs.
+
+    Raises:
+        InvalidValueError: If a header name is not ASCII.
+    """
+
+    encoded = []
+
+    for name, value in headers:
+        if not name.isascii():
+            raise InvalidValueError(f'Header name {name!r} must be ASCII', details={'header': name})
+
+        encoded.append((name.encode('ascii'), value.encode('utf-8')))
+
+    return encoded

@@ -266,8 +266,11 @@ def test_stopped_proxy_starts_on_saved_address(client: TestClient, vault: dict) 
 def test_replay_stores_wire_bytes_and_serves_downloads(client: TestClient, vault: dict, encoded_server: str) -> None:
     """
     Replayed responses keep their content coding in storage, are decoded
-    for display, and can be downloaded raw or decoded.
+    for display, and can be downloaded raw or decoded when the export
+    policy reveals stored bytes.
     """
+
+    client.put('/api/v1/settings/redaction', json={'export': {'mode': 'reveal'}})
 
     flow = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': f'{encoded_server}/'}).json()
     body = flow['response_body']
@@ -299,8 +302,11 @@ def test_replay_stores_wire_bytes_and_serves_downloads(client: TestClient, vault
 
 def test_captured_gzip_body_stays_raw_in_storage(client: TestClient, vault: dict, settings: Settings) -> None:
     """
-    Downloads of captured flows return the exact bytes seen on the wire.
+    Downloads of captured flows return the exact bytes seen on the wire
+    when the export policy reveals stored bytes.
     """
+
+    client.put('/api/v1/settings/redaction', json={'export': {'mode': 'reveal'}})
 
     payload = gzip.compress(b'{"captured": true}')
 

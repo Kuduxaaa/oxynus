@@ -8,7 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse, Response
 
-from app.api.deps import ContainerDep, Intercept, Proxy
+from app.api.deps import BodyExports, ContainerDep, Intercept, Proxy
 from app.repositories import FlowFilter
 from app.schemas.intercept import (
     InterceptEdit,
@@ -258,18 +258,24 @@ async def download_body(
     vault_id: int,
     flow_id:  int,
     part:     BodyPart,
-    proxy:    Proxy,
-    decoded:  bool = False,
+    exports:  BodyExports,
+    decoded:  bool           = False,
+    reveal:   Optional[bool] = None,
 ) -> Response:
     """
     Raw stored bytes of a body, or their decoded copy, as a download.
+
+    The export redaction policy applies: by default credentials are masked
+    (a coded body is then served decoded), `reveal` records the user's
+    choice when the policy asks, and a policy that always redacts refuses
+    `reveal=true`. `X-Phantom-Redacted` says which one was served.
 
     Captured content is attacker-controlled, so it is always served as an
     attachment with nosniff and a sandbox CSP: it can never render or run
     in the workstation's origin.
     """
 
-    body = await proxy.body(vault_id, flow_id, part, decoded)
+    body, redacted = await exports.download(vault_id, flow_id, part, decoded, reveal)
 
     return Response(
         content    = body.data,
@@ -279,6 +285,7 @@ async def download_body(
             'X-Content-Type-Options':  'nosniff',
             'Content-Security-Policy': "sandbox; default-src 'none'",
             'Cache-Control':           'no-store',
+            'X-Phantom-Redacted':      'true' if redacted else 'false',
         },
     )
 
