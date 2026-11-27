@@ -4,7 +4,8 @@
  * view. With nothing selected the browser's own menu stays.
  *
  * Every selection can be copied. A URL, host, wildcard domain or IP gets
- * scope actions for the active vault, applied by the backend. Further
+ * scope actions for the active vault, applied by the backend. Any
+ * selection can be sent to the offline Decoder. Further
  * actions (payload collections) plug in through the `actions` slot,
  * which receives the classified selection.
  */
@@ -19,9 +20,12 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
+import { useRoute, useRouter } from 'vue-router'
 import { useFlowActions } from '@/composables/useFlowActions'
+import { useDecoderStore } from '@/stores/decoder'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
+import { hasMaskedSecret } from '@/utils/payloads'
 import { classifySelection, selectedText, type SelectionInfo } from '@/utils/selection'
 
 const root = ref<HTMLElement | null>(null)
@@ -30,6 +34,9 @@ const selection = ref<SelectionInfo | null>(null)
 const actions = useFlowActions()
 const ui = useUiStore()
 const vaults = useVaultsStore()
+const decoder = useDecoderStore()
+const route = useRoute()
+const router = useRouter()
 
 function preview(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim()
@@ -67,6 +74,28 @@ async function copy(): Promise<void> {
   }
 }
 
+/**
+ * Open the selection in the Decoder; a masked placeholder is refused
+ * because it is not the value.
+ */
+function toDecoder(): void {
+  if (!selection.value) {
+    return
+  }
+
+  if (hasMaskedSecret(selection.value.text)) {
+    ui.notify('The selection contains a hidden secret. Reveal secrets first, then select again.', 'danger')
+
+    return
+  }
+
+  decoder.open(selection.value.text)
+
+  if (route.path !== '/proxy') {
+    void router.push({ path: '/proxy', query: { tool: 'decoder' } })
+  }
+}
+
 function inScope(host: string): boolean {
   return Boolean(vaults.active?.scope_rules.in.includes(host))
 }
@@ -86,6 +115,11 @@ function inScope(host: string): boolean {
       <ContextMenuItem @select="copy">
         <PIcon name="copy" :size="14" />
         Copy selection
+      </ContextMenuItem>
+
+      <ContextMenuItem @select="toDecoder">
+        <PIcon name="decoder" :size="14" />
+        Send to Decoder
       </ContextMenuItem>
 
       <template v-if="selection.host">

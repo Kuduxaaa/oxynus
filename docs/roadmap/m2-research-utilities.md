@@ -2,9 +2,9 @@
 
 ### UTIL — Message and data utilities [P1]
 
-- [ ] Decoder: common encodings, text/binary transformations, format detection and reversible transformation history.
+- [x] Decoder: common encodings, text/binary transformations, format detection and reversible transformation history. — Proxy → Decoder, offline in the browser: URL, Base64/Base64url, Base32, hex, HTML entities, Unicode escapes, quoted-printable, gzip/zlib/raw deflate, JSON, text and hash steps on bytes; suggested next steps; undo/redo; memory only (uncommitted, `docs/decoder.md`, `decoderCodecs.spec.ts`, `decoderChain.spec.ts`).
 - [ ] Comparer: text, bytes, headers and structured JSON differences with side-by-side and unified views. — *Progress:* side-by-side text diff with inline character changes, ignored headers, whitespace option, JSON formatting and folding (`bc6787a`, `5a51ca1`, `src/utils/__tests__/diff.spec.ts`); byte and unified views open.
-- [ ] Token Inspector: offline JWT structure inspection, expiry and claim visualization; no secret guessing or automatic credential acquisition.
+- [x] Token Inspector: offline JWT structure inspection, expiry and claim visualization; no secret guessing or automatic credential acquisition. — Token tab of the Decoder: live validity countdown, registered claims explained, header and unverified signature, notes for `alg: none`, HS* and key references (never fetched), JWE header only (uncommitted, `decoderJwt.spec.ts`).
 - [ ] Randomness Analyzer (Sequencer-style): statistical evaluation of authorized sample sets, confidence and clear interpretation limitations.
 - [ ] HTTP Logger: distinguish tool-generated requests, browser traffic and scan activity by source.
 - [ ] Request collections: organize, name, export and import reusable authorized request definitions.

@@ -52,7 +52,14 @@ function toIntruder(): void {
   })
 }
 
-defineExpose({ open, count })
+/**
+ * Open a raw request (from the Decoder) in a new tab.
+ */
+function openRaw(raw: string): void {
+  addTab(raw)
+}
+
+defineExpose({ open, openRaw, count })
 </script>
 
 <template>

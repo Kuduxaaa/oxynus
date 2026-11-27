@@ -9,6 +9,7 @@ import { computed, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { IconName } from '@/components/icons/icon-paths'
 import { useAnnotationsStore } from '@/stores/annotations'
+import { useDecoderStore } from '@/stores/decoder'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
 import { useTargetsStore } from '@/stores/targets'
@@ -30,12 +31,18 @@ export interface Command {
 export function usePaletteCommands(query: Ref<string>) {
   const ui = useUiStore()
   const router = useRouter()
+  const decoder = useDecoderStore()
   const vaults = useVaultsStore()
   const targets = useTargetsStore()
   const findings = useFindingsStore()
   const templates = useTemplatesStore()
   const proxy = useProxyStore()
   const annotations = useAnnotationsStore()
+
+  function openDecoder(): void {
+    decoder.focus()
+    void router.push({ path: '/proxy', query: { tool: 'decoder' } })
+  }
 
   function nav(path: string): () => void {
     return () => {
@@ -52,6 +59,7 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-findings', group: 'Navigate', label: 'Go to Findings', kbd: 'G F', icon: 'bug', run: nav('/findings') },
       { id: 'go-scans', group: 'Navigate', label: 'Go to Scans', kbd: 'G S', icon: 'scan', run: nav('/scans') },
       { id: 'go-sigs', group: 'Navigate', label: 'Go to Signatures', kbd: 'G I', icon: 'signature', run: nav('/signatures') },
+      { id: 'go-decoder', group: 'Navigate', label: 'Open Decoder', sub: 'Offline encoding and JWT inspection', icon: 'decoder', run: openDecoder },
       { id: 'go-payloads', group: 'Navigate', label: 'Go to Payloads', kbd: 'G L', icon: 'payload', run: nav('/payloads') },
       { id: 'go-settings', group: 'Navigate', label: 'Go to Settings', kbd: 'G ,', icon: 'settings', run: nav('/settings') },
       { id: 'go-proxy', group: 'Navigate', label: 'Go to Proxy', kbd: 'G P', icon: 'proxy', run: nav('/proxy') },
