@@ -1,0 +1,197 @@
+<script setup lang="ts">
+/**
+ * Header of the proxy sheet.
+ *
+ * Shows the active tool's title and two independent switches: capture
+ * (into this vault, or taking over from another vault) and intercept. On
+ * History it also offers clearing the history, which asks for a second
+ * click that disarms itself after a few seconds. `cleared` is emitted
+ * after the history was deleted.
+ */
+
+import { computed, onBeforeUnmount, ref } from 'vue'
+import PButton from '@/components/atoms/PButton.vue'
+import PProxySwitch from './PProxySwitch.vue'
+import type { ProxyTool } from '@/composables/useProxyTools'
+import { useInterceptStore } from '@/stores/intercept'
+import { useProxyStore } from '@/stores/proxy'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
+
+interface Props {
+  title: string
+  tool:  ProxyTool
+}
+
+defineProps<Props>()
+
+const emit = defineEmits<{ cleared: [] }>()
+
+const CONFIRM_MS = 4000
+
+const proxy = useProxyStore()
+const intercept = useInterceptStore()
+const ui = useUiStore()
+const vaults = useVaultsStore()
+
+const toggling = ref<boolean>(false)
+const confirmingClear = ref<boolean>(false)
+const clearing = ref<boolean>(false)
+
+let confirmTimer: number | undefined
+
+const address = computed<string>(() => (proxy.status ? `${proxy.status.host}:${proxy.status.port}` : ''))
+
+const runningElsewhere = computed<boolean>(() => Boolean(proxy.status?.running && !proxy.capturingHere))
+
+const captureLabel = computed<string>(() => {
+  if (!proxy.status) return 'Checking proxy'
+  if (proxy.capturingHere) return 'Capturing'
+  if (runningElsewhere.value) return 'Capturing into another vault'
+
+  return 'Stopped'
+})
+
+const captureAction = computed<string>(() => {
+  if (proxy.capturingHere) return 'Stop'
+
+  return runningElsewhere.value ? 'Capture here' : 'Start'
+})
+
+onBeforeUnmount(() => window.clearTimeout(confirmTimer))
+
+async function toggleIntercept(): Promise<void> {
+  try {
+    await intercept.setOptions({ enabled: !intercept.enabled })
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
+async function toggleCapture(): Promise<void> {
+  toggling.value = true
+
+  try {
+    await proxy.togglePause()
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    toggling.value = false
+  }
+}
+
+/**
+ * First click arms the confirmation; it disarms itself after a few seconds.
+ */
+function armClear(): void {
+  confirmingClear.value = true
+  window.clearTimeout(confirmTimer)
+  confirmTimer = window.setTimeout(() => (confirmingClear.value = false), CONFIRM_MS)
+}
+
+async function clearHistory(): Promise<void> {
+  clearing.value = true
+
+  try {
+    const deleted = await proxy.clear()
+
+    emit('cleared')
+    ui.notify(`Cleared ${deleted} ${deleted === 1 ? 'request' : 'requests'}`)
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    clearing.value = false
+    confirmingClear.value = false
+    window.clearTimeout(confirmTimer)
+  }
+}
+</script>
+
+<template>
+  <header class="p-proxy-head">
+    <h1 class="p-proxy-head__title">{{ title }}</h1>
+
+    <PProxySwitch
+      :on="proxy.capturingHere"
+      :other="runningElsewhere"
+      :disabled="toggling || !vaults.active"
+      :title="`${captureAction} capture`"
+      :action="captureAction"
+      @toggle="toggleCapture"
+    >
+      <span>{{ captureLabel }}</span>
+      <span v-if="address" class="p-proxy-head__address">{{ address }}</span>
+    </PProxySwitch>
+
+    <PProxySwitch
+      :on="intercept.enabled"
+      :disabled="!intercept.options"
+      :title="intercept.enabled ? 'Stop holding traffic' : 'Hold traffic for editing'"
+      :action="intercept.enabled ? 'Turn off' : 'Turn on'"
+      @toggle="toggleIntercept"
+    >
+      <span>Intercept {{ intercept.enabled ? 'on' : 'off' }}</span>
+      <span v-if="intercept.held.length" class="p-proxy-head__held">{{ intercept.held.length }} held</span>
+    </PProxySwitch>
+
+    <span v-if="proxy.status?.error" class="p-proxy-head__error" :title="proxy.status.error">
+      {{ proxy.status.error }}
+    </span>
+
+    <span class="p-proxy-head__spacer" />
+
+    <template v-if="tool === 'history'">
+      <template v-if="confirmingClear">
+        <PButton variant="ghost" :disabled="clearing" @click="confirmingClear = false">Cancel</PButton>
+        <PButton variant="accent" :disabled="clearing" @click="clearHistory">Delete all history</PButton>
+      </template>
+
+      <PButton v-else variant="ghost" :disabled="!proxy.items.length" @click="armClear">Clear history</PButton>
+    </template>
+  </header>
+</template>
+
+<style scoped>
+.p-proxy-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.p-proxy-head__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.p-proxy-head__held {
+  font-size: 11.5px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.p-proxy-head__address {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-subtle);
+}
+
+.p-proxy-head__error {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--err);
+}
+
+.p-proxy-head__spacer {
+  flex: 1;
+}
+</style>

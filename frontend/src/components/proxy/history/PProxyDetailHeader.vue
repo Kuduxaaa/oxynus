@@ -1,0 +1,146 @@
+<script setup lang="ts">
+/**
+ * Summary on top of the exchange detail: method and URL, status, timing,
+ * size and how the request was made, with the actions that reuse it
+ * (Repeater, Replay, copy as cURL with secrets redacted).
+ */
+
+import { computed } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import PButton from '@/components/atoms/PButton.vue'
+import { useUiStore } from '@/stores/ui'
+import { formatBytes } from '@/utils/format'
+import { curlCommand } from '@/utils/httpMessage'
+import type { FlowDetail } from '@/api/types'
+import type { ProxyEntry } from '@/types'
+import { maskText, maskUrl } from '@/utils/secrets'
+
+interface Props {
+  request: ProxyEntry
+  flow:    FlowDetail | null
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{ repeat: [send: boolean] }>()
+
+const ui = useUiStore()
+
+const statusClass = computed<string>(() => `tok-status-${String(props.request.status)[0] ?? '0'}`)
+
+/**
+ * Copy the exchange as a cURL command with its secrets masked.
+ */
+async function copyCurl(): Promise<void> {
+  if (!props.flow) {
+    return
+  }
+
+  const { command, binary } = curlCommand(props.flow)
+  const text = maskText(command)
+  const notes = [binary && 'binary body left out', text !== command && 'secrets redacted; right-click the request to copy them'].filter(Boolean)
+
+  try {
+    await navigator.clipboard.writeText(text)
+    ui.notify(notes.length ? `Copied cURL command (${notes.join(', ')})` : 'Copied cURL command')
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+</script>
+
+<template>
+  <header class="p-detail__head">
+    <div class="p-detail__url" :title="maskUrl(`${request.scheme}://${request.host}${request.path}`)">
+      <span class="tok-method" :class="`tok-method-${request.method.toLowerCase()}`">{{ request.method }}</span>
+      <span class="p-detail__host">{{ request.host }}</span><span class="p-detail__path">{{ maskUrl(request.path) }}</span>
+    </div>
+
+    <div class="p-detail__meta">
+      <span v-if="request.error" class="p-detail__badge is-err">Failed</span>
+      <span v-else-if="request.status" class="p-detail__badge tok-status" :class="statusClass">{{ request.status }}</span>
+      <span>{{ request.dur }} ms</span>
+      <span>{{ formatBytes(request.size) }}</span>
+      <span v-if="request.source === 'replay'" class="p-detail__badge">Replay</span>
+      <span v-if="request.intercepted" class="p-detail__badge is-held">{{ request.edited ? 'Intercepted · edited' : 'Intercepted' }}</span>
+    </div>
+
+    <div class="p-detail__actions">
+      <PButton size="sm" variant="secondary" :disabled="!flow" @click="emit('repeat', false)">
+        <template #icon><PIcon name="arrow-right" :size="12" /></template>Repeater
+      </PButton>
+      <PButton size="sm" variant="ghost" :disabled="!flow" @click="emit('repeat', true)">
+        <template #icon><PIcon name="refresh" :size="12" /></template>Replay
+      </PButton>
+      <PButton size="sm" variant="ghost" :disabled="!flow" @click="copyCurl">
+        <template #icon><PIcon name="copy" :size="12" /></template>cURL
+      </PButton>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.p-detail__head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 12px 18px;
+}
+
+.p-detail__url {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-right: 32px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.p-detail__host {
+  color: var(--fg-subtle);
+}
+
+.p-detail__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-detail__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.p-detail__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.p-detail__badge.is-held {
+  font-family: var(--font-sans);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.p-detail__badge.is-err {
+  color: var(--err);
+  background: var(--sev-critical-bg);
+}
+
+.p-detail__actions {
+  display: flex;
+  gap: 6px;
+}
+</style>

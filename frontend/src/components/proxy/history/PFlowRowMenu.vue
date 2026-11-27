@@ -1,0 +1,116 @@
+<script setup lang="ts">
+/**
+ * Right-click actions of one row in the HTTP history table: send to the
+ * repeater, replay, compare, scan the host, copy as URL or cURL, and
+ * change or filter by the host's scope. Must sit inside the table's
+ * `ContextMenu`.
+ */
+
+import PIcon from '@/components/atoms/PIcon.vue'
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+} from '@/components/ui/context-menu'
+import { useFlowActions } from '@/composables/useFlowActions'
+import type { ProxyEntry } from '@/types'
+
+interface Props {
+  row: ProxyEntry
+}
+
+defineProps<Props>()
+
+const emit = defineEmits<{
+  repeat:     [entry: ProxyEntry, send: boolean]
+  filterHost: [host: string]
+  compare:    [entry: ProxyEntry]
+}>()
+
+const actions = useFlowActions()
+</script>
+
+<template>
+  <ContextMenuContent class="w-64">
+    <ContextMenuLabel class="p-flows__menu-label">{{ row.method }} {{ row.host }}</ContextMenuLabel>
+
+    <ContextMenuItem @select="emit('repeat', row, false)">
+      <PIcon name="arrow-right" :size="14" />
+      Send to Repeater
+      <ContextMenuShortcut>R</ContextMenuShortcut>
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="emit('repeat', row, true)">
+      <PIcon name="refresh" :size="14" />
+      Replay now
+      <ContextMenuShortcut>⇧R</ContextMenuShortcut>
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="emit('compare', row)">
+      <PIcon name="layers" :size="14" />
+      Compare
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="actions.scanHost(row)">
+      <PIcon name="scan" :size="14" />
+      Scan {{ row.host }}…
+    </ContextMenuItem>
+
+    <ContextMenuSeparator class="bg-hair" />
+
+    <ContextMenuItem @select="actions.copyUrl(row)">
+      <PIcon name="copy" :size="14" />
+      Copy URL
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="actions.copyCurl(row)">
+      <PIcon name="command" :size="14" />
+      Copy as cURL
+    </ContextMenuItem>
+
+    <ContextMenuItem class="p-flows__risky" @select="actions.copyCurl(row, true)">
+      <PIcon name="eye" :size="14" />
+      Copy as cURL with secrets
+    </ContextMenuItem>
+
+    <ContextMenuSeparator class="bg-hair" />
+
+    <ContextMenuItem v-if="!row.in_scope" @select="actions.addToScope(row.host)">
+      <PIcon name="target" :size="14" />
+      Add host to scope
+    </ContextMenuItem>
+
+    <ContextMenuItem v-else @select="actions.removeFromScope(row.host)">
+      <PIcon name="target" :size="14" />
+      Remove host from scope
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="actions.excludeHost(row.host)">
+      <PIcon name="close" :size="14" />
+      Exclude host from scope
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="emit('filterHost', row.host)">
+      <PIcon name="filter" :size="14" />
+      Show only this host
+    </ContextMenuItem>
+  </ContextMenuContent>
+</template>
+
+<style scoped>
+.p-flows__risky {
+  color: var(--warn);
+}
+
+.p-flows__menu-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>

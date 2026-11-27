@@ -1,0 +1,43 @@
+/**
+ * The tools of the proxy page and the counts shown beside them in the
+ * sidebar: history size, held requests, repeater tabs and comparer slots.
+ */
+
+import { computed } from 'vue'
+import type { IconName } from '@/components/icons/icon-paths'
+import { useComparerStore } from '@/stores/comparer'
+import { useInterceptStore } from '@/stores/intercept'
+import { useProxyStore } from '@/stores/proxy'
+
+export type ProxyTool = 'history' | 'intercept' | 'repeater' | 'comparer' | 'timeline' | 'settings'
+
+export type ProxyScope = 'all' | 'in-scope'
+
+export interface ToolItem {
+  id:      ProxyTool
+  label:   string
+  icon:    IconName
+  count?:  number
+  urgent?: boolean
+}
+
+/**
+ * Tool list for the sidebar. `repeaterCount` reads the number of open
+ * repeater tabs, which only the mounted repeater knows.
+ */
+export function useProxyTools(repeaterCount: () => number) {
+  const proxy = useProxyStore()
+  const intercept = useInterceptStore()
+  const comparer = useComparerStore()
+
+  const tools = computed<ToolItem[]>(() => [
+    { id: 'history',   label: 'History',   icon: 'layers',   count: proxy.items.length },
+    { id: 'intercept', label: 'Intercept', icon: 'pause',    count: intercept.held.length, urgent: intercept.held.length > 0 },
+    { id: 'repeater',  label: 'Repeater',  icon: 'refresh',  count: repeaterCount() },
+    { id: 'comparer',  label: 'Comparer',  icon: 'layers',   count: Number(Boolean(comparer.left)) + Number(Boolean(comparer.right)) },
+    { id: 'timeline',  label: 'Timeline',  icon: 'scan' },
+    { id: 'settings',  label: 'Settings',  icon: 'settings' },
+  ])
+
+  return { tools }
+}
