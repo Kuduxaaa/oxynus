@@ -94,7 +94,7 @@
   own); result pages, save to history, redacted exports; MCP tools with
   agent quotas and a user-only preview mode. Interface in progress. See
   `docs/intruder.md`.
-- Persistent Repeater (backend, uncommitted): tabs per vault with order,
+- Persistent Repeater (backend, `ced8cd7`): tabs per vault with order,
   rename, duplicate, close/reopen and per-tab settings (redirects,
   timeout, Content-Length); sends through the replay path (scope and
   Host header, upstream TLS policy, exact headers) with timing, error
