@@ -101,7 +101,7 @@
   states and cancellation; every send keeps the request revision it sent
   (the captured flow is untouched) with paging, notes and restore; flow
   delete, prune and clear keep tabs and sends; MCP tools (redacted,
-  masked values restored). Interface (uncommitted): tabs kept with the
+  masked values restored). Interface (`da3c6d2`): tabs kept with the
   vault, autosaved drafts, send history, restore and compare. See
   `docs/repeater.md`.
 - Docker Compose deployment, loopback-only by default.
