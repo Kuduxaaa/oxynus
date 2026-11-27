@@ -12,7 +12,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { realtime } from '@/api/realtime'
 import { annotationsApi } from '@/api/resources'
-import type { AnnotationEvent, SavedView, SavedViewInput, Tag, TagColor } from '@/api/annotationTypes'
+import type { Annotation, AnnotationEvent, AnnotationKind, SavedView, SavedViewInput, Tag, TagColor } from '@/api/annotationTypes'
 import { useHistoryStore } from './history'
 import { useProxyStore } from './proxy'
 import { useVaultsStore } from './vaults'
@@ -98,30 +98,52 @@ export const useAnnotationsStore = defineStore('annotations', () => {
   }
 
   /**
-   * Set the bookmark of flows; one call for one or many.
+   * Existing annotations of some objects of one kind; objects without
+   * one are left out.
    */
-  async function bookmark(ids: number[], value: boolean): Promise<void> {
-    const result = await annotationsApi.batch(vaultId(), { kind: 'flow', ids, bookmarked: value })
+  async function read(kind: AnnotationKind, ids: number[]): Promise<Annotation[]> {
+    return ids.length ? annotationsApi.list(vaultId(), kind, ids) : []
+  }
 
-    result.annotations.forEach((item) => history.patch(item.object_id, { bookmarked: item.bookmarked, tag_ids: item.tag_ids }))
+  function patchRows(kind: AnnotationKind, annotations: Annotation[]): void {
+    if (kind === 'flow') {
+      annotations.forEach((item) => history.patch(item.object_id, { bookmarked: item.bookmarked, tag_ids: item.tag_ids }))
+    }
   }
 
   /**
-   * Add or remove tags on flows; one call for one or many.
+   * Set the bookmark of objects (flows by default); one call for one or
+   * many. Resolves to their annotations.
    */
-  async function retag(ids: number[], add: number[], remove: number[]): Promise<void> {
-    const result = await annotationsApi.batch(vaultId(), { kind: 'flow', ids, add_tag_ids: add, remove_tag_ids: remove })
+  async function bookmark(ids: number[], value: boolean, kind: AnnotationKind = 'flow'): Promise<Annotation[]> {
+    const result = await annotationsApi.batch(vaultId(), { kind, ids, bookmarked: value })
 
-    result.annotations.forEach((item) => history.patch(item.object_id, { bookmarked: item.bookmarked, tag_ids: item.tag_ids }))
-    await refreshTags()
+    patchRows(kind, result.annotations)
+
+    return result.annotations
   }
 
-  async function saveNote(flowId: number, note: string): Promise<void> {
-    const saved = await annotationsApi.set(vaultId(), 'flow', flowId, { note: note.trim() ? note : null })
+  /**
+   * Add or remove tags on objects (flows by default); one call for one or
+   * many. Resolves to their annotations.
+   */
+  async function retag(ids: number[], add: number[], remove: number[], kind: AnnotationKind = 'flow'): Promise<Annotation[]> {
+    const result = await annotationsApi.batch(vaultId(), { kind, ids, add_tag_ids: add, remove_tag_ids: remove })
 
-    if (proxy.detail?.id === flowId) {
+    patchRows(kind, result.annotations)
+    await refreshTags()
+
+    return result.annotations
+  }
+
+  async function saveNote(objectId: number, note: string, kind: AnnotationKind = 'flow'): Promise<Annotation> {
+    const saved = await annotationsApi.set(vaultId(), kind, objectId, { note: note.trim() ? note : null })
+
+    if (kind === 'flow' && proxy.detail?.id === objectId) {
       proxy.detail.note = saved.note
     }
+
+    return saved
   }
 
   async function refreshTags(): Promise<void> {
@@ -198,6 +220,7 @@ export const useAnnotationsStore = defineStore('annotations', () => {
     otherViews,
     load,
     createTag,
+    read,
     bookmark,
     retag,
     saveNote,

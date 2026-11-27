@@ -237,6 +237,21 @@ Proxy > History (`stores/annotations.ts`, `stores/history.ts`,
   update rows, tags and views from other windows and agents; a scope
   change (`proxy.rescoped`) reloads the rows with the current filters.
 
+Targets and findings (`components/annotations/PObjectAnnotations.vue`,
+`composables/useObjectAnnotation.ts`):
+
+- **Target page**: a "Bookmark, tags and note" card on the overview and
+  in the Notes section. **Finding inspector**: the same block on the
+  overview tab, under triage.
+- Star, removable tag chips, the same tag popover as History (search,
+  check, create with a colour) and an autosaved Markdown note.
+- A tag chip opens History filtered to that tag (`/proxy?tag=<id>`); its
+  tooltip shows how many objects in the vault carry it.
+- The state is read with `GET /annotations?kind=&ids=` when the object
+  changes and reloaded on `annotation.updated` events for it, so changes
+  from agents or other windows show at once. Escape inside the tag
+  popover closes only the popover, not the inspector.
+
 ## Not yet
 
 Tag rename, recolour and delete in the interface, annotations on target

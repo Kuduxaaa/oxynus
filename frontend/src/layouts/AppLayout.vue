@@ -53,8 +53,10 @@ useKeybinding(
   { metaOrCtrl: true },
 )
 
-useKeybinding('Escape', () => {
-  if (ui.dialog) {
+useKeybinding('Escape', (event) => {
+  const target = event.target as HTMLElement | null
+
+  if (ui.dialog || event.defaultPrevented || target?.closest?.('[role="dialog"], [role="menu"], [role="listbox"]')) {
     return
   }
 

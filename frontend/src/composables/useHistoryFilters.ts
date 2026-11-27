@@ -26,10 +26,11 @@ import {
 export type { StatusClass } from '@/utils/historyQuery'
 
 export interface HistoryFilterOptions {
-  host:      () => string | null
-  scope:     () => HistoryScope
-  viewQuery: () => HistoryViewQuery | null
-  clearHost: () => void
+  host:         () => string | null
+  scope:        () => HistoryScope
+  viewQuery:    () => HistoryViewQuery | null
+  clearHost:    () => void
+  initialTags?: number[]
 }
 
 export const HISTORY_METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']
@@ -63,8 +64,9 @@ export function toggled<T>(set: Set<T>, value: T): Set<T> {
  * Create the filter state of one history pane.
  *
  * Args:
- *     options: Getters for the sidebar's host, scope and open view, and
- *         how to clear the host filter.
+ *     options: Getters for the sidebar's host, scope and open view, how
+ *         to clear the host filter, and tags to filter by from the start
+ *         (a `?tag=` link from a target or finding).
  *
  * Returns:
  *     The search text, method, status and tag sets, the rows to show, the
@@ -78,7 +80,7 @@ export function useHistoryFilters(options: HistoryFilterOptions) {
   const typed = ref<string>('')
   const methods = ref<Set<string>>(new Set())
   const statuses = ref<Set<StatusClass>>(new Set())
-  const tagIds = ref<Set<number>>(new Set())
+  const tagIds = ref<Set<number>>(new Set(options.initialTags ?? []))
 
   const filters = computed<HistoryFilters>(() => ({
     search:   typed.value,

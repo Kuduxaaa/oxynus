@@ -12,6 +12,7 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import PFlowTable from './PFlowTable.vue'
 import PHistoryBulkBar from './PHistoryBulkBar.vue'
 import PHistoryDetailAside from './PHistoryDetailAside.vue'
@@ -26,6 +27,7 @@ import { useHistoryStore } from '@/stores/history'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
+import { tagIdsFromQuery } from '@/utils/annotationObjects'
 import type { HistoryScope } from '@/utils/historyQuery'
 
 interface Props {
@@ -57,10 +59,11 @@ const toolbar = ref<InstanceType<typeof PHistoryToolbar> | null>(null)
 const noteFocus = ref<number>(0)
 
 const { search, methods, statuses, tagIds, filters, filtered, activeFilters, clearFilters } = useHistoryFilters({
-  host:      () => props.host,
-  scope:     () => props.scope,
-  viewQuery: () => props.viewQuery,
-  clearHost: () => emit('update:host', null),
+  host:        () => props.host,
+  scope:       () => props.scope,
+  viewQuery:   () => props.viewQuery,
+  clearHost:   () => emit('update:host', null),
+  initialTags: tagIdsFromQuery(useRoute().query.tag),
 })
 
 const selection = useHistorySelection(filtered)

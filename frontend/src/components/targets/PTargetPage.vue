@@ -3,12 +3,13 @@
  * One target's page: hero, pulse row, section tabs, and the active
  * section (overview, assets, findings, scans, notes).
  *
- * The overview reserves the `annotations` slot for the target's tags and
- * note (research annotations), rendered above the details when given.
+ * The overview and the notes section carry the target's research
+ * annotations: bookmark, tags and an autosaved note.
  */
 
 import { computed, ref, toRef, watch } from 'vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
+import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import PTargetDetails from './PTargetDetails.vue'
 import PTargetFindings from './PTargetFindings.vue'
 import PTargetHero from './PTargetHero.vue'
@@ -61,8 +62,9 @@ const tabs = computed<TargetTab<TabId>[]>(() => [
     <Transition name="p-target-swap" mode="out-in">
       <div v-if="tab === 'overview'" key="overview" class="p-target__grid">
         <div class="p-target__column">
-          <div v-if="$slots.annotations" class="p-target__card" data-region="target-annotations">
-            <slot name="annotations" />
+          <div class="p-target__card" data-region="target-annotations">
+            <h2 class="p-target__label">Bookmark, tags and note</h2>
+            <PObjectAnnotations kind="target" :object-id="target.id" />
           </div>
 
           <div class="p-target__card">
@@ -93,8 +95,9 @@ const tabs = computed<TargetTab<TabId>[]>(() => [
         <PEmptyTorii title="No asset inventory yet" hint="Asset inventory is not built yet; it is on the roadmap." />
       </div>
 
-      <div v-else key="notes" class="p-target__card">
-        <PEmptyTorii title="No notes yet" hint="Target notes arrive with research annotations: tags and a note on every target." />
+      <div v-else key="notes" class="p-target__card" data-region="target-notes">
+        <h2 class="p-target__label">Bookmark, tags and note</h2>
+        <PObjectAnnotations kind="target" :object-id="target.id" />
       </div>
     </Transition>
   </div>

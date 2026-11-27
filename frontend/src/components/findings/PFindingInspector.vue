@@ -4,7 +4,7 @@
  * page it is opened from (Findings, Targets). It renders nothing while
  * no finding is inspected; Escape closes it.
  *
- * Tabs: overview (triage, annotations area, description, source),
+ * Tabs: overview (triage, annotations, description, source),
  * evidence, fix and timeline. Changes go straight to the findings store,
  * which saves them on the backend.
  */
@@ -39,7 +39,9 @@ watch(() => state.finding.value?.id, () => {
 function onKey(event: KeyboardEvent): void {
   const target = event.target as HTMLElement | null
 
-  if (event.key === 'Escape' && state.finding.value && !target?.closest('input, textarea, select, [role="menu"], [role="listbox"]')) {
+  const inLayer = target?.closest('input, textarea, select, [role="menu"], [role="listbox"], [role="dialog"]')
+
+  if (event.key === 'Escape' && state.finding.value && !event.defaultPrevented && !inLayer) {
     state.close()
   }
 }
@@ -94,11 +96,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
       <div class="p-finding-panel__body">
         <Transition name="p-finding-tab" mode="out-in">
-          <PFindingOverview v-if="tab === 'overview'" :finding="state.finding.value" :state="state">
-            <template v-if="$slots.annotations" #annotations="slotProps">
-              <slot name="annotations" v-bind="slotProps" />
-            </template>
-          </PFindingOverview>
+          <PFindingOverview v-if="tab === 'overview'" :finding="state.finding.value" :state="state" />
 
           <PFindingEvidence v-else-if="tab === 'evidence'" :finding="state.finding.value" />
 

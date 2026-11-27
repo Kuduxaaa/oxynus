@@ -1,5 +1,5 @@
 /**
- * Autosaved note of one flow: the draft follows the stored note when the
+ * Autosaved note of one annotated object (a flow by default): the draft follows the stored note when the
  * flow changes, saves a short pause after typing stops, and reports
  * `saving` / `saved` / `error` for a quiet indicator. A pending save is
  * flushed before the panel moves to another flow, so nothing typed is
@@ -7,6 +7,7 @@
  */
 
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import type { AnnotationKind } from '@/api/annotationTypes'
 import { useAnnotationsStore } from '@/stores/annotations'
 
 export const NOTE_LIMIT = 4000
@@ -15,7 +16,7 @@ const SAVE_DELAY_MS = 700
 
 export type NoteState = 'idle' | 'saving' | 'saved' | 'error'
 
-export function useNoteDraft(flowId: Ref<number | null>, stored: Ref<string | null | undefined>) {
+export function useNoteDraft(flowId: Ref<number | null>, stored: Ref<string | null | undefined>, kind: AnnotationKind = 'flow') {
   const annotations = useAnnotationsStore()
 
   const draft = ref<string>(stored.value ?? '')
@@ -41,7 +42,7 @@ export function useNoteDraft(flowId: Ref<number | null>, stored: Ref<string | nu
     state.value = 'saving'
 
     try {
-      await annotations.saveNote(job.id, job.text)
+      await annotations.saveNote(job.id, job.text, kind)
       state.value = 'saved'
     } catch {
       state.value = 'error'

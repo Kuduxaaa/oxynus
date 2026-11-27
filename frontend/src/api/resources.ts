@@ -221,6 +221,8 @@ export const payloadsApi = {
 export const annotationsApi = {
   tags: (vaultId: number) => http.get<Tag[]>(`/vaults/${vaultId}/tags`),
   createTag: (vaultId: number, input: TagInput) => http.post<Tag>(`/vaults/${vaultId}/tags`, input),
+  list: (vaultId: number, kind: AnnotationKind, ids: number[]) =>
+    http.get<Annotation[]>(`/vaults/${vaultId}/annotations`, { kind, ids }),
   set: (vaultId: number, kind: AnnotationKind, id: number, input: AnnotationInput) =>
     http.put<Annotation>(`/vaults/${vaultId}/annotations/${kind}/${id}`, input),
   batch: (vaultId: number, input: AnnotationBatchInput) => http.post<AnnotationBatchResult>(`/vaults/${vaultId}/annotations/batch`, input),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Overview of a finding: triage (severity and status, saved on change),
- * a reserved area for research annotations (tags and note), the
+ * research annotations (bookmark, tags and an autosaved note), the
  * description (editable in place), where it was found and what detected it.
  */
 
@@ -9,6 +9,7 @@ import PCodeBlock from '@/components/atoms/PCodeBlock.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PEditableProse from '@/components/molecules/PEditableProse.vue'
+import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 import { SEVERITY_OPTIONS, STATUS_OPTIONS } from '@/utils/findingView'
@@ -36,8 +37,8 @@ defineProps<Props>()
       </label>
     </section>
 
-    <section v-if="$slots.annotations" class="p-finding-overview__annotations" data-region="finding-annotations">
-      <slot name="annotations" :finding="finding" />
+    <section class="p-finding-overview__annotations" data-region="finding-annotations">
+      <PObjectAnnotations kind="finding" :object-id="finding.id" />
     </section>
 
     <section>
@@ -109,8 +110,6 @@ defineProps<Props>()
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-
-
 
 .p-finding-overview__param {
   margin: 8px 0 0;
