@@ -1,0 +1,130 @@
+<script setup lang="ts">
+/**
+ * One section of the signature builder: a faint uppercase title, an
+ * optional one-line hint and actions, and its fields. Fields inside use
+ * `.p-bfield` (label above control) and `.p-bgrid` (a responsive grid).
+ */
+
+interface Props {
+  title: string
+  hint?: string
+}
+
+withDefaults(defineProps<Props>(), {
+  hint: '',
+})
+</script>
+
+<template>
+  <section class="p-bcard">
+    <header>
+      <div>
+        <h3>{{ title }}</h3>
+        <p v-if="hint">{{ hint }}</p>
+      </div>
+      <slot name="actions" />
+    </header>
+
+    <slot />
+  </section>
+</template>
+
+<style scoped>
+.p-bcard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 20px;
+  border-radius: var(--r-4);
+  background: var(--surface-2);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.p-bcard header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.p-bcard h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-bcard header p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+
+.p-bcard :deep(.p-bgrid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px 16px;
+}
+
+.p-bcard :deep(.p-bfield) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.p-bcard :deep(.p-bfield > span) {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.p-bcard :deep(.p-bfield input:not([type='checkbox'])),
+.p-bcard :deep(.p-bfield textarea),
+.p-bcard :deep(.p-bfield select) {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-2);
+  outline: none;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.p-bcard :deep(.p-bfield textarea) {
+  min-height: 72px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.p-bcard :deep(.p-bfield .is-mono) {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.p-bcard :deep(.p-bfield input:focus),
+.p-bcard :deep(.p-bfield textarea:focus),
+.p-bcard :deep(.p-bfield select:focus) {
+  box-shadow:
+    inset 0 0 0 1px var(--focus),
+    0 0 0 3px var(--accent-soft);
+}
+
+.p-bcard :deep(.p-bfield > .p-segmented) {
+  align-self: flex-start;
+}
+
+.p-bcard :deep(.p-bfield.is-row) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+</style>

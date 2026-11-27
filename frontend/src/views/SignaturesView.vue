@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Signatures: the catalogue, and the active signature as an overview
- * (what it sends and looks for, read from its YAML) and its source.
+ * (what it sends and looks for, read from its YAML), a visual builder and
+ * its source. Builder and Source edit the same draft.
  *
  * Custom signatures are edited in place, validated by the backend while
  * typing and saved or reverted; built-ins are read-only and can be
@@ -18,10 +19,12 @@ import PSignatureHero from '@/components/signatures/PSignatureHero.vue'
 import PSignatureOverview from '@/components/signatures/PSignatureOverview.vue'
 import PSignatureSidebar from '@/components/signatures/PSignatureSidebar.vue'
 import PSignatureSource from '@/components/signatures/PSignatureSource.vue'
+import PSignatureBuilder from '@/components/signatures/builder/PSignatureBuilder.vue'
 import PTargetTabs, { type TargetTab } from '@/components/targets/PTargetTabs.vue'
+import { useSignatureBuilder } from '@/composables/useSignatureBuilder'
 import { useSignatureEditor } from '@/composables/useSignatureEditor'
 
-type SignatureTab = 'overview' | 'source'
+type SignatureTab = 'overview' | 'builder' | 'source'
 
 const tab = useLocalStorage<SignatureTab>('phantom.signatures.tab', 'overview')
 
@@ -48,8 +51,11 @@ const {
   select,
 } = useSignatureEditor()
 
+const builder = useSignatureBuilder(draft, isUser)
+
 const tabs = computed<TargetTab<SignatureTab>[]>(() => [
   { id: 'overview', label: 'Overview' },
+  { id: 'builder',  label: dirty.value ? 'Builder ·' : 'Builder' },
   { id: 'source',   label: dirty.value ? 'Source ·' : 'Source' },
 ])
 </script>
@@ -83,6 +89,21 @@ const tabs = computed<TargetTab<SignatureTab>[]>(() => [
           :template="templates.active"
           :summary="summary"
           :loading="loadedYaml === null"
+          @source="tab = 'source'"
+        />
+
+        <PSignatureBuilder
+          v-else-if="tab === 'builder'"
+          :builder="builder"
+          :is-user="isUser"
+          :dirty="dirty"
+          :saving="saving"
+          :duplicating="duplicating"
+          :can-copy="loadedYaml !== null"
+          :status="status"
+          @save="save"
+          @revert="revert"
+          @duplicate="duplicate"
           @source="tab = 'source'"
         />
 

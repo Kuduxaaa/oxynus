@@ -8,6 +8,18 @@
 
 export type YamlValue = string | number | boolean | null | YamlValue[] | { [key: string]: YamlValue }
 
+/**
+ * An unquoted scalar kept as written (`1.0`, `true`, `GET`), so a document
+ * read for editing is written back without changing its numbers or flags.
+ */
+export class Plain {
+  constructor(readonly text: string) {}
+}
+
+export type DocValue = string | Plain | null | DocValue[] | { [key: string]: DocValue }
+
+type ScalarReader = (raw: string) => YamlValue | DocValue
+
 interface Line {
   indent: number
   text:   string
@@ -18,7 +30,7 @@ const KEY = /^([A-Za-z0-9_.\-]+|"[^"]*"|'[^']*'):(?:\s+(.*))?$/
 /**
  * Remove a trailing ` # comment` outside quotes.
  */
-function stripComment(text: string): string {
+export function stripComment(text: string): string {
   let quote: string | null = null
 
   for (let index = 0; index < text.length; index += 1) {
@@ -48,7 +60,7 @@ export function scalar(raw: string): YamlValue {
 
   if (text.startsWith('"') && text.endsWith('"') && text.length >= 2) {
     try {
-      return JSON.parse(text.replace(/\\'/g, "'")) as string
+      return JSON.parse(text.replace(/\\\\|\\'/g, (escape) => (escape === "\\'" ? "'" : escape))) as string
     } catch {
       return text.slice(1, -1)
     }
@@ -75,10 +87,32 @@ export function scalar(raw: string): YamlValue {
   return /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text
 }
 
+/**
+ * Like `scalar`, but unquoted values stay as written (`Plain`).
+ */
+export function rawScalar(raw: string): DocValue {
+  const text = stripComment(raw).trim()
+
+  if ((text.startsWith('"') || text.startsWith("'")) && text.length >= 2 && text.endsWith(text[0]!)) {
+    return scalar(text) as string
+  }
+
+  if (text.startsWith('[') && text.endsWith(']')) {
+    const inner = text.slice(1, -1).trim()
+
+    return inner ? inner.split(/,(?=(?:[^"']|"[^"]*"|'[^']*')*$)/).map((part) => rawScalar(part)) : []
+  }
+
+  return text === '' ? null : new Plain(text)
+}
+
 class Reader {
   private index = 0
 
-  constructor(private readonly lines: Line[]) {}
+  constructor(
+    private readonly lines: Line[],
+    private readonly read: ScalarReader = scalar,
+  ) {}
 
   private peek(): Line | undefined {
     while (this.lines[this.index]?.text === '') {
@@ -115,7 +149,7 @@ class Reader {
         this.lines.splice(this.index, 0, { indent: indent + 2, text: rest })
         items.push(this.map(indent + 2))
       } else {
-        items.push(scalar(rest))
+        items.push(this.read(rest) as YamlValue)
       }
     }
 
@@ -140,7 +174,7 @@ class Reader {
       if (/^[>|][+-]?$/.test(value)) {
         result[key] = this.block(indent, value.startsWith('>'))
       } else if (value) {
-        result[key] = scalar(value)
+        result[key] = this.read(value) as YamlValue
       } else {
         const next = this.peek()
         const nested = next && (next.indent > indent || (next.indent === indent && next.text.startsWith('- ')))
@@ -174,24 +208,37 @@ class Reader {
   }
 }
 
-/**
- * Parse a document; returns null when it is empty.
- */
-export function parseYaml(source: string): YamlValue {
-  const lines: Line[] = []
+function lines(source: string): Line[] {
+  const out: Line[] = []
 
   for (const raw of source.replace(/\r\n/g, '\n').split('\n')) {
     const trimmed = raw.trim()
 
-    if (trimmed.startsWith('#')) {
-      continue
+    if (!trimmed.startsWith('#')) {
+      out.push({ indent: raw.length - raw.trimStart().length, text: trimmed })
     }
-
-    lines.push({ indent: raw.length - raw.trimStart().length, text: trimmed })
   }
 
-  const reader = new Reader(lines)
-  const first = lines.find((line) => line.text !== '')
+  return out
+}
 
-  return first ? reader.node(first.indent) : null
+/**
+ * Parse a document; returns null when it is empty.
+ */
+export function parseYaml(source: string): YamlValue {
+  const read = lines(source)
+  const first = read.find((line) => line.text !== '')
+
+  return first ? new Reader(read).node(first.indent) : null
+}
+
+/**
+ * Parse a document for editing: unquoted scalars are kept as `Plain` so
+ * writing it back keeps them exactly as they were.
+ */
+export function parseYamlDoc(source: string): DocValue {
+  const read = lines(source)
+  const first = read.find((line) => line.text !== '')
+
+  return first ? (new Reader(read, rawScalar).node(first.indent) as DocValue) : null
 }
