@@ -40,7 +40,12 @@
 - Upstream TLS verified by default for the proxy, replay and scans, with
   explicit per-host exceptions, a global switch and an extra CA bundle
   (`GET`/`PUT /api/v1/proxy/tls`); failures return a readable 502 and are
-  recorded on the flow or scan (uncommitted).
+  recorded on the flow or scan, with a one-click host exception in the
+  interface (Proxy settings > Upstream TLS).
+- Selection menu in every message view: copy, and scope actions for a
+  selected URL, host, wildcard domain or IP.
+- Torii favicon, app icons, web manifest, page metadata and per-route
+  titles.
 - Docker Compose deployment, loopback-only by default.
 
 ---
