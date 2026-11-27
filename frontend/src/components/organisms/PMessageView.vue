@@ -15,6 +15,13 @@
  * for JSON) are not offered. `marks` highlights every occurrence of the
  * given strings (a payload, a matched value). The chosen mode and line
  * wrapping are remembered as interface preferences.
+ *
+ * Secrets (credential headers, cookie values, sensitive parameters and
+ * JSON fields, known token formats) are masked by default in every mode;
+ * the toolbar reveals them for this viewer only. Copy copies what is
+ * shown. An editor with hidden secrets is read-only until revealed, so a
+ * placeholder can never be sent by mistake. The bound text and captured
+ * bytes are never changed.
  */
 
 import { useLocalStorage } from '@vueuse/core'
@@ -22,6 +29,7 @@ import { computed, ref } from 'vue'
 import PIcon from '../atoms/PIcon.vue'
 import type { MessageBody } from '@/api/types'
 import { useUiStore } from '@/stores/ui'
+import { maskPieces, maskText } from '@/utils/secrets'
 import {
   detectLanguage,
   hexDump,
@@ -197,7 +205,19 @@ function applyMarks(list: Token[]): Token[] {
   return out
 }
 
+const reveal = ref<boolean>(false)
+
 const tokens = computed<Token[]>(() => applyMarks(baseTokens.value))
+
+const masked = computed(() => maskPieces(tokens.value))
+
+const shown = computed(() => (reveal.value ? tokens.value : masked.value.pieces))
+
+const secrets = computed<number>(() => masked.value.count)
+
+const locked = computed<boolean>(() => props.editable && secrets.value > 0 && !reveal.value)
+
+const previewHtml = computed<string>(() => (reveal.value ? bodyText.value : maskText(bodyText.value)))
 
 const baseTokens = computed<Token[]>(() => {
   if (mode.value === 'pretty' && pretty.value !== null) {
@@ -240,7 +260,8 @@ const isEmpty = computed<boolean>(() => !props.editable && !props.head && !props
  */
 async function copy(): Promise<void> {
   const prettyText = pretty.value !== null && props.head ? `${props.head}\n\n${pretty.value}` : pretty.value
-  const text = mode.value === 'hex' ? hex.value : mode.value === 'pretty' && prettyText !== null ? prettyText : rawText.value
+  const full = mode.value === 'hex' ? hex.value : mode.value === 'pretty' && prettyText !== null ? prettyText : rawText.value
+  const text = reveal.value || mode.value === 'hex' ? full : maskText(full)
 
   try {
     await navigator.clipboard.writeText(text)
@@ -307,6 +328,19 @@ function onEditorKeydown(event: KeyboardEvent): void {
       <span v-if="sizeLabel" class="p-message__meta">{{ sizeLabel }}</span>
       <span v-if="contentType" class="p-message__meta">{{ contentType }}</span>
 
+      <button
+        v-if="secrets"
+        type="button"
+        class="p-message__tool p-message__secrets"
+        :class="{ 'is-revealed': reveal }"
+        :aria-pressed="reveal"
+        :title="reveal ? 'Hide secrets again' : 'Show the masked secrets in this view'"
+        @click="reveal = !reveal"
+      >
+        <PIcon name="eye" :size="13" />
+        {{ reveal ? 'Secrets shown' : `${secrets} hidden` }}
+      </button>
+
       <button type="button" class="p-message__tool" :class="{ 'is-on': wrap }" :aria-pressed="wrap" @click="wrap = !wrap">
         Wrap
       </button>
@@ -328,6 +362,19 @@ function onEditorKeydown(event: KeyboardEvent): void {
     </header>
 
     <div v-if="isEmpty" class="p-message__empty">{{ emptyText }}</div>
+
+    <div v-else-if="locked" class="p-message__locked">
+      <div class="p-message__lockbar">
+        <PIcon name="lock" :size="13" />
+        {{ secrets }} {{ secrets === 1 ? 'secret is' : 'secrets are' }} hidden. Reveal to edit this message.
+        <button type="button" @click="reveal = true">Reveal and edit</button>
+      </div>
+      <pre class="p-message__code p-message__scroll"><span
+        v-for="(token, index) in shown"
+        :key="index"
+        :class="token.cls"
+      >{{ token.text }}</span></pre>
+    </div>
 
     <div v-else-if="editable" class="p-message__editor">
       <pre ref="highlight" class="p-message__code p-message__layer" aria-hidden="true"><span
@@ -354,15 +401,19 @@ function onEditorKeydown(event: KeyboardEvent): void {
         class="p-message__frame"
         sandbox=""
         referrerpolicy="no-referrer"
-        :srcdoc="bodyText"
+        :srcdoc="previewHtml"
         title="Sandboxed HTML preview"
       />
+    </div>
+
+    <div v-else-if="mode === 'hex' && secrets && !reveal" class="p-message__empty">
+      The body contains hidden secrets. Reveal them to see the raw bytes.
     </div>
 
     <pre v-else-if="mode === 'hex'" class="p-message__code p-message__scroll">{{ hex }}</pre>
 
     <pre v-else class="p-message__code p-message__scroll"><span
-      v-for="(token, index) in tokens"
+      v-for="(token, index) in shown"
       :key="index"
       :class="token.cls"
     >{{ token.text }}</span></pre>
@@ -548,6 +599,46 @@ function onEditorKeydown(event: KeyboardEvent): void {
   border: 0;
   border-radius: var(--r-2);
   background: #fff;
+}
+
+.p-message__secrets {
+  gap: 5px;
+  color: var(--fg-subtle);
+}
+
+.p-message__secrets.is-revealed {
+  color: var(--warn);
+  background: var(--sev-medium-bg);
+}
+
+.p-message__locked {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.p-message__lockbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 12px 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+
+.p-message__lockbar button {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg);
 }
 
 .p-message__empty {

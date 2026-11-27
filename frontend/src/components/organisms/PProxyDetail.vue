@@ -22,6 +22,7 @@ import { formatBytes } from '@/utils/format'
 import { curlCommand, requestHead, responseHead } from '@/utils/httpMessage'
 import type { FlowDetail } from '@/api/types'
 import type { ProxyEntry } from '@/types'
+import { maskText, maskUrl } from '@/utils/secrets'
 
 type View = 'request' | 'response' | 'cookies'
 
@@ -106,10 +107,12 @@ async function copyCurl(): Promise<void> {
   }
 
   const { command, binary } = curlCommand(flow.value)
+  const text = maskText(command)
+  const notes = [binary && 'binary body left out', text !== command && 'secrets redacted; right-click the request to copy them'].filter(Boolean)
 
   try {
-    await navigator.clipboard.writeText(command)
-    ui.notify(binary ? 'Copied cURL command (binary body left out)' : 'Copied cURL command')
+    await navigator.clipboard.writeText(text)
+    ui.notify(notes.length ? `Copied cURL command (${notes.join(', ')})` : 'Copied cURL command')
   } catch (error) {
     ui.fail(error)
   }
@@ -155,9 +158,9 @@ function onDividerKey(event: KeyboardEvent): void {
 <template>
   <aside class="p-detail">
     <header class="p-detail__head">
-      <div class="p-detail__url" :title="`${request.scheme}://${request.host}${request.path}`">
+      <div class="p-detail__url" :title="maskUrl(`${request.scheme}://${request.host}${request.path}`)">
         <span class="tok-method" :class="`tok-method-${request.method.toLowerCase()}`">{{ request.method }}</span>
-        <span class="p-detail__host">{{ request.host }}</span><span class="p-detail__path">{{ request.path }}</span>
+        <span class="p-detail__host">{{ request.host }}</span><span class="p-detail__path">{{ maskUrl(request.path) }}</span>
       </div>
 
       <div class="p-detail__meta">

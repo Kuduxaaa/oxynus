@@ -33,6 +33,7 @@ import { useFlowActions } from '@/composables/useFlowActions'
 import { useFlowTablePrefs, type FlowColumn } from '@/composables/useFlowTablePrefs'
 import type { ProxyEntry } from '@/types'
 import { formatBytes } from '@/utils/format'
+import { maskUrl } from '@/utils/secrets'
 
 interface Props {
   rows:       ProxyEntry[]
@@ -344,7 +345,7 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
                   <PIcon v-if="rows[item.index]!.original.is_https" name="lock" :size="10" class="p-flows__lock" />
                   {{ rows[item.index]!.original.host }}
                 </span>
-                <span v-else-if="column.id === 'path'" class="p-flows__td p-flows__mono">{{ rows[item.index]!.original.path }}</span>
+                <span v-else-if="column.id === 'path'" class="p-flows__td p-flows__mono">{{ maskUrl(rows[item.index]!.original.path) }}</span>
                 <span v-else-if="column.id === 'status'" class="p-flows__td p-flows__mono" :class="statusClass(rows[item.index]!.original)">
                   {{ rows[item.index]!.original.error ? 'ERR' : rows[item.index]!.original.status || '—' }}
                 </span>
@@ -394,6 +395,11 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
         <ContextMenuItem @select="actions.copyCurl(menuRow)">
           <PIcon name="command" :size="14" />
           Copy as cURL
+        </ContextMenuItem>
+
+        <ContextMenuItem class="p-flows__risky" @select="actions.copyCurl(menuRow, true)">
+          <PIcon name="eye" :size="14" />
+          Copy as cURL with secrets
         </ContextMenuItem>
 
         <ContextMenuSeparator class="bg-hair" />
@@ -637,6 +643,10 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
 .p-flows__method.tok-method-delete {
   color: var(--m-delete);
   background: rgba(240, 122, 102, 0.1);
+}
+
+.p-flows__risky {
+  color: var(--warn);
 }
 
 .p-flows__menu-label {

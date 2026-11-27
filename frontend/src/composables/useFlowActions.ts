@@ -15,11 +15,12 @@ import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import type { ProxyEntry } from '@/types'
 import { curlCommand } from '@/utils/httpMessage'
+import { maskText } from '@/utils/secrets'
 
 export interface FlowActions {
   load:            (entry: ProxyEntry) => Promise<FlowDetail>
-  copyUrl:         (entry: ProxyEntry) => Promise<void>
-  copyCurl:        (entry: ProxyEntry) => Promise<void>
+  copyUrl:         (entry: ProxyEntry, withSecrets?: boolean) => Promise<void>
+  copyCurl:        (entry: ProxyEntry, withSecrets?: boolean) => Promise<void>
   addToScope:      (host: string) => Promise<void>
   excludeHost:     (host: string) => Promise<void>
   removeFromScope: (host: string) => Promise<void>
@@ -69,15 +70,24 @@ export function useFlowActions(): FlowActions {
     }
   }
 
-  async function copyUrl(entry: ProxyEntry): Promise<void> {
-    await copy(entryUrl(entry), 'Copied URL')
+  /**
+   * Copies are exports: secrets are redacted unless the user explicitly
+   * asks for them, independently of what any viewer currently reveals.
+   */
+  async function copyUrl(entry: ProxyEntry, withSecrets = false): Promise<void> {
+    const url = entryUrl(entry)
+    const text = withSecrets ? url : maskText(url)
+
+    await copy(text, text === url ? 'Copied URL' : 'Copied URL with secrets redacted')
   }
 
-  async function copyCurl(entry: ProxyEntry): Promise<void> {
+  async function copyCurl(entry: ProxyEntry, withSecrets = false): Promise<void> {
     try {
       const { command, binary } = curlCommand(await load(entry))
+      const text = withSecrets ? command : maskText(command)
+      const notes = [binary && 'binary body left out', text !== command && 'secrets redacted'].filter(Boolean)
 
-      await copy(command, binary ? 'Copied cURL command (binary body left out)' : 'Copied cURL command')
+      await copy(text, notes.length ? `Copied cURL command (${notes.join(', ')})` : 'Copied cURL command')
     } catch (error) {
       ui.fail(error)
     }

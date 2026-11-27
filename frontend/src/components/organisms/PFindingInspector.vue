@@ -25,6 +25,7 @@ import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
 import { fmtRel } from '@/utils/time'
 import type { EvidenceMatch, Finding, FindingStatus, Severity } from '@/types'
+import { maskText, maskUrl } from '@/utils/secrets'
 
 type InspectorTab = 'overview' | 'evidence' | 'remediation' | 'history'
 
@@ -365,7 +366,7 @@ async function remove(): Promise<void> {
 
         <div v-if="finding.affected_url" class="p-finding-inspector__block">
           <div class="label">Affected URL</div>
-          <PCodeBlock>{{ finding.affected_url }}</PCodeBlock>
+          <PCodeBlock>{{ maskUrl(finding.affected_url) }}</PCodeBlock>
         </div>
 
         <div v-if="finding.affected_parameter" class="p-finding-inspector__block">
@@ -435,7 +436,7 @@ async function remove(): Promise<void> {
 
         <div v-if="finding.poc" class="p-finding-inspector__block">
           <div class="label">Reproduction</div>
-          <PCodeBlock multiline>{{ finding.poc }}</PCodeBlock>
+          <PCodeBlock multiline>{{ maskText(finding.poc) }}</PCodeBlock>
         </div>
       </template>
 

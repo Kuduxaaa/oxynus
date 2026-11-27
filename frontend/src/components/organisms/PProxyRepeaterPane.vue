@@ -22,6 +22,7 @@ import { formatBytes } from '@/utils/format'
 import { parseRawRequest, responseHead, wireVersion } from '@/utils/httpMessage'
 import { useProxyStore } from '@/stores/proxy'
 import type { FlowDetail, ReplayInput } from '@/api/types'
+import { maskUrl } from '@/utils/secrets'
 
 interface RepeaterTab {
   id:       number
@@ -284,7 +285,7 @@ defineExpose({ open, count })
             @blur="finishRename(tab, ($event.target as HTMLInputElement).value)"
             @click.stop
           />
-          <span v-else class="p-repeater__name">{{ tab.name ?? info(tab).path }}</span>
+          <span v-else class="p-repeater__name">{{ tab.name ?? maskUrl(info(tab).path) }}</span>
 
           <button type="button" class="p-repeater__close" aria-label="Close tab" @click.stop="closeTab(tab.id)">
             <PIcon name="close" :size="11" />

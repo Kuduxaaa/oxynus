@@ -1,32 +1,76 @@
 /**
- * Recognise and mask credentials in HTTP headers before they are shown,
- * so a screenshot or a screen share does not leak a live token.
+ * Recognise and mask credentials before they are shown on screen.
  *
- * Masking is presentation only: the captured message is never changed
- * and the user can reveal the value on purpose.
+ * One service for every human-facing view (history, inspector, repeater,
+ * intercept, comparer, findings, logs): sensitive headers, cookie values,
+ * URL parameters, JSON fields and well-known token formats are replaced
+ * with a short, typed placeholder so a screenshot or screen share does not
+ * leak a live credential.
+ *
+ * Masking is presentation only. It never touches captured bytes, and
+ * comparisons run on the original text; only the rendered result is
+ * masked. Spans are reported with their offsets so callers can mask text
+ * that is also highlighted or diffed.
  */
 
-const SENSITIVE_HEADERS = /^(authorization|proxy-authorization|cookie|set-cookie)$|(token|secret|session|password|passwd|api[-_]?key|auth|credential|signature)/i
+export interface SecretSpan {
+  start: number
+  end:   number
+  kind:  string
+}
+
+const SENSITIVE_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie)$|(token|secret|session|password|passwd|api[-_]?key|auth|credential|signature)/i
+
+const SENSITIVE_NAME = /^(password|passwd|pwd|pass|secret|client_secret|token|access_token|refresh_token|id_token|auth|auth_token|authorization|api_key|apikey|api-key|x-api-key|key|private_key|session|session_id|sessionid|sid|jwt|bearer|code|otp|signature|sig|credential|credentials|csrf|csrf_token|xsrf_token)$/i
 
 const SCHEME = /^(Bearer|Basic|Digest|Token|Negotiate|NTLM|AWS4-HMAC-SHA256)\s+/i
 
+const FORMATS: { kind: string; pattern: RegExp }[] = [
+  { kind: 'private key', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g },
+  { kind: 'JWT',         pattern: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g },
+  { kind: 'AWS key',     pattern: /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g },
+  { kind: 'GitHub token', pattern: /\bgh[pousr]_[A-Za-z0-9]{30,}\b/g },
+  { kind: 'Slack token', pattern: /\bxox[abposr]-[A-Za-z0-9-]{10,}\b/g },
+  { kind: 'Stripe key',  pattern: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g },
+  { kind: 'Google key',  pattern: /\bAIza[0-9A-Za-z_-]{35}\b/g },
+  { kind: 'OpenAI key',  pattern: /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b/g },
+]
+
+const QUERY_PARAM = /([?&;])([^=&#\s]+)=([^&#\s]*)/g
+const JSON_FIELD = /"([^"\\]{1,64})"(\s*:\s*)"((?:\\.|[^"\\])*)"/g
+const FORM_FIELD = /(^|[&\s])([A-Za-z0-9_.\-[\]]{1,64})=([^&\s]*)/g
+
 /**
- * Whether a header carries credentials and should be masked.
+ * Whether a header name carries credentials.
  */
 export function isSensitiveHeader(name: string): boolean {
-  return SENSITIVE_HEADERS.test(name.trim())
+  return SENSITIVE_HEADER.test(name.trim())
 }
 
 /**
- * Replace a credential with dots, keeping the auth scheme and the length
- * so the user still knows what kind of value it is.
+ * Whether a parameter or JSON field name carries credentials.
+ */
+export function isSensitiveName(name: string): boolean {
+  return SENSITIVE_NAME.test(name.trim())
+}
+
+/**
+ * The placeholder shown instead of a secret: its kind and length, so the
+ * user still knows what was there.
+ */
+export function placeholder(secret: string, kind = 'secret'): string {
+  return `•••••••• (${kind}, ${secret.length.toLocaleString()} chars)`
+}
+
+/**
+ * Mask a header value, keeping the auth scheme visible.
  */
 export function maskValue(value: string): string {
   const trimmed = value.trim()
   const scheme = trimmed.match(SCHEME)?.[0] ?? ''
   const secret = trimmed.slice(scheme.length)
 
-  return `${scheme}•••••••• (${secret.length.toLocaleString()} chars hidden)`
+  return `${scheme}${placeholder(secret, scheme ? scheme.trim() : 'secret')}`
 }
 
 /**
@@ -37,4 +81,201 @@ export function splitHeader(line: string): { name: string; value: string } | nul
   const match = line.match(/^([!#$%&'*+\-.^_`|~0-9A-Za-z]+):\s?(.*)$/)
 
   return match ? { name: match[1]!, value: match[2]! } : null
+}
+
+function push(spans: SecretSpan[], start: number, end: number, kind: string): void {
+  if (end > start) {
+    spans.push({ start, end, kind })
+  }
+}
+
+/**
+ * Find credential spans in a block of text: header values, cookie values,
+ * query and form parameters, JSON string fields and known token formats.
+ * Overlapping spans are merged.
+ */
+export function findSecrets(text: string): SecretSpan[] {
+  const spans: SecretSpan[] = []
+
+  let offset = 0
+
+  for (const line of text.split('\n')) {
+    const header = splitHeader(line)
+
+    if (header && isSensitiveHeader(header.name)) {
+      const valueStart = offset + line.length - header.value.length
+      const lower = header.name.toLowerCase()
+
+      if (lower === 'cookie' || lower === 'set-cookie') {
+        const pairs = lower === 'cookie' ? header.value.split(';') : [header.value.split(';')[0] ?? '']
+
+        let cursor = valueStart
+
+        for (const pair of pairs) {
+          const at = text.indexOf(pair, cursor)
+          const eq = pair.indexOf('=')
+
+          if (at >= 0 && eq >= 0) {
+            push(spans, at + eq + 1, at + pair.length, 'cookie')
+          }
+
+          cursor = at >= 0 ? at + pair.length : cursor
+        }
+      } else {
+        const scheme = header.value.match(SCHEME)?.[0] ?? ''
+
+        push(spans, valueStart + scheme.length, valueStart + header.value.length, scheme ? scheme.trim() : 'header')
+      }
+    }
+
+    offset += line.length + 1
+  }
+
+  for (const match of text.matchAll(QUERY_PARAM)) {
+    if (isSensitiveName(decodeSafe(match[2]!))) {
+      const start = (match.index ?? 0) + match[1]!.length + match[2]!.length + 1
+
+      push(spans, start, start + match[3]!.length, 'parameter')
+    }
+  }
+
+  for (const match of text.matchAll(FORM_FIELD)) {
+    if (isSensitiveName(decodeSafe(match[2]!))) {
+      const start = (match.index ?? 0) + match[1]!.length + match[2]!.length + 1
+
+      push(spans, start, start + match[3]!.length, 'parameter')
+    }
+  }
+
+  for (const match of text.matchAll(JSON_FIELD)) {
+    if (isSensitiveName(match[1]!)) {
+      const start = (match.index ?? 0) + match[1]!.length + 2 + match[2]!.length + 1
+
+      push(spans, start, start + match[3]!.length, 'field')
+    }
+  }
+
+  for (const { kind, pattern } of FORMATS) {
+    for (const match of text.matchAll(pattern)) {
+      push(spans, match.index ?? 0, (match.index ?? 0) + match[0].length, kind)
+    }
+  }
+
+  return mergeSpans(spans)
+}
+
+function decodeSafe(value: string): string {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '))
+  } catch {
+    return value
+  }
+}
+
+function mergeSpans(spans: SecretSpan[]): SecretSpan[] {
+  const sorted = [...spans].sort((a, b) => a.start - b.start || b.end - a.end)
+  const merged: SecretSpan[] = []
+
+  for (const span of sorted) {
+    const last = merged[merged.length - 1]
+
+    if (last && span.start <= last.end) {
+      last.end = Math.max(last.end, span.end)
+    } else {
+      merged.push({ ...span })
+    }
+  }
+
+  return merged
+}
+
+/**
+ * Replace every secret in a text with its placeholder.
+ */
+export function maskText(text: string): string {
+  const spans = findSecrets(text)
+
+  if (!spans.length) {
+    return text
+  }
+
+  let out = ''
+  let last = 0
+
+  for (const span of spans) {
+    out += text.slice(last, span.start) + placeholder(text.slice(span.start, span.end), span.kind)
+    last = span.end
+  }
+
+  return out + text.slice(last)
+}
+
+/**
+ * Mask secrets inside a URL (query parameters and token formats only).
+ */
+export function maskUrl(url: string): string {
+  return maskText(url)
+}
+
+export interface TextPiece {
+  text: string
+  cls:  string
+}
+
+/**
+ * Mask secrets inside already-highlighted pieces of text. Spans are found
+ * on the joined text, so a secret split across pieces is still caught;
+ * each masked stretch becomes one `tok-secret` piece with its placeholder.
+ */
+export function maskPieces<T extends TextPiece>(pieces: T[]): { pieces: TextPiece[]; count: number } {
+  const text = pieces.map((piece) => piece.text).join('')
+  const spans = findSecrets(text)
+
+  if (!spans.length) {
+    return { pieces, count: 0 }
+  }
+
+  const out: TextPiece[] = []
+
+  let position = 0
+  let spanIndex = 0
+
+  for (const piece of pieces) {
+    const pieceStart = position
+    const pieceEnd = position + piece.text.length
+
+    let cursor = pieceStart
+
+    while (cursor < pieceEnd) {
+      const span = spans[spanIndex]
+
+      if (!span || span.start >= pieceEnd) {
+        out.push({ text: piece.text.slice(cursor - pieceStart), cls: piece.cls })
+        cursor = pieceEnd
+
+        continue
+      }
+
+      if (cursor < span.start) {
+        out.push({ text: piece.text.slice(cursor - pieceStart, span.start - pieceStart), cls: piece.cls })
+        cursor = span.start
+
+        continue
+      }
+
+      if (cursor === span.start) {
+        out.push({ text: placeholder(text.slice(span.start, span.end), span.kind), cls: 'tok-secret' })
+      }
+
+      cursor = Math.min(span.end, pieceEnd)
+
+      if (span.end <= pieceEnd) {
+        spanIndex += 1
+      }
+    }
+
+    position = pieceEnd
+  }
+
+  return { pieces: out, count: spans.length }
 }

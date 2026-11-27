@@ -9,6 +9,7 @@
  */
 import { computed } from 'vue'
 import type { ScanLineLevel } from '@/types'
+import { maskText } from '@/utils/secrets'
 
 export interface ScanLineInput {
   ts: number | string
@@ -103,7 +104,7 @@ const rowBackground = computed<string>(() => {
     <span
       class="p-scan-line__text"
       :class="{ 'is-match': isMatch, 'is-error': line.level === 'error' }"
-    >{{ body }}</span>
+    >{{ maskText(body) }}</span>
   </div>
 </template>
 

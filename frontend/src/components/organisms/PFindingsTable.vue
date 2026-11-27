@@ -10,6 +10,7 @@ import PSeverityBadge from '../atoms/PSeverityBadge.vue'
 import PStatusPill from '../atoms/PStatusPill.vue'
 import { fmtRel } from '@/utils/time'
 import type { Finding, Severity } from '@/types'
+import { maskUrl } from '@/utils/secrets'
 
 interface Props {
   findings: Finding[]
@@ -63,7 +64,7 @@ function onSelect(finding: Finding): void {
       </span>
       <div class="p-findings-table__col-title p-findings-table__title">
         <div class="p-findings-table__title-text">{{ f.title }}</div>
-        <div class="p-findings-table__title-url">{{ f.affected_url || f.target_identifier || '—' }}</div>
+        <div class="p-findings-table__title-url">{{ f.affected_url ? maskUrl(f.affected_url) : f.target_identifier || '—' }}</div>
       </div>
       <span class="p-findings-table__col-status">
         <PStatusPill :status="f.status" />

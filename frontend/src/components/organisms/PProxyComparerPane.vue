@@ -9,7 +9,9 @@
  * left out, and long unchanged stretches fold away. Credentials in
  * headers are masked until revealed, and very long header values fold to
  * one line. Both sides live in one scroll container, so they always move
- * together.
+ * together. Secrets are masked with the shared redaction service; the
+ * diff itself always runs on the original text, so masking never hides
+ * or invents a difference.
  */
 
 import { useLocalStorage } from '@vueuse/core'
@@ -30,7 +32,7 @@ import { useComparerStore, type ComparerSide } from '@/stores/comparer'
 import { diffLines, inlineDiff, type DiffRow, type InlinePart } from '@/utils/diff'
 import { requestTarget, wireVersion } from '@/utils/httpMessage'
 import { prettyJson } from '@/utils/httpSyntax'
-import { isSensitiveHeader, maskValue, splitHeader } from '@/utils/secrets'
+import { findSecrets, maskText } from '@/utils/secrets'
 
 type Display = { type: 'row'; row: DiffRow; index: number } | { type: 'gap'; start: number; count: number }
 
@@ -186,10 +188,9 @@ const identical = computed<boolean>(() => !result.value.added && !result.value.r
  */
 function cell(row: DiffRow, side: 'left' | 'right', index: number): { parts: InlinePart[]; masked: boolean; folded: boolean } {
   const text = (side === 'left' ? row.left : row.right) ?? ''
-  const header = bodyOnly.value ? null : splitHeader(text)
 
-  if (header && isSensitiveHeader(header.name) && !reveal.value) {
-    return { parts: [{ text: `${header.name}: ${maskValue(header.value)}`, changed: row.kind === 'changed' }], masked: true, folded: false }
+  if (!reveal.value && findSecrets(text).length) {
+    return { parts: [{ text: maskText(text), changed: row.kind === 'changed' }], masked: true, folded: false }
   }
 
   const key = `${index}:${side}`
