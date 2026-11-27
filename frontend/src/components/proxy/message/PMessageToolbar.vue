@@ -10,6 +10,7 @@
 
 import PIcon from '@/components/atoms/PIcon.vue'
 import { MODE_LABELS, type MessageMode } from '@/composables/useMessageContent'
+import PMessageDownload from './PMessageDownload.vue'
 
 interface Props {
   label:       string
@@ -72,16 +73,7 @@ const wrap = defineModel<boolean>('wrap', { required: true })
       Wrap
     </button>
 
-    <a
-      v-if="downloadUrl"
-      class="p-message__tool"
-      :href="downloadUrl"
-      download
-      aria-label="Download the captured bytes"
-      title="Download the captured bytes"
-    >
-      <PIcon name="external" :size="13" />
-    </a>
+    <PMessageDownload v-if="downloadUrl" :url="downloadUrl" />
 
     <button type="button" class="p-message__tool" aria-label="Copy" @click="emit('copy')">
       <PIcon name="copy" :size="13" />
@@ -155,7 +147,7 @@ const wrap = defineModel<boolean>('wrap', { required: true })
   background: var(--sev-medium-bg);
 }
 
-.p-message__tool {
+:deep(.p-message__tool) {
   height: 26px;
   min-width: 26px;
   padding: 0 7px;
@@ -170,12 +162,12 @@ const wrap = defineModel<boolean>('wrap', { required: true })
     background-color var(--dur-fast) var(--ease);
 }
 
-.p-message__tool:hover {
+:deep(.p-message__tool:hover) {
   color: var(--fg);
   background: var(--hover);
 }
 
-.p-message__tool.is-on {
+:deep(.p-message__tool.is-on) {
   color: var(--fg-muted);
 }
 

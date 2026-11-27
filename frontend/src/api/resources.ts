@@ -19,6 +19,8 @@ import type {
   InterceptState,
   ProxySettings,
   ProxySettingsInput,
+  RedactionSettings,
+  RedactionSettingsInput,
   UpstreamTls,
   UpstreamTlsInput,
   ProxyStatus,
@@ -109,6 +111,11 @@ export interface FlowQuery {
   status_class?: number
   search?: string
   limit?: number
+}
+
+export const settingsApi = {
+  redaction: () => http.get<RedactionSettings>('/settings/redaction'),
+  saveRedaction: (input: RedactionSettingsInput) => http.put<RedactionSettings>('/settings/redaction', input),
 }
 
 export const proxyApi = {

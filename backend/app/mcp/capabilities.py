@@ -261,10 +261,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'Redaction policies (MCP, export)',
         rest   = ('GET /settings/redaction', 'PUT /settings/redaction'),
-        tests  = ('test_redaction_settings.py', 'test_mcp_redaction.py', 'test_redaction.py'),
+        gui    = ('settingsApi.redaction', 'settingsApi.saveRedaction'),
+        tests  = ('test_redaction_settings.py', 'test_mcp_redaction.py', 'test_redaction.py', 'test_body_export.py'),
         cli    = 'N/A: set by the user in the interface',
         policy = 'User only; refused for MCP',
-        notes  = (('mcp', 'deliberately absent: agents cannot widen their own access'), ('gui', 'settings screen planned')),
+        notes  = (
+            ('mcp', 'deliberately absent: agents cannot widen their own access'),
+            ('gui', 'Settings > Privacy; the download menu follows the export policy'),
+        ),
     ),
     Capability(
         name   = 'Asset inventory',

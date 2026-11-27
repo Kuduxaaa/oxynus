@@ -192,3 +192,4 @@ export type ViewKey =
   | 'proxy'
   | 'workflows'
   | 'notes'
+  | 'settings'

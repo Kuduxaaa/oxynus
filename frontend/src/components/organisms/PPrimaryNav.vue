@@ -42,6 +42,8 @@ const PLANNED: NavItem[] = [
   { id: 'notes',     icon: 'note',     label: 'Notes',     path: '/notes',     shortcut: 'G N' },
 ]
 
+const SETTINGS: NavItem = { id: 'settings', icon: 'settings', label: 'Settings', path: '/settings', shortcut: 'G ,' }
+
 const CHORD_MS = 900
 
 const route = useRoute()
@@ -110,7 +112,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (Date.now() < chordUntil) {
     chordUntil = 0
 
-    const item = [...PRIMARY, ...PLANNED].find((nav) => nav.shortcut.toLowerCase() === `g ${event.key.toLowerCase()}`)
+    const item = [...PRIMARY, ...PLANNED, SETTINGS].find((nav) => nav.shortcut.toLowerCase() === `g ${event.key.toLowerCase()}`)
 
     if (item) {
       event.preventDefault()
@@ -160,6 +162,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     </PRailButton>
 
     <span class="p-rail__spacer" />
+
+    <PRailButton :label="SETTINGS.label" :shortcut="SETTINGS.shortcut" :active="activeId === SETTINGS.id" @click="go(SETTINGS)">
+      <PIcon :name="SETTINGS.icon" :size="18" />
+    </PRailButton>
 
     <PRailButton :label="sidebar.collapsed.value ? 'Show sidebar' : 'Hide sidebar'" :shortcut="sidebarKey" @click="sidebar.toggle()">
       <PIcon name="sidebar" :size="18" />

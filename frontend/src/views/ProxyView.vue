@@ -22,11 +22,17 @@ import PProxyTimelinePane from '@/components/proxy/timeline/PProxyTimelinePane.v
 import { useProxyTools, type ProxyScope, type ProxyTool } from '@/composables/useProxyTools'
 import { useInterceptStore } from '@/stores/intercept'
 import { useProxyStore } from '@/stores/proxy'
+import { useRoute } from 'vue-router'
 
 const proxy = useProxyStore()
 const intercept = useInterceptStore()
 
-const tool = ref<ProxyTool>('history')
+const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'comparer', 'timeline', 'settings']
+
+const route = useRoute()
+
+const requested = String(route.query.tool ?? '') as ProxyTool
+const tool = ref<ProxyTool>(TOOLS.includes(requested) ? requested : 'history')
 const scope = ref<ProxyScope>('all')
 const hostFilter = ref<string | null>(null)
 const repeater = ref<InstanceType<typeof PProxyRepeaterPane> | null>(null)

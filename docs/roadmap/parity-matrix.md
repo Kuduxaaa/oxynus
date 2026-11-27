@@ -23,7 +23,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 | Scan job lifecycle | Yes | Standalone `ph scan` | Yes | Yes (headers and logs redacted) | Yes | Scope-checked |
 | Findings and evidence | Yes | No | Yes | Yes (evidence and PoC redacted) | Yes | Required |
 | Live updates | Yes | No | Yes | Yes (resource updates for 2026-07-28 clients; older clients poll resources) | Yes | Same event bus; notifications carry URIs only |
-| Redaction policies (MCP, export) | No (settings screen planned) | N/A: set by the user in the interface | Yes | No (deliberately absent: agents cannot widen their own access) | Yes | User only; refused for MCP |
+| Redaction policies (MCP, export) | Yes (Settings > Privacy; the download menu follows the export policy) | N/A: set by the user in the interface | Yes | No (deliberately absent: agents cannot widen their own access) | Yes | User only; refused for MCP |
 | Asset inventory | No | No | No | No | No | Schema only |
 | Bounty program read sync | Planned | Planned | Planned | Planned | Planned | Required |
 | Report drafting | Planned | Planned | Planned | Planned | Planned | Required |
@@ -31,7 +31,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 
 ## Entry points
 
-Checked against the code: 54 REST routes, 60 MCP tools and resources, 48 interface calls. Every one is named below or exempted.
+Checked against the code: 54 REST routes, 60 MCP tools and resources, 50 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@ Checked against the code: 54 REST routes, 60 MCP tools and resources, 48 interfa
 | Scan job lifecycle | `GET /engines`<br>`GET /vaults/{vault_id}/scans`<br>`POST /vaults/{vault_id}/scans`<br>`GET /vaults/{vault_id}/scans/{scan_id}`<br>`POST /vaults/{vault_id}/scans/{scan_id}/cancel`<br>`DELETE /vaults/{vault_id}/scans/{scan_id}` | `engine_list`<br>`scan_list`<br>`scan_start`<br>`scan_get`<br>`scan_logs`<br>`scan_cancel`<br>`scan_delete`<br>`phantom://vault/{vault_id}/scan/{scan_id}` | `scansApi.engines`<br>`scansApi.list`<br>`scansApi.get`<br>`scansApi.create`<br>`scansApi.cancel`<br>`scansApi.remove` | `test_workflows.py`<br>`test_engines.py`<br>`test_mcp.py` |
 | Findings and evidence | `GET /vaults/{vault_id}/findings`<br>`POST /vaults/{vault_id}/findings`<br>`GET /vaults/{vault_id}/findings/{finding_id}`<br>`PATCH /vaults/{vault_id}/findings/{finding_id}`<br>`DELETE /vaults/{vault_id}/findings/{finding_id}` | `finding_list`<br>`finding_get`<br>`finding_create`<br>`finding_update`<br>`finding_delete`<br>`phantom://vault/{vault_id}/findings` | `findingsApi.list`<br>`findingsApi.create`<br>`findingsApi.update`<br>`findingsApi.remove` | `test_api.py`<br>`test_mcp.py`<br>`test_mcp_redaction.py` |
 | Live updates | `WS /ws` | `subscriptions/listen` | `link:realtime:/ws` | `test_api.py`<br>`test_mcp_resources.py` |
-| Redaction policies (MCP, export) | `GET /settings/redaction`<br>`PUT /settings/redaction` | - | - | `test_redaction_settings.py`<br>`test_mcp_redaction.py`<br>`test_redaction.py` |
+| Redaction policies (MCP, export) | `GET /settings/redaction`<br>`PUT /settings/redaction` | - | `settingsApi.redaction`<br>`settingsApi.saveRedaction` | `test_redaction_settings.py`<br>`test_mcp_redaction.py`<br>`test_redaction.py`<br>`test_body_export.py` |
 
 ## Exemptions
 
