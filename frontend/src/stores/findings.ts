@@ -37,11 +37,21 @@ export const useFindingsStore = defineStore('findings', () => {
 
   const inspected = computed<Finding | null>(() => items.value.find((finding) => finding.id === inspectedId.value) ?? null)
 
+  let loadedVault: number | null = null
+
+  /**
+   * Load the active vault's list. Switching vaults clears it at once;
+   * reloading the same vault (after a reconnect) keeps what is shown, and
+   * the current selection, until fresh data arrives.
+   */
   async function load(): Promise<void> {
     const vaultId = vaults.activeId
 
-    items.value = []
-    inspectedId.value = null
+    if (vaultId !== loadedVault) {
+      items.value = []
+      inspectedId.value = null
+      loadedVault = vaultId
+    }
 
     if (vaultId === null) {
       return
@@ -54,6 +64,10 @@ export const useFindingsStore = defineStore('findings', () => {
 
       if (vaultId === vaults.activeId) {
         items.value = list
+
+        if (inspectedId.value !== null && !list.some((finding) => finding.id === inspectedId.value)) {
+          inspectedId.value = null
+        }
       }
     } finally {
       loading.value = false

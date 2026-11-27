@@ -163,6 +163,7 @@ export interface ProxyEntry {
   error: string | null
   source: 'proxy' | 'replay'
   intercepted: boolean
+  edited: boolean
 }
 
 export interface SignatureTemplate {

@@ -240,6 +240,8 @@ export interface FlowSummary {
   duration_ms: number | null
   in_scope: boolean
   error: string | null
+  intercepted: boolean
+  edited: boolean
   created_at: string | null
 }
 
@@ -284,10 +286,10 @@ export interface ProxyStatus {
   running: boolean
   host: string
   port: number
-  bind_host?: string
-  bind_port?: number
-  intercepting?: boolean
-  held?: number
+  bind_host: string
+  bind_port: number
+  intercepting: boolean
+  held: number
   vault_id: number | null
   ca_cert_url: string
   error: string | null
@@ -368,10 +370,29 @@ export interface InterceptOptions {
   responses: boolean
   in_scope_only: boolean
   timeout: number
+  rules?: InterceptRule[]
+}
+
+export type InterceptRuleField = 'host' | 'method' | 'path' | 'url' | 'query' | 'header' | 'status' | 'mime' | 'body'
+
+export type InterceptRuleOperator = 'equals' | 'contains' | 'starts_with' | 'ends_with' | 'wildcard' | 'regex'
+
+export interface InterceptRule {
+  id: string
+  enabled: boolean
+  action: 'include' | 'exclude'
+  target: 'request' | 'response' | 'both'
+  field: InterceptRuleField
+  header_name?: string | null
+  operator: InterceptRuleOperator
+  value: string
+  negate: boolean
+  note?: string | null
 }
 
 export interface InterceptState extends InterceptOptions {
   held: InterceptItemSummary[]
+  rules?: InterceptRule[]
 }
 
 export interface InterceptEdit {

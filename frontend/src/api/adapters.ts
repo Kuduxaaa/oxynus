@@ -162,7 +162,8 @@ export function toProxyEntry(dto: FlowSummary): ProxyEntry {
     in_scope:    dto.in_scope,
     error:       dto.error,
     source:      dto.source,
-    intercepted: false,
+    intercepted: dto.intercepted,
+    edited:      dto.edited,
   }
 }
 

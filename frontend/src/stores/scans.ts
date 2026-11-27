@@ -29,13 +29,23 @@ export const useScansStore = defineStore('scans', () => {
   const active = computed<ScanRecord | undefined>(() => items.value.find((scan) => scan.id === activeId.value))
   const running = computed(() => items.value.filter((scan) => ['QUEUED', 'RUNNING', 'PAUSED'].includes(scan.status)))
 
+  let loadedVault: number | null = null
+
+  /**
+   * Load the active vault's list. Switching vaults clears it at once;
+   * reloading the same vault (after a reconnect) keeps what is shown, and
+   * the current selection, until fresh data arrives.
+   */
   async function load(): Promise<void> {
     const vaultId = vaults.activeId
 
-    items.value = []
-    activeId.value = null
-    logs.value = {}
-    progress.value = {}
+    if (vaultId !== loadedVault) {
+      items.value = []
+      activeId.value = null
+      logs.value = {}
+      progress.value = {}
+      loadedVault = vaultId
+    }
 
     if (vaultId === null) {
       return

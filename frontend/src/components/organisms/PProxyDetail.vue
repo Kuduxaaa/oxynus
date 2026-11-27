@@ -17,6 +17,7 @@ import PMessageView from './PMessageView.vue'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
+import { API_BASE } from '@/api/http'
 import { formatBytes } from '@/utils/format'
 import { curlCommand, requestHead, responseHead } from '@/utils/httpMessage'
 import type { FlowDetail } from '@/api/types'
@@ -95,8 +96,8 @@ watch(split, (value) => {
   }
 })
 
-function bodyUrl(part: 'request' | 'response'): string {
-  return `/api/v1/vaults/${vaults.activeId}/flows/${props.request.id}/body/${part}`
+function bodyUrl(part: 'request' | 'response'): string | null {
+  return vaults.activeId === null ? null : `${API_BASE}/vaults/${vaults.activeId}/flows/${props.request.id}/body/${part}`
 }
 
 async function copyCurl(): Promise<void> {
@@ -165,6 +166,7 @@ function onDividerKey(event: KeyboardEvent): void {
         <span>{{ request.dur }} ms</span>
         <span>{{ formatBytes(request.size) }}</span>
         <span v-if="request.source === 'replay'" class="p-detail__badge">Replay</span>
+        <span v-if="request.intercepted" class="p-detail__badge is-held">{{ request.edited ? 'Intercepted · edited' : 'Intercepted' }}</span>
       </div>
 
       <div class="p-detail__actions">
@@ -345,6 +347,12 @@ function onDividerKey(event: KeyboardEvent): void {
   background: rgba(255, 255, 255, 0.06);
   font-family: var(--font-mono);
   font-size: 11.5px;
+}
+
+.p-detail__badge.is-held {
+  font-family: var(--font-sans);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .p-detail__badge.is-err {

@@ -42,18 +42,27 @@ export const useProxyStore = defineStore('proxy', () => {
     status.value = await proxyApi.status()
   }
 
+  let loadedVault: number | null = null
+
   /**
    * Reload the newest page of history and the host list.
+   *
+   * Switching vaults clears the view at once. Reloading the same vault
+   * (after a reconnect) keeps what is shown until fresh data arrives, so a
+   * backend restart never leaves an empty history behind.
    */
   async function load(): Promise<void> {
     const vaultId = vaults.activeId
     const seq = ++requestSeq
 
-    items.value = []
-    hosts.value = []
-    selectedId.value = null
-    detail.value = null
-    exhausted.value = false
+    if (vaultId !== loadedVault) {
+      items.value = []
+      hosts.value = []
+      selectedId.value = null
+      detail.value = null
+      exhausted.value = false
+      loadedVault = vaultId
+    }
 
     if (vaultId === null) {
       return

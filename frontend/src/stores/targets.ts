@@ -26,11 +26,21 @@ export const useTargetsStore = defineStore('targets', () => {
 
   const active = computed<Target | undefined>(() => items.value.find((target) => target.id === activeId.value))
 
+  let loadedVault: number | null = null
+
+  /**
+   * Load the active vault's list. Switching vaults clears it at once;
+   * reloading the same vault (after a reconnect) keeps what is shown, and
+   * the current selection, until fresh data arrives.
+   */
   async function load(): Promise<void> {
     const vaultId = vaults.activeId
 
-    items.value = []
-    activeId.value = null
+    if (vaultId !== loadedVault) {
+      items.value = []
+      activeId.value = null
+      loadedVault = vaultId
+    }
 
     if (vaultId === null) {
       return
@@ -43,7 +53,10 @@ export const useTargetsStore = defineStore('targets', () => {
 
       if (vaultId === vaults.activeId) {
         items.value = list
-        activeId.value = list[0]?.id ?? null
+
+        if (!list.some((target) => target.id === activeId.value)) {
+          activeId.value = list[0]?.id ?? null
+        }
       }
     } finally {
       loading.value = false
