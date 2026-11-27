@@ -1,0 +1,37 @@
+.p-repeater__icon {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--r-3);
+  color: var(--fg-faint);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.p-repeater__icon.is-wide {
+  width: auto;
+  padding: 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.p-repeater__icon:hover:not(:disabled) {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.p-repeater__icon:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.p-repeater__icon:disabled {
+  opacity: 0.4;
+}

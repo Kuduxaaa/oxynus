@@ -381,11 +381,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/reopen',
         ),
         mcp    = ('repeater_tab_list', 'repeater_tab_get', 'repeater_tab_create', 'repeater_tab_update'),
-        tests  = ('test_repeater_tabs.py', 'test_repeater_isolation.py', 'test_mcp_repeater.py'),
+        gui    = (
+            'repeaterApi.tabs', 'repeaterApi.create', 'repeaterApi.tab', 'repeaterApi.update',
+            'repeaterApi.close', 'repeaterApi.reopen',
+        ),
+        tests  = ('test_repeater_tabs.py', 'test_repeater_isolation.py', 'test_mcp_repeater.py', 'repeater.spec.ts'),
         policy = 'Vault-isolated; limits enforced on backend',
         notes  = (
             ('mcp', 'redacted; masked values restored on edit, placeholders refused; close and reopen through repeater_tab_update'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Proxy > Repeater: tabs kept with the vault, draft autosave, rename in place, settings and note popover, recently closed menu (Alt T, Alt W, Alt Shift T)'),
         ),
     ),
     Capability(
@@ -395,11 +399,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/duplicate',
             'DELETE /vaults/{vault_id}/repeater/tabs/{tab_id}',
         ),
-        tests  = ('test_repeater_tabs.py',),
+        gui    = ('repeaterApi.reorder', 'repeaterApi.duplicate'),
+        tests  = ('test_repeater_tabs.py', 'repeater.spec.ts'),
         policy = 'Vault-isolated',
         notes  = (
             ('mcp', 'not exposed: arranging and deleting tabs is left to the user'),
-            ('gui', 'interface in progress'),
+            ('gui', 'drag tabs to reorder, duplicate from the tab menu; no delete: closed tabs are kept and the oldest dropped past 100'),
         ),
     ),
     Capability(
@@ -413,11 +418,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/repeater/tabs/{tab_id}/sends/{send_id}/restore',
         ),
         mcp    = ('repeater_send', 'repeater_sends_list', 'repeater_send_get'),
-        tests  = ('test_repeater_send.py', 'test_repeater_history.py', 'test_repeater_isolation.py', 'test_mcp_repeater.py'),
+        gui    = (
+            'repeaterApi.send', 'repeaterApi.cancel', 'repeaterApi.sends', 'repeaterApi.sendDetail',
+            'repeaterApi.noteSend', 'repeaterApi.restore',
+        ),
+        tests  = ('test_repeater_send.py', 'test_repeater_history.py', 'test_repeater_isolation.py', 'test_mcp_repeater.py', 'repeater.spec.ts'),
         policy = 'Scope and Host header checked; upstream TLS policy; workstation guard for agents; bounded history',
         notes  = (
             ('mcp', 'redacted, bounded bodies; masked values restored; cancel, notes and restore are user actions'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Send and Cancel (Esc), send history popover with notes, a past send shows its request and response, restore, compare with previous or latest'),
         ),
     ),
     Capability(

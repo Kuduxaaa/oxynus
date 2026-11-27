@@ -133,6 +133,6 @@ watch(() => decoder.repeaterTick, () => {
 
     <PProxySettings v-else-if="tool === 'settings'" />
 
-    <PProxyRepeaterPane v-show="tool === 'repeater'" ref="repeater" />
+    <PProxyRepeaterPane v-show="tool === 'repeater'" ref="repeater" :visible="tool === 'repeater'" @compared="tool = 'comparer'" />
   </PMainPanel>
 </template>

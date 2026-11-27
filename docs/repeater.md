@@ -158,10 +158,44 @@ agents are refused for the workstation's own control endpoints, also
 after resolving dot segments. Reorder, duplicate, delete, cancel, send
 notes and restore are left to the user's interface.
 
+## Interface
+
+Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
+`frontend/src/stores/repeater.ts`):
+
+- **Tabs** are the vault's open tabs in order; they survive reloads and
+  follow `repeater.updated` from other windows and agents. Drag a tab to
+  reorder it; double-click (or the tab menu) to rename; the tab menu also
+  duplicates and closes. Alt+T opens a tab, Alt+W closes the active one,
+  Alt+Shift+T reopens the last closed one, and the clock-arrow menu lists
+  recently closed tabs (the browser keeps Ctrl+T and Ctrl+W for itself).
+- **Draft**: edits are kept locally and saved shortly after typing stops
+  (the footer says Saving…, Saved or Not saved); an outside change
+  reloads the draft only while it has no unsaved edit. History's "Send to
+  Repeater" opens a tab from the flow (`flow_id`); a body the backend
+  cannot copy (binary, cut by the capture limit) falls back to the text
+  the interface has, with a note.
+- **Send**: Ctrl/⌘+Enter anywhere in the Repeater. While a send is in
+  flight the button becomes Cancel (Esc). The response card shows the
+  response, a refused send's message (out of scope, malformed), the
+  failure of a send (TLS failure panel with its host exception action,
+  network, timeout) or "Cancelled". After a reload each tab shows the
+  response of its last send.
+- **History**: the clock button lists the tab's sends (outcome, size,
+  time, when) with a note per send. Opening one shows a banner with its
+  outcome and note, its response or the exact request it sent, and
+  actions: Restore (the request becomes the draft), compare with the
+  previous or the latest send that has a response (Comparer), back.
+- **Settings**: the gear opens follow redirects, update Content-Length,
+  timeout and the tab note.
+
+Pure helpers (labels, status, order, target resolution) are tested in
+`frontend/src/utils/__tests__/repeater.spec.ts`.
+
 ## Not yet
 
-- The interface still keeps tabs in the browser session; wiring it to
-  these routes is the next step (`frontend/src/composables/useRepeaterTabs.ts`).
+- Deleting a tab outright is not offered in the interface; closed tabs
+  are kept and the oldest are dropped past 100.
 - Response comparison is done by loading two sends' flows (Comparer);
   there is no server-side diff.
 - Sends store their full request text each time; identical revisions

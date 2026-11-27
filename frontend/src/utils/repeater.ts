@@ -1,22 +1,12 @@
 /**
- * Pure helpers behind the Repeater: turning a tab's raw HTTP text into a
- * replay request, the label shown on a tab, and loading a captured flow
- * back into raw text.
+ * Pure helpers behind the Repeater: the label and status of a tab, the
+ * order of tabs after a drag or a close, a captured flow as raw text, and
+ * the replay input a draft resolves to (for handing a tab to Intruder).
  */
 
 import type { FlowDetail, ReplayInput } from '@/api/types'
+import type { SendSummary, TabSummary } from '@/api/repeaterTypes'
 import { parseRawRequest, wireVersion } from '@/utils/httpMessage'
-
-export interface RepeaterTab {
-  id:       number
-  name:     string | null
-  scheme:   string
-  raw:      string
-  note:     string | null
-  response: FlowDetail | null
-  error:    string | null
-  sending:  boolean
-}
 
 export interface Parsed {
   input: ReplayInput | null
@@ -36,12 +26,27 @@ export interface LoadedFlow {
 
 export const NEW_REQUEST = ['GET https://example.com/ HTTP/1.1', 'User-Agent: Phantom', 'Accept: */*', '', ''].join('\n')
 
+const DEFAULT_PORTS: Record<string, number> = { http: 80, https: 443 }
+
+/**
+ * The `host[:port]` a tab sends to when its request line is relative
+ * (the port only when it is not the scheme's default), or null.
+ */
+export function targetHost(tab: Pick<TabSummary, 'scheme' | 'host' | 'port'>): string | null {
+  if (!tab.host) {
+    return null
+  }
+
+  return tab.port && tab.port !== DEFAULT_PORTS[tab.scheme] ? `${tab.host}:${tab.port}` : tab.host
+}
+
 /**
  * Parse raw HTTP text into a replay request. A relative target is
- * resolved with `scheme` and the Host header; Content-Length is dropped
- * because the backend recomputes it.
+ * resolved with `scheme` and the tab's own target (`fallbackHost`), else
+ * the Host header, the way the backend resolves it; Content-Length is
+ * dropped because the backend recomputes it.
  */
-export function parseRepeaterRequest(raw: string, scheme: string): Parsed {
+export function parseRepeaterRequest(raw: string, scheme: string, fallbackHost: string | null = null): Parsed {
   const { value, error } = parseRawRequest(raw)
 
   if (!value) {
@@ -51,7 +56,7 @@ export function parseRepeaterRequest(raw: string, scheme: string): Parsed {
   let url = value.target
 
   if (!/^https?:\/\//i.test(url)) {
-    const host = value.headers.find(([key]) => key.toLowerCase() === 'host')?.[1]
+    const host = fallbackHost ?? value.headers.find(([key]) => key.toLowerCase() === 'host')?.[1]
 
     if (!host) {
       return { input: null, error: 'Use an absolute URL or add a Host header' }
@@ -72,36 +77,83 @@ export function parseRepeaterRequest(raw: string, scheme: string): Parsed {
 }
 
 /**
- * Method, path and host shown on a tab.
+ * Method, path and host of a tab, read from its request line and target.
  */
-export function tabInfo(tab: RepeaterTab): TabInfo {
-  const input = parseRepeaterRequest(tab.raw, tab.scheme).input
+export function tabInfo(tab: Pick<TabSummary, 'request_line' | 'scheme' | 'host' | 'port'>): TabInfo {
+  const [method = '', target = ''] = tab.request_line.trim().split(/\s+/)
 
-  if (!input) {
+  if (!method || !target) {
     return { method: '—', path: 'New request', host: '' }
   }
 
-  try {
-    const url = new URL(input.url)
+  if (/^https?:\/\//i.test(target)) {
+    try {
+      const url = new URL(target)
 
-    return { method: input.method, path: `${url.pathname}${url.search}` || '/', host: url.host }
-  } catch {
-    return { method: input.method, path: input.url, host: '' }
+      return { method, path: `${url.pathname}${url.search}` || '/', host: url.host }
+    } catch {
+      return { method, path: target, host: '' }
+    }
   }
+
+  return { method, path: target, host: targetHost(tab) ?? '' }
 }
 
 /**
- * Status dot class of a tab: `is-err` on failure, `is-<class digit>` once
- * a response arrived, nothing before.
+ * Status dot class: `is-err` when the last send failed, `is-<class digit>`
+ * after a response, nothing before the first send or after a cancel.
  */
-export function tabStatusClass(tab: RepeaterTab): string {
-  if (tab.error || tab.response?.error) {
+export function tabStatusClass(last: SendSummary | null, error: string | null = null): string {
+  if (error || last?.status === 'failed') {
     return 'is-err'
   }
 
-  const code = tab.response?.status_code
+  return last?.status_code ? `is-${String(last.status_code)[0]}` : ''
+}
 
-  return code ? `is-${String(code)[0]}` : ''
+/**
+ * Ids after moving the tab `id` to the position of `before` (or to the end
+ * when `before` is null).
+ */
+export function moveTab(ids: number[], id: number, before: number | null): number[] {
+  const rest = ids.filter((item) => item !== id)
+  const index = before === null ? rest.length : rest.indexOf(before)
+
+  if (index < 0) {
+    return ids
+  }
+
+  return [...rest.slice(0, index), id, ...rest.slice(index)]
+}
+
+/**
+ * The tab to show after closing `closed`: the active one if it stays,
+ * otherwise its right neighbour, otherwise its left one.
+ */
+export function nextActive(ids: number[], closed: number, active: number | null): number | null {
+  if (active !== closed) {
+    return active
+  }
+
+  const index = ids.indexOf(closed)
+  const rest = ids.filter((item) => item !== closed)
+
+  return rest[Math.min(Math.max(index, 0), rest.length - 1)] ?? null
+}
+
+/**
+ * One-line outcome of a send: status code, failure or cancellation.
+ */
+export function sendOutcome(send: SendSummary): string {
+  if (send.status === 'cancelled') {
+    return 'Cancelled'
+  }
+
+  if (send.status === 'failed') {
+    return send.status_code ? `${send.status_code} · failed` : 'Failed'
+  }
+
+  return send.status_code ? String(send.status_code) : 'No status'
 }
 
 /**

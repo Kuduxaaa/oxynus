@@ -10,6 +10,7 @@ import type {
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { FlowDeleteResult } from './proxyTypes'
+import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
 import type {
@@ -206,4 +207,26 @@ export const intruderApi = {
     http.post<FlowDetail>(`/vaults/${vaultId}/attacks/${id}/results/${index}/save`),
   settings: () => http.get<IntruderSettings>('/settings/intruder'),
   saveSettings: (input: IntruderSettings) => http.put<IntruderSettings>('/settings/intruder', input),
+}
+
+export const repeaterApi = {
+  tabs: (vaultId: number, closed = false) =>
+    http.get<TabSummary[]>(`/vaults/${vaultId}/repeater/tabs`, { closed, limit: closed ? 20 : undefined }),
+  create: (vaultId: number, input: TabCreate) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs`, input),
+  reorder: (vaultId: number, ids: number[]) => http.post<TabSummary[]>(`/vaults/${vaultId}/repeater/tabs/reorder`, { ids }),
+  tab: (vaultId: number, id: number) => http.get<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}`),
+  update: (vaultId: number, id: number, input: TabUpdate) => http.patch<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}`, input),
+  duplicate: (vaultId: number, id: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/duplicate`),
+  close: (vaultId: number, id: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/close`),
+  reopen: (vaultId: number, id: number) => http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/reopen`),
+  send: (vaultId: number, id: number, raw: string) => http.post<SendResult>(`/vaults/${vaultId}/repeater/tabs/${id}/send`, { raw }),
+  cancel: (vaultId: number, id: number) => http.post<CancelResult>(`/vaults/${vaultId}/repeater/tabs/${id}/cancel`),
+  sends: (vaultId: number, id: number, beforeId?: number) =>
+    http.get<SendPage>(`/vaults/${vaultId}/repeater/tabs/${id}/sends`, { before_id: beforeId, limit: 50 }),
+  sendDetail: (vaultId: number, id: number, sendId: number) =>
+    http.get<SendRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}`),
+  noteSend: (vaultId: number, id: number, sendId: number, note: string | null) =>
+    http.patch<SendRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}`, { note }),
+  restore: (vaultId: number, id: number, sendId: number) =>
+    http.post<TabRead>(`/vaults/${vaultId}/repeater/tabs/${id}/sends/${sendId}/restore`),
 }

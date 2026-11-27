@@ -1,114 +1,155 @@
 /**
- * Tab state of the Repeater: the open requests, which one is active and
- * being renamed, and sending a tab through the backend.
+ * Tab operations of the Repeater, all kept by the backend: open (empty,
+ * from a captured flow, from raw text), rename, duplicate, close and
+ * reopen, reorder, and per-tab settings and note. The store follows the
+ * responses and the `repeater.updated` events.
  */
 
-import { computed, nextTick, ref } from 'vue'
+import { nextTick, ref } from 'vue'
+import { ApiError } from '@/api/http'
+import { repeaterApi } from '@/api/resources'
 import type { FlowDetail } from '@/api/types'
-import { useProxyStore } from '@/stores/proxy'
-import { flowToRaw, NEW_REQUEST, parseRepeaterRequest, type Parsed, type RepeaterTab } from '@/utils/repeater'
+import type { TabCreate, TabRead, TabSettings } from '@/api/repeaterTypes'
+import { useRepeaterStore } from '@/stores/repeater'
+import { useUiStore } from '@/stores/ui'
+import { flowToRaw, moveTab, NEW_REQUEST, nextActive } from '@/utils/repeater'
 
-/**
- * Create the Repeater tab state. Each call owns its own tabs.
- */
+const renamingId = ref<number | null>(null)
+
 export function useRepeaterTabs() {
-  const proxy = useProxyStore()
+  const store = useRepeaterStore()
+  const ui = useUiStore()
 
-  const tabs = ref<RepeaterTab[]>([])
-  const activeId = ref<number | null>(null)
-  const renamingId = ref<number | null>(null)
+  async function adopt(created: TabRead): Promise<TabRead> {
+    store.details = { ...store.details, [created.id]: created }
+    store.upsert(created)
+    await store.select(created.id)
 
-  let nextId = 1
-
-  const active = computed<RepeaterTab | undefined>(() => tabs.value.find((tab) => tab.id === activeId.value))
-
-  const parsed = computed<Parsed>(() => (active.value ? parseRepeaterRequest(active.value.raw, active.value.scheme) : { input: null, error: null }))
-
-  const count = computed<number>(() => tabs.value.length)
-
-  function addTab(raw = NEW_REQUEST, scheme = 'https', note: string | null = null): RepeaterTab {
-    const tab: RepeaterTab = { id: nextId++, name: null, scheme, raw, note, response: null, error: null, sending: false }
-
-    tabs.value.push(tab)
-    activeId.value = tab.id
-
-    return tabs.value[tabs.value.length - 1] as RepeaterTab
+    return created
   }
 
-  function closeTab(id: number): void {
-    const index = tabs.value.findIndex((tab) => tab.id === id)
+  async function create(input: TabCreate): Promise<TabRead | null> {
+    try {
+      return await adopt(await repeaterApi.create(store.requireVault(), input))
+    } catch (error) {
+      ui.fail(error)
 
-    tabs.value = tabs.value.filter((tab) => tab.id !== id)
-
-    if (activeId.value === id) {
-      activeId.value = tabs.value[Math.min(index, tabs.value.length - 1)]?.id ?? null
+      return null
     }
   }
 
-  async function startRename(tab: RepeaterTab): Promise<void> {
-    renamingId.value = tab.id
-
-    await nextTick()
-    document.querySelector<HTMLInputElement>(`[data-rename="${tab.id}"]`)?.select()
+  function newTab(raw = NEW_REQUEST): Promise<TabRead | null> {
+    return create({ raw })
   }
 
-  function finishRename(tab: RepeaterTab, value: string): void {
-    tab.name = value.trim() || null
-    renamingId.value = null
-  }
+  /**
+   * Open a captured flow. The backend copies the stored request; a body it
+   * cannot load as text (binary or cut by the capture limit) falls back to
+   * the text the interface has, with a note saying what is missing.
+   */
+  async function openFlow(flow: FlowDetail): Promise<TabRead | null> {
+    try {
+      return await adopt(await repeaterApi.create(store.requireVault(), { flow_id: flow.id }))
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 422) {
+        ui.fail(error)
 
-  async function sendTab(tab: RepeaterTab): Promise<void> {
-    const { input, error } = parseRepeaterRequest(tab.raw, tab.scheme)
+        return null
+      }
 
-    if (!input) {
-      tab.error = error ?? 'Write a request first'
+      const { raw, note } = flowToRaw(flow)
 
-      return
+      return create({ raw, scheme: flow.scheme, host: flow.host, port: flow.port, note })
     }
+  }
 
-    tab.sending = true
-    tab.error = null
+  async function duplicate(id: number): Promise<void> {
+    try {
+      await adopt(await repeaterApi.duplicate(store.requireVault(), id))
+    } catch (error) {
+      ui.fail(error)
+    }
+  }
+
+  async function close(id: number): Promise<void> {
+    const ids = store.tabs.map((tab) => tab.id)
 
     try {
-      tab.response = await proxy.replay(input)
-    } catch (failure) {
-      tab.response = null
-      tab.error = failure instanceof Error ? failure.message : 'Replay failed'
-    } finally {
-      tab.sending = false
+      store.upsert(await repeaterApi.close(store.requireVault(), id))
+      await store.select(nextActive(ids, id, store.activeId))
+    } catch (error) {
+      ui.fail(error)
+    }
+  }
+
+  async function reopen(id?: number): Promise<void> {
+    try {
+      if (id === undefined) {
+        await store.loadClosed()
+      }
+
+      const target = id ?? store.closed[0]?.id
+
+      if (target === undefined) {
+        ui.notify('No recently closed tabs')
+
+        return
+      }
+
+      await adopt(await repeaterApi.reopen(store.requireVault(), target))
+    } catch (error) {
+      ui.fail(error)
     }
   }
 
   /**
-   * Open a captured flow in a new tab, optionally sending it right away.
+   * Move a tab before another (or to the end) and persist the order.
    */
-  function open(flow: FlowDetail, send = false): void {
-    const { raw, note } = flowToRaw(flow)
-    const tab = addTab(raw, flow.scheme, note)
+  async function move(id: number, before: number | null): Promise<void> {
+    const ids = moveTab(store.tabs.map((tab) => tab.id), id, before)
+    const order = new Map(ids.map((item, index) => [item, index]))
 
-    if (send) {
-      void sendTab(tab)
+    store.tabs = [...store.tabs].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+
+    try {
+      for (const summary of await repeaterApi.reorder(store.requireVault(), ids)) {
+        store.upsert(summary)
+      }
+    } catch (error) {
+      ui.fail(error)
+      await store.load()
     }
   }
 
-  function send(): void {
-    if (active.value && !active.value.sending) {
-      void sendTab(active.value)
+  async function startRename(id: number): Promise<void> {
+    renamingId.value = id
+
+    await nextTick()
+    document.querySelector<HTMLInputElement>(`[data-rename="${id}"]`)?.select()
+  }
+
+  async function finishRename(id: number, value: string): Promise<void> {
+    renamingId.value = null
+
+    const name = value.trim() || null
+
+    if (store.tabs.find((tab) => tab.id === id)?.name === name) {
+      return
+    }
+
+    await patch(id, { name })
+  }
+
+  async function patch(id: number, input: { name?: string | null; note?: string | null; settings?: Partial<TabSettings> }): Promise<void> {
+    try {
+      const detail = await repeaterApi.update(store.requireVault(), id, input)
+
+      store.details = { ...store.details, [id]: { ...detail, raw: store.details[id]?.raw ?? detail.raw } }
+      store.upsert(detail)
+    } catch (error) {
+      ui.fail(error)
     }
   }
 
-  return {
-    tabs,
-    activeId,
-    renamingId,
-    active,
-    parsed,
-    count,
-    addTab,
-    closeTab,
-    startRename,
-    finishRename,
-    open,
-    send,
-  }
+  return { renamingId, newTab, openFlow, create, duplicate, close, reopen, move, startRename, finishRename, patch }
 }

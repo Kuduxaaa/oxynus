@@ -1,0 +1,114 @@
+<script setup lang="ts">
+/**
+ * Top bar of the Repeater: the tab strip, new tab, recently closed tabs,
+ * then for the active tab its send history, settings and note, hand-off
+ * to Intruder, and Send (or Cancel while a send is in flight).
+ */
+
+import PButton from '@/components/atoms/PButton.vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import PRepeaterClosedMenu from './PRepeaterClosedMenu.vue'
+import PRepeaterHistory from './PRepeaterHistory.vue'
+import PRepeaterSettings from './PRepeaterSettings.vue'
+import PRepeaterTabs from './PRepeaterTabs.vue'
+import { useRepeaterSend } from '@/composables/useRepeaterSend'
+import { useRepeaterTabs } from '@/composables/useRepeaterTabs'
+import { useRepeaterStore } from '@/stores/repeater'
+
+interface Props {
+  canSend: boolean
+}
+
+defineProps<Props>()
+
+const emit = defineEmits<{ intruder: [] }>()
+
+const store = useRepeaterStore()
+const tabs = useRepeaterTabs()
+const sender = useRepeaterSend()
+
+function errorOf(id: number): string | null {
+  return store.results[id]?.error ?? null
+}
+</script>
+
+<template>
+  <div class="p-repeater__bar">
+    <PRepeaterTabs
+      :tabs="store.tabs"
+      :active-id="store.activeId"
+      :renaming-id="tabs.renamingId.value"
+      :sending="sender.isSending"
+      :error="errorOf"
+      @select="store.select($event)"
+      @rename="tabs.startRename"
+      @finish-rename="tabs.finishRename"
+      @cancel-rename="tabs.renamingId.value = null"
+      @duplicate="tabs.duplicate"
+      @close="tabs.close"
+      @move="tabs.move"
+    />
+
+    <button type="button" class="p-repeater__icon" aria-label="New request" title="New request (Alt T)" @click="tabs.newTab()">
+      <PIcon name="plus" :size="14" />
+    </button>
+
+    <PRepeaterClosedMenu @reopen="tabs.reopen" />
+
+    <span class="p-repeater__spacer" />
+
+    <template v-if="store.active && store.activeDetail">
+      <PRepeaterHistory :count="store.active.send_count" />
+
+      <PRepeaterSettings
+        :tab="store.activeDetail"
+        @settings="tabs.patch(store.activeDetail.id, { settings: $event })"
+        @note="tabs.patch(store.activeDetail.id, { note: $event })"
+      />
+
+      <PButton variant="ghost" :disabled="!canSend" title="Send to Intruder" @click="emit('intruder')">
+        <template #icon><PIcon name="crosshair" :size="12" /></template>
+        Intruder
+      </PButton>
+
+      <PButton v-if="sender.activeSending.value" variant="secondary" @click="sender.cancel()">
+        <template #icon><PIcon name="stop" :size="12" /></template>
+        Cancel
+        <kbd class="p-repeater__kbd">Esc</kbd>
+      </PButton>
+
+      <PButton v-else variant="accent" @click="sender.send()">
+        <template #icon><PIcon name="play" :size="12" /></template>
+        Send
+        <kbd class="p-repeater__kbd">Ctrl ↵</kbd>
+      </PButton>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.p-repeater__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0 12px;
+}
+
+.p-repeater__spacer {
+  flex: 1;
+}
+
+.p-repeater__kbd {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.22);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+</style>
+
+<style scoped src="./repeater-icon.css"></style>

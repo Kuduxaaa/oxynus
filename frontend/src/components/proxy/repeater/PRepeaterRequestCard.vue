@@ -1,43 +1,80 @@
 <script setup lang="ts">
 /**
- * Request card of the Repeater: the raw HTTP editor bound with `v-model`
- * and a footer with the parse error, the load note or a hint. Ctrl/⌘+Enter
- * anywhere in the card emits `send`.
+ * Request card of the Repeater: the raw HTTP editor and a footer with the
+ * parse hint, the tab's note about a partially loaded body, and whether
+ * the draft is saved on the backend. Ctrl/⌘+Enter anywhere in the card
+ * emits `send`.
  */
 
+import { computed } from 'vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
+import type { DraftState } from '@/composables/useRepeaterDraft'
 
 interface Props {
+  raw:   string
   error: string | null
   note:  string | null
+  state: DraftState
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
-const raw = defineModel<string>({ required: true })
+const emit = defineEmits<{
+  'update:raw': [value: string]
+  send:         []
+}>()
 
-const emit = defineEmits<{ send: [] }>()
+const STATE_LABEL: Record<DraftState, string> = {
+  idle:   '',
+  saving: 'Saving…',
+  saved:  'Saved',
+  error:  'Not saved',
+}
+
+const model = computed<string>({
+  get: () => props.raw,
+  set: (value) => emit('update:raw', value),
+})
 </script>
 
 <template>
   <section @keydown.ctrl.enter.prevent="emit('send')" @keydown.meta.enter.prevent="emit('send')">
-    <PMessageView v-model="raw" editable label="Request" />
+    <PMessageView v-model="model" editable label="Request" />
 
-    <footer class="p-repeater__foot" :class="{ 'is-err': error }">
-      {{ error ?? note ?? 'Edit the request and press Ctrl ↵ to send' }}
+    <footer class="p-repeater__foot">
+      <span :class="{ 'is-err': error }">{{ error ?? note ?? 'Edit the request and press Ctrl ↵ to send' }}</span>
+      <span class="p-repeater__save" :class="`is-${state}`">{{ STATE_LABEL[state] }}</span>
     </footer>
   </section>
 </template>
 
 <style scoped>
 .p-repeater__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 8px 14px;
   border-top: 1px solid var(--line-soft);
   font-size: 12px;
   color: var(--fg-faint);
 }
 
-.p-repeater__foot.is-err {
+.p-repeater__foot .is-err {
+  color: var(--err);
+}
+
+.p-repeater__save {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  transition: color var(--dur) var(--ease);
+}
+
+.p-repeater__save.is-saved {
+  color: var(--ok);
+}
+
+.p-repeater__save.is-error {
   color: var(--err);
 }
 </style>

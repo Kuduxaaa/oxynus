@@ -52,6 +52,7 @@ export type IconName =
   | 'decoder'
   | 'undo'
   | 'redo'
+  | 'clock'
   | 'crosshair'
 
 export const ICON_PATHS: Record<IconName, string> = {
@@ -102,4 +103,5 @@ export const ICON_PATHS: Record<IconName, string> = {
   decoder: '<path d="M8 4H6a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-2"/><path d="m10 15 4-6"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 }

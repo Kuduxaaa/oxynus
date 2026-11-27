@@ -1,47 +1,69 @@
 <script setup lang="ts">
 /**
- * Response card of the Repeater: the send error, the backend failure, the
- * response itself, a skeleton while sending, or a hint before the first
- * send.
+ * Response card of the Repeater: a past send opened from the history, a
+ * refused send's message (out of scope, malformed), the failure of the
+ * last send (TLS, network, timeout), the last response, a skeleton while
+ * sending, or a hint before the first send.
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import PRequestFailure from '@/components/proxy/PRequestFailure.vue'
+import PRepeaterSendView from './PRepeaterSendView.vue'
+import type { OpenSend } from '@/composables/useRepeaterHistory'
+import type { TabResult } from '@/stores/repeater'
 import { formatBytes } from '@/utils/format'
 import { responseHead } from '@/utils/httpMessage'
-import type { RepeaterTab } from '@/utils/repeater'
 
 interface Props {
-  tab: RepeaterTab
+  result:  TabResult | undefined
+  sending: boolean
+  viewing: OpenSend | null
 }
 
 defineProps<Props>()
+
+const emit = defineEmits<{
+  restore: []
+  compare: [other: 'previous' | 'latest']
+  back:    []
+}>()
 </script>
 
 <template>
   <section>
-    <div v-if="tab.error" class="p-repeater__state is-err">
-      <PIcon name="close" :size="14" />
-      {{ tab.error }}
-    </div>
+    <PRepeaterSendView
+      v-if="viewing"
+      :open="viewing"
+      @restore="emit('restore')"
+      @compare="emit('compare', $event)"
+      @back="emit('back')"
+    />
 
-    <PRequestFailure v-else-if="tab.response?.error" :error="tab.response.error" :host="tab.response.host" />
-
-    <template v-else-if="tab.response">
-      <PMessageView
-        :flow-id="tab.response.id"
-        part="response"
-        :label="`Response · ${tab.response.duration_ms ?? 0} ms · ${formatBytes(tab.response.response_size)}`"
-        :head="responseHead(tab.response)"
-        :body="tab.response.response_body"
-        :mime="tab.response.mime_type"
-      />
-    </template>
-
-    <div v-else-if="tab.sending" class="p-repeater__loading">
+    <div v-else-if="sending" class="p-repeater__loading">
       <div v-for="line in 8" :key="line" class="phantom-skeleton" :style="{ width: `${90 - line * 7}%` }" />
     </div>
+
+    <div v-else-if="result?.error" class="p-repeater__state is-err">
+      <PIcon name="close" :size="14" />
+      {{ result.error }}
+    </div>
+
+    <div v-else-if="result?.send?.status === 'cancelled'" class="p-repeater__state">Cancelled. Nothing was recorded.</div>
+
+    <PRequestFailure v-else-if="result?.flow?.error" :error="result.flow.error" :host="result.flow.host" />
+
+    <PMessageView
+      v-else-if="result?.flow"
+      :flow-id="result.flow.id"
+      part="response"
+      :label="`Response · ${result.flow.duration_ms ?? 0} ms · ${formatBytes(result.flow.response_size)}`"
+      :head="responseHead(result.flow)"
+      :body="result.flow.response_body"
+      :mime="result.flow.mime_type"
+    />
+
+    <div v-else-if="result?.send" class="p-repeater__state">The response of the last send is no longer in history.</div>
 
     <div v-else class="p-repeater__state">Send the request to see the response.</div>
   </section>

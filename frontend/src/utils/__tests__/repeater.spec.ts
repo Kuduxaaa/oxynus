@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { flowToRaw, NEW_REQUEST, parseRepeaterRequest, tabInfo, tabStatusClass, type RepeaterTab } from '../repeater'
+import { flowToRaw, moveTab, NEW_REQUEST, nextActive, parseRepeaterRequest, sendOutcome, tabInfo, tabStatusClass, targetHost } from '../repeater'
 import type { FlowDetail } from '@/api/types'
+import type { SendSummary } from '@/api/repeaterTypes'
 
-function tab(overrides: Partial<RepeaterTab> = {}): RepeaterTab {
-  return { id: 1, name: null, scheme: 'https', raw: NEW_REQUEST, note: null, response: null, error: null, sending: false, ...overrides }
+function send(overrides: Partial<SendSummary> = {}): SendSummary {
+  return {
+    id: 1, tab_id: 1, flow_id: 3, status: 'completed', actor: 'user', method: 'GET', url: 'https://a.test/',
+    status_code: 200, response_size: 10, duration_ms: 5, error: null, note: null, sent_at: '2026-11-27T10:00:00Z',
+    ...overrides,
+  }
 }
 
 const flow = {
@@ -31,26 +36,67 @@ describe('parseRepeaterRequest', () => {
     expect(parseRepeaterRequest('GET /p HTTP/1.1\n\n', 'https')).toEqual({ input: null, error: 'Use an absolute URL or add a Host header' })
   })
 
+  it('prefers the tab target for a relative line, like the backend', () => {
+    expect(parseRepeaterRequest('POST /echo HTTP/1.1\n\n', 'http', '127.0.0.1:9601').input?.url).toBe('http://127.0.0.1:9601/echo')
+    expect(targetHost({ scheme: 'http', host: '127.0.0.1', port: 9601 })).toBe('127.0.0.1:9601')
+    expect(targetHost({ scheme: 'https', host: 'a.test', port: 443 })).toBe('a.test')
+    expect(targetHost({ scheme: 'https', host: null, port: null })).toBeNull()
+  })
+
   it('sends an empty body as null', () => {
     expect(parseRepeaterRequest(NEW_REQUEST, 'https').input?.body).toBeNull()
   })
 })
 
 describe('tabInfo', () => {
-  it('shows method, path and host', () => {
-    expect(tabInfo(tab())).toEqual({ method: 'GET', path: '/', host: 'example.com' })
+  it('reads an absolute request line', () => {
+    expect(tabInfo({ request_line: 'GET https://example.com/a?b=1 HTTP/1.1', scheme: 'https', host: null, port: null }))
+      .toEqual({ method: 'GET', path: '/a?b=1', host: 'example.com' })
   })
 
-  it('falls back for an unparsable request', () => {
-    expect(tabInfo(tab({ raw: '' }))).toEqual({ method: '—', path: 'New request', host: '' })
+  it('uses the tab target for an origin-form line, with a non-default port', () => {
+    expect(tabInfo({ request_line: 'POST /login HTTP/1.1', scheme: 'https', host: 'a.test', port: 8443 }))
+      .toEqual({ method: 'POST', path: '/login', host: 'a.test:8443' })
+    expect(tabInfo({ request_line: 'POST /login HTTP/1.1', scheme: 'https', host: 'a.test', port: 443 }).host).toBe('a.test')
+  })
+
+  it('falls back for an empty draft', () => {
+    expect(tabInfo({ request_line: '', scheme: 'https', host: null, port: null })).toEqual({ method: '—', path: 'New request', host: '' })
   })
 })
 
 describe('tabStatusClass', () => {
-  it('reflects errors and the status class', () => {
-    expect(tabStatusClass(tab())).toBe('')
-    expect(tabStatusClass(tab({ error: 'x' }))).toBe('is-err')
-    expect(tabStatusClass(tab({ response: { status_code: 404, error: null } as unknown as FlowDetail }))).toBe('is-4')
+  it('reflects failures, cancels and the status class', () => {
+    expect(tabStatusClass(null)).toBe('')
+    expect(tabStatusClass(null, 'out of scope')).toBe('is-err')
+    expect(tabStatusClass(send({ status: 'failed', status_code: null }))).toBe('is-err')
+    expect(tabStatusClass(send({ status: 'cancelled', status_code: null }))).toBe('')
+    expect(tabStatusClass(send({ status_code: 404 }))).toBe('is-4')
+  })
+})
+
+describe('moveTab', () => {
+  it('moves before another tab or to the end', () => {
+    expect(moveTab([1, 2, 3, 4], 4, 2)).toEqual([1, 4, 2, 3])
+    expect(moveTab([1, 2, 3, 4], 1, null)).toEqual([2, 3, 4, 1])
+    expect(moveTab([1, 2, 3], 2, 9)).toEqual([1, 2, 3])
+  })
+})
+
+describe('nextActive', () => {
+  it('keeps the active tab or picks a neighbour of the closed one', () => {
+    expect(nextActive([1, 2, 3], 2, 3)).toBe(3)
+    expect(nextActive([1, 2, 3], 2, 2)).toBe(3)
+    expect(nextActive([1, 2, 3], 3, 3)).toBe(2)
+    expect(nextActive([1], 1, 1)).toBeNull()
+  })
+})
+
+describe('sendOutcome', () => {
+  it('labels the outcome', () => {
+    expect(sendOutcome(send())).toBe('200')
+    expect(sendOutcome(send({ status: 'cancelled', status_code: null }))).toBe('Cancelled')
+    expect(sendOutcome(send({ status: 'failed', status_code: null }))).toBe('Failed')
   })
 })
 
