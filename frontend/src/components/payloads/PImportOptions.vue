@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
  * How an import is read: format, separator (with a custom delimiter that
- * accepts escapes), cleaning options, and whether it is added to the
- * collection or replaces it.
+ * accepts escapes), the CSV column, the file encoding, cleaning options,
+ * and whether it is added to the collection or replaces it.
  */
 
 import type { PayloadFormat } from '@/api/payloadTypes'
 import type { PayloadImportState } from '@/composables/usePayloadImport'
-import { SEPARATORS } from '@/utils/payloads'
+import { ENCODINGS, SEPARATORS } from '@/utils/payloads'
 
 interface Props {
   state:    PayloadImportState
@@ -64,6 +64,34 @@ const FORMATS: { value: PayloadFormat; label: string }[] = [
           aria-label="Custom delimiter"
         />
         <p v-if="state.delimiterError.value && state.delimiter.value" class="p-impopt__error">{{ state.delimiterError.value }}</p>
+      </div>
+    </div>
+
+    <div v-if="state.format.value === 'csv'" class="p-impopt__row">
+      <span class="p-impopt__label">Column</span>
+      <div class="p-impopt__separators">
+        <input
+          v-model="state.csvColumn.value"
+          class="p-impopt__delimiter"
+          :placeholder="state.csvHeader.value ? 'Number or header name' : 'Column number, first by default'"
+          spellcheck="false"
+          aria-label="CSV column"
+        />
+      </div>
+    </div>
+
+    <div v-if="state.source.value === 'file'" class="p-impopt__row">
+      <span class="p-impopt__label">Encoding</span>
+      <div class="p-impopt__segments">
+        <button
+          v-for="item in ENCODINGS"
+          :key="item.value"
+          type="button"
+          :class="{ 'is-on': state.encoding.value === item.value }"
+          @click="state.encoding.value = item.value"
+        >
+          {{ item.label }}
+        </button>
       </div>
     </div>
 

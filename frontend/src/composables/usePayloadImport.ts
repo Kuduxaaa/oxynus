@@ -11,7 +11,7 @@ import { payloadsApi } from '@/api/resources'
 import type { PayloadFormat, PayloadImportPreview, PayloadImportRequest, PayloadSeparator } from '@/api/payloadTypes'
 import { usePayloadsStore } from '@/stores/payloads'
 import { useUiStore } from '@/stores/ui'
-import { decodeDelimiter, fileToBase64 } from '@/utils/payloads'
+import { csvColumnValue, decodeDelimiter, fileToBase64 } from '@/utils/payloads'
 
 const PREVIEW_DELAY = 300
 
@@ -30,6 +30,8 @@ export function usePayloadImport(collectionId: Ref<number>) {
   const separator = ref<PayloadSeparator>('newline')
   const delimiter = ref<string>('')
   const csvHeader = ref<boolean>(false)
+  const csvColumn = ref<string>('')
+  const encoding = ref<string>('auto')
   const trim = ref<boolean>(false)
   const dropEmpty = ref<boolean>(false)
   const dedupe = ref<boolean>(false)
@@ -63,7 +65,8 @@ export function usePayloadImport(collectionId: Ref<number>) {
       format:         format.value,
       separator:      separator.value,
       delimiter:      separator.value === 'custom' ? delimiter.value : null,
-      encoding:       'auto',
+      encoding:       source.value === 'file' ? encoding.value : 'auto',
+      csv_column:     format.value === 'csv' ? csvColumnValue(csvColumn.value, csvHeader.value) : null,
       csv_header:     csvHeader.value,
       trim:           trim.value,
       drop_empty:     dropEmpty.value,
@@ -151,7 +154,7 @@ export function usePayloadImport(collectionId: Ref<number>) {
   }
 
   return {
-    source, text, file, format, separator, delimiter, csvHeader, trim, dropEmpty, dedupe, mode,
+    source, text, file, format, separator, delimiter, csvHeader, csvColumn, encoding, trim, dropEmpty, dedupe, mode,
     preview, previewError, previewing, importing, delimiterError, request,
     choose, run,
   }

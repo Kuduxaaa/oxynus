@@ -178,3 +178,33 @@ export async function fileToBase64(file: File): Promise<string> {
 
   return btoa(binary)
 }
+
+/**
+ * The CSV column to import: blank means the first column, digits are a
+ * one-based column number typed by the user (sent zero-based), anything
+ * else is a header name, which needs the header row.
+ */
+export function csvColumnValue(input: string, header: boolean): number | string | null {
+  const value = input.trim()
+
+  if (!value) {
+    return null
+  }
+
+  if (/^\d+$/.test(value)) {
+    return Math.max(0, Number(value) - 1)
+  }
+
+  return header ? value : null
+}
+
+/**
+ * Encodings offered for file imports; `auto` lets the backend detect it.
+ */
+export const ENCODINGS: { value: string; label: string }[] = [
+  { value: 'auto',         label: 'Detect' },
+  { value: 'utf-8',        label: 'UTF-8' },
+  { value: 'utf-16',       label: 'UTF-16' },
+  { value: 'latin-1',      label: 'Latin-1' },
+  { value: 'windows-1252', label: 'Windows-1252' },
+]

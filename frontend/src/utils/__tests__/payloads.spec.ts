@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decodeDelimiter, exportUrl, hasMaskedSecret, nextSelection, toSelection } from '../payloads'
+import { csvColumnValue, decodeDelimiter, exportUrl, hasMaskedSecret, nextSelection, toSelection } from '../payloads'
 import { placeholder } from '../secrets'
 
 describe('decodeDelimiter', () => {
@@ -56,5 +56,15 @@ describe('hasMaskedSecret', () => {
     expect(hasMaskedSecret(placeholder('x'.repeat(2000), 'JWT'))).toBe(true)
     expect(hasMaskedSecret('<svg onload=alert(1)>')).toBe(false)
     expect(hasMaskedSecret('••• not a placeholder')).toBe(false)
+  })
+})
+
+describe('csvColumnValue', () => {
+  it('maps blank, numbers and header names', () => {
+    expect(csvColumnValue('', false)).toBeNull()
+    expect(csvColumnValue(' 1 ', false)).toBe(0)
+    expect(csvColumnValue('3', true)).toBe(2)
+    expect(csvColumnValue('payload', true)).toBe('payload')
+    expect(csvColumnValue('payload', false)).toBeNull()
   })
 })
