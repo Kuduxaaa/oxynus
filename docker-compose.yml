@@ -1,0 +1,59 @@
+# Phantom workstation.
+#
+#   docker compose up --build
+#
+# Open http://127.0.0.1:3000. Point your browser's proxy at 127.0.0.1:8080.
+# Only the interface and the intercepting proxy are published, and only on
+# the loopback interface. The database and the API are reachable from the
+# internal network only. Override values in a .env file next to this one.
+
+name: phantom
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: phantom
+      POSTGRES_USER: phantom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-phantom}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phantom -d phantom"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://phantom:${POSTGRES_PASSWORD:-phantom}@db:5432/phantom
+      CORS_ORIGINS: '["http://127.0.0.1:${PHANTOM_UI_PORT:-3000}","http://localhost:${PHANTOM_UI_PORT:-3000}"]'
+      ALLOWED_HOSTS: '["127.0.0.1","localhost","backend"]'
+      PROXY_HOST: 0.0.0.0
+      PROXY_PORT: 8080
+      PROXY_CA_DIR: /data/ca
+      PROXY_ADVERTISE_HOST: 127.0.0.1
+      PROXY_ADVERTISE_PORT: ${PHANTOM_PROXY_PORT:-8080}
+    volumes:
+      - ca:/data/ca
+    ports:
+      - "127.0.0.1:${PHANTOM_PROXY_PORT:-8080}:8080"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PHANTOM_UI_PORT:-3000}:80"
+
+volumes:
+  pgdata:
+  ca:

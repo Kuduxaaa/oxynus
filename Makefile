@@ -1,5 +1,5 @@
 .PHONY: install install\:backend install\:frontend \
-       run run\:backend run\:frontend \
+       run up run\:backend run\:frontend \
        proxy mcp test clean
 
 # ── Install ───────────────────────────────────────────────
@@ -14,7 +14,11 @@ install\:frontend:
 
 # ── Run ───────────────────────────────────────────────────
 
-run: run\:backend run\:frontend
+run:
+	python3 run.py
+
+up:
+	docker compose up --build
 
 run\:backend:
 	cd backend && python3 -m uvicorn app.main:app --reload &

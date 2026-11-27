@@ -13,92 +13,73 @@ Phantom is a comprehensive reconnaissance and vulnerability assessment platform 
 
 ## Quick Start
 
+Phantom is a security research workstation: an intercepting proxy, a scanner
+and findings triage in one place, organised around **vaults** (one vault per
+program or engagement). Everything runs on your machine and listens on
+127.0.0.1 only.
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+Open http://127.0.0.1:3000 and point your browser's proxy at 127.0.0.1:8080.
+Download the interception CA from Settings to inspect HTTPS.
+
+### Local development
+
+```bash
+pip install -r backend/requirements.txt
+python run.py              # migrations, API on :8000, UI on :5173
+python run.py --help       # ports, --no-frontend, --no-backend, --no-reload
+```
+
+`run.py` works on Windows, macOS, Linux and WSL, installs frontend packages
+when needed, and stops every child process when it exits.
+
+### Scanner CLI
+
 ```bash
 cd backend
-pip install -r requirements.txt
 
-# Scan a target with all 26 templates
-python scan.py http://target.com
+python ph http://target.com                            # all templates
+python ph http://target.com -t injection/sql           # one category
+python ph http://target.com --severity high --tags sqli,xss
+python ph http://target.com -H "Authorization: Bearer TOKEN"
+python ph -l targets.txt -o results.json --silent
 
-# Filter by category or severity
-python scan.py http://target.com -t injection/sql
-python scan.py http://target.com --severity high --tags sqli,xss
+python ph template list
+python ph template validate
+python ph proxy                                        # standalone proxy on 127.0.0.1:8080
+```
 
-# Tune HTTP and crawler behaviour
-python scan.py http://target.com -c 20 -d 5 --max-pages 100
-python scan.py http://target.com -H "Authorization: Bearer TOKEN" --proxy http://127.0.0.1:8080
+### Tests
 
-# Multi-target scan with JSON output
-python scan.py -l targets.txt -o results.json --silent
-
-# Utilities
-python scan.py --list          # List all templates
-python scan.py --validate      # Validate templates
-python scan.py --version
-
-# Start the intercepting proxy (MITM TLS)
-ph proxy                       # listen on :8080
-ph proxy -v                    # verbose: show full headers
+```bash
+cd backend && pip install -r requirements-dev.txt && python -m pytest
 ```
 
 ---
 
-## Features
+## What works today
 
-### Scanner CLI
+- **Vaults** with in/out scope rules, enforced by the backend on target
+  creation, scan start, replay and every request an engine sends.
+- **HTTP history**: the embedded MITM proxy captures traffic into the active
+  vault and streams it to the interface live; inspect requests and responses
+  and resend them from the replay tool.
+- **Scans** with a real lifecycle (queued, running, completed, failed,
+  cancelled), live progress and activity log over WebSocket.
+- **Engines**: a crawler that discovers parameters and forms, and the
+  signature engine running YAML templates against them. New engines plug
+  into a registry.
+- **Signatures**: 26 built-in templates plus your own, validated by the
+  backend parser and validator.
+- **Findings** with evidence and triage status.
+- **CLI** (`ph`) and an **MCP server** for AI agents.
 
-A standalone CLI scanner (`scan.py`) inspired by Nuclei and sqlmap:
-
-| Group | Flags | Purpose |
-|-------|-------|---------|
-| **Target** | `<url>`, `-l FILE` | Single URL or file with one URL per line |
-| **Templates** | `-t`, `--tags`, `--severity`, `--list`, `--validate` | Filter, browse, and validate templates |
-| **Crawler** | `-d`, `--max-pages`, `--no-crawl` | Automatic parameter and form discovery |
-| **HTTP** | `-c`, `--timeout`, `-H`, `--proxy`, `--follow-redirects` | Concurrency, headers, proxy, redirects |
-| **Output** | `-o FILE`, `--silent`, `--version` | JSON export, quiet mode |
-
-Key capabilities:
-- **Automatic crawling** discovers injectable parameters and forms before scanning
-- **Template filtering** by path, severity level, or tags
-- **Multi-target** scans from a URL list file
-- **Silent mode** suppresses INFO logs, showing only vulnerabilities
-- **JSON output** with full vulnerability details, statistics, and affected endpoints
-- **Connection validation** with early abort and HTTPS fallback suggestion on failure
-- **Proxy support** for routing through Burp Suite or similar tools
-
-### Asset Management
-- **Vault System**: Organize targets by bug bounty program
-- **Hierarchical Structure**: Domain -> Subdomain -> Endpoint relationships
-- **Scope Validation**: Automatic in-scope/out-of-scope checking
-- **Asset Intelligence**: Track technologies, services, and metadata
-
-### Reconnaissance Engine
-- **Subdomain Enumeration**: Passive and active discovery methods
-- **DNS Analysis**: Comprehensive record enumeration and resolution
-- **Port Scanning**: Service detection and banner grabbing
-- **Technology Detection**: Identify frameworks, libraries, and infrastructure
-
-### Vulnerability Assessment
-- **Signature System**: YAML-based detection templates (inspired by Nuclei)
-- **Custom Scanner Engine**: Extensible vulnerability detection
-- **Multi-step Testing**: Chain requests with data extraction
-- **Payload Attacks**: Batteringram, Pitchfork, and Clusterbomb modes
-- **False Positive Suppression**: Multi-layer matchers with negative filters
-
-### Intercepting Proxy (ph-proxy)
-- **MITM TLS Interception**: Decrypt HTTPS traffic with on-the-fly certificate generation
-- **Auto CA Management**: Generates a root CA on first run (`~/.ph-proxy/ca.pem`)
-- **Full Traffic Logging**: See every HTTP/HTTPS request and response in the CLI
-- **Verbose Mode**: Inspect full headers with `ph proxy -v`
-- **WebSocket Tunneling**: Bidirectional WebSocket proxy support
-
-See [PhProxy Guide](docs/PhProxy_Guide.md) for setup and usage.
-
-### Intelligence & Analysis
-- **JavaScript Analysis**: Endpoint extraction and secret detection
-- **API Discovery**: REST, GraphQL, and WebSocket enumeration
-- **Network Traffic**: Request/response capture and analysis
-- **Finding Management**: Track, triage, and report vulnerabilities
+Everything that is not built yet is listed in [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -106,38 +87,27 @@ See [PhProxy Guide](docs/PhProxy_Guide.md) for setup and usage.
 
 ```
 phantom-framework/
+├── run.py                 # one-command local launcher
+├── docker-compose.yml     # postgres + backend + nginx frontend, loopback only
 ├── backend/
-│   ├── scan.py                    # CLI scanner entry point
 │   ├── app/
-│   │   ├── api/                   # FastAPI REST endpoints
-│   │   ├── core/
-│   │   │   ├── scanners/          # HTTPClient, SignatureScanner, Crawler
-│   │   │   ├── signatures/        # Parser, matchers, DSL engine
-│   │   │   └── proxy/             # ph-proxy intercepting proxy
-│   │   │       ├── handler.py     # HTTP forwarding, MITM CONNECT, WebSocket
-│   │   │       ├── certs.py       # CA + per-domain cert generation
-│   │   │       ├── server.py      # Raw aiohttp server
-│   │   │       └── transport/     # Streaming, WebSocket tunnel
-│   │   ├── models/                # SQLAlchemy models
-│   │   ├── repositories/          # Data access layer
-│   │   └── services/              # Business logic
-│   └── templates/                 # 26 detection templates
-│       ├── exposure/              # Credential & error disclosure
-│       ├── fuzzing/               # Parameter fuzzing (SQLi, XSS, SSRF, ...)
-│       ├── injection/             # SQL, XSS, SSTI, XXE, CRLF, Command
-│       ├── misconfiguration/      # 403 bypass
-│       ├── redirect/              # Open redirect, host header injection
-│       └── ssrf/                  # SSRF detection
-├── frontend/                      # Vue 3 frontend
-└── docs/
+│   │   ├── api/           # REST + WebSocket boundary (thin routers)
+│   │   ├── services/      # use cases, transactions, domain events
+│   │   ├── repositories/  # queries
+│   │   ├── models/        # SQLAlchemy models
+│   │   ├── schemas/       # Pydantic request/response models
+│   │   ├── engines/       # pluggable scan engines (crawler, signature)
+│   │   ├── runtime/       # scan runner, embedded proxy, container
+│   │   ├── core/          # scope policy, event bus, signature engine, proxy core
+│   │   ├── cli/ mcp/      # ph CLI and MCP server
+│   ├── migrations/        # Alembic
+│   ├── templates/         # built-in signatures
+│   └── tests/
+└── frontend/              # Vue 3 + Pinia + TypeScript
 ```
 
-**Technology Stack:**
-- **Backend**: FastAPI, SQLAlchemy, AsyncIO
-- **Database**: MySQL (async via aiomysql)
-- **Scanning**: httpx (async HTTP), custom crawler
-- **Templates**: YAML signature system with DSL support
-- **Proxy**: aiohttp, MITM TLS via cryptography
+**Stack:** FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL (SQLite for
+local development), aiohttp proxy with MITM TLS, httpx; Vue 3, Pinia, Vite.
 
 ---
 
@@ -205,47 +175,7 @@ See [Template Development Guide](https://github.com/Kuduxaaa/phantom-framework/b
 
 ## Roadmap
 
-### Phase 1: Foundation (Current)
-- [x] Core architecture and data models
-- [x] Signature parser and validator
-- [x] HTTP scanner with DSL support
-- [x] Multi-step request chains
-- [x] CLI scanner with argument groups and output formatting
-- [x] Web crawler with parameter and form discovery
-- [x] Template filtering by severity, tags, and path
-- [x] Multi-target scanning and JSON export
-- [x] HTTP proxy and custom header support
-- [ ] Database integration
-- [ ] REST API endpoints
-
-### Phase 2: Reconnaissance
-- [ ] Subdomain enumeration (passive sources)
-- [ ] DNS resolution and analysis
-- [ ] Port scanning integration
-- [ ] Technology fingerprinting
-- [ ] Web crawling with Playwright
-
-### Phase 3: Intelligence
-- [ ] JavaScript analysis and secret detection
-- [ ] API endpoint discovery
-- [ ] Parameter mining
-- [ ] Network traffic analysis
-- [ ] Asset relationship mapping
-
-### Phase 4: Advanced Features
-- [ ] Workflow automation
-- [ ] Scheduled scanning
-- [ ] Change detection and monitoring
-- [ ] Report generation
-- [ ] WebSocket real-time updates
-- [x] Phantom Proxy (Requests capturing/replying/fuzzing)
-- [ ] Built-in AI agent assistant
-
-### Phase 5: UI & Visualization
-- [ ] Vue 3 frontend
-- [ ] Interactive dashboards
-- [ ] Asset relationship graphs
-- [ ] Finding management interface
+See [ROADMAP.md](ROADMAP.md).
 
 ---
 
