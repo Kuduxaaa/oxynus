@@ -121,36 +121,52 @@ async function submit(): Promise<void> {
   <PComposer
     :open="open"
     title="New vault"
-    description="Track a bug bounty program — its scope, targets, and findings live inside the vault."
+    description="A vault holds one program: its scope, targets, captured traffic, findings, notes and reports."
+    icon="vault"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField label="Program name" required>
-      <PInput v-model="name" placeholder="Example Inc" autofocus />
-    </PFormField>
+    <section class="p-composer-section">
+      <div class="p-composer-section__head">
+        <h3 class="p-composer-section__title">Program</h3>
+      </div>
 
-    <PFormField label="Platform">
-      <PSelect v-model="platform" :options="PLATFORM_OPTIONS" />
-    </PFormField>
+      <div class="p-composer-row p-composer-row--wide-first">
+        <PFormField label="Program name" required>
+          <PInput v-model="name" placeholder="Example Inc" autofocus />
+        </PFormField>
 
-    <PFormField
-      label="Target domain"
-      required
-      hint="The primary domain of the program."
-    >
-      <PInput v-model="targetDomain" placeholder="example.com" mono />
-    </PFormField>
+        <PFormField label="Platform">
+          <PSelect v-model="platform" :options="PLATFORM_OPTIONS" />
+        </PFormField>
+      </div>
 
-    <PFormField label="Program URL">
-      <PInput v-model="programUrl" placeholder="https://hackerone.com/example" mono type="url" />
-    </PFormField>
+      <div class="p-composer-row">
+        <PFormField label="Target domain" required hint="The program's primary domain.">
+          <PInput v-model="targetDomain" placeholder="example.com" mono />
+        </PFormField>
 
-    <PFormField label="In scope" hint="Optional. One pattern per line; left empty, the domain and its subdomains are in scope.">
-      <PTextarea v-model="scopeIn" :rows="3" placeholder="*.example.com" mono />
-    </PFormField>
+        <PFormField label="Program URL" hint="Its page on the platform, if any.">
+          <PInput v-model="programUrl" placeholder="https://hackerone.com/example" mono type="url" />
+        </PFormField>
+      </div>
+    </section>
 
-    <PFormField label="Out of scope" hint="Optional. One pattern per line.">
-      <PTextarea v-model="scopeOut" :rows="2" placeholder="admin.example.com" mono />
-    </PFormField>
+    <section class="p-composer-section">
+      <div class="p-composer-section__head">
+        <h3 class="p-composer-section__title">Scope</h3>
+        <p class="p-composer-section__hint">One host, <code>*.domain</code>, IP or CIDR range per line. Exclusions win. Left empty, the target domain and its subdomains are in scope.</p>
+      </div>
+
+      <div class="p-composer-row">
+        <PFormField label="In scope">
+          <PTextarea v-model="scopeIn" :rows="5" placeholder="*.example.com&#10;api.example.com" mono />
+        </PFormField>
+
+        <PFormField label="Out of scope">
+          <PTextarea v-model="scopeOut" :rows="5" placeholder="admin.example.com&#10;status.example.com" mono />
+        </PFormField>
+      </div>
+    </section>
 
     <div v-if="error" class="p-new-vault__error" role="alert">{{ error }}</div>
 
@@ -164,6 +180,12 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+.p-composer-section__hint code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
 .p-new-vault__error {
   font-size: var(--t-sm);
   color: var(--err);

@@ -1,0 +1,56 @@
+/*
+ * Layout helpers for the body of a PComposer panel: titled sections and
+ * rows of fields side by side that stack when the panel is narrow (a
+ * container query on the panel body).
+ */
+
+.p-composer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.p-composer-section + .p-composer-section {
+  padding-top: 24px;
+  box-shadow: inset 0 1px 0 var(--line-soft);
+}
+
+.p-composer-section__head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.p-composer-section__title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+.p-composer-section__hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-faint);
+}
+
+.p-composer-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
+  align-items: start;
+}
+
+.p-composer-row--wide-first {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+@container (max-width: 520px) {
+  .p-composer-row,
+  .p-composer-row--wide-first {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
