@@ -85,7 +85,7 @@
   events; frame API with paging, filters, search and a redacted JSON
   lines export; MCP tools (redacted); HAR `_webSocketMessages`; frame
   bytes in retention. Interface in progress. See `docs/websocket.md`.
-- Intruder (backend, uncommitted): attacks per vault from a template or a
+- Intruder (backend, `b17a509`): attacks per vault from a template or a
   history flow, four strategies as lazy generators with exact totals,
   collection, inline, number and null payloads with processing steps,
   bounded-regex matchers; a backend executor with concurrency, rate and

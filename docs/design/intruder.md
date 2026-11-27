@@ -1,6 +1,6 @@
 # Design: Intruder
 
-Status: backend built (uncommitted), interface in progress. Reference:
+Status: backend built (`b17a509`), interface in progress. Reference:
 `docs/intruder.md`. Roadmap M2 ("Intruder workspace"). Builds on payload
 collections (`docs/payloads.md`), scope, the upstream TLS policy and the
 redaction policies.
