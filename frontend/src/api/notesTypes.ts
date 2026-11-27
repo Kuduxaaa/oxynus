@@ -113,3 +113,22 @@ export interface NoteBacklinks {
   object: NoteLink
   notes:  NoteSummary[]
 }
+
+export interface NoteGraphNode {
+  key:    string
+  kind:   NoteLinkKind
+  id:     number
+  label:  string
+  exists: boolean
+}
+
+export interface NoteGraphEdge {
+  source: string
+  target: string
+}
+
+export interface NoteGraph {
+  nodes:     NoteGraphNode[]
+  edges:     NoteGraphEdge[]
+  truncated: boolean
+}

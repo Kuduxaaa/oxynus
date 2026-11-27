@@ -45,7 +45,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 | Research notes (Markdown notebook, templates, search) | Yes (Notes: sidebar search and filters, templates, autosaving editor with [[ links, safe preview, tags, pin, archive) | No | Yes | Yes (redacted by policy, placeholders refused, append for journals; archive and delete are user actions) | Yes | Vault-isolated; actor recorded; limits enforced on backend |
 | Note revisions | Yes (side panel history with a line diff against the current text and restore) | No | Yes | No (not exposed: restoring history is left to the user) | Yes | Autosaves coalesced; bounded history |
 | Note folders | Yes (folder tree: create, rename, delete in place, drag notes and folders to move) | No | Yes | Yes (read-only; agents file notes with folder_id) | Yes | Vault-isolated; deleting a folder keeps its notes |
-| Note references, backlinks and graph | Yes (reference chips (missing shown), backlinks in the note and on target, finding and request panels; graph view planned) | No | Yes | Yes (labels redacted by policy) | Yes | Resolved on read, never copied; missing objects flagged |
+| Note references, backlinks and graph | Yes (reference chips (missing shown), backlinks in the note and on target, finding and request panels; graph view with kind filter, search and focus) | No | Yes | Yes (labels redacted by policy) | Yes | Resolved on read, never copied; missing objects flagged |
 | Note export (portable Markdown) | Yes (side panel export, masked always, as written when the policy allows, probed first) | No | Yes | No (not exposed: exports are downloads for the user) | Yes | Export redaction policy; portable mode drops references and ids |
 | Asset inventory | No | No | No | No | No | Schema only |
 | Bounty program read sync | Planned | Planned | Planned | Planned | Planned | Required |
@@ -54,7 +54,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 
 ## Entry points
 
-Checked against the code: 168 REST routes, 119 MCP tools and resources, 141 interface calls. Every one is named below or exempted.
+Checked against the code: 168 REST routes, 119 MCP tools and resources, 142 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|
@@ -95,8 +95,8 @@ Checked against the code: 168 REST routes, 119 MCP tools and resources, 141 inte
 | Research notes (Markdown notebook, templates, search) | `GET /vaults/{vault_id}/notes`<br>`POST /vaults/{vault_id}/notes`<br>`GET /vaults/{vault_id}/notes/templates`<br>`GET /vaults/{vault_id}/notes/{note_id}`<br>`PATCH /vaults/{vault_id}/notes/{note_id}`<br>`POST /vaults/{vault_id}/notes/{note_id}/archive`<br>`POST /vaults/{vault_id}/notes/{note_id}/restore`<br>`DELETE /vaults/{vault_id}/notes/{note_id}` | `note_list`<br>`note_get`<br>`note_create`<br>`note_update`<br>`note_templates` | `notesApi.list`<br>`notesApi.create`<br>`notesApi.templates`<br>`notesApi.get`<br>`notesApi.update`<br>`notesApi.archive`<br>`notesApi.restore`<br>`notesApi.remove` | `test_notes_api.py`<br>`test_notes_search.py`<br>`test_notes_isolation.py`<br>`test_mcp_notes.py`<br>`notes.spec.ts` |
 | Note revisions | `GET /vaults/{vault_id}/notes/{note_id}/revisions`<br>`GET /vaults/{vault_id}/notes/{note_id}/revisions/{revision_id}`<br>`POST /vaults/{vault_id}/notes/{note_id}/revisions/{revision_id}/restore` | - | `notesApi.revisions`<br>`notesApi.revision`<br>`notesApi.restoreRevision` | `test_notes_revisions.py`<br>`test_notes_isolation.py` |
 | Note folders | `GET /vaults/{vault_id}/notes/folders`<br>`POST /vaults/{vault_id}/notes/folders`<br>`PATCH /vaults/{vault_id}/notes/folders/{folder_id}`<br>`DELETE /vaults/{vault_id}/notes/folders/{folder_id}` | `note_folder_list` | `notesApi.folders`<br>`notesApi.createFolder`<br>`notesApi.updateFolder`<br>`notesApi.removeFolder` | `test_notes_folders.py`<br>`test_notes_isolation.py`<br>`test_mcp_notes.py`<br>`notes.spec.ts` |
-| Note references, backlinks and graph | `GET /vaults/{vault_id}/notes/backlinks`<br>`GET /vaults/{vault_id}/notes/graph` | `note_backlinks`<br>`note_graph` | `notesApi.backlinks` | `test_notes_links.py`<br>`test_notes_isolation.py`<br>`test_mcp_notes.py`<br>`notes.spec.ts` |
-| Note export (portable Markdown) | `GET /vaults/{vault_id}/notes/export`<br>`GET /vaults/{vault_id}/notes/{note_id}/export` | - | `link:PNoteExport:/vaults/{}/notes/export`<br>`link:PNoteExport:/vaults/{}/notes/{}/export` | `test_notes_export.py`<br>`test_notes_isolation.py` |
+| Note references, backlinks and graph | `GET /vaults/{vault_id}/notes/backlinks`<br>`GET /vaults/{vault_id}/notes/graph` | `note_backlinks`<br>`note_graph` | `notesApi.backlinks`<br>`notesApi.graph` | `test_notes_links.py`<br>`test_notes_isolation.py`<br>`test_mcp_notes.py`<br>`notes.spec.ts` |
+| Note export (portable Markdown) | `GET /vaults/{vault_id}/notes/export`<br>`GET /vaults/{vault_id}/notes/{note_id}/export` | - | `link:useNoteExport:/vaults/{}/notes/export`<br>`link:useNoteExport:/vaults/{}/notes/{}/export` | `test_notes_export.py`<br>`test_notes_isolation.py` |
 
 ## Exemptions
 

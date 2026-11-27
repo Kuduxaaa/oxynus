@@ -33,26 +33,38 @@ function create(template: NoteTemplate | null): void {
 <template>
   <PSecondaryNav title="Notes" :footer="footer">
     <template #action>
-      <DropdownMenu @update:open="(open) => open && notes.loadTemplates()">
-        <DropdownMenuTrigger as-child>
-          <button type="button" class="p-notes-side__new" aria-label="New note" title="New note">
-            <PIcon name="plus" :size="14" />
-          </button>
-        </DropdownMenuTrigger>
+      <span class="p-notes-side__actions">
+        <RouterLink
+          :to="{ path: '/notes', query: { view: 'graph' } }"
+          class="p-notes-side__new"
+          :class="{ 'is-on': $route.query.view === 'graph' }"
+          aria-label="Graph of notes and links"
+          title="Graph"
+        >
+          <PIcon name="graph" :size="14" />
+        </RouterLink>
 
-        <DropdownMenuContent align="end" :side-offset="6" class="w-64">
-          <DropdownMenuItem @select="create(null)">
-            <PIcon name="note" :size="14" />
-            Blank note
-          </DropdownMenuItem>
-          <DropdownMenuSeparator v-if="notes.templates.length" class="bg-hair" />
-          <DropdownMenuLabel v-if="notes.templates.length" class="p-notes-side__label">From a template</DropdownMenuLabel>
-          <DropdownMenuItem v-for="template in notes.templates" :key="template.name" class="p-notes-side__template" @select="create(template)">
-            <strong>{{ template.title.replace(" {date}", "") }}</strong>
-            <span>{{ template.description }}</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        <DropdownMenu @update:open="(open) => open && notes.loadTemplates()">
+          <DropdownMenuTrigger as-child>
+            <button type="button" class="p-notes-side__new" aria-label="New note" title="New note">
+              <PIcon name="plus" :size="14" />
+            </button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end" :side-offset="6" class="w-64">
+            <DropdownMenuItem @select="create(null)">
+              <PIcon name="note" :size="14" />
+              Blank note
+            </DropdownMenuItem>
+            <DropdownMenuSeparator v-if="notes.templates.length" class="bg-hair" />
+            <DropdownMenuLabel v-if="notes.templates.length" class="p-notes-side__label">From a template</DropdownMenuLabel>
+            <DropdownMenuItem v-for="template in notes.templates" :key="template.name" class="p-notes-side__template" @select="create(template)">
+              <strong>{{ template.title.replace(" {date}", "") }}</strong>
+              <span>{{ template.description }}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </span>
     </template>
 
     <div class="p-notes-side">
@@ -81,9 +93,16 @@ function create(template: NoteTemplate | null): void {
   color: var(--fg-subtle);
 }
 
-.p-notes-side__new:hover {
+.p-notes-side__new:hover,
+.p-notes-side__new.is-on {
   color: var(--fg);
   background: var(--hover);
+}
+
+.p-notes-side__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .p-notes-side__label {

@@ -2,13 +2,15 @@
 /**
  * Notes: the vault's research notebook. Markdown notes in folders, with
  * the vault's tags, references to any research object and backlinks,
- * autosaved revisions and portable export. `?note=` opens a note.
+ * autosaved revisions and portable export. `?note=` opens a note and
+ * `?view=graph` shows the graph of notes and what they reference.
  */
 
-import { onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PNoteEditor from '@/components/notes/PNoteEditor.vue'
+import PNoteGraph from '@/components/notes/PNoteGraph.vue'
 import PNotesSidebar from '@/components/notes/PNotesSidebar.vue'
 import type { NoteTemplate } from '@/api/notesTypes'
 import { useAnnotationsStore } from '@/stores/annotations'
@@ -16,6 +18,7 @@ import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useNotesStore } from '@/stores/notes'
 
 const route = useRoute()
+const router = useRouter()
 const notes = useNotesStore()
 const folders = useNoteFoldersStore()
 const annotations = useAnnotationsStore()
@@ -26,6 +29,14 @@ function openFromRoute(): void {
   if (Number.isInteger(id) && id > 0 && notes.active?.id !== id) {
     void notes.open(id)
   }
+}
+
+const graph = computed<boolean>(() => route.query.view === 'graph')
+
+function closeGraph(): void {
+  const { view: _view, ...query } = route.query
+
+  void router.replace({ query })
 }
 
 function start(template: NoteTemplate | null): void {
@@ -45,13 +56,16 @@ onMounted(() => {
 })
 
 watch(() => route.query.note, openFromRoute)
+watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id !== undefined && closeGraph())
 </script>
 
 <template>
   <PNotesSidebar />
 
   <PMainPanel>
-    <PNoteEditor v-if="notes.active" :key="notes.active.id" :note="notes.active" />
+    <PNoteGraph v-if="graph" @close="closeGraph" />
+
+    <PNoteEditor v-else-if="notes.active" :key="notes.active.id" :note="notes.active" />
 
     <div v-else class="p-notes-empty">
       <h1>Research notes</h1>

@@ -692,18 +692,18 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'Note references, backlinks and graph',
         rest   = ('GET /vaults/{vault_id}/notes/backlinks', 'GET /vaults/{vault_id}/notes/graph'),
         mcp    = ('note_backlinks', 'note_graph'),
-        gui    = ('notesApi.backlinks',),
+        gui    = ('notesApi.backlinks', 'notesApi.graph'),
         tests  = ('test_notes_links.py', 'test_notes_isolation.py', 'test_mcp_notes.py', 'notes.spec.ts'),
         policy = 'Resolved on read, never copied; missing objects flagged',
         notes  = (
             ('mcp', 'labels redacted by policy'),
-            ('gui', 'reference chips (missing shown), backlinks in the note and on target, finding and request panels; graph view planned'),
+            ('gui', 'reference chips (missing shown), backlinks in the note and on target, finding and request panels; graph view with kind filter, search and focus'),
         ),
     ),
     Capability(
         name   = 'Note export (portable Markdown)',
         rest   = ('GET /vaults/{vault_id}/notes/export', 'GET /vaults/{vault_id}/notes/{note_id}/export'),
-        gui    = ('link:PNoteExport:/vaults/{}/notes/export', 'link:PNoteExport:/vaults/{}/notes/{}/export'),
+        gui    = ('link:useNoteExport:/vaults/{}/notes/export', 'link:useNoteExport:/vaults/{}/notes/{}/export'),
         tests  = ('test_notes_export.py', 'test_notes_isolation.py'),
         policy = 'Export redaction policy; portable mode drops references and ids',
         notes  = (

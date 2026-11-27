@@ -356,6 +356,16 @@ opens a note.
   and keeps only `http(s)` and `mailto` links. Credentials are masked
   unless the policy allows including them and "Include credentials" is
   ticked; Markdown exports are probed before downloading.
+- **Graph** (the graph button beside "+", or `?view=graph`). Every note
+  and the objects it references, laid out by force (d3-force) on a
+  canvas. The legend is the kind filter (with counts), "Unlinked notes"
+  shows notes without references, and the search rings matching nodes
+  without hiding the rest. Hover lights a node and its neighbours with a
+  card (kind, name, links), click opens it, drag moves a node, the
+  background pans, the wheel zooms around the pointer, Fit frames
+  everything; positions survive filter changes. Missing objects are
+  dimmed. It reloads when notes change; Escape returns to the notes. With
+  reduced motion the layout is computed at once.
 - **Elsewhere.** The target page, the finding inspector and the History
   request panel list the notes that mention the object, with "New note
   about this", which opens a note already linking to it (the request
@@ -363,7 +373,7 @@ opens a note.
 
 ## Not yet
 
-A graph view of `GET /notes/graph`; evidence objects as a reference kind
+Evidence objects as a reference kind
 (`[[evidence:id]]`) once the evidence store exists; report drafting from
 notes; full-text indexes; note templates defined by the user; keyboard
 moves for notes between folders (dragging only today).

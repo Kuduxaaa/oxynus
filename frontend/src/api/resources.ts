@@ -10,7 +10,7 @@ import type {
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { FlowDeleteResult } from './proxyTypes'
-import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
+import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
@@ -242,6 +242,7 @@ export const notesApi = {
   revisions: (vaultId: number, id: number) => http.get<NoteRevisionSummary[]>(`/vaults/${vaultId}/notes/${id}/revisions`),
   revision: (vaultId: number, id: number, revisionId: number) => http.get<NoteRevision>(`/vaults/${vaultId}/notes/${id}/revisions/${revisionId}`),
   restoreRevision: (vaultId: number, id: number, revisionId: number) => http.post<Note>(`/vaults/${vaultId}/notes/${id}/revisions/${revisionId}/restore`),
+  graph: (vaultId: number, archived = false) => http.get<NoteGraph>(`/vaults/${vaultId}/notes/graph`, { archived }),
   backlinks: (vaultId: number, kind: string, id: number) => http.get<NoteBacklinks>(`/vaults/${vaultId}/notes/backlinks`, { kind, id }),
   folders: (vaultId: number) => http.get<NoteFolder[]>(`/vaults/${vaultId}/notes/folders`),
   createFolder: (vaultId: number, input: NoteFolderInput) => http.post<NoteFolder>(`/vaults/${vaultId}/notes/folders`, input),

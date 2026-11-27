@@ -53,6 +53,7 @@ export type IconName =
   | 'undo'
   | 'redo'
   | 'clock'
+  | 'graph'
   | 'crosshair'
 
 export const ICON_PATHS: Record<IconName, string> = {
@@ -104,4 +105,5 @@ export const ICON_PATHS: Record<IconName, string> = {
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  graph: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="m8.3 7.1 7.4.7"/><path d="m6.7 8.4 1.6 7.2"/><path d="m16.4 10 -5.6 6.3"/>',
 }

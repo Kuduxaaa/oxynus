@@ -27,9 +27,9 @@ export function useNoteExport() {
   const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
   function url(note: NoteSummary | null): string {
-    const base = `${API_BASE}/vaults/${vaults.activeId}/notes`
+    const path = note ? `${API_BASE}/vaults/${vaults.activeId}/notes/${note.id}/export` : `${API_BASE}/vaults/${vaults.activeId}/notes/export`
 
-    return `${note ? `${base}/${note.id}/export` : `${base}/export`}?portable=true&reveal=${reveal.value && canReveal.value}`
+    return `${path}?portable=true&reveal=${reveal.value && canReveal.value}`
   }
 
   function stem(note: NoteSummary): string {
