@@ -1,0 +1,110 @@
+/**
+ * Phantom Framework — syntax colours for HTTP messages and bodies.
+ *
+ * Token classes come from utils/httpSyntax.ts. Colours are muted so long
+ * payloads stay readable; structure (names, keys) is quieter than values.
+ */
+
+.tok-method {
+  font-weight: 600;
+  color: var(--m-other);
+}
+
+.tok-method-get {
+  color: var(--m-get);
+}
+
+.tok-method-post {
+  color: var(--m-post);
+}
+
+.tok-method-put,
+.tok-method-patch {
+  color: var(--m-put);
+}
+
+.tok-method-delete {
+  color: var(--m-delete);
+}
+
+.tok-target {
+  color: var(--fg);
+}
+
+.tok-version,
+.tok-reason {
+  color: var(--fg-subtle);
+}
+
+.tok-status {
+  font-weight: 600;
+}
+
+.tok-status-2 {
+  color: var(--ok);
+}
+
+.tok-status-3 {
+  color: var(--fg-muted);
+}
+
+.tok-status-4 {
+  color: var(--warn);
+}
+
+.tok-status-5 {
+  color: var(--err);
+}
+
+.tok-hname {
+  color: #c9b8f0;
+}
+
+.tok-hval {
+  color: var(--fg-muted);
+}
+
+.tok-punct {
+  color: var(--fg-faint);
+}
+
+.tok-key {
+  color: #c9b8f0;
+}
+
+.tok-str {
+  color: #a9d4b3;
+}
+
+.tok-num {
+  color: #e8b878;
+}
+
+.tok-bool,
+.tok-keyword {
+  color: #f0907c;
+}
+
+.tok-tag {
+  color: #f0907c;
+}
+
+.tok-attr {
+  color: #e8b878;
+}
+
+.tok-comment {
+  color: var(--fg-faint);
+  font-style: italic;
+}
+
+.tok-text {
+  color: var(--fg-muted);
+}
+
+.tok-mark {
+  color: var(--fg);
+  background: var(--accent-strong);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--accent-strong);
+}

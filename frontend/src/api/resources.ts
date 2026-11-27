@@ -12,6 +12,8 @@ import type {
   FlowDetail,
   FlowSummary,
   HostSummary,
+  ProxySettings,
+  ProxySettingsInput,
   ProxyStatus,
   ReplayInput,
   Scan,
@@ -107,6 +109,8 @@ export const proxyApi = {
   start: (vaultId: number) => http.post<ProxyStatus>('/proxy/start', { vault_id: vaultId }),
   stop: () => http.post<ProxyStatus>('/proxy/stop'),
   setVault: (vaultId: number) => http.put<ProxyStatus>('/proxy/vault', { vault_id: vaultId }),
+  settings: () => http.get<ProxySettings>('/proxy/settings'),
+  saveSettings: (input: ProxySettingsInput) => http.put<ProxySettings>('/proxy/settings', input),
   flows: (vaultId: number, query: FlowQuery = {}) =>
     http.get<FlowSummary[]>(`/vaults/${vaultId}/flows`, { ...query }),
   flow: (vaultId: number, id: number) => http.get<FlowDetail>(`/vaults/${vaultId}/flows/${id}`),

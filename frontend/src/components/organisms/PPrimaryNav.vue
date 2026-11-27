@@ -1,45 +1,87 @@
 <script setup lang="ts">
 /**
- * Leftmost vertical icon rail — primary view switcher.
+ * Navigation rail on the left edge of the window.
  *
- * Active items get an accent rail on the left edge plus the soft accent
- * background. Tooltips show the label + suggested shortcut on hover.
+ * Holds the torii logo, one button per workspace page, and at the bottom
+ * the sidebar toggle, the command palette opener and the proxy switch,
+ * whose light shows whether traffic is captured into this vault and which
+ * starts or stops capture when clicked. Pages are also
+ * reachable with "G then letter" chords, shown in each tooltip.
  */
+
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PIcon from '../atoms/PIcon.vue'
-import PTooltip from '../atoms/PTooltip.vue'
+import PToriiMark from '../atoms/PToriiMark.vue'
+import PRailButton from '../molecules/PRailButton.vue'
 import type { IconName } from '../icons/icon-paths'
 import type { ViewKey } from '@/types'
+import { useSidebarPanel } from '@/composables/usePanels'
+import { useProxyStore } from '@/stores/proxy'
+import { useUiStore } from '@/stores/ui'
 
 interface NavItem {
-  id: ViewKey
-  icon: IconName
-  label: string
-  path: string
+  id:       ViewKey
+  icon:     IconName
+  label:    string
+  path:     string
   shortcut: string
 }
 
-const ITEMS: NavItem[] = [
-  { id: 'vaults', icon: 'vault', label: 'Vaults', path: '/', shortcut: 'G V' },
-  { id: 'targets', icon: 'target', label: 'Targets', path: '/targets', shortcut: 'G T' },
-  { id: 'findings', icon: 'bug', label: 'Findings', path: '/findings', shortcut: 'G F' },
-  { id: 'scans', icon: 'scan', label: 'Scans', path: '/scans', shortcut: 'G S' },
+const PRIMARY: NavItem[] = [
+  { id: 'vaults',     icon: 'vault',     label: 'Vaults',     path: '/',           shortcut: 'G V' },
+  { id: 'proxy',      icon: 'proxy',     label: 'Proxy',      path: '/proxy',      shortcut: 'G P' },
+  { id: 'targets',    icon: 'target',    label: 'Targets',    path: '/targets',    shortcut: 'G T' },
+  { id: 'scans',      icon: 'scan',      label: 'Scans',      path: '/scans',      shortcut: 'G S' },
+  { id: 'findings',   icon: 'bug',       label: 'Findings',   path: '/findings',   shortcut: 'G F' },
   { id: 'signatures', icon: 'signature', label: 'Signatures', path: '/signatures', shortcut: 'G I' },
-  { id: 'proxy', icon: 'proxy', label: 'Proxy', path: '/proxy', shortcut: 'G P' },
-  { id: 'workflows', icon: 'workflow', label: 'Workflows', path: '/workflows', shortcut: 'G W' },
-  { id: 'notes', icon: 'note', label: 'Notes', path: '/notes', shortcut: 'G N' },
 ]
+
+const PLANNED: NavItem[] = [
+  { id: 'workflows', icon: 'workflow', label: 'Workflows', path: '/workflows', shortcut: 'G W' },
+  { id: 'notes',     icon: 'note',     label: 'Notes',     path: '/notes',     shortcut: 'G N' },
+]
+
+const CHORD_MS = 900
 
 const route = useRoute()
 const router = useRouter()
+const proxy = useProxyStore()
+const ui = useUiStore()
+const sidebar = useSidebarPanel()
+
+const isMac = /mac/i.test(navigator.platform)
+const paletteKey = isMac ? '⌘ K' : 'Ctrl K'
+const sidebarKey = isMac ? '⌘ B' : 'Ctrl B'
 
 const activeId = computed<string>(() => {
-  const seg = route.path.split('/')[1] ?? ''
-  return seg === '' ? 'vaults' : seg
+  const segment = route.path.split('/')[1] ?? ''
+
+  return segment === '' ? 'vaults' : segment
 })
 
-const CHORD_MS = 900
+const proxyLabel = computed<string>(() => {
+  const status = proxy.status
+
+  if (!status?.running) {
+    return 'Proxy stopped · click to capture'
+  }
+
+  return proxy.capturingHere
+    ? `Capturing on ${status.host}:${status.port} · click to stop`
+    : 'Capturing into another vault · click to capture here'
+})
+
+/**
+ * Start capture into the active vault, stop it, or move it here.
+ */
+async function toggleProxy(): Promise<void> {
+  try {
+    await proxy.togglePause()
+  } catch (error) {
+    ui.fail(error)
+  }
+}
 
 let chordUntil = 0
 
@@ -48,8 +90,8 @@ function go(item: NavItem): void {
 }
 
 /**
- * Whether a key event comes from a text field (single-key shortcuts must
- * not fire while typing).
+ * Whether a key event comes from a text field, where single-key shortcuts
+ * must not fire.
  */
 function isTyping(target: EventTarget | null): boolean {
   const element = target as HTMLElement | null
@@ -58,7 +100,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * The "G then letter" shortcuts shown in the rail tooltips.
+ * The "G then letter" page shortcuts.
  */
 function onKeydown(event: KeyboardEvent): void {
   if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) {
@@ -68,7 +110,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (Date.now() < chordUntil) {
     chordUntil = 0
 
-    const item = ITEMS.find((nav) => nav.shortcut.toLowerCase() === `g ${event.key.toLowerCase()}`)
+    const item = [...PRIMARY, ...PLANNED].find((nav) => nav.shortcut.toLowerCase() === `g ${event.key.toLowerCase()}`)
 
     if (item) {
       event.preventDefault()
@@ -88,82 +130,119 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <nav class="p-primary-nav" aria-label="Primary navigation">
-    <PTooltip
-      v-for="item in ITEMS"
+  <nav class="p-rail" aria-label="Primary navigation">
+    <RouterLink to="/" class="p-rail__logo" aria-label="Phantom home">
+      <PToriiMark :size="24" />
+    </RouterLink>
+
+    <PRailButton
+      v-for="item in PRIMARY"
       :key="item.id"
       :label="item.label"
       :shortcut="item.shortcut"
-      position="right"
+      :active="activeId === item.id"
+      @click="go(item)"
     >
-      <button
-        type="button"
-        class="p-primary-nav__item"
-        :class="{ 'is-active': activeId === item.id }"
-        :aria-current="activeId === item.id ? 'page' : undefined"
-        @click="go(item)"
-      >
-        <PIcon :name="item.icon" :size="17" />
-      </button>
-    </PTooltip>
-    <span class="p-primary-nav__spacer" />
+      <PIcon :name="item.icon" :size="18" />
+    </PRailButton>
+
+    <span class="p-rail__sep" />
+
+    <PRailButton
+      v-for="item in PLANNED"
+      :key="item.id"
+      :label="`${item.label} · planned`"
+      :shortcut="item.shortcut"
+      :active="activeId === item.id"
+      @click="go(item)"
+    >
+      <PIcon :name="item.icon" :size="18" />
+    </PRailButton>
+
+    <span class="p-rail__spacer" />
+
+    <PRailButton :label="sidebar.collapsed.value ? 'Show sidebar' : 'Hide sidebar'" :shortcut="sidebarKey" @click="sidebar.toggle()">
+      <PIcon name="sidebar" :size="18" />
+    </PRailButton>
+
+    <PRailButton label="Search and commands" :shortcut="paletteKey" @click="ui.openPalette()">
+      <PIcon name="search" :size="18" />
+    </PRailButton>
+
+    <PRailButton :label="proxyLabel" @click="toggleProxy">
+      <span class="p-rail__live" :class="{ 'is-on': proxy.capturingHere, 'is-other': proxy.status?.running && !proxy.capturingHere }" />
+    </PRailButton>
   </nav>
 </template>
 
 <style scoped>
-.p-primary-nav {
-  width: 52px;
+.p-rail {
+  width: 60px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 6px 0;
-  background: transparent;
+  padding: 16px 0 12px;
 }
 
-.p-primary-nav__item {
-  position: relative;
-  width: 36px;
-  height: 36px;
+.p-rail__logo {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--fg-subtle);
-  background: transparent;
-  border-radius: var(--r-3);
-  transition:
-    background var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease),
-    transform var(--dur-fast) var(--ease);
+  margin-bottom: 18px;
+  border-radius: var(--r-2);
+  transition: transform var(--dur) var(--ease-out);
 }
 
-.p-primary-nav__item:hover {
-  background: var(--hover);
-  color: var(--fg);
+.p-rail__logo:hover {
+  transform: translateY(-1px);
 }
 
-.p-primary-nav__item:active {
-  transform: scale(0.94);
+.p-rail__sep {
+  width: 20px;
+  height: 1px;
+  margin: 8px 0;
+  background: var(--line);
 }
 
-.p-primary-nav__item.is-active {
-  color: var(--accent);
-  background: var(--accent-soft);
+.p-rail__spacer {
+  flex: 1;
 }
 
-.p-primary-nav__item.is-active::before {
-  content: '';
-  position: absolute;
-  left: -8px;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 2px;
+.p-rail__live {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-faint);
+}
+
+.p-rail__live.is-other {
+  background: var(--warn);
+}
+
+.p-rail__live.is-on {
   background: var(--accent);
 }
 
-.p-primary-nav__spacer {
-  flex: 1;
+.p-rail__live.is-on::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  animation: p-rail-ping 2.4s var(--ease-out) infinite;
+}
+
+@keyframes p-rail-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
 }
 </style>

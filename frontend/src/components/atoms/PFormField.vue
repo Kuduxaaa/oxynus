@@ -32,7 +32,7 @@ defineProps<Props>()
 <style scoped>
 .p-form-field {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .p-form-field__label-row {
@@ -45,7 +45,7 @@ defineProps<Props>()
 .p-form-field__label {
   font-size: var(--t-sm);
   font-weight: 500;
-  color: var(--fg);
+  color: var(--fg-muted);
 }
 
 .p-form-field__required {
@@ -55,7 +55,7 @@ defineProps<Props>()
 
 .p-form-field__hint {
   font-size: var(--t-xs);
-  color: var(--fg-subtle);
+  color: var(--fg-faint);
   line-height: 1.5;
 }
 </style>

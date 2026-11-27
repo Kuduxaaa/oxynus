@@ -1,0 +1,19 @@
+/**
+ * Phantom Framework — self-hosted typefaces.
+ *
+ * Syne is the display face (vault name, page titles), Plus Jakarta Sans
+ * carries the interface and IBM Plex Mono shows data: URLs, paths, headers
+ * and payloads. Only the weights the interface uses are loaded.
+ */
+
+@import '@fontsource/syne/latin-600.css';
+@import '@fontsource/syne/latin-700.css';
+
+@import '@fontsource/plus-jakarta-sans/latin-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-ext-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-ext-500.css';
+
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';

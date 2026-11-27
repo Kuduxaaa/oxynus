@@ -248,6 +248,11 @@ export interface MessageBody {
   content: string
   size: number
   truncated: boolean
+  mime?: string | null
+  kind?: 'text' | 'image' | 'binary'
+  content_encoding?: string | null
+  decoded?: boolean
+  decoded_truncated?: boolean
 }
 
 export type HeaderPair = [string, string]
@@ -279,9 +284,31 @@ export interface ProxyStatus {
   running: boolean
   host: string
   port: number
+  bind_host?: string
+  bind_port?: number
   vault_id: number | null
   ca_cert_url: string
   error: string | null
+}
+
+export interface ProxyInterface {
+  address: string
+  label: string
+}
+
+export interface ProxySettings {
+  host: string
+  port: number
+  configurable: boolean
+  exposed: boolean
+  interfaces: ProxyInterface[]
+  advertise_host: string | null
+  advertise_port: number | null
+}
+
+export interface ProxySettingsInput {
+  host: string
+  port: number
 }
 
 export interface SystemInfo {

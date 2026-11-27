@@ -278,7 +278,9 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--overlay);
+  backdrop-filter: var(--overlay-blur);
+  -webkit-backdrop-filter: var(--overlay-blur);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -286,21 +288,31 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
 }
 
 .p-palette__panel {
-  width: 580px;
+  width: 620px;
+  max-width: calc(100vw - 32px);
   max-height: 70vh;
-  background: var(--bg-elev);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-3);
+  background: var(--floating);
+  border-radius: 16px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-3);
-  animation: phPaletteIn var(--dur) var(--ease-out);
+  box-shadow: var(--shadow-floating);
 }
 
-.p-palette-enter-active,
+.p-palette-enter-active {
+  transition: opacity 200ms var(--ease-out);
+}
+
 .p-palette-leave-active {
-  transition: opacity var(--dur) var(--ease-out);
+  transition: opacity 140ms var(--ease);
+}
+
+.p-palette-enter-active .p-palette__panel {
+  transition: transform 240ms var(--ease-out);
+}
+
+.p-palette-leave-active .p-palette__panel {
+  transition: transform 140ms var(--ease);
 }
 
 .p-palette-enter-from,
@@ -308,11 +320,20 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   opacity: 0;
 }
 
+.p-palette-enter-from .p-palette__panel {
+  transform: translateY(-8px) scale(0.97);
+}
+
+.p-palette-leave-to .p-palette__panel {
+  transform: scale(0.98);
+}
+
 .p-palette__search {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px;
+  height: 54px;
+  padding: 0 18px;
   border-bottom: 1px solid var(--line);
   color: var(--fg-subtle);
 }
@@ -322,7 +343,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   border: 0;
   background: transparent;
   outline: none;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--fg);
 }
 

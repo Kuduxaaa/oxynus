@@ -1,692 +1,572 @@
 <script setup lang="ts">
 /**
- * Proxy "History" sub-pane: filter bar, captured traffic with a waterfall,
- * and a closable detail pane.
+ * HTTP history: one compact toolbar (search, method and status filters,
+ * column layout), the virtualized table and the resizable request panel.
  *
- * Scope and host filters come from the proxy sidebar; search, method and
- * status filters are local. All filtering is applied to the loaded page of
- * history only; "Load older" fetches the next page.
+ * The scope view and host filter come from the proxy sidebar; search,
+ * method and status are local to this pane. Filters apply to the loaded
+ * history; scrolling near the end loads older pages from the backend.
  */
 
-import { computed, ref } from 'vue'
-import PSearchInput from '../atoms/PSearchInput.vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PIcon from '../atoms/PIcon.vue'
 import PIconButton from '../atoms/PIconButton.vue'
-import PFilterChip from '../atoms/PFilterChip.vue'
 import PEmptyTorii from '../atoms/PEmptyTorii.vue'
-import PButton from '../atoms/PButton.vue'
-import PMethodChip from '../molecules/PMethodChip.vue'
+import PResizeHandle from '../atoms/PResizeHandle.vue'
+import PFlowTable from './PFlowTable.vue'
 import PProxyDetail from './PProxyDetail.vue'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { FLOW_COLUMNS, useFlowTablePrefs, type FlowColumn } from '@/composables/useFlowTablePrefs'
+import { useResizable } from '@/composables/useResizable'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-import { formatBytes, methodColor, statusColor } from '@/utils/format'
 import type { HttpMethod, ProxyEntry } from '@/types'
 
-type StatusClass = 'all' | '2xx' | '3xx' | '4xx' | '5xx'
+type StatusClass = '2' | '3' | '4' | '5' | 'error'
 
 interface Props {
-  host?: string | null
+  host?:        string | null
   inScopeOnly?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  host: null,
+  host:        null,
   inScopeOnly: false,
 })
 
 const emit = defineEmits<{
   'update:host': [value: string | null]
-  repeat: [send: boolean]
+  repeat:        [send: boolean]
 }>()
 
+const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']
+
+const STATUSES: { id: StatusClass; label: string }[] = [
+  { id: '2',     label: '2xx Success' },
+  { id: '3',     label: '3xx Redirect' },
+  { id: '4',     label: '4xx Client error' },
+  { id: '5',     label: '5xx Server error' },
+  { id: 'error', label: 'Failed requests' },
+]
+
+const COLUMN_LABELS: Record<FlowColumn, string> = {
+  id:       '#',
+  method:   'Method',
+  host:     'Host',
+  path:     'Path',
+  status:   'Status',
+  mime:     'Type',
+  size:     'Size',
+  duration: 'Time',
+  source:   'Source',
+  time:     'Captured at',
+}
+
 const proxy = useProxyStore()
-
 const ui = useUiStore()
+const prefs = useFlowTablePrefs()
 
-const filter = ref<string>('')
+const detailPanel = useResizable('proxy-detail', { initial: 520, min: 360, max: 960 })
 
-const methodFilter = ref<Set<HttpMethod>>(new Set())
-
-const statusFilter = ref<StatusClass>('all')
-
-const advancedOpen = ref<boolean>(false)
-
-const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH']
-
-const STATUS_CLASSES: StatusClass[] = ['all', '2xx', '3xx', '4xx', '5xx']
+const search = ref<string>('')
+const searchInput = ref<HTMLInputElement | null>(null)
+const methods = ref<Set<string>>(new Set())
+const statuses = ref<Set<StatusClass>>(new Set())
 
 const filtered = computed<ProxyEntry[]>(() => {
-  const needle = filter.value.trim().toLowerCase()
+  const needle = search.value.trim().toLowerCase()
 
   return proxy.items.filter((row) => {
-    if (props.inScopeOnly && !row.in_scope) {
-      return false
+    if (props.inScopeOnly && !row.in_scope) return false
+    if (props.host && row.host !== props.host) return false
+    if (methods.value.size && !methods.value.has(row.method)) return false
+
+    if (statuses.value.size) {
+      const status: StatusClass = row.error ? 'error' : (String(row.status)[0] as StatusClass)
+
+      if (!statuses.value.has(status)) return false
     }
 
-    if (props.host && row.host !== props.host) {
-      return false
-    }
-
-    if (needle && !`${row.host}${row.path}`.toLowerCase().includes(needle)) {
-      return false
-    }
-
-    if (methodFilter.value.size && !methodFilter.value.has(row.method)) {
-      return false
-    }
-
-    if (statusFilter.value !== 'all') {
-      return Math.floor(row.status / 100) === Number(statusFilter.value[0])
-    }
-
-    return true
+    return !needle || `${row.host}${row.path} ${row.status} ${row.mime}`.toLowerCase().includes(needle)
   })
 })
 
-/**
- * Time window of the visible rows, used to place waterfall marks.
- */
-const timeWindow = computed(() => {
-  if (!filtered.value.length) {
-    return { start: 0, span: 1, maxDur: 1 }
-  }
+const activeFilters = computed<number>(() => methods.value.size + statuses.value.size + (props.host ? 1 : 0) + (search.value ? 1 : 0))
 
-  let start = Infinity
-  let end = -Infinity
-  let maxDur = 1
-
-  for (const row of filtered.value) {
-    start = Math.min(start, row.ts)
-    end = Math.max(end, row.ts + row.dur)
-    maxDur = Math.max(maxDur, row.dur)
-  }
-
-  return { start, span: Math.max(end - start, 1), maxDur }
-})
-
-const activeFilterCount = computed<number>(
-  () => (methodFilter.value.size ? 1 : 0) + (statusFilter.value !== 'all' ? 1 : 0),
-)
-
-const loadingOlder = ref<boolean>(false)
-
-/**
- * Setup guidance shown while the vault has no captured traffic.
- */
 const setupHint = computed<string>(() => {
   const status = proxy.status
+  const address = status ? `${status.host}:${status.port}` : 'the proxy address'
   const start = proxy.capturingHere ? '' : 'Start capture for this vault, then s'
-  const point = status
-    ? `${start || 'S'}et your browser's HTTP and HTTPS proxy to ${status.host}:${status.port}.`
-    : `${start || 'S'}et your browser's HTTP and HTTPS proxy to the proxy address.`
 
-  return `${point} To read HTTPS traffic, install the proxy CA certificate in your browser or system trust store.`
+  return `${start || 'S'}et your browser's HTTP and HTTPS proxy to ${address}. To read HTTPS, install the proxy CA certificate from Proxy settings.`
 })
 
-function toggleMethod(m: HttpMethod): void {
-  const next = new Set(methodFilter.value)
+function toggle<T>(set: Set<T>, value: T): Set<T> {
+  const next = new Set(set)
 
-  if (next.has(m)) {
-    next.delete(m)
+  if (next.has(value)) {
+    next.delete(value)
   } else {
-    next.add(m)
+    next.add(value)
   }
 
-  methodFilter.value = next
+  return next
 }
 
 function clearFilters(): void {
-  filter.value = ''
-  methodFilter.value = new Set()
-  statusFilter.value = 'all'
+  search.value = ''
+  methods.value = new Set()
+  statuses.value = new Set()
   emit('update:host', null)
-}
-
-function rowStartPct(row: ProxyEntry): number {
-  return ((row.ts - timeWindow.value.start) / timeWindow.value.span) * 80
-}
-
-function rowWidthPct(row: ProxyEntry): number {
-  return Math.min(Math.max(2, (row.dur / timeWindow.value.maxDur) * 20), 100 - rowStartPct(row))
-}
-
-function statusLabel(row: ProxyEntry): string {
-  if (row.error) {
-    return 'Failed'
-  }
-
-  return row.status ? String(row.status) : '—'
-}
-
-function rowColor(row: ProxyEntry): string {
-  if (row.error) {
-    return 'var(--err)'
-  }
-
-  return row.status ? statusColor(row.status) : 'var(--fg-faint)'
-}
-
-async function loadOlder(): Promise<void> {
-  loadingOlder.value = true
-
-  try {
-    await proxy.loadOlder()
-  } catch (error) {
-    ui.fail(error)
-  } finally {
-    loadingOlder.value = false
-  }
 }
 
 function select(row: ProxyEntry): void {
   proxy.select(row.id).catch(ui.fail)
 }
 
-function closeDetail(): void {
-  proxy.clearSelection()
+/**
+ * Load the row's full exchange, then hand it to the repeater.
+ */
+async function repeat(row: ProxyEntry, send: boolean): Promise<void> {
+  try {
+    await proxy.select(row.id)
+    emit('repeat', send)
+  } catch (error) {
+    ui.fail(error)
+  }
 }
+
+function loadOlder(): void {
+  if (proxy.loading || proxy.exhausted) {
+    return
+  }
+
+  proxy.loadOlder().catch(ui.fail)
+}
+
+/**
+ * "/" focuses the search field from anywhere on the page.
+ */
+function onKeydown(event: KeyboardEvent): void {
+  const target = event.target as HTMLElement | null
+  const typing = target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+
+  if (event.key === '/' && !typing) {
+    event.preventDefault()
+    searchInput.value?.focus()
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div v-if="!proxy.items.length" class="p-proxy-history__empty">
-    <PEmptyTorii
-      v-if="proxy.loading"
-      title="Loading history"
-    />
-
-    <PEmptyTorii
-      v-else
-      title="No traffic yet"
-      :hint="setupHint"
-    >
-      <template v-if="proxy.status?.ca_cert_url" #action>
-        <a class="p-proxy-history__ca" :href="proxy.status.ca_cert_url" download>
-          <PIcon name="lock" :size="11" />
-          Download CA certificate
-        </a>
-      </template>
-    </PEmptyTorii>
-  </div>
-
-  <template v-else>
-    <div class="p-proxy-history__bar">
-      <PSearchInput v-model="filter" placeholder="Filter by host or path…" />
-
-      <button
-        type="button"
-        class="p-proxy-history__filter-btn"
-        :class="{ 'is-active': advancedOpen || activeFilterCount > 0 }"
-        @click="advancedOpen = !advancedOpen"
-      >
-        <PIcon name="filter" :size="11" />
-        Filters
-        <span v-if="activeFilterCount > 0" class="p-proxy-history__filter-badge">{{ activeFilterCount }}</span>
-      </button>
-
-      <PFilterChip v-if="host" variant="flat" active @click="emit('update:host', null)">
-        {{ host }}
-        <PIcon name="close" :size="9" />
-      </PFilterChip>
-
-      <button
-        v-if="filter || activeFilterCount > 0 || host"
-        type="button"
-        class="p-proxy-history__clear"
-        @click="clearFilters"
-      >Clear</button>
-
-      <span class="p-proxy-history__spacer" />
-
-      <span class="p-proxy-history__count">
-        <span class="tabular">{{ filtered.length }}</span>
-        <span class="p-proxy-history__count-of">of {{ proxy.items.length }} loaded</span>
-      </span>
+  <div v-if="!proxy.items.length" class="p-history__empty">
+    <div v-if="proxy.loading" class="p-history__loading">
+      <div v-for="line in 10" :key="line" class="p-history__bone-row">
+        <span class="phantom-skeleton" style="width: 48px" />
+        <span class="phantom-skeleton" style="width: 56px" />
+        <span class="phantom-skeleton" :style="{ width: `${140 + ((line * 37) % 90)}px` }" />
+        <span class="phantom-skeleton" :style="{ width: `${220 + ((line * 53) % 200)}px` }" />
+      </div>
     </div>
 
-    <Transition name="p-proxy-history__advanced">
-      <div v-if="advancedOpen" class="p-proxy-history__advanced">
-        <div class="p-proxy-history__group">
-          <span class="label">Method</span>
-          <div class="p-proxy-history__chips">
-            <PMethodChip
-              v-for="m in METHODS"
-              :key="m"
-              :method="m"
-              variant="chip"
-              :active="methodFilter.has(m)"
-              @click="toggleMethod(m)"
-            />
-          </div>
-        </div>
+    <PEmptyTorii v-else title="No traffic yet" :hint="setupHint" />
+  </div>
 
-        <div class="p-proxy-history__group">
-          <span class="label">Status</span>
-          <div class="p-proxy-history__chips">
-            <PFilterChip
-              v-for="s in STATUS_CLASSES"
-              :key="s"
-              variant="flat"
-              :active="statusFilter === s"
-              @click="statusFilter = s"
-            >{{ s }}</PFilterChip>
-          </div>
-        </div>
+  <div v-else class="p-history">
+    <div class="p-history__toolbar">
+      <label class="p-history__search">
+        <PIcon name="search" :size="14" />
+        <input ref="searchInput" v-model="search" type="search" placeholder="Search host, path, status, type" @keydown.esc="search = ''" />
+        <kbd v-if="!search">/</kbd>
+      </label>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <button type="button" class="p-history__filter" :class="{ 'is-set': methods.size }">
+            Method <b>{{ methods.size ? [...methods].join(', ') : 'All' }}</b>
+            <PIcon name="chevron-down" :size="12" />
+          </button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent align="start" class="w-44">
+          <DropdownMenuCheckboxItem
+            v-for="method in METHODS"
+            :key="method"
+            :model-value="methods.has(method)"
+            @select.prevent="methods = toggle(methods, method)"
+          >
+            <span class="tok-method font-mono text-xs" :class="`tok-method-${method.toLowerCase()}`">{{ method }}</span>
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <button type="button" class="p-history__filter" :class="{ 'is-set': statuses.size }">
+            Status <b>{{ statuses.size ? `${statuses.size} selected` : 'All' }}</b>
+            <PIcon name="chevron-down" :size="12" />
+          </button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent align="start" class="w-52">
+          <DropdownMenuCheckboxItem
+            v-for="status in STATUSES"
+            :key="status.id"
+            :model-value="statuses.has(status.id)"
+            @select.prevent="statuses = toggle(statuses, status.id)"
+          >
+            {{ status.label }}
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <button v-if="host" type="button" class="p-history__chip" @click="emit('update:host', null)">
+        {{ host }}
+        <PIcon name="close" :size="11" />
+      </button>
+
+      <button v-if="activeFilters" type="button" class="p-history__clear" @click="clearFilters">Clear</button>
+
+      <span class="p-history__spacer" />
+
+      <span class="p-history__count">
+        <b>{{ filtered.length.toLocaleString() }}</b>
+        <template v-if="filtered.length !== proxy.items.length"> of {{ proxy.items.length.toLocaleString() }}</template>
+        {{ filtered.length === 1 ? 'request' : 'requests' }}
+      </span>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <PIconButton tooltip="Table settings" tooltip-position="bottom">
+            <PIcon name="layers" :size="15" />
+          </PIconButton>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent align="end" class="w-56">
+          <DropdownMenuLabel class="p-history__menu-label">Columns</DropdownMenuLabel>
+
+          <DropdownMenuCheckboxItem
+            v-for="column in FLOW_COLUMNS"
+            :key="column"
+            :model-value="prefs.visibility.value[column] !== false"
+            :disabled="column === 'path'"
+            @select.prevent="prefs.visibility.value = { ...prefs.visibility.value, [column]: prefs.visibility.value[column] === false }"
+          >
+            {{ COLUMN_LABELS[column] }}
+          </DropdownMenuCheckboxItem>
+
+          <DropdownMenuSeparator class="bg-hair" />
+
+          <DropdownMenuCheckboxItem
+            :model-value="prefs.highlightScope.value"
+            @select.prevent="prefs.highlightScope.value = !prefs.highlightScope.value"
+          >
+            Highlight in-scope requests
+          </DropdownMenuCheckboxItem>
+
+          <DropdownMenuItem @select="prefs.resetLayout()">Reset layout</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+
+    <div class="p-history__body">
+      <div v-if="!filtered.length" class="p-history__none">
+        No requests match these filters.
+        <button type="button" @click="clearFilters">Clear filters</button>
       </div>
-    </Transition>
 
-    <div class="p-proxy-history__split">
-      <div class="p-proxy-history__list">
-        <div class="p-proxy-history__head">
-          <span class="p-proxy-history__h-method">Method</span>
-          <span class="p-proxy-history__h-host">Host</span>
-          <span>Path</span>
-          <span class="p-proxy-history__h-right p-proxy-history__h-status">Status</span>
-          <span class="p-proxy-history__h-right p-proxy-history__h-size">Size</span>
-          <span class="p-proxy-history__h-right p-proxy-history__h-time">Time</span>
-          <span class="p-proxy-history__h-waterfall">Waterfall</span>
-        </div>
+      <PFlowTable
+        v-else
+        :rows="filtered"
+        :selected-id="proxy.selectedId"
+        @select="select"
+        @repeat="repeat"
+        @filter-host="(value: string) => emit('update:host', value)"
+        @near-end="loadOlder"
+      />
 
-        <button
-          v-for="row in filtered"
-          :key="row.id"
-          type="button"
-          class="p-proxy-history__row"
-          :class="{ 'is-selected': proxy.selectedId === row.id, 'is-muted': !row.in_scope }"
-          :title="row.error ?? (row.in_scope ? undefined : 'Out of scope')"
-          @click="select(row)"
+      <Transition name="p-history__detail">
+        <aside
+          v-if="proxy.selected"
+          class="p-history__detail"
+          :class="{ 'is-dragging': detailPanel.dragging.value }"
+          :style="{ width: `${detailPanel.width.value}px` }"
         >
-          <span v-if="row.source === 'replay'" class="p-proxy-history__rail" />
+          <PResizeHandle :panel="detailPanel" edge="start" label="Resize request panel" />
 
-          <span class="p-proxy-history__cell p-proxy-history__method" :style="{ color: methodColor(row.method) }">
-            {{ row.method }}
-          </span>
-
-          <span class="p-proxy-history__cell p-proxy-history__host">
-            <PIcon v-if="row.is_https" name="lock" :size="9" class="p-proxy-history__lock" />
-            <span class="p-proxy-history__truncate">{{ row.host }}</span>
-          </span>
-
-          <span class="p-proxy-history__cell p-proxy-history__path">
-            <span v-if="row.source === 'replay'" class="p-proxy-history__tag">replay</span>{{ row.path }}
-          </span>
-
-          <span class="p-proxy-history__cell p-proxy-history__h-right" :style="{ color: rowColor(row) }">
-            {{ statusLabel(row) }}
-          </span>
-
-          <span class="p-proxy-history__cell p-proxy-history__h-right p-proxy-history__sub">
-            {{ formatBytes(row.size) }}
-          </span>
-
-          <span class="p-proxy-history__cell p-proxy-history__h-right p-proxy-history__sub">
-            {{ row.dur }}ms
-          </span>
-
-          <span class="p-proxy-history__cell p-proxy-history__waterfall">
-            <span
-              class="p-proxy-history__bar-mark"
-              :style="{
-                left: `${rowStartPct(row)}%`,
-                width: `${rowWidthPct(row)}%`,
-                background: rowColor(row),
-              }"
-            />
-          </span>
-        </button>
-
-        <div v-if="!filtered.length" class="p-proxy-history__none">No loaded requests match these filters.</div>
-
-        <div v-if="!proxy.exhausted" class="p-proxy-history__older">
-          <PButton variant="ghost" :disabled="loadingOlder || proxy.loading" @click="loadOlder">
-            {{ loadingOlder ? 'Loading…' : 'Load older' }}
-          </PButton>
-        </div>
-      </div>
-
-      <Transition name="p-proxy-history__detail">
-        <aside v-if="proxy.selected" class="p-proxy-history__detail">
-          <div class="p-proxy-history__detail-close">
-            <PIconButton tooltip="Close detail" tooltip-position="left" @click="closeDetail">
-              <PIcon name="close" :size="12" />
-            </PIconButton>
-          </div>
+          <button type="button" class="p-history__close" aria-label="Close request panel" @click="proxy.clearSelection()">
+            <PIcon name="close" :size="14" />
+          </button>
 
           <PProxyDetail :request="proxy.selected" @repeat="(send: boolean) => emit('repeat', send)" />
         </aside>
       </Transition>
     </div>
-  </template>
+  </div>
 </template>
 
 <style scoped>
-.p-proxy-history__bar {
+.p-history {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.p-history__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  flex-shrink: 0;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.p-history__search {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg-elev);
-  flex-shrink: 0;
+  width: min(380px, 34vw);
+  height: 34px;
+  padding: 0 8px 0 12px;
+  margin-right: 6px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-faint);
+  transition: box-shadow var(--dur-fast) var(--ease);
 }
 
-.p-proxy-history__filter-btn {
+.p-history__search:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--focus),
+    0 0 0 3px var(--accent-soft);
+}
+
+.p-history__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--fg);
+}
+
+.p-history__search input::placeholder {
+  color: var(--fg-faint);
+}
+
+.p-history__search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.p-history__search kbd {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--fg-subtle);
+}
+
+.p-history__filter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  font-size: var(--t-sm);
-  font-weight: 500;
-  color: var(--fg-muted);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--r-2);
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+  white-space: nowrap;
   transition:
-    background var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease);
+    box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
-.p-proxy-history__filter-btn:hover {
+.p-history__filter:hover,
+.p-history__filter[data-state='open'] {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--fg-muted);
+}
+
+.p-history__filter b {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-history__filter.is-set {
+  box-shadow: inset 0 0 0 1px var(--accent-strong);
+}
+
+.p-history__filter svg {
+  color: var(--fg-faint);
+}
+
+.p-history__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+}
+
+.p-history__clear {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+
+.p-history__clear:hover {
   color: var(--fg);
   background: var(--hover);
 }
 
-.p-proxy-history__filter-btn.is-active {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.p-proxy-history__filter-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: var(--r-full);
-  background: var(--accent);
-  color: var(--accent-text);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.p-proxy-history__clear {
-  height: 26px;
-  padding: 0 8px;
-  font-size: var(--t-sm);
-  font-weight: 500;
-  color: var(--fg-subtle);
-  border-radius: var(--r-2);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.p-proxy-history__clear:hover {
-  color: var(--fg);
-}
-
-.p-proxy-history__spacer {
+.p-history__spacer {
   flex: 1;
 }
 
-.p-proxy-history__count {
-  display: inline-flex;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-muted);
+.p-history__count {
+  font-size: 12.5px;
+  color: var(--fg-faint);
+  white-space: nowrap;
+  margin-right: 4px;
 }
 
-.p-proxy-history__count-of {
+.p-history__count b {
+  font-weight: 500;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.p-history__menu-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   color: var(--fg-faint);
 }
 
-.p-proxy-history__advanced {
+.p-history__body {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  gap: 18px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
-  flex-shrink: 0;
 }
 
-.p-proxy-history__group {
+.p-history__none {
+  flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--fg-subtle);
 }
 
-.p-proxy-history__chips {
+.p-history__none button {
+  font-size: 12.5px;
+  color: var(--accent);
+}
+
+.p-history__detail {
+  position: relative;
+  flex-shrink: 0;
   display: flex;
-  gap: 4px;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  transition: width 320ms var(--ease-out);
 }
 
-.p-proxy-history__advanced-enter-active,
-.p-proxy-history__advanced-leave-active {
+.p-history__detail.is-dragging {
+  transition: none;
+}
+
+.p-history__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-2);
+  color: var(--fg-faint);
+}
+
+.p-history__close:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-history__detail-enter-active {
   transition:
-    opacity var(--dur-fast) var(--ease),
-    max-height var(--dur) var(--ease-out);
-  overflow: hidden;
-  max-height: 60px;
+    opacity 220ms var(--ease-out),
+    transform 280ms var(--ease-out);
 }
 
-.p-proxy-history__advanced-enter-from,
-.p-proxy-history__advanced-leave-to {
+.p-history__detail-leave-active {
+  transition:
+    opacity 140ms var(--ease),
+    transform 140ms var(--ease);
+}
+
+.p-history__detail-enter-from,
+.p-history__detail-leave-to {
   opacity: 0;
-  max-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
+  transform: translateX(16px);
 }
 
-.p-proxy-history__split {
+.p-history__empty {
   flex: 1;
   display: flex;
   min-height: 0;
 }
 
-.p-proxy-history__list {
+.p-history__empty > :only-child {
   flex: 1;
-  overflow: auto;
-  min-width: 0;
 }
 
-.p-proxy-history__head,
-.p-proxy-history__row {
+.p-history__loading {
   display: grid;
-  grid-template-columns: 64px 140px minmax(0, 1fr) 60px 64px 64px 180px;
-  gap: 12px;
-  align-items: center;
-  padding: 6px 16px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  align-content: start;
+  gap: 14px;
+  padding: 18px 24px;
 }
 
-.p-proxy-history__head {
-  padding: 9px 16px;
-  position: sticky;
-  top: 0;
-  background: var(--bg);
-  z-index: 1;
-  border-bottom: 1px solid var(--line);
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  color: var(--fg-subtle);
-  font-weight: 500;
-  font-family: var(--font-sans);
-}
-
-.p-proxy-history__h-right {
-  text-align: right;
-}
-
-.p-proxy-history__h-method {
-  /* keeps header alignment with the row's method cell */
-}
-
-.p-proxy-history__row {
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  cursor: pointer;
-  position: relative;
-  border-bottom: 1px solid var(--line-soft);
-  transition: background var(--dur-fast) var(--ease);
-}
-
-.p-proxy-history__row:hover {
-  background: var(--hover);
-}
-
-.p-proxy-history__row.is-selected {
-  background: var(--selected);
-}
-
-.p-proxy-history__rail {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--accent);
-}
-
-.p-proxy-history__cell {
-  min-width: 0;
-}
-
-.p-proxy-history__method {
-  font-weight: 600;
-}
-
-.p-proxy-history__host {
-  color: var(--fg-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-}
-
-.p-proxy-history__lock {
-  color: var(--fg-faint);
-  flex-shrink: 0;
-}
-
-.p-proxy-history__truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.p-proxy-history__path {
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.p-proxy-history__sub {
-  color: var(--fg-subtle);
-  font-variant-numeric: tabular-nums;
-}
-
-.p-proxy-history__waterfall {
-  position: relative;
-  height: 14px;
-}
-
-.p-proxy-history__bar-mark {
-  position: absolute;
-  top: 5px;
-  height: 4px;
-  opacity: 0.7;
-  border-radius: 999px;
-}
-
-.p-proxy-history__detail {
-  position: relative;
-  width: 460px;
-  flex-shrink: 0;
-  border-left: 1px solid var(--line);
-  background: var(--bg-elev);
+.p-history__bone-row {
   display: flex;
+  gap: 18px;
 }
 
-.p-proxy-history__detail-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-}
-
-.p-proxy-history__detail-enter-active,
-.p-proxy-history__detail-leave-active {
-  transition:
-    width var(--dur) var(--ease-out),
-    opacity var(--dur) var(--ease-out);
-}
-
-.p-proxy-history__detail-enter-from,
-.p-proxy-history__detail-leave-to {
-  width: 0;
-  opacity: 0;
-}
-
-.p-proxy-history__empty {
-  flex: 1;
-  display: flex;
-  padding: 40px;
-}
-
-.p-proxy-history__ca {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  font-size: var(--t-sm);
-  font-weight: 500;
-  color: var(--fg);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-2);
-  text-decoration: none;
-  transition: background var(--dur-fast) var(--ease);
-}
-
-.p-proxy-history__ca:hover {
-  background: var(--hover);
-}
-
-.p-proxy-history__row.is-muted {
-  opacity: 0.5;
-}
-
-.p-proxy-history__row.is-muted.is-selected {
-  opacity: 0.8;
-}
-
-.p-proxy-history__tag {
-  margin-right: 6px;
-  padding: 0 4px;
-  font-size: 9.5px;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  color: var(--accent);
-  border: 1px solid var(--accent-soft);
-  border-radius: var(--r-1);
-}
-
-.p-proxy-history__none {
-  padding: 24px 16px;
-  font-size: var(--t-sm);
-  color: var(--fg-subtle);
-}
-
-.p-proxy-history__older {
-  display: flex;
-  justify-content: center;
-  padding: 12px 16px 16px;
+.p-history__bone-row span {
+  height: 12px;
+  border-radius: 4px;
 }
 </style>

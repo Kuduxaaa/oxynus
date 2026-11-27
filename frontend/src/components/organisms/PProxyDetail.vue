@@ -1,47 +1,55 @@
 <script setup lang="ts">
 /**
- * Selected-request detail aside: raw request, raw response, headers, and
- * cookies parsed from the real `Cookie` and `Set-Cookie` headers.
+ * Detail of the selected exchange.
  *
- * The summary row comes from the history list; the full exchange is the
- * proxy store's `detail`, loaded when the row is selected.
+ * A compact summary sits on top. Below it the request and the response
+ * are kept clearly apart: either one at a time behind a segmented switch,
+ * or both in Split layout as two separate cards with a draggable divider.
+ * Cookies sent and set get their own view when there are any. The chosen
+ * view, layout and split ratio are remembered as interface preferences.
  */
 
+import { useLocalStorage } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import PIcon from '../atoms/PIcon.vue'
 import PButton from '../atoms/PButton.vue'
+import PMessageView from './PMessageView.vue'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-import { formatBytes, methodColor, statusColor } from '@/utils/format'
-import type { FlowDetail, HeaderPair, MessageBody } from '@/api/types'
+import { useVaultsStore } from '@/stores/vaults'
+import { formatBytes } from '@/utils/format'
+import { curlCommand, requestHead, responseHead } from '@/utils/httpMessage'
+import type { FlowDetail } from '@/api/types'
 import type { ProxyEntry } from '@/types'
+
+type View = 'request' | 'response' | 'cookies'
 
 interface Props {
   request: ProxyEntry
+}
+
+interface Cookie {
+  name:   string
+  value:  string
+  domain: string
+  flags:  string
 }
 
 const props = defineProps<Props>()
 
 const emit = defineEmits<{ repeat: [send: boolean] }>()
 
-type DetailTab = 'request' | 'response' | 'headers' | 'cookies'
-
-interface Cookie {
-  name: string
-  value: string
-  domain: string
-  flags: string
-}
-
 const proxy = useProxyStore()
-
 const ui = useUiStore()
+const vaults = useVaultsStore()
 
-const tab = ref<DetailTab>('request')
+const view = useLocalStorage<View>('phantom.detail.view', 'response')
+const split = useLocalStorage<boolean>('phantom.detail.split', false)
+const ratio = useLocalStorage<number>('phantom.detail.ratio', 0.45)
 
-/**
- * Full exchange for this row, or null while it is still loading.
- */
+const stack = ref<HTMLElement | null>(null)
+const resizing = ref<boolean>(false)
+
 const flow = computed<FlowDetail | null>(() => (proxy.detail?.id === props.request.id ? proxy.detail : null))
 
 const cookies = computed<Cookie[]>(() => {
@@ -50,7 +58,7 @@ const cookies = computed<Cookie[]>(() => {
   }
 
   const sent = flow.value.request_headers
-    .filter(([key]) => key.toLowerCase() === 'cookie')
+    .filter(([name]) => name.toLowerCase() === 'cookie')
     .flatMap(([, value]) => value.split(';'))
     .map((pair) => pair.trim())
     .filter(Boolean)
@@ -61,12 +69,12 @@ const cookies = computed<Cookie[]>(() => {
     })
 
   const set = flow.value.response_headers
-    .filter(([key]) => key.toLowerCase() === 'set-cookie')
+    .filter(([name]) => name.toLowerCase() === 'set-cookie')
     .map(([, value]) => {
       const [pair = '', ...attributes] = value.split(';').map((part) => part.trim())
       const [name = '', ...rest] = pair.split('=')
-      const domain = attributes.find((attr) => attr.toLowerCase().startsWith('domain='))
-      const flags = attributes.filter((attr) => !attr.includes('=')).join(' ')
+      const domain = attributes.find((attribute) => attribute.toLowerCase().startsWith('domain='))
+      const flags = attributes.filter((attribute) => !attribute.includes('=')).join(' ')
 
       return { name, value: rest.join('='), domain: domain ? domain.slice(7) : '—', flags: flags || 'set' }
     })
@@ -74,397 +82,468 @@ const cookies = computed<Cookie[]>(() => {
   return [...sent, ...set]
 })
 
-const tabs = computed<{ id: DetailTab; label: string }[]>(() => [
-  { id: 'request', label: 'Request' },
-  { id: 'response', label: 'Response' },
-  { id: 'headers', label: 'Headers' },
-  ...(cookies.value.length ? [{ id: 'cookies' as const, label: 'Cookies' }] : []),
-])
+const statusClass = computed<string>(() => `tok-status-${String(props.request.status)[0] ?? '0'}`)
 
-const httpVersion = computed<string>(() => {
-  const version = flow.value?.http_version
+const activeView = computed<View>(() => (view.value === 'cookies' && !cookies.value.length ? 'response' : view.value))
 
-  if (!version) {
-    return 'HTTP/1.1'
+const showRequest = computed<boolean>(() => activeView.value === 'request' || (split.value && activeView.value !== 'cookies'))
+const showResponse = computed<boolean>(() => activeView.value === 'response' || (split.value && activeView.value !== 'cookies'))
+
+watch(split, (value) => {
+  if (value && view.value === 'cookies') {
+    view.value = 'response'
   }
-
-  return version.toUpperCase().startsWith('HTTP') ? version : `HTTP/${version}`
 })
 
-watch(
-  () => cookies.value.length,
-  (count) => {
-    if (!count && tab.value === 'cookies') {
-      tab.value = 'request'
-    }
-  },
-)
-
-/**
- * Render a captured body as text, or describe it when it cannot be shown.
- */
-function bodyText(body: MessageBody | null): string {
-  if (!body || body.size === 0) {
-    return ''
-  }
-
-  if (body.encoding === 'base64') {
-    return `[binary body, ${body.size.toLocaleString()} bytes]`
-  }
-
-  return body.content
+function bodyUrl(part: 'request' | 'response'): string {
+  return `/api/v1/vaults/${vaults.activeId}/flows/${props.request.id}/body/${part}`
 }
 
-function headerLines(headers: HeaderPair[]): string {
-  return headers.map(([key, value]) => `${key}: ${value}`).join('\n')
-}
-
-function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`
-}
-
-/**
- * Copy the request as a cURL command. Binary bodies are left out.
- */
 async function copyCurl(): Promise<void> {
   if (!flow.value) {
     return
   }
 
-  const parts = [`curl -X ${flow.value.method} ${shellQuote(flow.value.url)}`]
-
-  for (const [key, value] of flow.value.request_headers) {
-    if (key.toLowerCase() !== 'content-length') {
-      parts.push(`-H ${shellQuote(`${key}: ${value}`)}`)
-    }
-  }
-
-  const body = flow.value.request_body
-  const binary = body?.encoding === 'base64'
-
-  if (body && body.size > 0 && !binary) {
-    parts.push(`--data-raw ${shellQuote(body.content)}`)
-  }
+  const { command, binary } = curlCommand(flow.value)
 
   try {
-    await navigator.clipboard.writeText(parts.join(' \\\n  '))
+    await navigator.clipboard.writeText(command)
     ui.notify(binary ? 'Copied cURL command (binary body left out)' : 'Copied cURL command')
-  } catch {
-    ui.notify('Clipboard is not available here', 'danger')
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
+/**
+ * Drag the divider between the request and response cards.
+ */
+function onDividerDown(event: PointerEvent): void {
+  const box = stack.value?.getBoundingClientRect()
+
+  if (!box) {
+    return
+  }
+
+  event.preventDefault()
+  resizing.value = true
+  document.body.classList.add('is-resizing-rows')
+
+  const onMove = (move: PointerEvent): void => {
+    ratio.value = Math.min(0.8, Math.max(0.2, (move.clientY - box.top) / box.height))
+  }
+
+  const onUp = (): void => {
+    resizing.value = false
+    document.body.classList.remove('is-resizing-rows')
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+  }
+
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+}
+
+function onDividerKey(event: KeyboardEvent): void {
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    event.preventDefault()
+    ratio.value = Math.min(0.8, Math.max(0.2, ratio.value + (event.key === 'ArrowDown' ? 0.05 : -0.05)))
   }
 }
 </script>
 
 <template>
-  <aside class="p-proxy-detail">
-    <header class="p-proxy-detail__head">
-      <div class="p-proxy-detail__id">
-        {{ request.source === 'replay' ? 'Replay' : 'Request' }} · #{{ request.id }}
+  <aside class="p-detail">
+    <header class="p-detail__head">
+      <div class="p-detail__url" :title="`${request.scheme}://${request.host}${request.path}`">
+        <span class="tok-method" :class="`tok-method-${request.method.toLowerCase()}`">{{ request.method }}</span>
+        <span class="p-detail__host">{{ request.host }}</span><span class="p-detail__path">{{ request.path }}</span>
       </div>
 
-      <div class="p-proxy-detail__line">
-        <span
-          class="pill p-proxy-detail__method"
-          :style="{ background: methodColor(request.method), color: 'var(--accent-text)' }"
-        >{{ request.method }}</span>
-        <span class="p-proxy-detail__url">
-          {{ request.scheme }}://{{ request.host }}{{ request.path }}
-        </span>
+      <div class="p-detail__meta">
+        <span v-if="request.error" class="p-detail__badge is-err">Failed</span>
+        <span v-else-if="request.status" class="p-detail__badge tok-status" :class="statusClass">{{ request.status }}</span>
+        <span>{{ request.dur }} ms</span>
+        <span>{{ formatBytes(request.size) }}</span>
+        <span v-if="request.source === 'replay'" class="p-detail__badge">Replay</span>
       </div>
 
-      <div class="p-proxy-detail__quick">
-        <PButton size="sm" variant="ghost" :disabled="!flow" @click="emit('repeat', true)">
-          <template #icon><PIcon name="refresh" :size="11" /></template>Replay
+      <div class="p-detail__actions">
+        <PButton size="sm" variant="secondary" :disabled="!flow" @click="emit('repeat', false)">
+          <template #icon><PIcon name="arrow-right" :size="12" /></template>Repeater
         </PButton>
-        <PButton size="sm" variant="ghost" :disabled="!flow" @click="emit('repeat', false)">
-          <template #icon><PIcon name="arrow-right" :size="11" /></template>To repeater
+        <PButton size="sm" variant="ghost" :disabled="!flow" @click="emit('repeat', true)">
+          <template #icon><PIcon name="refresh" :size="12" /></template>Replay
         </PButton>
         <PButton size="sm" variant="ghost" :disabled="!flow" @click="copyCurl">
-          <template #icon><PIcon name="copy" :size="11" /></template>cURL
+          <template #icon><PIcon name="copy" :size="12" /></template>cURL
         </PButton>
       </div>
     </header>
 
-    <div class="p-proxy-detail__tabs">
+    <div class="p-detail__switch">
+      <div class="p-detail__segments" role="tablist" aria-label="Exchange part">
+        <button
+          type="button"
+          role="tab"
+          class="p-detail__segment"
+          :class="{ 'is-active': activeView === 'request' || (split && activeView !== 'cookies') }"
+          :aria-selected="activeView === 'request'"
+          @click="view = 'request'"
+        >
+          Request
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="p-detail__segment"
+          :class="{ 'is-active': activeView === 'response' || (split && activeView !== 'cookies') }"
+          :aria-selected="activeView === 'response'"
+          @click="view = 'response'"
+        >
+          Response
+          <span v-if="request.status" class="tok-status" :class="statusClass">{{ request.status }}</span>
+        </button>
+
+        <button
+          v-if="cookies.length"
+          type="button"
+          role="tab"
+          class="p-detail__segment"
+          :class="{ 'is-active': activeView === 'cookies' }"
+          :aria-selected="activeView === 'cookies'"
+          @click="view = 'cookies'"
+        >
+          Cookies <em>{{ cookies.length }}</em>
+        </button>
+      </div>
+
       <button
-        v-for="t in tabs"
-        :key="t.id"
         type="button"
-        class="p-proxy-detail__tab"
-        :class="{ 'is-active': tab === t.id }"
-        @click="tab = t.id"
-      >{{ t.label }}</button>
+        class="p-detail__layout"
+        :class="{ 'is-on': split }"
+        :aria-pressed="split"
+        :title="split ? 'Show one at a time' : 'Show request and response together'"
+        @click="split = !split"
+      >
+        <PIcon name="sidebar" :size="14" />
+        Split
+      </button>
     </div>
 
-    <div class="p-proxy-detail__body">
-      <div v-if="!flow" class="p-proxy-detail__note">Loading exchange…</div>
+    <div v-if="!flow" class="p-detail__loading">
+      <div v-for="line in 7" :key="line" class="phantom-skeleton p-detail__bone" :style="{ width: `${92 - line * 8}%` }" />
+    </div>
 
-      <template v-else-if="tab === 'request'">
-        <pre class="p-proxy-detail__pre"><code><span :style="{ color: methodColor(flow.method) }">{{ flow.method }}</span> <span class="p-proxy-detail__path">{{ request.path }}</span> {{ httpVersion }}
-<template v-for="([k, v], i) in flow.request_headers" :key="i"><span class="p-proxy-detail__h">{{ k }}:</span> {{ v }}
-</template><template v-if="bodyText(flow.request_body)">
-{{ bodyText(flow.request_body) }}</template></code></pre>
+    <div v-else-if="activeView === 'cookies'" class="p-detail__cookies">
+      <div class="p-detail__crow is-head">
+        <span>Name</span><span>Value</span><span>Domain</span><span>Flags</span>
+      </div>
+      <div v-for="(cookie, index) in cookies" :key="index" class="p-detail__crow">
+        <span class="is-name" :title="cookie.name">{{ cookie.name }}</span>
+        <span :title="cookie.value">{{ cookie.value }}</span>
+        <span :title="cookie.domain">{{ cookie.domain }}</span>
+        <span :title="cookie.flags">{{ cookie.flags }}</span>
+      </div>
+    </div>
 
-        <div v-if="flow.request_body?.truncated" class="p-proxy-detail__note">
-          Body truncated · {{ formatBytes(flow.request_body.size) }} in total
-        </div>
-      </template>
+    <div
+      v-else
+      ref="stack"
+      class="p-detail__stack"
+      :class="{ 'is-split': split, 'is-resizing': resizing }"
+      :style="split ? { gridTemplateRows: `minmax(0, ${ratio}fr) 10px minmax(0, ${1 - ratio}fr)` } : undefined"
+    >
+      <section v-if="showRequest" class="p-detail__card">
+        <PMessageView label="Request" :head="requestHead(flow)" :body="flow.request_body" :download-url="bodyUrl('request')" />
+      </section>
 
-      <template v-else-if="tab === 'response'">
-        <div v-if="flow.error" class="p-proxy-detail__note p-proxy-detail__note--err">
+      <div
+        v-if="split"
+        class="p-detail__divider"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Resize request and response"
+        tabindex="0"
+        @pointerdown="onDividerDown"
+        @dblclick="ratio = 0.45"
+        @keydown="onDividerKey"
+      />
+
+      <section v-if="showResponse" class="p-detail__card">
+        <div v-if="flow.error" class="p-detail__error">
+          <PIcon name="close" :size="13" />
           Request failed: {{ flow.error }}
         </div>
 
-        <div v-else-if="flow.status_code === null" class="p-proxy-detail__note">No response was recorded.</div>
-
-        <template v-else>
-          <pre class="p-proxy-detail__pre"><code>{{ httpVersion }} <span :style="{ color: statusColor(flow.status_code) }">{{ flow.status_code }}</span><template v-if="flow.duration_ms !== null"> <span class="p-proxy-detail__h">· {{ flow.duration_ms }}ms</span></template>
-<template v-for="([k, v], i) in flow.response_headers" :key="i"><span class="p-proxy-detail__h">{{ k }}:</span> {{ v }}
-</template><template v-if="bodyText(flow.response_body)">
-{{ bodyText(flow.response_body) }}</template></code></pre>
-
-          <div v-if="flow.response_body?.truncated" class="p-proxy-detail__note">
-            Body truncated · {{ formatBytes(flow.response_body.size) }} in total
-          </div>
-        </template>
-      </template>
-
-      <div v-else-if="tab === 'headers'" class="p-proxy-detail__headers">
-        <div class="p-proxy-detail__hgroup">
-          <div class="label p-proxy-detail__hgroup-label">Request headers</div>
-          <div class="p-proxy-detail__htable">
-            <div v-for="([k, v], i) in flow.request_headers" :key="i" class="p-proxy-detail__hrow">
-              <span class="p-proxy-detail__hkey">{{ k }}</span>
-              <span class="p-proxy-detail__hval">{{ v }}</span>
-            </div>
-            <div v-if="!flow.request_headers.length" class="p-proxy-detail__hrow">
-              <span class="p-proxy-detail__hkey">None</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="p-proxy-detail__hgroup">
-          <div class="label p-proxy-detail__hgroup-label">Response headers</div>
-          <div class="p-proxy-detail__htable">
-            <div v-for="([k, v], i) in flow.response_headers" :key="i" class="p-proxy-detail__hrow">
-              <span class="p-proxy-detail__hkey">{{ k }}</span>
-              <span class="p-proxy-detail__hval">{{ v }}</span>
-            </div>
-            <div v-if="!flow.response_headers.length" class="p-proxy-detail__hrow">
-              <span class="p-proxy-detail__hkey">None</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div v-else-if="tab === 'cookies'" class="p-proxy-detail__cookies">
-        <div class="label p-proxy-detail__hgroup-label">Cookies</div>
-        <div class="p-proxy-detail__ctable">
-          <div v-for="h in ['Name', 'Value', 'Domain', 'Flags']" :key="h" class="label p-proxy-detail__chead">
-            {{ h }}
-          </div>
-          <template v-for="(c, ri) in cookies" :key="ri">
-            <div class="p-proxy-detail__ccell is-name" :title="c.name">{{ c.name }}</div>
-            <div class="p-proxy-detail__ccell" :title="c.value">{{ c.value }}</div>
-            <div class="p-proxy-detail__ccell" :title="c.domain">{{ c.domain }}</div>
-            <div class="p-proxy-detail__ccell" :title="c.flags">{{ c.flags }}</div>
-          </template>
-        </div>
-      </div>
+        <PMessageView
+          v-else
+          label="Response"
+          :head="responseHead(flow)"
+          :body="flow.response_body"
+          :mime="flow.mime_type"
+          :download-url="bodyUrl('response')"
+          empty-text="No response was recorded"
+        />
+      </section>
     </div>
   </aside>
 </template>
 
 <style scoped>
-.p-proxy-detail {
-  width: 480px;
-  flex-shrink: 0;
-  border-left: 1px solid var(--line);
-  background: var(--bg-elev);
+.p-detail {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.p-proxy-detail__head {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
+.p-detail__head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 12px 18px;
 }
 
-.p-proxy-detail__id {
-  font-size: 10.5px;
+.p-detail__url {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-right: 32px;
   font-family: var(--font-mono);
-  color: var(--fg-subtle);
-  margin-bottom: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 13px;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-.p-proxy-detail__line {
+.p-detail__host {
+  color: var(--fg-subtle);
+}
+
+.p-detail__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-detail__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.p-detail__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.p-detail__badge.is-err {
+  color: var(--err);
+  background: var(--sev-critical-bg);
+}
+
+.p-detail__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.p-detail__switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 12px 18px;
+}
+
+.p-detail__segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-detail__segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg-subtle);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+
+.p-detail__segment:hover {
+  color: var(--fg-muted);
+}
+
+.p-detail__segment.is-active {
+  color: var(--fg);
+  background: var(--surface-3);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.p-detail__segment .tok-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.p-detail__segment em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-detail__layout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  margin-left: auto;
+  border-radius: var(--r-2);
+  font-size: 12px;
+  color: var(--fg-faint);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.p-detail__layout:hover {
+  color: var(--fg-muted);
+  background: var(--hover);
+}
+
+.p-detail__layout.is-on {
+  color: var(--fg);
+  background: var(--active);
+}
+
+.p-detail__stack {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0 10px 10px;
+}
+
+.p-detail__card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-3);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.p-detail__divider {
+  position: relative;
+  cursor: row-resize;
+  outline: none;
+}
+
+.p-detail__divider::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 4px;
+  translate: -50% -50%;
+  border-radius: 2px;
+  background: var(--line-strong);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    width var(--dur) var(--ease-out);
+}
+
+.p-detail__divider:hover::after,
+.p-detail__divider:focus-visible::after,
+.is-resizing .p-detail__divider::after {
+  width: 56px;
+  background: var(--accent);
+}
+
+.p-detail__error {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
-}
-
-.p-proxy-detail__method {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  border: 0;
-}
-
-.p-proxy-detail__url {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-}
-
-.p-proxy-detail__quick {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.p-proxy-detail__tabs {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-  padding: 0 16px;
-  flex-shrink: 0;
-}
-
-.p-proxy-detail__tab {
-  padding: 8px 10px;
-  font-size: var(--t-sm);
-  font-weight: 500;
-  color: var(--fg-subtle);
-  border-bottom: 1.5px solid transparent;
-  margin-bottom: -1px;
-}
-
-.p-proxy-detail__tab.is-active {
-  color: var(--fg);
-  border-bottom-color: var(--fg);
-}
-
-.p-proxy-detail__body {
-  flex: 1;
-  overflow: auto;
-  min-height: 0;
-}
-
-.p-proxy-detail__pre {
-  margin: 0;
   padding: 16px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.7;
-  color: var(--fg);
-  white-space: pre-wrap;
-  word-break: break-all;
+  font-size: 12.5px;
+  color: var(--err);
 }
 
-.p-proxy-detail__h {
-  color: var(--fg-subtle);
-}
-
-.p-proxy-detail__path {
-  color: var(--accent);
-}
-
-.p-proxy-detail__headers {
-  padding: 12px;
-}
-
-.p-proxy-detail__hgroup {
-  margin-bottom: 14px;
-}
-
-.p-proxy-detail__hgroup-label {
-  margin-bottom: 6px;
-  padding: 0 4px;
-}
-
-.p-proxy-detail__htable {
-  border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  background: var(--surface);
-}
-
-.p-proxy-detail__hrow {
+.p-detail__loading {
   display: grid;
-  grid-template-columns: 160px 1fr;
-  padding: 6px 10px;
-  gap: 12px;
-  align-items: baseline;
-  border-top: 1px solid var(--line-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  gap: 10px;
+  padding: 8px 18px;
 }
 
-.p-proxy-detail__hrow:first-child {
-  border-top: 0;
+.p-detail__bone {
+  height: 12px;
 }
 
-.p-proxy-detail__hkey {
-  color: var(--fg-subtle);
+.p-detail__cookies {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0 10px 10px;
+  padding: 6px;
+  border-radius: var(--r-3);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.p-proxy-detail__hval {
-  color: var(--fg);
-  word-break: break-all;
-}
-
-.p-proxy-detail__cookies {
-  padding: 12px;
-}
-
-.p-proxy-detail__ctable {
+.p-detail__crow {
   display: grid;
-  grid-template-columns: 110px 1fr 80px 60px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.p-proxy-detail__chead {
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg-elev);
-}
-
-.p-proxy-detail__ccell {
-  padding: 6px 10px;
+  grid-template-columns: 1fr 1.4fr 1fr 0.8fr;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--r-1);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--fg-muted);
-  border-top: 1px solid var(--line-soft);
+}
+
+.p-detail__crow:not(.is-head):hover {
+  background: var(--hover);
+}
+
+.p-detail__crow.is-head {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-detail__crow span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.p-proxy-detail__ccell.is-name {
+.p-detail__crow .is-name {
   color: var(--fg);
-}
-
-.p-proxy-detail__note {
-  padding: 0 16px 16px;
-  font-size: 11px;
-  color: var(--fg-subtle);
-}
-
-.p-proxy-detail__note:first-child {
-  padding-top: 16px;
-}
-
-.p-proxy-detail__note--err {
-  color: var(--err);
-  font-family: var(--font-mono);
-  word-break: break-word;
 }
 </style>

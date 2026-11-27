@@ -8,7 +8,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import PModal from '../atoms/PModal.vue'
+import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
@@ -197,11 +197,10 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <PModal
+  <PComposer
     :open="open"
     title="New scan"
     description="Crawl a target and run signatures against what it finds. Requests stay inside the vault scope."
-    size="md"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <PFormField
@@ -278,7 +277,7 @@ async function submit(): Promise<void> {
         {{ submitting ? 'Starting…' : 'Start scan' }}
       </PButton>
     </template>
-  </PModal>
+  </PComposer>
 </template>
 
 <style scoped>

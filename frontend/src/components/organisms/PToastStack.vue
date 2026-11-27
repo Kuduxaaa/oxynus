@@ -1,8 +1,12 @@
 <script setup lang="ts">
 /**
- * Short confirmations and errors raised through the UI store, announced
- * politely to screen readers.
+ * Short confirmations and errors raised through the UI store.
+ *
+ * They rise as pills at the bottom centre of the window, where the eye
+ * already is, newest closest to the edge, and are announced politely to
+ * screen readers.
  */
+
 import PIcon from '../atoms/PIcon.vue'
 import { useUiStore } from '@/stores/ui'
 
@@ -11,58 +15,129 @@ const ui = useUiStore()
 
 <template>
   <div class="p-toasts" role="status" aria-live="polite">
-    <div v-for="toast in ui.toasts" :key="toast.id" class="p-toast" :class="`p-toast--${toast.tone}`">
-      <span class="p-toast__text">{{ toast.text }}</span>
-      <button type="button" class="p-toast__close" aria-label="Dismiss" @click="ui.dismiss(toast.id)">
-        <PIcon name="close" :size="12" />
-      </button>
-    </div>
+    <TransitionGroup name="p-toast">
+      <div v-for="toast in ui.toasts" :key="toast.id" class="p-toast" :class="`p-toast--${toast.tone}`">
+        <span class="p-toast__icon">
+          <PIcon :name="toast.tone === 'danger' ? 'close' : 'check'" :size="12" />
+        </span>
+
+        <span class="p-toast__text">{{ toast.text }}</span>
+
+        <button type="button" class="p-toast__close" aria-label="Dismiss" @click="ui.dismiss(toast.id)">
+          <PIcon name="close" :size="12" />
+        </button>
+      </div>
+    </TransitionGroup>
   </div>
 </template>
 
 <style scoped>
 .p-toasts {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  left: 50%;
+  bottom: 24px;
   z-index: 900;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
+  translate: -50% 0;
+  pointer-events: none;
 }
 
 .p-toast {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 380px;
-  padding: 8px 8px 8px 12px;
-  font-size: var(--t-sm);
+  max-width: min(520px, calc(100vw - 48px));
+  height: 40px;
+  padding: 0 6px 0 8px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--fg);
-  background: var(--surface-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-2);
-  box-shadow: var(--shadow-2);
+  background: rgba(22, 22, 22, 0.86);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-radius: var(--r-full);
+  box-shadow: var(--shadow-floating);
+  pointer-events: auto;
 }
 
-.p-toast--danger {
-  border-color: var(--sev-critical-bd);
-  color: var(--sev-critical);
+.p-toast__icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--ok);
+  background: rgba(134, 199, 154, 0.14);
+}
+
+.p-toast--danger .p-toast__icon {
+  color: var(--err);
+  background: rgba(240, 122, 102, 0.14);
 }
 
 .p-toast__text {
   flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .p-toast__close {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
   display: inline-flex;
-  padding: 4px;
-  color: var(--fg-subtle);
-  border-radius: var(--r-1);
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--fg-faint);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
 }
 
 .p-toast__close:hover {
   color: var(--fg);
   background: var(--hover);
+}
+
+.p-toast-enter-active {
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 380ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.p-toast-leave-active {
+  position: absolute;
+  transition:
+    opacity 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+
+.p-toast-move {
+  transition: transform 300ms var(--ease-out);
+}
+
+.p-toast-enter-from {
+  opacity: 0;
+  transform: translateY(16px) scale(0.94);
+}
+
+.p-toast-leave-to {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-toast-enter-from,
+  .p-toast-leave-to {
+    transform: none;
+  }
 }
 </style>

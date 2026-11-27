@@ -1,19 +1,19 @@
 <script setup lang="ts">
 /**
- * Top-level application chrome: title bar, primary nav rail, routed view,
- * global command palette, dialogs and toasts.
+ * Top-level application chrome: navigation rail, routed page (sidebar and
+ * workspace sheet), global command palette, dialogs and toasts.
  *
  * Connects the realtime channel and loads the workspace on start. When the
  * backend cannot be reached it says so instead of showing an empty app.
- * Ctrl/Cmd+K toggles the palette; Escape closes the palette or the finding
- * inspector.
+ * Ctrl/Cmd+K toggles the palette, Ctrl/Cmd+B the sidebar; Escape closes
+ * the palette or the finding inspector.
  */
 import { onBeforeUnmount, onMounted } from 'vue'
 import { RouterView } from 'vue-router'
 import { realtime } from '@/api/realtime'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
-import PTitleBar from '@/components/organisms/PTitleBar.vue'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import PPrimaryNav from '@/components/organisms/PPrimaryNav.vue'
 import PCommandPalette from '@/components/organisms/PCommandPalette.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
@@ -27,17 +27,28 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
+import { useSidebarPanel } from '@/composables/usePanels'
 
 const ui = useUiStore()
 const vaults = useVaultsStore()
 const findings = useFindingsStore()
 const proxy = useProxyStore()
+const sidebar = useSidebarPanel()
 
 useKeybinding(
   'k',
   (event) => {
     event.preventDefault()
     ui.togglePalette()
+  },
+  { metaOrCtrl: true },
+)
+
+useKeybinding(
+  'b',
+  (event) => {
+    event.preventDefault()
+    sidebar.toggle()
   },
   { metaOrCtrl: true },
 )
@@ -75,39 +86,39 @@ function closeDialog(open: boolean): void {
 </script>
 
 <template>
-  <div class="p-app">
-    <PTitleBar />
+  <TooltipProvider :delay-duration="350" :skip-delay-duration="250">
+    <div class="p-app">
+      <div class="p-app__body">
+        <div v-if="vaults.error && !vaults.items.length" class="p-app__offline">
+          <PEmptyTorii
+            title="Phantom can't reach its backend"
+            :hint="`${vaults.error}. Start everything with python run.py from the project folder, or docker compose up.`"
+          >
+            <template #action>
+              <PButton variant="primary" @click="vaults.load()">Try again</PButton>
+            </template>
+          </PEmptyTorii>
+        </div>
 
-    <div class="p-app__body">
-      <div v-if="vaults.error && !vaults.items.length" class="p-app__offline">
-        <PEmptyTorii
-          title="Phantom can't reach its backend"
-          :hint="`${vaults.error}. Start everything with python run.py from the project folder, or docker compose up.`"
-        >
-          <template #action>
-            <PButton variant="primary" @click="vaults.load()">Try again</PButton>
-          </template>
-        </PEmptyTorii>
+        <template v-else>
+          <PPrimaryNav />
+          <RouterView v-slot="{ Component }">
+            <component :is="Component" :key="vaults.activeId ?? 0" />
+          </RouterView>
+        </template>
       </div>
 
-      <template v-else>
-        <PPrimaryNav />
-        <RouterView v-slot="{ Component }">
-          <component :is="Component" :key="vaults.activeId ?? 0" />
-        </RouterView>
-      </template>
+      <PCommandPalette />
+
+      <PNewVaultModal v-if="ui.dialog?.name === 'vault'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+      <PNewTargetModal v-if="ui.dialog?.name === 'target'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+      <PNewScanModal v-if="ui.dialog?.name === 'scan'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+      <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+      <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+
+      <PToastStack />
     </div>
-
-    <PCommandPalette />
-
-    <PNewVaultModal v-if="ui.dialog?.name === 'vault'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
-    <PNewTargetModal v-if="ui.dialog?.name === 'target'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
-    <PNewScanModal v-if="ui.dialog?.name === 'scan'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
-    <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
-    <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
-
-    <PToastStack />
-  </div>
+  </TooltipProvider>
 </template>
 
 <style scoped>
@@ -128,8 +139,6 @@ function closeDialog(open: boolean): void {
   display: flex;
   min-height: 0;
   overflow: hidden;
-  padding: 0 8px 8px 4px;
-  gap: 0;
 }
 
 .p-app__offline {

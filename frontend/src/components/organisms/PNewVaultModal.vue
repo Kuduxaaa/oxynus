@@ -7,7 +7,7 @@
  * Two-way bound via `v-model:open`.
  */
 import { computed, ref, watch } from 'vue'
-import PModal from '../atoms/PModal.vue'
+import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
@@ -118,11 +118,10 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <PModal
+  <PComposer
     :open="open"
     title="New vault"
     description="Track a bug bounty program — its scope, targets, and findings live inside the vault."
-    size="md"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <PFormField label="Program name" required>
@@ -161,7 +160,7 @@ async function submit(): Promise<void> {
         {{ submitting ? 'Creating…' : 'Create vault' }}
       </PButton>
     </template>
-  </PModal>
+  </PComposer>
 </template>
 
 <style scoped>

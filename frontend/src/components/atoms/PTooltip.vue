@@ -29,6 +29,8 @@ const props = withDefaults(defineProps<Props>(), {
   position: 'right',
 })
 
+defineOptions({ inheritAttrs: false })
+
 const OPEN_DELAY = 300
 const WARM_WINDOW = 350
 const GAP = 8
@@ -142,6 +144,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 <template>
   <span
     ref="root"
+    v-bind="$attrs"
     class="p-tooltip"
     @pointerenter="show"
     @pointerleave="hide"

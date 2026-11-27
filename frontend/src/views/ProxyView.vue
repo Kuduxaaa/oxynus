@@ -1,96 +1,63 @@
 <script setup lang="ts">
 /**
- * Proxy view: capture state and hosts sidebar, plus the History, Intercept,
- * Repeater and Timeline sub-tabs.
+ * Proxy page.
  *
- * The repeater stays mounted (hidden with `v-show`) so its tabs survive
- * switching sub-tabs. Requests reach it through its exposed `open` method.
+ * The sidebar switches between the proxy tools (History, Repeater,
+ * Timeline, Settings), the scope view and the hosts seen in history. The
+ * sheet has one compact header with the capture switch, then the active
+ * tool. The repeater stays mounted (hidden with `v-show`) so its tabs
+ * survive switching tools; requests reach it through its `open` method.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PProxyHistoryPane from '@/components/organisms/PProxyHistoryPane.vue'
-import PProxyInterceptPane from '@/components/organisms/PProxyInterceptPane.vue'
 import PProxyRepeaterPane from '@/components/organisms/PProxyRepeaterPane.vue'
+import PProxySettings from '@/components/organisms/PProxySettings.vue'
 import PProxyTimelinePane from '@/components/organisms/PProxyTimelinePane.vue'
-import PNavRow from '@/components/molecules/PNavRow.vue'
-import PPanelHeader from '@/components/molecules/PPanelHeader.vue'
-import type { PanelTab } from '@/components/molecules/PPanelHeader.vue'
-import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PIconButton from '@/components/atoms/PIconButton.vue'
 import PButton from '@/components/atoms/PButton.vue'
+import type { IconName } from '@/components/icons/icon-paths'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
-type ProxyTab = 'history' | 'intercept' | 'repeater' | 'timeline'
+type ProxyTool = 'history' | 'repeater' | 'timeline' | 'settings'
 
-const HOSTS_COLLAPSED = 5
+interface ToolItem {
+  id:     ProxyTool
+  label:  string
+  icon:   IconName
+  count?: number
+}
 
 const CONFIRM_MS = 4000
 
 const proxy = useProxyStore()
-
 const ui = useUiStore()
-
 const vaults = useVaultsStore()
 
-const tab = ref<ProxyTab>('history')
-
+const tool = ref<ProxyTool>('history')
 const scope = ref<'all' | 'in-scope'>('all')
-
 const hostFilter = ref<string | null>(null)
-
-const hostsExpanded = ref<boolean>(false)
-
 const toggling = ref<boolean>(false)
-
 const confirmingClear = ref<boolean>(false)
-
 const clearing = ref<boolean>(false)
-
 const repeater = ref<InstanceType<typeof PProxyRepeaterPane> | null>(null)
 
 let confirmTimer: number | undefined
 
-const address = computed<string>(() => (proxy.status ? `${proxy.status.host}:${proxy.status.port}` : ''))
+const tools = computed<ToolItem[]>(() => [
+  { id: 'history',  label: 'History',  icon: 'layers',   count: proxy.items.length },
+  { id: 'repeater', label: 'Repeater', icon: 'refresh',  count: repeater.value?.count ?? 0 },
+  { id: 'timeline', label: 'Timeline', icon: 'scan' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
+])
 
-const runningElsewhere = computed<boolean>(() => Boolean(proxy.status?.running && !proxy.capturingHere))
-
-/**
- * Plain-language capture state for the subtitle and the sidebar row.
- */
-const stateLabel = computed<string>(() => {
-  if (!proxy.status) {
-    return 'checking proxy'
-  }
-
-  if (proxy.capturingHere) {
-    return `listening · ${address.value}`
-  }
-
-  if (runningElsewhere.value) {
-    return `capturing into another vault · ${address.value}`
-  }
-
-  return 'stopped'
-})
-
-const toggleLabel = computed<string>(() => {
-  if (proxy.capturingHere) {
-    return 'Stop capture'
-  }
-
-  return runningElsewhere.value ? 'Capture here' : 'Start capture'
-})
+const title = computed<string>(() => tools.value.find((item) => item.id === tool.value)?.label ?? 'Proxy')
 
 const sortedHosts = computed(() => [...proxy.hosts].sort((a, b) => b.count - a.count))
-
-const visibleHosts = computed(() =>
-  hostsExpanded.value ? sortedHosts.value : sortedHosts.value.slice(0, HOSTS_COLLAPSED),
-)
 
 const totalCount = computed<number>(() => proxy.hosts.reduce((sum, host) => sum + host.count, 0))
 
@@ -98,35 +65,26 @@ const inScopeCount = computed<number>(() =>
   proxy.hosts.filter((host) => host.in_scope).reduce((sum, host) => sum + host.count, 0),
 )
 
-const scopes = computed(() => [
-  { id: 'all' as const, label: 'All hosts', count: totalCount.value },
-  { id: 'in-scope' as const, label: 'In-scope only', count: inScopeCount.value },
-])
+const address = computed<string>(() => (proxy.status ? `${proxy.status.host}:${proxy.status.port}` : ''))
 
-const tabs = computed<PanelTab[]>(() => [
-  { id: 'history', label: 'History', count: proxy.items.length },
-  { id: 'intercept', label: 'Intercept' },
-  { id: 'repeater', label: 'Repeater', count: repeater.value?.count ?? 0 },
-  { id: 'timeline', label: 'Timeline' },
-])
+const runningElsewhere = computed<boolean>(() => Boolean(proxy.status?.running && !proxy.capturingHere))
 
-const footer = computed<string>(() => {
-  if (!proxy.status) {
-    return 'proxy status unknown'
-  }
+const captureLabel = computed<string>(() => {
+  if (!proxy.status) return 'Checking proxy'
+  if (proxy.capturingHere) return 'Capturing'
+  if (runningElsewhere.value) return 'Capturing into another vault'
 
-  return proxy.status.running ? `proxy on ${address.value}` : `proxy stopped · ${address.value}`
+  return 'Stopped'
 })
 
-onMounted(() => {
-  proxy.loadStatus().catch(ui.fail)
+const captureAction = computed<string>(() => {
+  if (proxy.capturingHere) return 'Stop'
+
+  return runningElsewhere.value ? 'Capture here' : 'Start'
 })
 
 onBeforeUnmount(() => window.clearTimeout(confirmTimer))
 
-/**
- * Start, stop, or move capture to the active vault.
- */
 async function toggleCapture(): Promise<void> {
   toggling.value = true
 
@@ -165,35 +123,15 @@ async function clearHistory(): Promise<void> {
   }
 }
 
-function reload(): void {
-  if (proxy.loading) {
-    return
-  }
-
-  proxy.load().catch(ui.fail)
-  proxy.loadStatus().catch(ui.fail)
-}
-
-function toggleHost(host: string): void {
+function pickHost(host: string | null): void {
   hostFilter.value = hostFilter.value === host ? null : host
-  tab.value = 'history'
+  tool.value = 'history'
 }
 
-/**
- * Download the proxy CA certificate so HTTPS traffic can be inspected.
- */
-function downloadCa(): void {
-  if (!proxy.status?.ca_cert_url) {
-    return
-  }
-
-  const link = document.createElement('a')
-
-  link.href = proxy.status.ca_cert_url
-  link.download = ''
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
+function pickScope(value: 'all' | 'in-scope'): void {
+  scope.value = value
+  hostFilter.value = null
+  tool.value = 'history'
 }
 
 /**
@@ -205,242 +143,350 @@ function repeat(send: boolean): void {
   }
 
   repeater.value.open(proxy.detail, send)
-  tab.value = 'repeater'
+  tool.value = 'repeater'
 }
 </script>
 
 <template>
-  <PSecondaryNav title="Capture" :footer="footer">
-    <template #action>
-      <PIconButton tooltip="Reload history" @click="reload">
-        <PIcon name="refresh" :size="12" />
-      </PIconButton>
-    </template>
-
-    <PNavRow active label="Live capture" :sub="`${proxy.items.length} reqs · ${stateLabel}`">
-      <template #leading><PRunningPulse :paused="proxy.paused" /></template>
-    </PNavRow>
-
-    <PNavRow
-      v-if="proxy.status?.ca_cert_url"
-      label="CA certificate"
-      sub="Install it to inspect HTTPS"
-      @click="downloadCa"
-    >
-      <template #leading><PIcon name="lock" :size="12" /></template>
-      <template #trailing><PIcon name="external" :size="11" /></template>
-    </PNavRow>
-
-    <div v-if="proxy.status?.error" class="p-proxy__status-error">{{ proxy.status.error }}</div>
-
-    <div class="p-proxy__group">
-      <div class="label p-proxy__group-label">Scope</div>
-
+  <PSecondaryNav title="Proxy">
+    <nav class="p-proxy-nav" aria-label="Proxy tools">
       <button
-        v-for="s in scopes"
-        :key="s.id"
+        v-for="item in tools"
+        :key="item.id"
         type="button"
-        class="p-proxy__scope-btn"
-        :class="{ 'is-active': scope === s.id }"
-        @click="scope = s.id"
+        class="p-proxy-nav__item"
+        :class="{ 'is-active': tool === item.id }"
+        :aria-current="tool === item.id ? 'page' : undefined"
+        @click="tool = item.id"
       >
-        <span>{{ s.label }}</span>
-        <span class="tabular p-proxy__scope-count">{{ s.count }}</span>
+        <PIcon :name="item.icon" :size="15" />
+        <span>{{ item.label }}</span>
+        <span v-if="item.count" class="p-proxy-nav__count">{{ item.count.toLocaleString() }}</span>
+      </button>
+
+      <span class="p-proxy-nav__item is-planned" title="Holding and editing requests in flight is planned">
+        <PIcon name="pause" :size="15" />
+        <span>Intercept</span>
+        <span class="p-proxy-nav__planned">planned</span>
+      </span>
+    </nav>
+
+    <div class="p-proxy-group">
+      <div class="p-proxy-group__label">Traffic</div>
+
+      <button type="button" class="p-proxy-nav__item" :class="{ 'is-active': scope === 'all' && !hostFilter }" @click="pickScope('all')">
+        <span>All traffic</span>
+        <span class="p-proxy-nav__count">{{ totalCount.toLocaleString() }}</span>
+      </button>
+
+      <button type="button" class="p-proxy-nav__item" :class="{ 'is-active': scope === 'in-scope' && !hostFilter }" @click="pickScope('in-scope')">
+        <span>In scope</span>
+        <span class="p-proxy-nav__count">{{ inScopeCount.toLocaleString() }}</span>
       </button>
     </div>
 
-    <div v-if="sortedHosts.length" class="p-proxy__group">
-      <div class="label p-proxy__group-label">Hosts</div>
+    <div v-if="sortedHosts.length" class="p-proxy-group">
+      <div class="p-proxy-group__label">Hosts <span>{{ sortedHosts.length }}</span></div>
 
       <button
-        v-for="h in visibleHosts"
-        :key="h.host"
+        v-for="item in sortedHosts"
+        :key="item.host"
         type="button"
-        class="p-proxy__host"
-        :class="{ 'is-active': hostFilter === h.host, 'is-out': !h.in_scope }"
-        :title="h.in_scope ? h.host : `${h.host} · out of scope`"
-        @click="toggleHost(h.host)"
+        class="p-proxy-host"
+        :class="{ 'is-active': hostFilter === item.host }"
+        :title="item.in_scope ? item.host : `${item.host} · out of scope`"
+        @click="pickHost(item.host)"
       >
-        <span class="p-proxy__host-name">{{ h.host }}</span>
-        <span class="tabular p-proxy__host-count">{{ h.count }}</span>
-      </button>
-
-      <button
-        v-if="sortedHosts.length > HOSTS_COLLAPSED"
-        type="button"
-        class="p-proxy__host-more"
-        @click="hostsExpanded = !hostsExpanded"
-      >
-        {{ hostsExpanded ? 'Show less' : `Show ${sortedHosts.length - HOSTS_COLLAPSED} more` }}
+        <span class="p-proxy-host__dot" :class="{ 'is-in': item.in_scope }" />
+        <span class="p-proxy-host__name">{{ item.host }}</span>
+        <span class="p-proxy-nav__count">{{ item.count.toLocaleString() }}</span>
       </button>
     </div>
   </PSecondaryNav>
 
   <PMainPanel>
-    <PPanelHeader
-      :breadcrumb="[{ label: 'Proxy' }, { label: vaults.active?.name ?? 'No vault' }]"
-      title="HTTP / HTTPS proxy"
-      :tabs="tabs"
-      :active-tab="tab"
-      @tab="(id: string) => (tab = id as ProxyTab)"
-    >
-      <template #subtitle>
-        <span class="p-proxy__subtitle">
-          <PRunningPulse :paused="proxy.paused" />
-          <span>{{ stateLabel }}</span>
-          <span class="p-proxy__sep">·</span>
-          <span class="tabular">{{ proxy.items.length }} reqs</span>
-          <span class="p-proxy__sep">·</span>
-          <span class="tabular p-proxy__err">{{ proxy.errors }} err</span>
-        </span>
-      </template>
+    <header class="p-proxy-head">
+      <h1 class="p-proxy-head__title">{{ title }}</h1>
 
-      <template #actions>
-        <PButton variant="ghost" :disabled="toggling || !vaults.active" @click="toggleCapture">
-          <template #icon>
-            <PIcon :name="proxy.capturingHere ? 'pause' : 'play'" :size="12" />
-          </template>
-          {{ toggleLabel }}
-        </PButton>
+      <button
+        type="button"
+        class="p-proxy-head__capture"
+        :class="{ 'is-on': proxy.capturingHere, 'is-other': runningElsewhere }"
+        :disabled="toggling || !vaults.active"
+        :title="`${captureAction} capture`"
+        @click="toggleCapture"
+      >
+        <span class="p-proxy-head__dot" />
+        <span>{{ captureLabel }}</span>
+        <span v-if="address" class="p-proxy-head__address">{{ address }}</span>
+        <span class="p-proxy-head__action">{{ captureAction }}</span>
+      </button>
 
+      <span v-if="proxy.status?.error" class="p-proxy-head__error" :title="proxy.status.error">
+        {{ proxy.status.error }}
+      </span>
+
+      <span class="p-proxy-head__spacer" />
+
+      <template v-if="tool === 'history'">
         <template v-if="confirmingClear">
           <PButton variant="ghost" :disabled="clearing" @click="confirmingClear = false">Cancel</PButton>
-          <PButton variant="accent" :disabled="clearing" @click="clearHistory">Clear all history</PButton>
+          <PButton variant="accent" :disabled="clearing" @click="clearHistory">Delete all history</PButton>
         </template>
 
-        <PButton v-else variant="ghost" :disabled="!proxy.items.length" @click="armClear">
-          <template #icon><PIcon name="refresh" :size="12" /></template>
-          Clear
-        </PButton>
+        <PButton v-else variant="ghost" :disabled="!proxy.items.length" @click="armClear">Clear history</PButton>
       </template>
-    </PPanelHeader>
+    </header>
 
     <PProxyHistoryPane
-      v-if="tab === 'history'"
+      v-if="tool === 'history'"
       v-model:host="hostFilter"
       :in-scope-only="scope === 'in-scope'"
       @repeat="repeat"
     />
 
-    <PProxyInterceptPane v-else-if="tab === 'intercept'" />
+    <PProxyTimelinePane v-else-if="tool === 'timeline'" />
 
-    <PProxyTimelinePane v-else-if="tab === 'timeline'" />
+    <PProxySettings v-else-if="tool === 'settings'" />
 
-    <PProxyRepeaterPane v-show="tab === 'repeater'" ref="repeater" />
+    <PProxyRepeaterPane v-show="tool === 'repeater'" ref="repeater" />
   </PMainPanel>
 </template>
 
 <style scoped>
-.p-proxy__group {
-  margin-top: 14px;
-  padding: 0 4px;
+.p-proxy-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
-.p-proxy__group-label {
-  padding: 0 6px 6px;
-}
-
-.p-proxy__status-error {
-  margin: 8px 8px 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--err);
-}
-
-.p-proxy__scope-btn {
+.p-proxy-nav__item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 5px 8px;
+  gap: 10px;
+  height: 32px;
+  padding: 0 8px;
   border-radius: var(--r-2);
-  background: transparent;
-  color: var(--fg);
-  font-size: var(--t-sm);
-  text-align: left;
-}
-
-.p-proxy__scope-btn:hover {
-  background: var(--hover);
-}
-
-.p-proxy__scope-btn.is-active {
-  background: var(--active);
-}
-
-.p-proxy__scope-count {
-  font-size: 11px;
-  color: var(--fg-subtle);
-}
-
-.p-proxy__host {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 4px 8px;
-  font-size: 11px;
-  text-align: left;
-  background: transparent;
-  border-radius: var(--r-2);
-}
-
-.p-proxy__host:hover {
-  background: var(--hover);
-}
-
-.p-proxy__host.is-active {
-  background: var(--active);
-}
-
-.p-proxy__host.is-out {
-  opacity: 0.55;
-}
-
-.p-proxy__host-name {
-  font-family: var(--font-mono);
+  font-size: 13px;
   color: var(--fg-muted);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.p-proxy-nav__item svg {
+  color: var(--fg-faint);
+}
+
+.p-proxy-nav__item:hover:not(.is-planned) {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.p-proxy-nav__item.is-active {
+  background: var(--active);
+  color: var(--fg);
+}
+
+.p-proxy-nav__item.is-active svg {
+  color: var(--fg-muted);
+}
+
+.p-proxy-nav__item.is-planned {
+  color: var(--fg-faint);
+  cursor: default;
+}
+
+.p-proxy-nav__count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.p-proxy-nav__planned {
+  margin-left: auto;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.p-proxy-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 18px;
+}
+
+.p-proxy-group__label {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-proxy-host {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  font-size: 13px;
+  color: var(--fg-muted);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.p-proxy-host:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.p-proxy-host.is-active {
+  background: var(--active);
+  color: var(--fg);
+}
+
+.p-proxy-host__dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--fg-faint);
+  opacity: 0.6;
+}
+
+.p-proxy-host__dot.is-in {
+  background: var(--ok);
+  opacity: 1;
+}
+
+.p-proxy-host__name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.p-proxy__host.is-active .p-proxy__host-name {
-  color: var(--fg);
+.p-proxy-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid var(--line);
 }
 
-.p-proxy__host-count {
-  color: var(--fg-subtle);
+.p-proxy-head__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.p-proxy__host-more {
-  margin-top: 6px;
-  width: 100%;
-  padding: 5px 8px;
-  font-size: 11px;
-  color: var(--fg-subtle);
-  text-align: left;
-  border-radius: var(--r-2);
-  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
-}
-
-.p-proxy__host-more:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-.p-proxy__subtitle {
+.p-proxy-head__capture {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  height: 30px;
+  padding: 0 4px 0 12px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  transition:
+    background-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 }
 
-.p-proxy__sep {
-  color: var(--fg-faint);
+.p-proxy-head__capture:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
-.p-proxy__err {
+.p-proxy-head__capture.is-on {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-strong);
+  color: var(--fg);
+}
+
+.p-proxy-head__dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fg-faint);
+}
+
+.is-other .p-proxy-head__dot {
+  background: var(--warn);
+}
+
+.is-on .p-proxy-head__dot {
+  background: var(--accent);
+}
+
+.is-on .p-proxy-head__dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  animation: p-proxy-ping 2.4s var(--ease-out) infinite;
+}
+
+.p-proxy-head__address {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-subtle);
+}
+
+.p-proxy-head__action {
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-proxy-head__error {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
   color: var(--err);
+}
+
+.p-proxy-head__spacer {
+  flex: 1;
+}
+
+@keyframes p-proxy-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
 }
 </style>

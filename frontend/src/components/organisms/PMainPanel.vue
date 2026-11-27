@@ -1,30 +1,42 @@
 <script setup lang="ts">
 /**
- * Floating-card container for a view's primary content area.
- *
- * Provides the card chrome (radius, shadow, surface) so individual views
- * don't repeat layout boilerplate.
+ * The workspace sheet: the raised, rounded surface every page draws its
+ * main content on, set apart from the navigation on the black ground.
  */
 </script>
 
 <template>
-  <main class="p-main-panel">
+  <main class="p-sheet">
     <slot />
   </main>
 </template>
 
 <style scoped>
-.p-main-panel {
+.p-sheet {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
   min-width: 0;
   min-height: 0;
-  border-radius: var(--r-3);
-  box-shadow: var(--shadow-2);
+  margin: 10px 10px 10px 0;
+  border-radius: var(--r-4);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 24px 60px rgba(0, 0, 0, 0.5);
   overflow: hidden;
-  margin: 6px 0 0 0;
-  animation: phFadeIn var(--dur-slow) var(--ease-out);
+  animation: p-sheet-in var(--dur-slow) var(--ease-out);
+}
+
+@keyframes p-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 </style>

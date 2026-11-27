@@ -1,62 +1,187 @@
 <script setup lang="ts">
 /**
- * Contextual list panel — sits between the icon rail and the main content.
+ * Sidebar between the navigation rail and the workspace sheet.
  *
- * Used for vault lists, target lists, signature catalogs, scan history, etc.
- * Header receives an `action` slot (typically a "+" icon button); footer is
- * for compact summary text.
+ * The top is the same on every page: the vault switcher and the search
+ * field that opens the command palette. Below it each page puts its own
+ * list under a section title, with an optional `action` slot (usually a
+ * "+" button) and footer text. Its width is dragged from the right edge;
+ * dragging it narrow collapses it, and dragging the same edge back out
+ * (or Ctrl+B) brings it back.
  */
 
+import PIcon from '../atoms/PIcon.vue'
+import PResizeHandle from '../atoms/PResizeHandle.vue'
+import PVaultSwitcher from '../molecules/PVaultSwitcher.vue'
+import { useSidebarPanel } from '@/composables/usePanels'
+import { useUiStore } from '@/stores/ui'
+
 interface Props {
-  title: string
+  title:   string
   footer?: string
 }
 
 defineProps<Props>()
+
+const ui = useUiStore()
+const panel = useSidebarPanel()
+
+const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 </script>
 
 <template>
-  <aside class="p-secondary-nav">
-    <header class="p-secondary-nav__header">
-      <span class="label">{{ title }}</span>
-      <slot name="action" />
-    </header>
-    <div class="p-secondary-nav__body">
-      <slot />
+  <aside
+    class="p-sidebar"
+    :class="{ 'is-collapsed': panel.collapsed.value, 'is-dragging': panel.dragging.value }"
+    :style="{ width: `${panel.width.value}px` }"
+  >
+    <div class="p-sidebar__clip" :inert="panel.collapsed.value && !panel.dragging.value">
+      <div
+        class="p-sidebar__inner"
+        :style="{
+          width: `${Math.max(panel.width.value, panel.size.value)}px`,
+          opacity: panel.presence.value,
+          transform: `translateX(${(panel.presence.value - 1) * 12}px)`,
+        }"
+      >
+        <div class="p-sidebar__top">
+          <PVaultSwitcher />
+
+          <button type="button" class="p-sidebar__find" @click="ui.openPalette()">
+            <PIcon name="search" :size="15" />
+            <span>Find request, host, finding…</span>
+            <kbd>{{ paletteKey }}</kbd>
+          </button>
+        </div>
+
+        <header class="p-sidebar__header">
+          <span>{{ title }}</span>
+          <slot name="action" />
+        </header>
+
+        <div class="p-sidebar__body">
+          <slot />
+        </div>
+
+        <footer v-if="footer" class="p-sidebar__footer">{{ footer }}</footer>
+      </div>
     </div>
-    <footer v-if="footer" class="p-secondary-nav__footer">{{ footer }}</footer>
+
+    <PResizeHandle
+      class="p-sidebar__handle"
+      :panel="panel"
+      edge="end"
+      :label="panel.collapsed.value ? 'Drag to show sidebar' : 'Resize sidebar'"
+    />
   </aside>
 </template>
 
 <style scoped>
-.p-secondary-nav {
-  width: 252px;
+.p-sidebar {
+  position: relative;
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  background: transparent;
   min-height: 0;
+  transition: width 320ms var(--ease-out);
 }
 
-.p-secondary-nav__header {
+.p-sidebar__clip {
+  height: 100%;
+  overflow: hidden;
+}
+
+.p-sidebar.is-collapsed .p-sidebar__handle {
+  right: -8px;
+}
+
+.p-sidebar.is-dragging,
+.p-sidebar.is-dragging .p-sidebar__inner {
+  transition: none;
+}
+
+
+.p-sidebar__inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 12px 10px 4px;
+  overflow: hidden;
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 320ms var(--ease-out);
+}
+
+.p-sidebar__top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 6px;
+}
+
+.p-sidebar__find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-faint);
+  font-size: 12.5px;
+  text-align: left;
+  transition:
+    box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.p-sidebar__find:hover {
+  color: var(--fg-subtle);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.p-sidebar__find span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-sidebar__find kbd {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  color: var(--fg-subtle);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.p-sidebar__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 12px 8px;
+  height: 32px;
+  margin-top: 14px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-faint);
   flex-shrink: 0;
 }
 
-.p-secondary-nav__body {
+.p-sidebar__body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 0 6px 6px;
 }
 
-.p-secondary-nav__footer {
-  padding: 8px 12px;
+.p-sidebar__footer {
+  padding: 10px 8px 0;
   border-top: 1px solid var(--line);
   font-size: var(--t-xs);
-  color: var(--fg-subtle);
+  color: var(--fg-faint);
   flex-shrink: 0;
 }
 </style>

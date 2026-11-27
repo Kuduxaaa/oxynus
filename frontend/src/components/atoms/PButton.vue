@@ -49,7 +49,12 @@ withDefaults(defineProps<Props>(), {
   transition:
     background var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease);
+    border-color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.p-button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .p-button--sm {
@@ -58,7 +63,7 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-button--md {
-  height: 32px;
+  height: 34px;
   padding: 0 14px;
 }
 
@@ -80,13 +85,14 @@ withDefaults(defineProps<Props>(), {
 }
 
 .p-button--secondary {
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--fg);
   border-color: var(--line-strong);
 }
 
 .p-button--secondary:hover {
-  border-color: var(--fg-subtle);
+  border-color: var(--edge);
+  background: var(--surface-3);
 }
 
 .p-button--ghost {

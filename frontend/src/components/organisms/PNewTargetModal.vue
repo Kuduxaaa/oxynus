@@ -6,7 +6,7 @@
  * outside the vault scope) inline. Two-way bound via `v-model:open`.
  */
 import { computed, ref, watch } from 'vue'
-import PModal from '../atoms/PModal.vue'
+import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
@@ -98,7 +98,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <PModal
+  <PComposer
     :open="open"
     title="New target"
     :description="modalDescription"
@@ -124,7 +124,7 @@ async function submit(): Promise<void> {
         {{ submitting ? 'Adding…' : 'Add target' }}
       </PButton>
     </template>
-  </PModal>
+  </PComposer>
 </template>
 
 <style scoped>

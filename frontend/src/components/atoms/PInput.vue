@@ -40,13 +40,14 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
   width: 100%;
   background: var(--bg-sunken);
   color: var(--fg);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-2);
-  padding: 0 10px;
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--r-3);
+  padding: 0 12px;
   font-size: var(--t-md);
   outline: none;
   transition:
-    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease);
 }
 
@@ -56,7 +57,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
 }
 
 .p-input--md {
-  height: 34px;
+  height: 38px;
 }
 
 .p-input.is-mono {
@@ -68,12 +69,13 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
 }
 
 .p-input:hover {
-  border-color: var(--fg-faint);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .p-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow:
+    inset 0 0 0 1px var(--focus),
+    0 0 0 3px var(--accent-soft);
 }
 
 .p-input:disabled {

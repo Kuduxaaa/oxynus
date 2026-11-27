@@ -14,9 +14,11 @@ import PSeverityBadge from '../atoms/PSeverityBadge.vue'
 import PStatusPill from '../atoms/PStatusPill.vue'
 import PCodeBlock from '../atoms/PCodeBlock.vue'
 import PButton from '../atoms/PButton.vue'
+import PResizeHandle from '../atoms/PResizeHandle.vue'
 import PSelect from '../atoms/PSelect.vue'
 import PKeyValue from '../molecules/PKeyValue.vue'
-import PEvidencePane from '../molecules/PEvidencePane.vue'
+import PMessageView from './PMessageView.vue'
+import { useResizable } from '@/composables/useResizable'
 import { useFindingsStore, type FindingPatch } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useTemplatesStore } from '@/stores/templates'
@@ -36,6 +38,8 @@ interface TimelineEvent {
   who: string
   text: string
 }
+
+const panel = useResizable('finding-inspector', { initial: 520, min: 400, max: 900 })
 
 const findings = useFindingsStore()
 const scans = useScansStore()
@@ -269,7 +273,13 @@ async function remove(): Promise<void> {
 
 <template>
   <Transition name="p-finding-inspector">
-    <aside v-if="finding" class="p-finding-inspector">
+    <aside
+      v-if="finding"
+      class="p-finding-inspector"
+      :class="{ 'is-dragging': panel.dragging.value }"
+      :style="{ width: `${panel.width.value}px` }">
+    <PResizeHandle :panel="panel" edge="start" label="Resize finding inspector" />
+
     <header class="p-finding-inspector__head">
       <PSeverityBadge :level="finding.severity" />
 
@@ -405,12 +415,13 @@ async function remove(): Promise<void> {
 
           <div class="p-finding-inspector__evidence">
             <div v-for="(match, i) in matches" :key="i" class="p-finding-inspector__match">
-              <PEvidencePane
-                :title="matchTitle(match, i)"
-                tone="request"
-                :body="matchBody(match)"
-                :highlight="match.payload ? [match.payload] : []"
-              />
+              <div class="p-finding-inspector__message">
+                <PMessageView
+                  :label="matchTitle(match, i)"
+                  :head="matchBody(match)"
+                  :marks="match.payload ? [match.payload] : []"
+                />
+              </div>
 
               <div v-if="extractedEntries(match).length" class="p-finding-inspector__extract">
                 <div v-for="[key, value] in extractedEntries(match)" :key="key">
@@ -513,7 +524,8 @@ async function remove(): Promise<void> {
 
 <style scoped>
 .p-finding-inspector {
-  width: 520px;
+  position: relative;
+  transition: width 320ms var(--ease-out);
   flex-shrink: 0;
   background: var(--surface);
   border-radius: var(--r-3);
@@ -522,6 +534,10 @@ async function remove(): Promise<void> {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.p-finding-inspector.is-dragging {
+  transition: none;
 }
 
 .p-finding-inspector-enter-active,
@@ -782,6 +798,16 @@ async function remove(): Promise<void> {
 .p-finding-inspector__match {
   display: grid;
   gap: 6px;
+}
+
+.p-finding-inspector__message {
+  max-height: 260px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
 }
 
 .p-finding-inspector__extract {

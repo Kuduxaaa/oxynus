@@ -1,14 +1,16 @@
 /**
- * Phantom Framework — Design Tokens
+ * Phantom Framework — design tokens, Kuro theme.
  *
- * Dark-only canonical theme. Vermillion accent.
- * Keep all visual primitives here; components reference variables only.
+ * Pure black ground, one vermillion accent taken from the torii mark, warm
+ * neutral text. Navigation sits on the ground; the workspace is a raised
+ * sheet. Every colour, radius, font and timing used by components lives
+ * here; app.css exposes the same values to Tailwind and shadcn-vue.
  */
 
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
-  --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Syne', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   --font-serif: var(--font-sans);
 
   --t-xs: 11px;
@@ -17,16 +19,16 @@
   --t-md: 13px;
   --t-lg: 15px;
   --t-xl: 18px;
-  --t-2xl: 22px;
-  --t-3xl: 28px;
+  --t-2xl: 24px;
+  --t-3xl: 30px;
 
-  --lh-tight: 1.2;
+  --lh-tight: 1.15;
   --lh-snug: 1.35;
   --lh-normal: 1.5;
-  --lh-loose: 1.65;
+  --lh-loose: 1.7;
 
-  --tracking-label: 0.04em;
-  --tracking-tight: -0.011em;
+  --tracking-label: 0.08em;
+  --tracking-tight: -0.01em;
   --tracking-tighter: -0.02em;
 
   --s-0: 0;
@@ -44,78 +46,90 @@
   --s-12: 72px;
 
   --r-0: 0;
-  --r-1: 5px;
+  --r-1: 6px;
   --r-2: 8px;
-  --r-3: 12px;
-  --r-4: 16px;
+  --r-3: 10px;
+  --r-4: 14px;
   --r-full: 999px;
 
   --bw: 1px;
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --dur-fast: 120ms;
   --dur: 180ms;
-  --dur-slow: 280ms;
+  --dur-slow: 260ms;
 
-  --bg: #0a0c10;
-  --bg-elev: #11141a;
-  --bg-sunken: #07080b;
-  --surface: #161922;
-  --surface-2: #1c2030;
+  --bg: #000000;
+  --bg-elev: #0d0d0d;
+  --bg-sunken: #080808;
+  --surface: #0d0d0d;
+  --surface-2: #161616;
+  --surface-3: #1c1c1c;
 
-  --line: rgba(255, 255, 255, 0.06);
-  --line-soft: rgba(255, 255, 255, 0.035);
+  --line: rgba(255, 255, 255, 0.07);
+  --line-soft: rgba(255, 255, 255, 0.04);
   --line-strong: rgba(255, 255, 255, 0.12);
+  --edge: rgba(255, 255, 255, 0.09);
 
-  --fg: #ecedf1;
-  --fg-muted: #a8acbd;
-  --fg-subtle: #6f7488;
-  --fg-faint: #4a4e5e;
+  --fg: #ededed;
+  --fg-muted: #a3a3a3;
+  --fg-subtle: #8c8c8c;
+  --fg-faint: #6b6b6b;
 
-  --accent: #e5484d;
-  --accent-hover: #f06870;
-  --accent-soft: rgba(229, 72, 77, 0.14);
-  --accent-strong: rgba(229, 72, 77, 0.22);
+  --accent: #f0553a;
+  --accent-hover: #ff6b4f;
+  --accent-soft: rgba(240, 85, 58, 0.13);
+  --accent-strong: rgba(240, 85, 58, 0.24);
   --accent-text: #ffffff;
 
-  --sev-critical: #f06870;
-  --sev-critical-bg: rgba(240, 104, 112, 0.13);
-  --sev-critical-bd: rgba(240, 104, 112, 0.28);
-  --sev-high: #ff8a5b;
-  --sev-high-bg: rgba(255, 138, 91, 0.13);
-  --sev-high-bd: rgba(255, 138, 91, 0.28);
-  --sev-medium: #e0b03d;
-  --sev-medium-bg: rgba(224, 176, 61, 0.13);
-  --sev-medium-bd: rgba(224, 176, 61, 0.28);
-  --sev-low: #5fc88a;
-  --sev-low-bg: rgba(95, 200, 138, 0.13);
-  --sev-low-bd: rgba(95, 200, 138, 0.28);
-  --sev-info: #6b8aff;
-  --sev-info-bg: rgba(107, 138, 255, 0.13);
-  --sev-info-bd: rgba(107, 138, 255, 0.28);
+  --sev-critical: #f07a66;
+  --sev-critical-bg: rgba(240, 122, 102, 0.12);
+  --sev-critical-bd: rgba(240, 122, 102, 0.26);
+  --sev-high: #f59a5c;
+  --sev-high-bg: rgba(245, 154, 92, 0.12);
+  --sev-high-bd: rgba(245, 154, 92, 0.26);
+  --sev-medium: #e4a957;
+  --sev-medium-bg: rgba(228, 169, 87, 0.12);
+  --sev-medium-bd: rgba(228, 169, 87, 0.26);
+  --sev-low: #86c79a;
+  --sev-low-bg: rgba(134, 199, 154, 0.12);
+  --sev-low-bd: rgba(134, 199, 154, 0.26);
+  --sev-info: #b4a5e6;
+  --sev-info-bg: rgba(180, 165, 230, 0.12);
+  --sev-info-bd: rgba(180, 165, 230, 0.26);
 
-  --ok: #5fc88a;
-  --warn: #e0b03d;
-  --err: #f06870;
+  --ok: #86c79a;
+  --warn: #e4a957;
+  --err: #f07a66;
 
-  --selection: rgba(229, 72, 77, 0.22);
+  --selection: rgba(240, 85, 58, 0.28);
   --hover: rgba(255, 255, 255, 0.04);
   --active: rgba(255, 255, 255, 0.07);
-  --selected: rgba(229, 72, 77, 0.10);
+  --selected: rgba(255, 255, 255, 0.06);
 
-  --focus: #e5484d;
+  --focus: rgba(240, 85, 58, 0.55);
 
-  --m-get: #6b8aff;
-  --m-post: #5fc88a;
-  --m-put: #e0b03d;
-  --m-delete: #f06870;
-  --m-patch: #b48aff;
-  --m-other: #a8acbd;
+  --m-get: #86c79a;
+  --m-post: #e4a957;
+  --m-put: #b4a5e6;
+  --m-delete: #f07a66;
+  --m-patch: #d6a2d8;
+  --m-other: #a3a3a3;
 
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 0 0.5px rgba(255, 255, 255, 0.04);
-  --shadow-2: 0 1px 3px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.32);
-  --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.55), 0 16px 48px rgba(0, 0, 0, 0.4);
+  --overlay: rgba(0, 0, 0, 0.38);
+  --overlay-blur: blur(14px) saturate(120%);
+  --floating: #121212;
+  --shadow-floating:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 30px 80px rgba(0, 0, 0, 0.65),
+    0 8px 24px rgba(0, 0, 0, 0.4);
+
+  --shadow-1: 0 0 0 1px var(--line);
+  --shadow-2: 0 0 0 1px var(--edge), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 0 0 1px var(--line-strong), 0 16px 48px rgba(0, 0, 0, 0.6);
 
   color-scheme: dark;
 }

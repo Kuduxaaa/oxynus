@@ -18,11 +18,9 @@ body {
   font-family: var(--font-sans);
   font-size: var(--t-base);
   line-height: var(--lh-normal);
-  font-feature-settings: 'cv11', 'ss01', 'ss03';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  letter-spacing: -0.005em;
 }
 
 body {
@@ -31,15 +29,22 @@ body {
     color var(--dur) var(--ease);
 }
 
-:root {
-  --ui-scale: 1.2;
+#app {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
 }
 
-#app {
-  width: calc(100vw / var(--ui-scale));
-  height: calc(100vh / var(--ui-scale));
-  overflow: hidden;
-  zoom: var(--ui-scale);
+body.is-resizing,
+body.is-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+body.is-resizing-rows,
+body.is-resizing-rows * {
+  cursor: row-resize !important;
+  user-select: none;
 }
 
 ::selection {
@@ -97,14 +102,8 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-soft);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: var(--r-1);
-}
-
-button:focus-visible,
-a:focus-visible {
-  outline-color: var(--accent-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {

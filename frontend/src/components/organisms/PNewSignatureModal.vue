@@ -9,7 +9,7 @@
  */
 
 import { computed, ref, watch } from 'vue'
-import PModal from '../atoms/PModal.vue'
+import PComposer from './PComposer.vue'
 import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
@@ -180,11 +180,10 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <PModal
+  <PComposer
     :open="open"
     title="New signature"
     description="Starts as one GET request with a word matcher. Refine requests and matchers in the source editor afterwards."
-    size="md"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <PFormField label="Name" required>
@@ -221,7 +220,7 @@ async function submit(): Promise<void> {
         {{ submitting ? 'Creating…' : 'Create signature' }}
       </PButton>
     </template>
-  </PModal>
+  </PComposer>
 </template>
 
 <style scoped>
