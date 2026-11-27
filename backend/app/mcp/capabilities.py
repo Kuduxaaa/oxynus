@@ -431,15 +431,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/annotations/batch',
         ),
         mcp    = ('annotation_get', 'annotation_set', 'annotation_batch'),
-        gui    = ('annotationsApi.list', 'annotationsApi.set', 'annotationsApi.batch'),
+        gui    = ('annotationsApi.list', 'annotationsApi.byTag', 'annotationsApi.set', 'annotationsApi.batch'),
         tests  = (
             'test_annotation_api.py', 'test_annotation_batch.py', 'test_annotation_cascade.py',
-            'test_annotation_isolation.py', 'test_mcp_annotations.py', 'annotationObjects.spec.ts',
+            'test_annotation_isolation.py', 'test_mcp_annotations.py', 'annotationObjects.spec.ts', 'tagPage.spec.ts',
         ),
         policy = 'Vault-isolated; actor recorded; deleted with their object',
         notes  = (
             ('mcp', 'notes redacted by policy'),
-            ('gui', 'History: star column, tag chips, B and T, row menu, batch on multi-select, note in the request panel; bookmark, tags and note on target and finding pages'),
+            ('gui', 'History: star column, tag chips, B and T, row menu, batch on multi-select, note in the request panel; bookmark, tags and note on target and finding pages; a tag page lists every request, target and finding with the tag'),
         ),
     ),
     Capability(

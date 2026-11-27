@@ -10,6 +10,7 @@
  */
 
 import { computed, nextTick, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PTagChip from '@/components/annotations/PTagChip.vue'
 import PTagPopover from '@/components/annotations/PTagPopover.vue'
@@ -18,6 +19,7 @@ import { useNoteDraft } from '@/composables/useNoteDraft'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
+import { tagPath } from '@/utils/tagPage'
 
 interface Props {
   request:   ProxyEntry
@@ -31,6 +33,7 @@ const props = defineProps<Props>()
 const tagsOpen = defineModel<boolean>('tagsOpen', { default: false })
 
 const annotations = useAnnotationsStore()
+const router = useRouter()
 const ui = useUiStore()
 
 const field = ref<InstanceType<typeof PFlowNote> | null>(null)
@@ -62,6 +65,15 @@ function toggleStar(): void {
 function removeTag(id: number): void {
   annotations.retag([props.request.id], [], [id]).catch(ui.fail)
 }
+
+/**
+ * Open the tag's page, unless the click was on the chip's remove button.
+ */
+function openTag(event: Event, id: number): void {
+  if (!(event.target as HTMLElement).closest('button')) {
+    void router.push(tagPath(id))
+  }
+}
 </script>
 
 <template>
@@ -79,7 +91,18 @@ function removeTag(id: number): void {
       </button>
 
       <TransitionGroup name="p-annot__tag" tag="div" class="p-annot__tags">
-        <PTagChip v-for="tag in tags" :key="tag!.id" :name="tag!.name" :color="tag!.color" removable @remove="removeTag(tag!.id)" />
+        <span
+          v-for="tag in tags"
+          :key="tag!.id"
+          role="link"
+          tabindex="0"
+          class="p-annot__chip"
+          :title="`${tag!.count.toLocaleString()} tagged · everything with this tag`"
+          @click="openTag($event, tag!.id)"
+          @keydown.enter="openTag($event, tag!.id)"
+        >
+          <PTagChip :name="tag!.name" :color="tag!.color" removable @remove="removeTag(tag!.id)" />
+        </span>
       </TransitionGroup>
 
       <PTagPopover v-model:open="tagsOpen" :targets="[request]">
@@ -100,6 +123,17 @@ function removeTag(id: number): void {
 </template>
 
 <style scoped>
+.p-annot__chip {
+  display: inline-flex;
+  border-radius: var(--r-2);
+  cursor: pointer;
+}
+
+.p-annot__chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
 .p-annot {
   display: flex;
   flex-direction: column;

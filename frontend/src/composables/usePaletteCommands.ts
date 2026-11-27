@@ -1,19 +1,21 @@
 /**
  * The command palette's catalogue and search: navigation, creation
- * actions, proxy control, vault switching and jumps to targets, findings
- * and signatures of the active vault, filtered by the query and grouped
- * in display order.
+ * actions, proxy control, vault switching and jumps to targets,
+ * findings, signatures and tags of the active vault, filtered by the
+ * query and grouped in display order.
  */
 
 import { computed, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { IconName } from '@/components/icons/icon-paths'
+import { useAnnotationsStore } from '@/stores/annotations'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
 import { useTargetsStore } from '@/stores/targets'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
+import { tagPath } from '@/utils/tagPage'
 
 export interface Command {
   id: string
@@ -33,6 +35,7 @@ export function usePaletteCommands(query: Ref<string>) {
   const findings = useFindingsStore()
   const templates = useTemplatesStore()
   const proxy = useProxyStore()
+  const annotations = useAnnotationsStore()
 
   function nav(path: string): () => void {
     return () => {
@@ -116,6 +119,17 @@ export function usePaletteCommands(query: Ref<string>) {
             findings.inspect(finding.id)
             void router.push('/findings')
           },
+        })
+      }
+
+      for (const tag of annotations.tags) {
+        list.push({
+          id:    `tag-${tag.id}`,
+          group: 'Jump to',
+          label: `Tag: ${tag.name}`,
+          sub:   `tag · ${tag.count} tagged`,
+          icon:  'tag',
+          run:   nav(tagPath(tag.id)),
         })
       }
 

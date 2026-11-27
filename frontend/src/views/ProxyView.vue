@@ -7,6 +7,9 @@
  * history. The sheet has one compact header with two independent
  * switches, capture and intercept, then the active tool. The repeater stays mounted (hidden with `v-show`) so its tabs
  * survive switching tools; requests reach it through its `open` method.
+ *
+ * Links can open a tool (`?tool=`), filter History (`?host=`, `?tag=`)
+ * and select one request (`?flow=`).
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -26,6 +29,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useRoute } from 'vue-router'
 import { useVaultsStore } from '@/stores/vaults'
 import { viewIdOf } from '@/utils/historyQuery'
+import { idParam } from '@/utils/tagPage'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 
 const proxy = useProxyStore()
@@ -59,7 +63,15 @@ const { tools } = useProxyTools(() => repeater.value?.count ?? 0)
 
 const title = computed<string>(() => tools.value.find((item) => item.id === tool.value)?.label ?? 'Proxy')
 
-onMounted(() => void intercept.load())
+onMounted(() => {
+  void intercept.load()
+
+  const flow = idParam(route.query.flow)
+
+  if (flow !== null) {
+    proxy.select(flow).catch(() => undefined)
+  }
+})
 
 /**
  * Load the selected flow into the repeater, optionally sending it at once.

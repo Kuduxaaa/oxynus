@@ -7,6 +7,7 @@
  */
 
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PTagChip from '@/components/annotations/PTagChip.vue'
 import { useAnnotationsStore } from '@/stores/annotations'
@@ -15,6 +16,7 @@ import type { ProxyEntry } from '@/types'
 import { clock, shortMime } from '@/utils/flowColumns'
 import { formatBytes } from '@/utils/format'
 import { maskUrl } from '@/utils/secrets'
+import { tagPath } from '@/utils/tagPage'
 
 interface Props {
   column: string
@@ -25,6 +27,7 @@ const props = defineProps<Props>()
 
 const annotations = useAnnotationsStore()
 const ui = useUiStore()
+const router = useRouter()
 
 const tags = computed(() =>
   props.column === 'tags' ? props.entry.tag_ids.map((id) => annotations.tagById.get(id)).filter((tag) => tag !== undefined) : [],
@@ -58,7 +61,17 @@ function statusClass(entry: ProxyEntry): string {
     </button>
   </span>
   <span v-else-if="column === 'tags'" class="p-flows__td p-flows__tags">
-    <PTagChip v-for="tag in tags.slice(0, 3)" :key="tag!.id" :name="tag!.name" :color="tag!.color" compact />
+    <PTagChip
+      v-for="tag in tags.slice(0, 3)"
+      :key="tag!.id"
+      :name="tag!.name"
+      :color="tag!.color"
+      compact
+      class="p-flows__tag"
+      :title="`${tag!.name} · everything with this tag`"
+      @click.stop="router.push(tagPath(tag!.id))"
+      @dblclick.stop
+    />
     <span v-if="tags.length > 3" class="p-flows__more">+{{ tags.length - 3 }}</span>
   </span>
   <span v-else-if="column === 'id'" class="p-flows__td p-flows__mono p-flows__faint">{{ entry.id }}</span>
@@ -85,6 +98,10 @@ function statusClass(entry: ProxyEntry): string {
 </template>
 
 <style scoped>
+.p-flows__tag {
+  cursor: pointer;
+}
+
 .p-flows__star-cell {
   justify-content: center;
   padding: 0;

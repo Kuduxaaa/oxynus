@@ -3,9 +3,10 @@
  * Bookmark, tags and note of one target or finding, the same research
  * annotations History has for captured requests.
  *
- * A tag chip opens History filtered to that tag; its tooltip says how
- * many objects in the vault carry it. The note is plain Markdown that
- * saves itself shortly after typing stops, up to 4,000 characters.
+ * A tag chip opens the tag's page, everything that carries it; its
+ * tooltip says how many objects in the vault do. The note is plain
+ * Markdown that saves itself shortly after typing stops, up to 4,000
+ * characters.
  */
 
 import { computed, ref } from 'vue'
@@ -18,6 +19,7 @@ import type { AnnotationKind, Tag } from '@/api/annotationTypes'
 import { useObjectAnnotation } from '@/composables/useObjectAnnotation'
 import { useNoteDraft } from '@/composables/useNoteDraft'
 import { useAnnotationsStore } from '@/stores/annotations'
+import { tagPath } from '@/utils/tagPage'
 
 interface Props {
   kind:     Exclude<AnnotationKind, 'flow'>
@@ -46,7 +48,7 @@ function openTag(event: Event, tag: Tag): void {
     return
   }
 
-  void router.push({ path: '/proxy', query: { tag: String(tag.id) } })
+  void router.push(tagPath(tag.id))
 }
 </script>
 
@@ -72,7 +74,7 @@ function openTag(event: Event, tag: Tag): void {
           role="link"
           tabindex="0"
           class="p-objannot__chip"
-          :title="`${tag.count.toLocaleString()} tagged in this vault · open in History`"
+          :title="`${tag.count.toLocaleString()} tagged in this vault · everything with this tag`"
           @click="openTag($event, tag)"
           @keydown.enter="openTag($event, tag)"
         >

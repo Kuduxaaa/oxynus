@@ -3,16 +3,19 @@
  * One tag in the tag manager: its colour (a palette swatch row on
  * click), its name (renamed in place, Enter saves, Escape cancels), how
  * many objects carry it, and delete with an in-place confirmation that
- * says what it removes.
+ * says what it removes. The arrow opens the tag's page.
  */
 
-import { nextTick, ref } from 'vue'
+import { ref, toRef } from 'vue'
+import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PTagDeleteConfirm from './PTagDeleteConfirm.vue'
-import type { Tag, TagColor } from '@/api/annotationTypes'
-import { useAnnotationsStore } from '@/stores/annotations'
+import PTagPalette from './PTagPalette.vue'
+import type { Tag } from '@/api/annotationTypes'
+import { useTagEditing } from '@/composables/useTagEditing'
 import { useUiStore } from '@/stores/ui'
-import { TAG_COLORS, tagHex } from '@/utils/tagColors'
+import { tagHex } from '@/utils/tagColors'
+import { tagPath } from '@/utils/tagPage'
 
 interface Props {
   tag: Tag
@@ -20,63 +23,16 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const annotations = useAnnotationsStore()
 const ui = useUiStore()
+const router = useRouter()
 
-const renaming = ref<boolean>(false)
-const name = ref<string>('')
-const picking = ref<boolean>(false)
-const confirming = ref<boolean>(false)
-const busy = ref<boolean>(false)
 const field = ref<HTMLInputElement | null>(null)
 
-async function act(action: () => Promise<unknown>, message: string): Promise<boolean> {
-  busy.value = true
+const { renaming, name, picking, confirming, busy, startRename, rename, recolor, remove } = useTagEditing(toRef(props, 'tag'), field)
 
-  try {
-    await action()
-    ui.notify(message)
-
-    return true
-  } catch (error) {
-    ui.fail(error)
-
-    return false
-  } finally {
-    busy.value = false
-  }
-}
-
-function startRename(): void {
-  name.value = props.tag.name
-  renaming.value = true
-  void nextTick(() => field.value?.select())
-}
-
-async function rename(): Promise<void> {
-  const next = name.value.trim()
-
-  if (!next || next === props.tag.name) {
-    renaming.value = false
-
-    return
-  }
-
-  if (await act(() => annotations.updateTag(props.tag.id, { name: next }), `Renamed to ${next}`)) {
-    renaming.value = false
-  }
-}
-
-async function recolor(color: TagColor): Promise<void> {
-  picking.value = false
-
-  if (color !== props.tag.color) {
-    await act(() => annotations.updateTag(props.tag.id, { color }), `${props.tag.name} is now ${color}`)
-  }
-}
-
-function remove(): void {
-  void act(() => annotations.deleteTag(props.tag.id), `Tag ${props.tag.name} deleted`)
+function open(): void {
+  ui.close()
+  void router.push(tagPath(props.tag.id))
 }
 </script>
 
@@ -101,24 +57,16 @@ function remove(): void {
 
       <span class="p-tagrow__count">{{ tag.count.toLocaleString() }}</span>
 
+      <button type="button" class="p-tagrow__open" :aria-label="`Open ${tag.name}`" title="Everything with this tag" @click="open">
+        <PIcon name="external" :size="12" />
+      </button>
+
       <button v-if="!confirming" type="button" class="p-tagrow__delete" :aria-label="`Delete ${tag.name}`" :disabled="busy" @click="confirming = true">
         <PIcon name="close" :size="12" />
       </button>
     </div>
 
-    <div v-if="picking" class="p-tagrow__palette" role="radiogroup" :aria-label="`Colour of ${tag.name}`">
-      <button
-        v-for="color in TAG_COLORS"
-        :key="color.value"
-        type="button"
-        role="radio"
-        :aria-checked="color.value === tag.color"
-        :title="color.label"
-        :class="{ 'is-on': color.value === tag.color }"
-        :style="{ background: color.hex }"
-        @click="recolor(color.value)"
-      />
-    </div>
+    <PTagPalette v-if="picking" class="p-tagrow__palette" :current="tag.color" :label="`Colour of ${tag.name}`" @pick="recolor" />
 
     <PTagDeleteConfirm v-if="confirming" :count="tag.count" :busy="busy" @keep="confirming = false" @remove="remove" />
   </li>
@@ -182,7 +130,8 @@ function remove(): void {
   color: var(--fg-faint);
 }
 
-.p-tagrow__delete {
+.p-tagrow__delete,
+.p-tagrow__open {
   width: 24px;
   height: 24px;
   display: inline-flex;
@@ -195,7 +144,9 @@ function remove(): void {
 }
 
 .p-tagrow:hover .p-tagrow__delete,
-.p-tagrow__delete:focus-visible {
+.p-tagrow:hover .p-tagrow__open,
+.p-tagrow__delete:focus-visible,
+.p-tagrow__open:focus-visible {
   opacity: 1;
 }
 
@@ -203,26 +154,11 @@ function remove(): void {
   color: var(--err);
 }
 
+.p-tagrow__open:hover {
+  color: var(--fg);
+}
+
 .p-tagrow__palette {
-  display: flex;
-  gap: 8px;
   padding-left: 24px;
-}
-
-.p-tagrow__palette button {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.p-tagrow__palette button:hover {
-  transform: scale(1.15);
-}
-
-.p-tagrow__palette button.is-on {
-  box-shadow:
-    0 0 0 2px var(--surface-2),
-    0 0 0 3.5px var(--fg);
 }
 </style>

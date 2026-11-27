@@ -3,7 +3,9 @@
  *
  * Each route names itself in `meta.title`; the document title follows
  * the route as "<title> · Phantom", so browser tabs and history read
- * clearly when several Phantom views are open.
+ * clearly when several Phantom views are open. A route marked
+ * `dynamicTitle` (a tag's page) sets the title itself once its data is
+ * known.
  */
 
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
@@ -78,6 +80,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/SettingsView.vue'),
   },
   {
+    path: '/tags/:id',
+    name: 'tag',
+    meta: { title: 'Tag', dynamicTitle: true },
+    component: () => import('@/views/TagView.vue'),
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: '/',
   },
@@ -89,6 +97,10 @@ const router = createRouter({
 })
 
 router.afterEach((to) => {
+  if (to.meta.dynamicTitle) {
+    return
+  }
+
   const title = typeof to.meta.title === 'string' ? to.meta.title : ''
 
   document.title = title ? `${title} · Phantom` : 'Phantom'

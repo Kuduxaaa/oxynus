@@ -203,6 +203,8 @@ export const annotationsApi = {
   deleteTag: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/tags/${id}`),
   list: (vaultId: number, kind: AnnotationKind, ids: number[]) =>
     http.get<Annotation[]>(`/vaults/${vaultId}/annotations`, { kind, ids }),
+  byTag: (vaultId: number, tagId: number, beforeId?: number) =>
+    http.get<Annotation[]>(`/vaults/${vaultId}/annotations`, { tag: [tagId], before_id: beforeId, limit: 1000 }),
   set: (vaultId: number, kind: AnnotationKind, id: number, input: AnnotationInput) =>
     http.put<Annotation>(`/vaults/${vaultId}/annotations/${kind}/${id}`, input),
   batch: (vaultId: number, input: AnnotationBatchInput) => http.post<AnnotationBatchResult>(`/vaults/${vaultId}/annotations/batch`, input),

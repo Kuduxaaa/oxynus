@@ -245,8 +245,8 @@ Targets and findings (`components/annotations/PObjectAnnotations.vue`,
   overview tab, under triage.
 - Star, removable tag chips, the same tag popover as History (search,
   check, create with a colour) and an autosaved Markdown note.
-- A tag chip opens History filtered to that tag (`/proxy?tag=<id>`); its
-  tooltip shows how many objects in the vault carry it.
+- A tag chip opens the tag's page (below); its tooltip shows how many
+  objects in the vault carry it.
 - The state is read with `GET /annotations?kind=&ids=` when the object
   changes and reloaded on `annotation.updated` events for it, so changes
   from agents or other windows show at once. Escape inside the tag
@@ -262,10 +262,31 @@ History tag filter:
   pick one of the nine palette colours.
 - Delete asks in place and says how many objects carry the tag; deleting
   also removes it from saved views (backend). Changes reach every open
-  view through `tag.updated`.
+  view through `tag.updated`. The arrow on a row opens the tag's page.
+
+Tag page (`/tags/<id>`, `views/TagView.vue`, `components/tags/`,
+`composables/useTagPage.ts`): everything that carries one tag, so a
+captured request, a target and a finding read as one line of inquiry.
+
+- Reached from any tag chip (History table, request panel, target and
+  finding annotations), the tag manager, and the command palette
+  ("Tag: <name>").
+- Header: the tag as a large chip (click the name to rename, the dot to
+  recolour), figures for requests, targets, findings, bookmarked and
+  noted objects, "Show in History" (History filtered to the tag), and
+  delete with an in-place confirmation that returns to the previous page.
+- Sections for requests, targets and findings with their bookmark and the
+  first line of their note. A request opens History filtered to the tag
+  with that request selected (`/proxy?tag=<id>&flow=<id>`); a target
+  opens its page; a finding opens the inspector.
+- Data: `GET /annotations?tag=<id>` (all kinds, keyset pages of 1,000,
+  up to 5,000) joined with `GET /flows?tag=<id>` and the loaded targets
+  and findings; an object that is gone keeps a "No longer available" row.
+  Reloads on `annotation.updated` and `tag.updated`.
+- The sidebar lists every tag of the vault with its count.
 
 ## Not yet
 
-Moving payload collection tags (`payloads.md`) onto vault tags, a page
-listing every object with a tag across modules, asset and scan
-annotations, tag hierarchies, shared tags and annotation history.
+Moving payload collection tags (`payloads.md`) onto vault tags, asset
+and scan annotations, tag hierarchies, shared tags and annotation
+history.
