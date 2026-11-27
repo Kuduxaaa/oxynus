@@ -32,13 +32,13 @@
 
 ### REPORT — Report Studio [P1/P2]
 
-- [ ] Structured report editor: summary, scope, methodology, findings, evidence, impact, limitations and remediation.
-- [ ] Provide bug bounty and professional pentest report templates with editable organization branding.
-- [ ] Generate reports from explicitly selected findings and evidence; preserve source links and provenance.
-- [ ] Export Markdown, HTML and PDF; evaluate DOCX where demanded by customers.
-- [ ] Provide executive and technical views, severity tables, appendix and retest summary.
-- [ ] Validate required sections, broken references, redaction and version metadata before export.
-- [ ] Support report snapshots, revisions, reviewer comments and approval history.
-- [ ] Keep external submission separate from report generation and require final human review.
+- [ ] Structured report editor: summary, scope, methodology, findings, evidence, impact, limitations and remediation. — *Progress (backend, uncommitted):* reports with ordered sections of twelve kinds (Markdown up to 256 KiB with `[[kind:id]]` references), add / change / append / reorder / exclude / delete, finding sections showing the finding live; migration `c8e2f4a6b9d1` (`docs/reports.md`, `test_reports_api.py`, `test_reports_sections.py`). Interface not built.
+- [ ] Provide bug bounty and professional pentest report templates with editable organization branding. — *Progress (backend, uncommitted):* `bug_bounty`, `pentest`, `executive` and `custom` templates with written starter text and required sections and details; text branding per report (organisation name, `#rrggbb` accent, footer); logo images not yet (`test_reports_api.py`, `test_reports_render.py`).
+- [ ] Generate reports from explicitly selected findings and evidence; preserve source links and provenance. — *Progress (backend, uncommitted):* create from chosen finding ids (most severe first), chosen evidence requests plus those linked by notes about the finding, embedded notes; nothing copied, deleted objects read missing; appendix Sources table with Phantom finding and request ids (`test_reports_api.py`, `test_reports_sections.py`).
+- [ ] Export Markdown, HTML and PDF; evaluate DOCX where demanded by customers. — *Progress (backend, uncommitted):* Markdown with front matter and a standalone HTML page (safe Markdown subset, no-script CSP, print CSS with a page per finding) under the export redaction policy; PDF is the interface printing the HTML; DOCX not evaluated (`test_reports_export.py`, `test_reports_render.py`).
+- [ ] Provide executive and technical views, severity tables, appendix and retest summary. — *Progress (backend, uncommitted):* `view=executive` (summary and tables) or `technical`; severity counts and findings tables, retest table from finding status, appendix provenance (`test_reports_render.py`).
+- [ ] Validate required sections, broken references, redaction and version metadata before export. — *Progress (backend, uncommitted):* `GET /validate`: required sections and details (version always), missing findings / evidence / notes / references, rejected and unvalidated findings, credentials counted per section, starter text, open comments; export and finalising refuse blocking errors (409) unless forced (`test_reports_export.py`).
+- [ ] Support report snapshots, revisions, reviewer comments and approval history. — *Progress (backend, uncommitted):* immutable snapshots (document, Markdown, SHA-256) on demand and on finalising, draft → in_review → final with lock and reopen, comments per report or section with resolve; approval history beyond final snapshots and section revisions not yet (`test_reports_review.py`).
+- [ ] Keep external submission separate from report generation and require final human review. — *Progress (backend, uncommitted):* nothing is ever submitted; agents draft and comment but finalising, reopening and export are refused in agent calls (`test_mcp_reports.py`). Submission itself remains planned.
 
 **Exit gate:** A researcher can complete an authorized engagement, organize evidence, review findings, and export a consistent, redacted report without leaving Phantom.

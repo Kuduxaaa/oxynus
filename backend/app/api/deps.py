@@ -20,6 +20,7 @@ from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
 from app.services.intruder import IntruderServices
 from app.services.notes import NoteServices
+from app.services.reports import ReportServices
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.repeater import RepeaterServices
@@ -219,6 +220,14 @@ def note_services(session: SessionDep, container: ContainerDep) -> NoteServices:
     return NoteServices(session, container.bus)
 
 
+def report_services(session: SessionDep, container: ContainerDep) -> ReportServices:
+    """
+    Provide the Report Studio services.
+    """
+
+    return ReportServices(session, container.bus)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -238,3 +247,4 @@ WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
 Intruder = Annotated[IntruderServices, Depends(intruder_services)]
 Repeater = Annotated[RepeaterServices, Depends(repeater_services)]
 Notes = Annotated[NoteServices, Depends(note_services)]
+Reports = Annotated[ReportServices, Depends(report_services)]

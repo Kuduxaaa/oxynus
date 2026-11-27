@@ -117,6 +117,18 @@
   Notes page with folders, templates, an autosaving writer with `[[`
   link autocomplete, a safe reading view, revisions, export, and
   backlinks on target, finding and request panels. See `docs/notes.md`.
+- Report Studio (backend, uncommitted): reports per vault from the
+  bug bounty, pentest, executive and custom templates, built from
+  explicitly chosen findings (one live section each), their evidence
+  requests and embedded notes; ordered Markdown sections with
+  `[[kind:id]]` references; Markdown and standalone printable HTML
+  (PDF through the browser) in technical and executive views with
+  severity, retest and provenance tables; validation before export
+  (required sections and details, broken references, credentials);
+  draft / in review / final with lock, snapshots with checksums,
+  reviewer comments; export redaction policy; MCP drafting and comment
+  tools (finalise and export stay with the user). Interface not built.
+  See `docs/reports.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -199,7 +211,7 @@
       evidence and findings (`docs/research-framework.md`)
 - [ ] Notes interface (backend available: `docs/notes.md`)
 - [ ] Workflows: chain engines and modules into reusable pipelines
-- [ ] Reporting: export findings to Markdown / PDF / platform formats
+- [ ] Reporting interface (backend available: `docs/reports.md`); platform formats and DOCX
 - [ ] Bug bounty platform integration (scope import, report submission)
 - [ ] Settings screen for scanner defaults and the rest of the app (proxy
       settings are under Proxy → Settings)

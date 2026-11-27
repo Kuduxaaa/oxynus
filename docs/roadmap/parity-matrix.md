@@ -49,12 +49,15 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 | Note export (portable Markdown) | Yes (side panel export, masked always, as written when the policy allows, probed first) | No | Yes | No (not exposed: exports are downloads for the user) | Yes | Export redaction policy; portable mode drops references and ids |
 | Asset inventory | No | No | No | No | No | Schema only |
 | Bounty program read sync | Planned | Planned | Planned | Planned | Planned | Required |
-| Report drafting | Planned | Planned | Planned | Planned | Planned | Required |
+| Reports (templates, generation from chosen findings) | No (interface in progress) | No | Yes | Yes (redacted by policy, actor agent; delete is a user action) | Yes | Vault-isolated; findings, notes and evidence by reference; actor recorded |
+| Report sections (structured editor) | No (interface in progress) | No | Yes | Yes (placeholders refused, append for drafts; reorder, refresh and delete are user actions) | Yes | Finding data read live; locked while final |
+| Report review (comments, status, snapshots) | No (interface in progress) | No | Yes | Yes (agents comment; status, snapshots and resolving are user actions (refused in agent calls)) | Yes | Final only from review, validated, snapshotted and locked; finalise and reopen are user-only |
+| Report validation, preview and export (Markdown, HTML, PDF via print) | No (interface in progress) | No | Yes | Yes (preview and validation redacted; export refused in agent calls) | Yes | Export redaction policy; blocking errors refuse export unless forced; safe HTML with no-script CSP |
 | External report submission | Planned | Optional | Planned | Planned (human handoff) | Planned | Explicit approval |
 
 ## Entry points
 
-Checked against the code: 168 REST routes, 119 MCP tools and resources, 142 interface calls. Every one is named below or exempted.
+Checked against the code: 191 REST routes, 128 MCP tools and resources, 142 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|
@@ -97,6 +100,10 @@ Checked against the code: 168 REST routes, 119 MCP tools and resources, 142 inte
 | Note folders | `GET /vaults/{vault_id}/notes/folders`<br>`POST /vaults/{vault_id}/notes/folders`<br>`PATCH /vaults/{vault_id}/notes/folders/{folder_id}`<br>`DELETE /vaults/{vault_id}/notes/folders/{folder_id}` | `note_folder_list` | `notesApi.folders`<br>`notesApi.createFolder`<br>`notesApi.updateFolder`<br>`notesApi.removeFolder` | `test_notes_folders.py`<br>`test_notes_isolation.py`<br>`test_mcp_notes.py`<br>`notes.spec.ts` |
 | Note references, backlinks and graph | `GET /vaults/{vault_id}/notes/backlinks`<br>`GET /vaults/{vault_id}/notes/graph` | `note_backlinks`<br>`note_graph` | `notesApi.backlinks`<br>`notesApi.graph` | `test_notes_links.py`<br>`test_notes_isolation.py`<br>`test_mcp_notes.py`<br>`notes.spec.ts` |
 | Note export (portable Markdown) | `GET /vaults/{vault_id}/notes/export`<br>`GET /vaults/{vault_id}/notes/{note_id}/export` | - | `link:useNoteExport:/vaults/{}/notes/export`<br>`link:useNoteExport:/vaults/{}/notes/{}/export` | `test_notes_export.py`<br>`test_notes_isolation.py` |
+| Reports (templates, generation from chosen findings) | `GET /vaults/{vault_id}/reports`<br>`POST /vaults/{vault_id}/reports`<br>`GET /vaults/{vault_id}/reports/templates`<br>`GET /vaults/{vault_id}/reports/{report_id}`<br>`PATCH /vaults/{vault_id}/reports/{report_id}`<br>`DELETE /vaults/{vault_id}/reports/{report_id}` | `report_templates`<br>`report_list`<br>`report_get`<br>`report_create` | - | `test_reports_api.py`<br>`test_reports_isolation.py`<br>`test_mcp_reports.py` |
+| Report sections (structured editor) | `POST /vaults/{vault_id}/reports/{report_id}/sections`<br>`PUT /vaults/{vault_id}/reports/{report_id}/sections/order`<br>`PATCH /vaults/{vault_id}/reports/{report_id}/sections/{section_id}`<br>`POST /vaults/{vault_id}/reports/{report_id}/sections/{section_id}/refresh`<br>`DELETE /vaults/{vault_id}/reports/{report_id}/sections/{section_id}` | `report_section_add`<br>`report_section_update` | - | `test_reports_sections.py`<br>`test_reports_isolation.py`<br>`test_mcp_reports.py` |
+| Report review (comments, status, snapshots) | `GET /vaults/{vault_id}/reports/{report_id}/comments`<br>`POST /vaults/{vault_id}/reports/{report_id}/comments`<br>`PATCH /vaults/{vault_id}/reports/{report_id}/comments/{comment_id}`<br>`DELETE /vaults/{vault_id}/reports/{report_id}/comments/{comment_id}`<br>`POST /vaults/{vault_id}/reports/{report_id}/status`<br>`GET /vaults/{vault_id}/reports/{report_id}/snapshots`<br>`POST /vaults/{vault_id}/reports/{report_id}/snapshots`<br>`GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}` | `report_comment_add` | - | `test_reports_review.py`<br>`test_reports_isolation.py`<br>`test_mcp_reports.py` |
+| Report validation, preview and export (Markdown, HTML, PDF via print) | `GET /vaults/{vault_id}/reports/{report_id}/validate`<br>`GET /vaults/{vault_id}/reports/{report_id}/render`<br>`GET /vaults/{vault_id}/reports/{report_id}/export`<br>`GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}/export` | `report_validate`<br>`report_render` | - | `test_reports_export.py`<br>`test_reports_render.py`<br>`test_reports_isolation.py`<br>`test_mcp_reports.py` |
 
 ## Exemptions
 

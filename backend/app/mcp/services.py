@@ -19,6 +19,7 @@ from app.services.notes import NoteServices
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.repeater import RepeaterServices
+from app.services.reports import ReportServices
 from app.services.scan_service import ScanService
 from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
@@ -183,3 +184,11 @@ class Services:
         """
 
         return NoteServices(self.session, self.container.bus)
+
+    @property
+    def reports(self) -> ReportServices:
+        """
+        Reports, sections, review and renderings.
+        """
+
+        return ReportServices(self.session, self.container.bus)

@@ -24,6 +24,8 @@ from app.mcp.tools import (
     proxy,
     repeater,
     repeater_sends,
+    report_drafting,
+    reports,
     scans,
     signatures,
     system,
@@ -59,6 +61,8 @@ GROUPS = (
     views,
     notes,
     note_links,
+    reports,
+    report_drafting,
 )
 
 

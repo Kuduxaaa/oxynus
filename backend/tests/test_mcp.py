@@ -57,6 +57,8 @@ EXPECTED_TOOLS = {
     'view_list', 'view_create', 'view_update', 'view_delete',
     'note_list', 'note_get', 'note_create', 'note_update', 'note_backlinks', 'note_graph',
     'note_folder_list', 'note_templates',
+    'report_templates', 'report_list', 'report_get', 'report_create', 'report_section_add', 'report_section_update',
+    'report_comment_add', 'report_validate', 'report_render',
 }
 
 

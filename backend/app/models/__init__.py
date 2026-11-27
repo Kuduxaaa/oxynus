@@ -18,6 +18,7 @@ from app.models.annotation import Annotation, AnnotationActor, AnnotationKind, a
 from app.models.saved_view import SavedView, ViewModule
 from app.models.attack import Attack, AttackResult, AttackStatus
 from app.models.repeater import RepeaterSend, RepeaterTab, SendStatus
+from app.models.report import Report, ReportComment, ReportSection, ReportSnapshot
 
 __all__ = [
     'BaseModel',
@@ -76,4 +77,8 @@ __all__ = [
     'RepeaterSend',
     'RepeaterTab',
     'SendStatus',
+    'Report',
+    'ReportComment',
+    'ReportSection',
+    'ReportSnapshot',
 ]

@@ -8,6 +8,7 @@
 | [websocket.md](websocket.md) | WebSocket sessions: what is recorded per message, limits, frame API and export, MCP tools, HAR `_webSocketMessages`, retention |
 | [repeater.md](repeater.md) | Persistent Repeater: tabs per vault, drafts and targets, sending through the replay path, revision history, cancellation, limits, REST, events and MCP tools |
 | [notes.md](notes.md) | Research notebook: Markdown notes per vault, folders, tags, `[[kind:id]]` references and backlinks, autosaved revisions, templates, search, portable Markdown export, events and MCP tools |
+| [reports.md](reports.md) | Report Studio: templates, reports built from chosen findings and evidence by reference, sections, Markdown and printable HTML (PDF via print), executive and technical views, validation, review, snapshots, export redaction, events and MCP tools |
 | [decoder.md](decoder.md) | The offline Decoder (encodings, compression, hashes, step chain) and Token Inspector (JWT claims and expiry, signatures never verified) |
 | [accessibility.md](accessibility.md) | What the interface does for keyboard, screen reader, contrast and motion, how to test it, known gaps. |
 | [proxy-protocols.md](proxy-protocols.md) | Protocol-level proxy behaviour (HTTP/1.x, CONNECT, WebSocket, HTTP/2 and HTTP/3 gaps) and the full intercept reference |

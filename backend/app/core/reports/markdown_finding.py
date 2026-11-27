@@ -1,0 +1,184 @@
+"""
+A finding section in Markdown: the finding's fields read live (or from a
+snapshot), the researcher's own text, the evidence requests and the
+weakness references.
+"""
+
+import re
+
+from typing import List, Optional
+
+from app.core.reports.document import DocSection, EvidenceData, FindingData
+from app.core.reports.references import Labels, as_text
+from app.core.reports.severity import cell, severity_name
+
+
+REQUEST_LINE = re.compile(r'^[A-Z]{3,10} \S+ HTTP/\d(\.\d)?\s*$')
+
+CWE_NUMBER = re.compile(r'^(?:CWE-)?(\d{1,5})$', re.I)
+
+CVE_ID = re.compile(r'^CVE-\d{4}-\d{4,}$', re.I)
+
+
+def code(value: str) -> str:
+    """
+    Inline code that survives backticks in the value.
+    """
+
+    text = ' '.join(str(value).split())
+    longest = max((len(run) for run in re.findall(r'`+', text)), default=0)
+    fence = '`' * (longest + 1)
+    pad = ' ' if text.startswith('`') or text.endswith('`') else ''
+
+    return f'{fence}{pad}{text}{pad}{fence}'
+
+
+def fenced(text: str, language: str = '') -> str:
+    """
+    A fenced code block that survives fences in the text.
+    """
+
+    longest = max((len(run) for run in re.findall(r'`{3,}', text)), default=2)
+    fence = '`' * (longest + 1)
+
+    return f'{fence}{language}\n{text.rstrip()}\n{fence}'
+
+
+def steps(poc: str, labels: Labels, raw: bool) -> str:
+    """
+    The proof of concept: a raw HTTP request becomes a code block,
+    anything else is Markdown as written.
+    """
+
+    first = poc.lstrip().split('\n', 1)[0]
+
+    if first.startswith('curl '):
+        return fenced(poc.strip('\n'), 'sh')
+
+    if REQUEST_LINE.match(first):
+        return fenced(poc.strip('\n'), 'http')
+
+    return as_text(poc, labels, raw).strip()
+
+
+def evidence_line(item: EvidenceData) -> str:
+    """
+    One evidence request: method and URL, status, capture time, source and
+    its id in the workstation (provenance).
+    """
+
+    if not item.exists:
+        return f'- (removed request {item.flow_id})'
+
+    status = f' → {item.status_code}' if item.status_code is not None else ' → no response'
+    captured = f', captured {item.captured_at}' if item.captured_at else ''
+
+    return f'- {code(item.method + " " + item.url)}{status}{captured} ({item.source or "proxy"}, request {item.flow_id})'
+
+
+def evidence_list(items: List[EvidenceData]) -> str:
+    """
+    The evidence requests as a Markdown list.
+    """
+
+    return '\n'.join(evidence_line(item) for item in items)
+
+
+def references(finding: FindingData) -> List[str]:
+    """
+    Links to the weakness and vulnerability records of a finding.
+    """
+
+    found = []
+    cwe = CWE_NUMBER.match((finding.cwe_id or '').strip())
+
+    if cwe:
+        found.append(f'- [CWE-{cwe.group(1)}](https://cwe.mitre.org/data/definitions/{cwe.group(1)}.html)')
+
+    elif finding.cwe_id:
+        found.append(f'- {cell(finding.cwe_id)}')
+
+    if finding.cve_id and CVE_ID.match(finding.cve_id.strip()):
+        cve = finding.cve_id.strip().upper()
+        found.append(f'- [{cve}](https://www.cve.org/CVERecord?id={cve})')
+
+    elif finding.cve_id:
+        found.append(f'- {cell(finding.cve_id)}')
+
+    return found
+
+
+def facts(finding: FindingData) -> str:
+    """
+    The severity / status / scores table and the affected asset.
+    """
+
+    table = '\n'.join([
+        '| Severity | Status | CVSS | CWE | CVE |',
+        '|---|---|---|---|---|',
+        f'| {severity_name(finding.severity)} | {cell(finding.status.replace("_", " "))} | {cell(finding.cvss_score)} '
+        f'| {cell(finding.cwe_id)} | {cell(finding.cve_id)} |',
+    ])
+
+    asset = finding.affected_url or finding.target
+    lines = [table]
+
+    if asset:
+        parameter = f' (parameter {code(finding.affected_parameter)})' if finding.affected_parameter else ''
+        lines.append(f'**Asset:** {code(asset)}{parameter}')
+
+    return '\n\n'.join(lines)
+
+
+def render_finding(section: DocSection, number: Optional[str], labels: Labels, raw: bool) -> str:
+    """
+    One finding section, heading included.
+
+    Args:
+        section: The section, with its finding resolved.
+        number: Its reference (`F-01`), None when excluded from numbering.
+        labels: Current labels of referenced objects.
+        raw: Keep reference syntax.
+
+    Returns:
+        Markdown.
+    """
+
+    finding = section.finding or FindingData(id=0, exists=False)
+    prefix = f'{number} · ' if number else ''
+    parts = [f'### {prefix}{section.title}']
+
+    if not finding.exists:
+        parts.append(f'> The finding this section showed no longer exists (finding {finding.id}).')
+
+    else:
+        parts.append(facts(finding))
+
+        if finding.description:
+            parts += ['#### Description', as_text(finding.description, labels, raw).strip()]
+
+        if finding.poc:
+            parts += ['#### Steps to reproduce', steps(finding.poc, labels, raw)]
+
+    if section.body.strip():
+        parts.append(as_text(section.body, labels, raw).strip())
+
+    if finding.exists and finding.remediation:
+        parts += ['#### Remediation', as_text(finding.remediation, labels, raw).strip()]
+
+    if section.evidence:
+        parts += ['#### Evidence', evidence_list(section.evidence)]
+
+    if finding.exists and finding.matches:
+        lines = [
+            f'- {code(str(match.get("method") or "GET") + " " + str(match.get("url") or ""))} → {match.get("status_code") or "-"}'
+            for match in finding.matches
+        ]
+        parts += ['#### Scanner matches', '\n'.join(lines)]
+
+    links = references(finding) if finding.exists else []
+
+    if links:
+        parts += ['#### References', '\n'.join(links)]
+
+    return '\n\n'.join(parts)
