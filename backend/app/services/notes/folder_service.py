@@ -1,7 +1,13 @@
 """
 Note folders: a tree per vault, at most eight levels deep.
+
+Changes to a vault's tree run one at a time behind a per-vault lock, so
+two requests cannot both pass the sibling-name check and create the same
+name. Phantom serves from one process; a multi-process deployment would
+need a database constraint instead.
 """
 
+import asyncio
 from typing import Dict, List, Optional
 
 from app.core.exceptions import ConflictError, InvalidValueError
@@ -10,6 +16,23 @@ from app.models import NoteFolder
 from app.schemas.notes import FolderCreate, FolderRead, FolderUpdate
 from app.services.notes.access import FOLDER_EVENT, NoteAccess
 from app.services.notes.views import folder_read, utcnow
+
+
+_TREE_LOCKS: Dict[int, asyncio.Lock] = {}
+
+
+def tree_lock(vault_id: int) -> asyncio.Lock:
+    """
+    The lock that serialises folder changes in one vault.
+
+    Args:
+        vault_id: Owning vault.
+
+    Returns:
+        The vault's lock, created on first use.
+    """
+
+    return _TREE_LOCKS.setdefault(vault_id, asyncio.Lock())
 
 
 class NoteFolderService(NoteAccess):
@@ -108,22 +131,23 @@ class NoteFolderService(NoteAccess):
             InvalidValueError: The vault has the most folders allowed.
         """
 
-        await self.vault(vault_id)
+        async with tree_lock(vault_id):
+            await self.vault(vault_id)
 
-        if await self.folders.count_for_vault(vault_id) >= MAX_FOLDERS_PER_VAULT:
-            raise InvalidValueError(
-                f'A vault may keep at most {MAX_FOLDERS_PER_VAULT} note folders',
-                details = {'limit': MAX_FOLDERS_PER_VAULT},
-            )
+            if await self.folders.count_for_vault(vault_id) >= MAX_FOLDERS_PER_VAULT:
+                raise InvalidValueError(
+                    f'A vault may keep at most {MAX_FOLDERS_PER_VAULT} note folders',
+                    details = {'limit': MAX_FOLDERS_PER_VAULT},
+                )
 
-        await self.place(vault_id, payload.name, payload.parent_id, 1)
+            await self.place(vault_id, payload.name, payload.parent_id, 1)
 
-        now = utcnow()
-        folder = await self.folders.add(NoteFolder(vault_id=vault_id, parent_id=payload.parent_id, name=payload.name, created_at=now, updated_at=now))
+            now = utcnow()
+            folder = await self.folders.add(NoteFolder(vault_id=vault_id, parent_id=payload.parent_id, name=payload.name, created_at=now, updated_at=now))
 
-        await self.commit()
+            await self.commit()
 
-        return await self.announce_folder('created', folder)
+            return await self.announce_folder('created', folder)
 
     async def update(self, vault_id: int, folder_id: int, payload: FolderUpdate) -> FolderRead:
         """
@@ -134,22 +158,23 @@ class NoteFolderService(NoteAccess):
                 tree would be too deep.
         """
 
-        folder = await self.folder(vault_id, folder_id)
-        tree = await self.tree(vault_id)
-        sent = payload.model_fields_set
-        parent_id = payload.parent_id if 'parent_id' in sent else folder.parent_id
-        name = payload.name or folder.name
+        async with tree_lock(vault_id):
+            folder = await self.folder(vault_id, folder_id)
+            tree = await self.tree(vault_id)
+            sent = payload.model_fields_set
+            parent_id = payload.parent_id if 'parent_id' in sent else folder.parent_id
+            name = payload.name or folder.name
 
-        if parent_id is not None and parent_id in self.descendants(tree, folder.id):
-            raise InvalidValueError('A folder cannot move inside itself', details={'field': 'parent_id'})
+            if parent_id is not None and parent_id in self.descendants(tree, folder.id):
+                raise InvalidValueError('A folder cannot move inside itself', details={'field': 'parent_id'})
 
-        await self.place(vault_id, name, parent_id, self.height(tree, folder.id), exclude_id=folder.id)
+            await self.place(vault_id, name, parent_id, self.height(tree, folder.id), exclude_id=folder.id)
 
-        folder = await self.folders.update(folder, {'name': name, 'parent_id': parent_id, 'updated_at': utcnow()})
+            folder = await self.folders.update(folder, {'name': name, 'parent_id': parent_id, 'updated_at': utcnow()})
 
-        await self.commit()
+            await self.commit()
 
-        return await self.announce_folder('updated', folder)
+            return await self.announce_folder('updated', folder)
 
     async def delete(self, vault_id: int, folder_id: int) -> None:
         """
@@ -159,21 +184,22 @@ class NoteFolderService(NoteAccess):
             ConflictError: A subfolder's name is taken in the parent.
         """
 
-        folder = await self.folder(vault_id, folder_id)
-        tree = await self.tree(vault_id)
-        siblings = {item.name.lower() for item in tree.values() if item.parent_id == folder.parent_id and item.id != folder.id}
-        clashes = [item.name for item in tree.values() if item.parent_id == folder.id and item.name.lower() in siblings]
+        async with tree_lock(vault_id):
+            folder = await self.folder(vault_id, folder_id)
+            tree = await self.tree(vault_id)
+            siblings = {item.name.lower() for item in tree.values() if item.parent_id == folder.parent_id and item.id != folder.id}
+            clashes = [item.name for item in tree.values() if item.parent_id == folder.id and item.name.lower() in siblings]
 
-        if clashes:
-            raise ConflictError(
-                'Rename these subfolders first: the parent already has folders with their names',
-                details = {'field': 'name', 'names': clashes},
-            )
+            if clashes:
+                raise ConflictError(
+                    'Rename these subfolders first: the parent already has folders with their names',
+                    details = {'field': 'name', 'names': clashes},
+                )
 
-        await self.notes.move_out_of(folder.id, folder.parent_id, utcnow())
-        await self.folders.reparent_children(folder.id, folder.parent_id)
-        await self.folders.delete(folder)
-        await self.commit()
+            await self.notes.move_out_of(folder.id, folder.parent_id, utcnow())
+            await self.folders.reparent_children(folder.id, folder.parent_id)
+            await self.folders.delete(folder)
+            await self.commit()
 
         await self.announce(FOLDER_EVENT, {'action': 'deleted', 'folder': {'id': folder_id, 'vault_id': vault_id}}, vault_id=vault_id)
 

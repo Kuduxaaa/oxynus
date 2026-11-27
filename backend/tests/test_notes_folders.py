@@ -3,6 +3,8 @@ Note folder tests: the tree, sibling names, moves, depth and deletes
 that keep every note.
 """
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from fastapi.testclient import TestClient
@@ -113,3 +115,20 @@ def test_delete_moves_contents_to_the_parent(client: TestClient, vault: dict) ->
     assert client.patch(f'{url}/{deep["id"]}', json={'name': 'deeper'}).status_code == 200
     assert client.delete(f'{url}/{recon["id"]}').status_code == 204
     assert read(client, vault['id'], note['id'])['folder_id'] is None
+
+
+def test_concurrent_creates_with_one_name_keep_one(client: TestClient, vault: dict) -> None:
+    """
+    Two requests creating the same folder name at the same moment end
+    with one folder and one conflict, never two folders.
+    """
+
+    url = f'/api/v1/vaults/{vault["id"]}/notes/folders'
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        codes = sorted(pool.map(lambda _: client.post(url, json={'name': 'Recon'}).status_code, range(4)))
+
+    names = [item['name'] for item in client.get(url).json() if item['name'].lower() == 'recon']
+
+    assert codes == [201, 409, 409, 409]
+    assert names == ['Recon']

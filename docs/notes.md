@@ -27,8 +27,10 @@ exactly like one that does not exist.
 
 **Folder** (`note_folders`): `name` (1-100 characters, no slashes or
 control characters, not `.` or `..`), `parent_id` (null for the top
-level). Names are unique among siblings, case-insensitively. At most 8
-levels and 500 folders per vault.
+level). Names are unique among siblings, case-insensitively; folder
+changes in a vault run one at a time, so two simultaneous requests cannot
+both create the same name (one process; a multi-process deployment would
+need a database constraint). At most 8 levels and 500 folders per vault.
 
 **Revision** (`note_revisions`, cascades from the note): `title`, `body`,
 `size`, `actor`, `created_at` (when the revision began) and `updated_at`
