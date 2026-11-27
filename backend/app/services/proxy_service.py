@@ -9,8 +9,9 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import EventBus
-from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
+from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, ScopeViolationError
 from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
+from app.core.redaction.channel import in_agent_call
 from app.core.scope import extract_host
 from app.core.tls import tls_failure_message
 from app.models import AnnotationKind, FlowKind, FlowSource, ProxyFlow
@@ -206,7 +207,17 @@ class ProxyService(BaseService):
 
         Returns:
             Number of deleted flows.
+
+        Raises:
+            PermissionDeniedError: Asked inside an MCP call; clearing
+                history is a user decision, like deleting single flows.
         """
+
+        if in_agent_call():
+            raise PermissionDeniedError(
+                'Clearing the history can only be done by the user, in the interface or over REST',
+                details = {'vault_id': vault_id},
+            )
 
         await self.vaults.get(vault_id)
 

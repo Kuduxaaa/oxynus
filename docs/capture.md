@@ -150,8 +150,8 @@ tools; the policy refuses agent calls in the service), and replay or
 intercept edits to the workstation's `/proxy/retention`,
 `/vaults/{id}/flows/prune` and `/vaults/{id}/flows/delete` endpoints on a loopback address are refused,
 like the settings and MCP endpoints. Deleting history this way stays a
-user decision, as with the redaction policies. `flow_clear` is a separate,
-explicit destructive tool.
+user decision, as with the redaction policies. `flow_clear` and
+`flow_delete` are refused for agents for the same reason.
 
 ## Interface
 

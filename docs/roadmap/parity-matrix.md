@@ -15,7 +15,7 @@ Parity means coherent data, behavior and contracts for permitted operations, not
 | Targets | Yes | No | Yes | Yes | Yes | Scope-checked |
 | Proxy lifecycle and settings | Yes (CA download via `ca_cert_url`) | Standalone `ph proxy` | Yes | Yes | Yes | Loopback default |
 | Upstream TLS verification | Yes (Proxy settings > Upstream TLS; one-click host exception on a failed request) | `ph proxy` / `ph scan`: --insecure-host, -k, --ca-bundle | Yes | No (not exposed: widening TLS exceptions stays a user decision) | Yes | Verify by default; exceptions explicit |
-| Capture inspection | Yes | No | Yes | Yes (redacted) | Yes | Masked in GUI; MCP redacted by policy |
+| Capture inspection | Yes | No | Yes | Yes (redacted; flow_clear listed but refused: clearing history stays a user decision) | Yes | Masked in GUI; MCP redacted by policy; clearing refused for agents |
 | Capture filters and body limits | Yes (Proxy settings: what gets recorded (scope, static preset, rules, live counters) and memory) | No | Yes | Yes (read only: what is recorded stays a user decision) | Yes | Bounded rules and memory; traffic always relayed |
 | History retention, pruning and storage statistics | Yes (Proxy settings: storage stats, policy, cleanup preview and confirmed cleanup) | No | Yes | Yes (prune preview only; a real prune and policy changes are refused) | Yes | Annotated flows kept by default; agents preview only |
 | History flow delete | No (interface in progress) | No | Yes | Yes (listed but refused: flows do not record who created them, deleting history stays a user decision) | Yes | Annotations, frames and attack references go with the flows; agents refused |

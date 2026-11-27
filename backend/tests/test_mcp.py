@@ -365,8 +365,9 @@ def test_recorded_flow_list_detail_body_and_clear(
     assert replayed['source'] == 'replay'
     assert echo.received[-1]['body'] == '\n body \n'
 
-    assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 2}
-    assert client.get(f'/api/v1/vaults/{vault["id"]}/flows').json() == []
+    assert tool_error(client, 'flow_clear', vault_id=vault['id'])['code'] == 'permission_denied'
+    assert len(client.get(f'/api/v1/vaults/{vault["id"]}/flows').json()) == 2
+    assert client.delete(f'/api/v1/vaults/{vault["id"]}/flows').json() == {'deleted': 2}
 
     tool(client, 'proxy_stop')
 

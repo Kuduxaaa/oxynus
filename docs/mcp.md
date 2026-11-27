@@ -140,7 +140,8 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   was copied from a redacted `flow_get`: masked header values and an
   unchanged masked body are sent as stored. A request that would still
   send a placeholder fails with `invalid_value`.
-- `flow_clear`: delete the vault's history.
+- `flow_clear`: delete the vault's history. Refused for agents
+  (`permission_denied`); clearing history is a user decision.
 - `flow_delete`: delete chosen flows. Listed so agents know it exists;
   every agent call fails with `permission_denied` (flows do not record who
   created them, so deleting history stays a user decision).

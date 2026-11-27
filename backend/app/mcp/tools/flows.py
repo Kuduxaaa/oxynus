@@ -262,7 +262,10 @@ def register(toolkit: Toolkit) -> None:
     @toolkit.tool('flow_clear', destructive=True)
     async def flow_clear(vault_id: VaultId) -> Dict[str, Any]:
         """
-        Delete the whole HTTP history of a vault. Confirm with the user first.
+        Delete the whole HTTP history of a vault.
+
+        Always fails with "permission_denied" for agents: clearing history is
+        a user decision. Ask the user to clear it in the interface.
 
         Returns:
             {deleted: number of flows}.

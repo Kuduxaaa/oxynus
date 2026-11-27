@@ -178,8 +178,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'link:PProxyDetail:/vaults/{}/flows/{}/body/{}',
         ),
         tests  = ('test_proxy_content.py', 'test_mcp.py', 'test_mcp_redaction.py'),
-        policy = 'Masked in GUI; MCP redacted by policy',
-        notes  = (('mcp', 'redacted'),),
+        policy = 'Masked in GUI; MCP redacted by policy; clearing refused for agents',
+        notes  = (('mcp', 'redacted; flow_clear listed but refused: clearing history stays a user decision'),),
     ),
     Capability(
         name   = 'Capture filters and body limits',
