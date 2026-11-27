@@ -21,6 +21,7 @@ run, how it is built and what it stores.
 | Intercept | Yes | No |
 | Bind address | `PROXY_HOST`/`PROXY_PORT`, overridden by the saved `proxy.listen` setting | `--host`/`--port` |
 | CA directory | `PROXY_CA_DIR` (default `~/.ph-proxy`) | `~/.ph-proxy` |
+| Upstream TLS | Verified; exceptions in the saved `proxy.tls` setting | Verified; `--insecure`, `--insecure-host`, `--ca-bundle` |
 
 Both default to `127.0.0.1:8080`.
 
@@ -66,6 +67,12 @@ listener on its own.
   host's `127.0.0.1`, and status reports the advertised address.
 - **CA download.** `GET /api/v1/proxy/ca.pem` serves the public CA
   certificate as `phantom-ca.pem`.
+- **Upstream TLS.** `GET`/`PUT /api/v1/proxy/tls` read and replace the
+  upstream certificate policy shared by the proxy, replay and scans
+  (`insecure_hosts`, `allow_insecure`, `ca_bundle`; saved under
+  `proxy.tls`). The running proxy applies a change to new upstream
+  connections at once. See
+  [proxy-protocols.md](proxy-protocols.md#upstream-tls-verification).
 
 Related settings in `backend/app/config.py`:
 
@@ -86,6 +93,7 @@ cd backend
 ./ph proxy -p 9090         # another port
 ./ph proxy --host 0.0.0.0  # all interfaces: exposes the proxy to your network
 ./ph proxy -v              # log full request and response headers
+./ph proxy --insecure-host lab.local --insecure-host '*.lab.local'
 make proxy                 # from the repo root, same as ph proxy with defaults
 ```
 
@@ -95,6 +103,9 @@ make proxy                 # from the repo root, same as ph proxy with defaults
 | `--host` | `127.0.0.1` | Interface to bind |
 | `-v`, `--verbose` | off | Log request and response headers |
 | `--no-color` | off | Disable colored output |
+| `--insecure-host HOST` | none | Skip upstream certificate checks for `HOST` or `*.suffix` (repeatable) |
+| `-k`, `--insecure` | off | Skip upstream certificate checks for every host |
+| `--ca-bundle FILE` | none | Trust the CAs in `FILE` in addition to the system store |
 
 The standalone proxy has no sink and no interceptor: it relays and logs
 traffic but stores nothing. Typical log lines:
@@ -109,8 +120,12 @@ To watch what the scanner sends, route a scan through it:
 
 ```bash
 ./ph proxy -v
-./ph scan https://target.example --proxy http://127.0.0.1:8080
+./ph scan https://target.example --proxy http://127.0.0.1:8080 --ca-bundle ~/.ph-proxy/ca.pem
 ```
+
+The scanner verifies certificates too, and behind the proxy it sees
+Phantom's certificate, so it needs the Phantom CA as a bundle (`ph scan`
+takes the same `--insecure`, `--insecure-host` and `--ca-bundle` options).
 
 ## Architecture
 
@@ -138,13 +153,14 @@ runtime layer (`app/runtime/`) connects it to storage and the event bus.
 | Module | Purpose |
 |---|---|
 | `capture.py` | Capture primitives: `BodyBuffer` (size-capped body copy), `CapturedExchange`, and the non-blocking `FlowSink` contract |
-| `certs.py` | `CertManager`: creates or loads the root CA and generates per-host certificates and TLS contexts on the fly |
+| `ca_store.py` | Loads or creates the root CA; writes `ca-key.pem` atomically with mode 0600 in a 0700 directory and tightens older files |
+| `certs.py` | `CertManager`: per-host certificates (IPAddress SAN for IP targets, DNSName otherwise) and TLS contexts on the fly |
 | `config.py` | `ProxySettings`: bind host and port, upstream timeouts, body limit |
 | `constants.py` | Buffer size, timeouts, default host and port, body, decode and hold limits, hop-by-hop header set |
 | `content.py` | Removes content codings (gzip, deflate, br, zstd, stacked) and classifies media types for display only, with bounded decoders |
 | `errors.py` | Helpers for the proxy's own 400, 502 and 504 responses |
 | `framing.py` | HTTP/1.x framing used when relaying inside a CONNECT tunnel and when re-serialising a message edited in intercept |
-| `handler.py` | `ProxyHandler`: dispatches plain HTTP, CONNECT (MITM) and WebSocket upgrades, captures exchanges, applies intercept holds |
+| `handler/` | `ProxyHandler` (`from app.core.proxy.handler import ProxyHandler`), split by concern: `proxy_handler` (dispatch), `plain` and `plain_hold` (absolute-form HTTP), `connect` (CONNECT, MITM TLS, refusal on upstream TLS failure), `tunnel` and `tunnel_hold` (relay and holds inside a tunnel), `bodies` and `wire` (framing helpers), `websocket`, `capture_hooks` (capture and intercept hooks), `base` (shared state) |
 | `headers.py` | Strips hop-by-hop headers |
 | `intercept.py` | Intercept types: editable request and response messages, decisions, release reasons and the `InterceptQueue` |
 | `intercept_rules.py` | Intercept filter rules: pure matching logic that decides which messages are held |
@@ -153,6 +169,10 @@ runtime layer (`app/runtime/`) connects it to storage and the event bus.
 | `upstream.py` | Upstream TLS connection of a CONNECT tunnel, reopened when the server closed it while idle |
 | `transport/streamer.py` | Streams an upstream response body to the client in 64 KiB chunks, with an optional tap for capture |
 | `transport/websocket.py` | Detects WebSocket upgrades and tunnels messages in both directions on the plain `ws://` path |
+
+The upstream certificate policy lives outside the proxy package, in
+`backend/app/core/tls/` (`policy.py`, `patterns.py`, `failures.py`),
+because replay and the scan client use it too.
 
 ## What is captured
 
@@ -262,17 +282,35 @@ trust the CA.
   `exposed` in the listener settings reports this so the UI can warn. The
   CLI help states it for `--host`.
 - **CA private key.** `ca-key.pem` stays in the CA directory. The API
-  serves only `ca.pem`, and no endpoint exports the key. The key is stored
-  unencrypted, with the directory's default file permissions. Anyone who
-  can read it can impersonate any site to a browser that trusts the CA, so
-  protect the CA directory and do not trust the CA in your everyday
-  browser profile.
-- **Upstream TLS is not verified.** The CONNECT upstream context uses
-  `CERT_NONE` with no hostname check, the plain HTTP session uses
-  `ssl=False`, and replay uses `httpx` with `verify=False`. This is on
-  purpose, so self-signed and misconfigured targets can be tested, but it
-  means the proxy will not detect a man-in-the-middle between itself and
-  the target. A browser behind the proxy only sees Phantom's certificate.
+  serves only `ca.pem`, and no endpoint exports the key
+  (`tests/test_proxy_certs.py`). On Linux and macOS the key is written
+  atomically with mode 0600 and the directory is kept at 0700; a key or
+  directory created by an older version with wider permissions is
+  tightened when it is loaded. On Windows POSIX modes do not apply: the
+  files inherit the ACL of the CA directory, which under the user profile
+  (the default `~/.ph-proxy`) grants access to the user, SYSTEM and
+  Administrators. Keep a custom `PROXY_CA_DIR` inside the profile there.
+- **The key is not encrypted at rest.** Encrypting it with a key the same
+  process holds (an environment variable or a file next to it) would not
+  stop anyone who can read the CA directory, and it would break the
+  standalone `ph proxy`, which runs without the workstation's settings.
+  Anyone who can read the key can impersonate any site to a browser that
+  trusts the CA, so protect the CA directory and do not trust the CA in
+  your everyday browser profile. An OS keychain is on the roadmap.
+- **Upstream TLS is verified by default.** The proxy (CONNECT and
+  absolute-form `https://`), replay and scans check upstream certificates
+  against the system CA store with hostname checking. A failure is never
+  bypassed silently: the client receives `502` with the reason and the
+  flow (or scan log) records `Upstream TLS verification failed: ...`.
+  Exceptions are explicit configuration only: hosts in `insecure_hosts`,
+  the global `allow_insecure` switch, or an extra trusted CA in
+  `ca_bundle`. Use them only for targets you are authorized to test.
+- **CA created before strict verification support.** CAs created by older
+  versions have no Subject Key Identifier. Browsers accept them, but strict
+  verifiers (Python 3.13+ clients, OpenSSL 3 `X509_STRICT`) reject leaf
+  certificates under such a CA with "Missing Subject Key Identifier". Delete
+  the CA directory to regenerate it (and import the new `ca.pem`) if a
+  Python client behind the proxy fails this way.
 - **Captured data is sensitive.** History stores cookies, tokens and
   bodies in plain form in the database. Clearing a vault's history
   (`DELETE /vaults/{id}/flows`) or deleting the vault removes its flows.

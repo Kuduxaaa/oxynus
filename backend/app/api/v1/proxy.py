@@ -1,5 +1,5 @@
 """
-Proxy control, intercept, HTTP history and replay endpoints.
+Proxy control, upstream TLS, intercept, HTTP history and replay endpoints.
 """
 
 from pathlib import Path
@@ -32,6 +32,7 @@ from app.schemas.proxy import (
     ProxyStatus,
     ReplayRequest,
 )
+from app.schemas.upstream_tls import UpstreamTLSSettings, UpstreamTLSUpdate
 
 
 router = APIRouter(tags=['proxy'])
@@ -89,6 +90,28 @@ async def update_proxy_settings(payload: ProxyListenUpdate, container: Container
     """
 
     return await container.proxy.configure(payload.host, payload.port)
+
+
+@router.get('/proxy/tls', response_model=UpstreamTLSSettings)
+async def upstream_tls(container: ContainerDep) -> UpstreamTLSSettings:
+    """
+    Upstream TLS verification settings used by the proxy, replay and scans.
+    """
+
+    return container.proxy.tls.settings()
+
+
+@router.put('/proxy/tls', response_model=UpstreamTLSSettings)
+async def update_upstream_tls(payload: UpstreamTLSUpdate, container: ContainerDep) -> UpstreamTLSSettings:
+    """
+    Replace the upstream TLS settings.
+
+    Certificates are verified by default. Exceptions (`insecure_hosts`,
+    `allow_insecure`) skip verification and are meant for authorized
+    targets only; `ca_bundle` trusts an extra CA instead.
+    """
+
+    return await container.proxy.tls.configure(payload)
 
 
 @router.get('/proxy/intercept', response_model=InterceptState)

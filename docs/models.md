@@ -145,10 +145,15 @@ explicit state machine. A transition it does not allow raises
 |---|---|
 | `QUEUED` | `RUNNING`, `CANCELLED`, `FAILED` |
 | `RUNNING` | `COMPLETED`, `CANCELLED`, `FAILED` |
-| `PAUSED` | `RUNNING`, `CANCELLED`, `FAILED` |
+| `PAUSED` | `CANCELLED`, `FAILED` |
 
-No transition leads into `PAUSED`, so it cannot be reached through the model
-today. Terminal statuses have no outgoing transitions.
+`PAUSED` is reserved and unreachable: the runner cannot pause a scan
+(pausing needs checkpointing in the signature engine, see the roadmap), so
+no transition leads into it and it cannot resume to `RUNNING`. It stays in
+the enum for the stored column type and counts as active; a legacy row in
+that state can only be failed or cancelled, which the runner's startup
+recovery does. Terminal statuses have no outgoing transitions
+(`tests/test_model_fixes.py`).
 
 **Methods:** `is_active` (property: status in `ACTIVE_STATUSES`),
 `start()` (to `RUNNING`, sets `started_at`), `complete()`, `cancel()`,
@@ -196,15 +201,15 @@ and bounty information.
 | `poc` | Text | Nullable, proof of concept |
 | `is_duplicate` | Boolean | Default `False` |
 | `duplicate_of_id` | FK → `findings.id` | Nullable, `ON DELETE SET NULL`; no ORM relationship is defined |
-| `reported_at` | DateTime | Nullable |
+| `reported_at` | DateTime (tz) | Nullable; aware UTC (migration `b5c8e2f41d07`) |
 | `bounty_amount` | Integer | Nullable |
 
 **Relationships:** `scan` (backref `Scan.findings`), `target` (backref
 `Target.findings`), `signature` (backref `Signature.findings`).
 
 **Methods:** `mark_false_positive()`, `mark_reported()`. `mark_reported()`
-calls `datetime.utcnow()`, but `finding.py` does not import `datetime`, so
-it currently raises `NameError`.
+sets `REPORTED` and records `reported_at` as an aware UTC time; the first
+report time is kept if the finding is reported again, as in the API.
 
 ### `Severity`
 `INFO`, `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`
@@ -383,9 +388,9 @@ by a SHA-256 hash. Self-referential.
 **Methods:** `mark_seen()`, `mark_verified()` (also sets status
 `VERIFIED`), `mark_changed()`, `create_hash(target_id, asset_type, value)`
 (classmethod). A `before_insert` listener fills `asset_hash` when it is
-empty. `create_hash` currently passes `data.encode` (the method, not its
-result) to `hashlib.sha256`, so it raises `TypeError` and an Asset cannot be
-inserted without an explicit `asset_hash`.
+empty. `create_hash` returns the SHA-256 hex digest of
+`"{target_id}:{asset_type}:{value}"` (UTF-8), so an Asset can be inserted
+without an explicit `asset_hash`.
 
 ### `AssetType`
 `SUBDOMAIN`, `IP_ADDRESS`, `PORT`, `SERVICE`, `URL`, `ENDPOINT`, `PARAMETER`,
@@ -522,10 +527,13 @@ workstation actually persists use [AppSetting](#appsetting).
 
 **Methods:** `set_value(raw_value, encrypt=False)`, `get_value()`.
 
-The Fernet key is `os.environ.get(settings.SECRET_KEY, Fernet.generate_key())`.
-That looks up an environment variable named after the secret's value, so in
-practice a new random key is generated on every start. Values encrypted in
-one process cannot be decrypted after a restart.
+The Fernet key comes from `PHANTOM_CONFIG_KEY` (a Fernet key in the
+environment) or, without it, from the key file `CONFIG_KEY_FILE`
+(`~/.phantom/config.key` by default), created once with mode 0600 on first
+use (`app/core/config_key.py`). It is resolved lazily, never at import. A
+key that is present but invalid raises `ConfigKeyError` instead of being
+replaced, so values encrypted in one process still decrypt after a restart.
+Back up the key file (or keep the variable) together with the database.
 
 ---
 

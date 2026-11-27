@@ -1,15 +1,18 @@
 """
 Proxy runtime.
 
-Owns the embedded intercepting proxy: starts and stops it, decides which
-vault captured traffic belongs to, and persists flows. Captured exchanges
-arrive through `submit` (the FlowSink contract), are queued without blocking
-the proxy, written to the database in small batches and broadcast as
-`proxy.flow` events. Status changes are broadcast as `proxy.status`.
+Owns the embedded intercepting proxy: starts and stops it and decides which
+vault captured traffic belongs to. Captured exchanges arrive through
+`submit` (the FlowSink contract) and are persisted by the `FlowWriter`
+(`app.runtime.flow_writer`). Status changes are broadcast as `proxy.status`.
 
 The listener address can be changed at runtime and is persisted under the
-`proxy.listen` setting, which overrides PROXY_HOST/PROXY_PORT. Binding to
-all interfaces or a LAN address exposes the MITM proxy to the network.
+`proxy.listen` setting (`app.runtime.proxy_listen`), which overrides
+PROXY_HOST/PROXY_PORT. Binding to all interfaces or a LAN address exposes
+the MITM proxy to the network.
+
+Upstream certificates are verified under the policy held by `tls`
+(`app.runtime.upstream_tls`), read for every new upstream connection.
 
 Interception is a separate switch owned by `InterceptRuntime`
 (`app.runtime.intercept`): the proxy can run with it off. Messages still
@@ -18,38 +21,28 @@ held when the listener stops or moves are forwarded unchanged first.
 
 import asyncio
 
-from dataclasses import replace
-from typing import Any, Dict, List, Optional
+from typing import Optional
 
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.events import EventBus
-from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ServiceUnavailableError
+from app.core.exceptions import NotFoundError, ServiceUnavailableError
 from app.core.proxy.capture import CapturedExchange
 from app.core.proxy.certs import CertManager
 from app.core.proxy.config import ProxySettings
 from app.core.proxy.constants import HOLD_TIMEOUT
 from app.core.proxy.intercept import ReleaseReason
-from app.core.proxy.interfaces import Interface, is_exposed, local_address_for, local_interfaces
+from app.core.proxy.interfaces import local_address_for
 from app.core.proxy.server import ProxyServer
-from app.core.scope import ScopePolicy
-from app.models import ProxyFlow, Vault
-from app.runtime.flows import flow_values, summary
+from app.models import Vault
+from app.runtime.flow_writer import FlowWriter
 from app.runtime.intercept import InterceptRuntime
-from app.schemas.proxy import ProxyInterface, ProxyListenSettings, ProxyStatus
-from app.services.setting_service import SettingService
-from app.utils.logger import logger
+from app.runtime.proxy_listen import ListenerMixin
+from app.runtime.upstream_tls import UpstreamTLSRuntime
+from app.schemas.proxy import ProxyStatus
 
 
-QUEUE_LIMIT = 10_000
-BATCH_SIZE = 100
-BATCH_WINDOW = 0.05
-
-LISTEN_SETTING = 'proxy.listen'
-
-
-class ProxyRuntime:
+class ProxyRuntime(ListenerMixin):
     """
     Lifecycle and capture pipeline of the embedded proxy.
     """
@@ -79,9 +72,9 @@ class ProxyRuntime:
         self._error: Optional[str] = None
 
         self._lock = asyncio.Lock()
-        self._queue: asyncio.Queue = asyncio.Queue(maxsize=QUEUE_LIMIT)
-        self._writer: Optional[asyncio.Task] = None
-        self._dropped = 0
+        self._writer = FlowWriter(session_factory, bus)
+
+        self.tls = UpstreamTLSRuntime(session_factory, bus)
 
         self.intercept = InterceptRuntime(
             session_factory = session_factory,
@@ -152,15 +145,15 @@ class ProxyRuntime:
 
     async def open(self) -> None:
         """
-        Load the saved listener address and intercept options, and start the
-        background flow writer.
+        Load the saved listener address, intercept options and upstream TLS
+        policy, and start the background flow writer.
         """
 
         await self._load_listen_setting()
         await self.intercept.load()
+        await self.tls.load()
 
-        if self._writer is None:
-            self._writer = asyncio.create_task(self._write_loop(), name='proxy-flow-writer')
+        self._writer.start()
 
     async def close(self) -> None:
         """
@@ -168,14 +161,7 @@ class ProxyRuntime:
         """
 
         await self.stop()
-
-        if self._writer is not None:
-            await self._queue.join()
-            self._writer.cancel()
-
-            await asyncio.gather(self._writer, return_exceptions=True)
-
-            self._writer = None
+        await self._writer.close()
 
     async def start(self, vault_id: int) -> ProxyStatus:
         """
@@ -231,7 +217,13 @@ class ProxyRuntime:
             ServiceUnavailableError: If the address cannot be bound.
         """
 
-        server = ProxyServer(self._settings, certs=self.certs, sink=self, interceptor=self.intercept)
+        server = ProxyServer(
+            self._settings,
+            certs       = self.certs,
+            sink        = self,
+            interceptor = self.intercept,
+            tls         = lambda: self.tls.policy,
+        )
 
         try:
             await server.start()
@@ -243,164 +235,6 @@ class ProxyRuntime:
 
         self._server = server
         self._error = None
-
-    def interfaces(self) -> List[Interface]:
-        """
-        Addresses the listener may bind to.
-
-        Returns:
-            Local interfaces, plus the current bind address when it was set
-            from the environment and is not one of them.
-        """
-
-        offered = local_interfaces()
-
-        if all(interface.address != self._settings.host for interface in offered):
-            offered.append(Interface(self._settings.host, 'Current address'))
-
-        return offered
-
-    def listen_settings(self) -> ProxyListenSettings:
-        """
-        Listener configuration for the settings screen.
-
-        Returns:
-            ProxyListenSettings.
-        """
-
-        return ProxyListenSettings(
-            host           = self._settings.host,
-            port           = self._settings.port,
-            configurable   = self.configurable,
-            exposed        = is_exposed(self._settings.host),
-            interfaces     = [ProxyInterface(address=item.address, label=item.label) for item in self.interfaces()],
-            advertise_host = self._advertise_host,
-            advertise_port = self._advertise_port,
-        )
-
-    async def configure(self, host: str, port: int) -> ProxyListenSettings:
-        """
-        Change and persist the listener address.
-
-        A running listener is moved to the new address under the lifecycle
-        lock. If the new address cannot be bound, the previous settings are
-        restored, the previous listener is started again and the bind error
-        is raised; nothing is persisted. Binding to all interfaces or a LAN
-        address exposes the MITM proxy to other machines; `exposed` in the
-        result reports it so the UI can warn.
-
-        Args:
-            host: One of the offered interface addresses.
-            port: TCP port, 1-65535.
-
-        Returns:
-            New listener settings.
-
-        Raises:
-            InvalidStateError: If the deployment fixes the bind address.
-            InvalidValueError: If the host is not an offered interface.
-            ServiceUnavailableError: If the new address cannot be bound.
-        """
-
-        if not self.configurable:
-            raise InvalidStateError('The proxy address is fixed by this deployment (PROXY_ADVERTISE_HOST is set)')
-
-        if host not in {interface.address for interface in self.interfaces()}:
-            raise InvalidValueError(f'{host} is not a local interface address', details={'host': host})
-
-        async with self._lock:
-            previous = self._settings
-            self._settings = replace(previous, host=host, port=port)
-
-            if self.running and (host, port) != (previous.host, previous.port):
-                await self._rebind_locked(previous)
-
-            await self._save_listen_setting()
-
-        await self._announce()
-
-        return self.listen_settings()
-
-    async def _rebind_locked(self, previous: ProxySettings) -> None:
-        """
-        Move the running listener to the current settings.
-
-        Args:
-            previous: Settings to restore when binding fails.
-
-        Raises:
-            ServiceUnavailableError: If the new address cannot be bound.
-        """
-
-        await self.intercept.release(ReleaseReason.STOPPED)
-        await self._server.stop()
-        self._server = None
-
-        try:
-            await self._bind_locked()
-
-        except ServiceUnavailableError as error:
-            self._settings = previous
-
-            try:
-                await self._bind_locked()
-
-            except ServiceUnavailableError:
-                logger.warning('Proxy could not return to %s:%d after a failed move', previous.host, previous.port)
-
-            await self._announce()
-
-            raise error
-
-    async def _load_listen_setting(self) -> None:
-        """
-        Apply the saved listener address, if any and if configurable.
-        """
-
-        if not self.configurable:
-            return
-
-        try:
-            async with self._session_factory() as session:
-                saved = await SettingService(session, self._bus).get(LISTEN_SETTING)
-
-        except SQLAlchemyError:
-            logger.warning('Cannot read saved proxy settings; using environment defaults', exc_info=True)
-
-            return
-
-        if self._valid_listen_value(saved):
-            self._settings = replace(self._settings, host=saved['host'], port=saved['port'])
-
-    async def _save_listen_setting(self) -> None:
-        """
-        Persist the current listener address.
-        """
-
-        value = {'host': self._settings.host, 'port': self._settings.port}
-
-        async with self._session_factory() as session:
-            await SettingService(session, self._bus).set(LISTEN_SETTING, value)
-
-    @staticmethod
-    def _valid_listen_value(value: Any) -> bool:
-        """
-        Check the shape of a saved listener address.
-
-        Args:
-            value: Stored JSON value.
-
-        Returns:
-            True for {'host': non-empty str, 'port': 1-65535}.
-        """
-
-        if not isinstance(value, dict):
-            return False
-
-        host = value.get('host')
-        port = value.get('port')
-
-        return isinstance(host, str) and bool(host) and isinstance(port, int) and 1 <= port <= 65535
 
     async def stop(self) -> ProxyStatus:
         """
@@ -451,14 +285,7 @@ class ProxyRuntime:
         if self._vault_id is None:
             return
 
-        try:
-            self._queue.put_nowait((self._vault_id, exchange))
-
-        except asyncio.QueueFull:
-            self._dropped += 1
-
-            if self._dropped % 1000 == 1:
-                logger.warning('Proxy capture queue full; %d flows dropped so far', self._dropped)
+        self._writer.submit(self._vault_id, exchange)
 
     async def _ensure_vault(self, vault_id: int) -> None:
         """
@@ -481,65 +308,3 @@ class ProxyRuntime:
         """
 
         await self._bus.emit('proxy.status', self.status().model_dump(mode='json'))
-
-    async def _write_loop(self) -> None:
-        """
-        Persist queued exchanges in batches and broadcast them.
-        """
-
-        while True:
-            batch = [await self._queue.get()]
-            deadline = asyncio.get_running_loop().time() + BATCH_WINDOW
-
-            while len(batch) < BATCH_SIZE:
-                timeout = deadline - asyncio.get_running_loop().time()
-
-                if timeout <= 0:
-                    break
-
-                try:
-                    batch.append(await asyncio.wait_for(self._queue.get(), timeout))
-
-                except asyncio.TimeoutError:
-                    break
-
-            try:
-                await self._persist(batch)
-
-            except Exception:
-                logger.exception('Failed to persist %d captured flows', len(batch))
-
-            finally:
-                for _ in batch:
-                    self._queue.task_done()
-
-    async def _persist(self, batch: List[tuple]) -> None:
-        """
-        Store a batch of exchanges and broadcast the new flows.
-
-        Args:
-            batch: (vault_id, exchange) tuples.
-        """
-
-        policies: Dict[int, Optional[ScopePolicy]] = {}
-        flows: List[ProxyFlow] = []
-
-        async with self._session_factory() as session:
-            for vault_id, exchange in batch:
-                if vault_id not in policies:
-                    vault = await session.get(Vault, vault_id)
-                    policies[vault_id] = vault.scope if vault is not None else None
-
-                policy = policies[vault_id]
-
-                if policy is None:
-                    continue
-
-                flow = ProxyFlow(**flow_values(exchange, vault_id, policy))
-                session.add(flow)
-                flows.append(flow)
-
-            await session.commit()
-
-        for flow in flows:
-            await self._bus.emit('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=flow.vault_id)

@@ -24,6 +24,8 @@ from app.core.scanners.http_client import HTTPClient
 from app.core.scanners.crawler import Crawler
 from app.core.scanners.injection import expand_injection_paths
 from app.core.signatures.parser import SignatureParser
+from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy
+from app.cli.tls import tls_policy
 
 
 def handle(args, display: Display) -> int:
@@ -44,6 +46,10 @@ def handle(args, display: Display) -> int:
     targets = _resolve_targets(args, display)
     if not targets:
         display.error("no targets specified (use <url> or -l <file>)")
+        return 2
+
+    tls = tls_policy(args, display)
+    if tls is None:
         return 2
 
     headers = _parse_headers(args.header)
@@ -70,6 +76,7 @@ def handle(args, display: Display) -> int:
                 follow_redirects=args.follow_redirects,
                 min_severity=args.severity,
                 tags=tags,
+                tls=tls,
             )
         )
         all_results.append({"target": target, **result})
@@ -159,6 +166,7 @@ async def _scan_target(
     follow_redirects: bool = False,
     min_severity: str | None = None,
     tags: list[str] | None = None,
+    tls: UpstreamTLSPolicy = DEFAULT_POLICY,
 ) -> dict:
     """
     Execute a full scan against a single target.
@@ -181,6 +189,7 @@ async def _scan_target(
         follow_redirects: Whether to follow HTTP redirects.
         min_severity: Minimum severity level filter.
         tags: Optional tag filter list.
+        tls: Upstream TLS policy (verify everything by default).
 
     Returns:
         Dictionary with vulnerabilities, statistics, and error count.
@@ -220,6 +229,7 @@ async def _scan_target(
         follow_redirects=follow_redirects,
         proxy=proxy,
         headers=headers,
+        tls=tls,
     )
 
     try:

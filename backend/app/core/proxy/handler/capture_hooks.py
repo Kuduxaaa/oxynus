@@ -1,0 +1,208 @@
+"""
+Capture and intercept hooks shared by every relay path.
+
+Starting and finishing a captured exchange, asking the interceptor which
+sides are held, holding a message, and recording an edited request as the
+one that was sent.
+"""
+
+import asyncio
+
+from typing import Optional
+from urllib.parse import urlsplit
+
+from app.core.proxy.capture import BodyBuffer, CapturedExchange, Headers
+from app.core.proxy.handler.base import HandlerBase, logger
+from app.core.proxy.intercept import (
+    Action,
+    Decision,
+    Direction,
+    InterceptPlan,
+    ReleaseReason,
+    RequestMessage,
+    ResponseMessage,
+)
+
+
+class CaptureMixin(HandlerBase):
+    """
+    Exchange capture and intercept holds.
+    """
+
+    def _emit(self, exchange: CapturedExchange, error: Optional[str] = None) -> None:
+        """
+        Finish an exchange and hand it to the sink.
+
+        Args:
+            exchange: Captured exchange.
+            error: Failure description, if any.
+        """
+
+        exchange.finish(error)
+
+        if self._sink is None:
+            return
+
+        try:
+            self._sink.submit(exchange)
+
+        except Exception:
+            logger.exception('Flow sink rejected an exchange')
+
+    def _new_exchange(
+        self,
+        method:       str,
+        url:          str,
+        headers:      Headers,
+        http_version: Optional[str],
+    ) -> CapturedExchange:
+        """
+        Start capturing an exchange for an absolute URL.
+
+        Args:
+            method: HTTP method.
+            url: Absolute request URL.
+            headers: Request headers.
+            http_version: Protocol version string.
+
+        Returns:
+            New CapturedExchange.
+        """
+
+        parts = urlsplit(url)
+        scheme = parts.scheme or 'http'
+        default_port = 443 if scheme == 'https' else 80
+
+        return CapturedExchange(
+            method           = method.upper(),
+            scheme           = scheme,
+            host             = (parts.hostname or '').lower(),
+            port             = parts.port or default_port,
+            path             = parts.path or '/',
+            query            = parts.query or None,
+            http_version     = http_version,
+            request_headers  = headers,
+            request          = BodyBuffer(self._settings.body_limit),
+            response         = BodyBuffer(self._settings.body_limit),
+        )
+
+    async def _plan(self, exchange: CapturedExchange, tunnel: bool) -> Optional[InterceptPlan]:
+        """
+        Ask the interceptor which sides of an exchange are held.
+
+        Args:
+            exchange: New exchange.
+            tunnel: Whether it runs inside a CONNECT tunnel.
+
+        Returns:
+            The plan, or None when nothing is held or no interceptor is set.
+        """
+
+        if self._interceptor is None:
+            return None
+
+        try:
+            return await self._interceptor.plan(exchange.scheme, exchange.host, exchange.port, tunnel)
+
+        except asyncio.CancelledError:
+            raise
+
+        except Exception:
+            logger.exception('Interceptor failed to plan %s', exchange.url)
+
+            return None
+
+    async def _hold(
+        self,
+        direction: Direction,
+        plan:      InterceptPlan,
+        exchange:  CapturedExchange,
+        request:   RequestMessage,
+        response:  Optional[ResponseMessage] = None,
+    ) -> Decision:
+        """
+        Hold a message and wait for its decision.
+
+        Messages the interceptor does not select (filter rules) are
+        forwarded unchanged without being held or flagged as intercepted.
+
+        Args:
+            direction: Which message is held.
+            plan: Plan of the exchange.
+            exchange: Exchange flagged as intercepted (and edited).
+            request: The request.
+            response: The response, for response items.
+
+        Returns:
+            The decision; an interceptor failure forwards unchanged.
+        """
+
+        try:
+            selected = self._interceptor.selects(direction, plan, request, response)
+
+        except Exception:
+            logger.exception('Interceptor failed to select %s; holding it', exchange.url)
+            selected = True
+
+        if not selected:
+            return Decision(Action.FORWARD, ReleaseReason.FILTERED)
+
+        exchange.intercepted = True
+
+        try:
+            decision = await self._interceptor.hold(direction, plan, request, response)
+
+        except asyncio.CancelledError:
+            raise
+
+        except Exception:
+            logger.exception('Interceptor failed to hold %s', exchange.url)
+            decision = Decision(Action.FORWARD, ReleaseReason.RELEASE)
+
+        if decision.edited:
+            exchange.edited = True
+
+        return decision
+
+    @staticmethod
+    def _apply_request(exchange: CapturedExchange, message: RequestMessage, headers: Headers) -> None:
+        """
+        Record an edited request as the one that was sent.
+
+        Args:
+            exchange: Exchange to update.
+            message: Edited request.
+            headers: Headers actually sent.
+        """
+
+        parts = urlsplit(message.url)
+        scheme = parts.scheme or exchange.scheme
+
+        exchange.method = message.method.upper()
+        exchange.scheme = scheme
+        exchange.host = (parts.hostname or exchange.host).lower()
+        exchange.port = parts.port or (443 if scheme == 'https' else 80)
+        exchange.path = parts.path or '/'
+        exchange.query = parts.query or None
+        exchange.request_headers = list(headers)
+
+    @staticmethod
+    def _request_message(exchange: CapturedExchange) -> RequestMessage:
+        """
+        The request of an exchange as it was sent.
+
+        Args:
+            exchange: Exchange whose request was relayed.
+
+        Returns:
+            RequestMessage with the captured (possibly partial) body.
+        """
+
+        return RequestMessage(
+            method        = exchange.method,
+            url           = exchange.url,
+            http_version  = exchange.http_version,
+            headers       = list(exchange.request_headers),
+            body          = exchange.request.getvalue(),
+            body_complete = not exchange.request.truncated,
+        )

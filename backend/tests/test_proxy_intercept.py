@@ -90,11 +90,13 @@ class EchoServer:
     Attributes:
         url: Base URL.
         received: Requests it received.
+        ca_file: CA certificate that signed the server certificate (TLS only).
     """
 
-    def __init__(self, url: str, received: List[dict]):
+    def __init__(self, url: str, received: List[dict], ca_file: Optional[str] = None):
         self.url = url
         self.received = received
+        self.ca_file = ca_file
 
 
 def _serve(certs: Optional[CertManager] = None) -> Iterator[EchoServer]:
@@ -120,7 +122,9 @@ def _serve(certs: Optional[CertManager] = None) -> Iterator[EchoServer]:
     thread.start()
 
     try:
-        yield EchoServer(f'{scheme}://127.0.0.1:{server.server_address[1]}', server.received)
+        ca_file = certs.ca_cert_path if certs is not None else None
+
+        yield EchoServer(f'{scheme}://127.0.0.1:{server.server_address[1]}', server.received, ca_file)
 
     finally:
         server.shutdown()
@@ -158,6 +162,20 @@ def pool() -> Iterator[ThreadPoolExecutor]:
 
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
+
+
+def trust(client: TestClient, server: EchoServer) -> None:
+    """
+    Trust the CA of a TLS echo server for upstream verification.
+
+    Args:
+        client: Application client.
+        server: TLS echo server.
+    """
+
+    response = client.put('/api/v1/proxy/tls', json={'ca_bundle': server.ca_file})
+
+    assert response.status_code == 200, response.text
 
 
 def browse(pool: ThreadPoolExecutor, settings: Settings, method: str, url: str, **kwargs) -> Future:
@@ -678,6 +696,7 @@ def test_tunnel_request_and_response_edits_keep_alive(
     re-framed correctly, so the same connection carries the next exchange.
     """
 
+    trust(client, tls_echo)
     start(client, vault, responses=True)
 
     def two_requests() -> List[httpx.Response]:
@@ -760,6 +779,7 @@ def test_large_tunnel_bodies_are_held_headers_only(
 
     with build_client(settings) as client:
         vault = client.post('/api/v1/vaults', json={'name': 'Large', 'target_domain': '127.0.0.1'}).json()
+        trust(client, tls_echo)
         start(client, vault)
 
         pending = browse(pool, settings, 'POST', f'{tls_echo.url}/upload', content=payload)

@@ -166,6 +166,7 @@ def _add_scan_args(p: argparse.ArgumentParser):
         "-L", "--follow-redirects", action="store_true",
         help="follow HTTP redirects",
     )
+    _add_tls_args(hg)
 
     og = p.add_argument_group("output")
     og.add_argument(
@@ -202,6 +203,28 @@ def _add_proxy_args(p: argparse.ArgumentParser):
         "--no-color", action="store_true",
         help="disable colored output",
     )
+    _add_tls_args(p)
+
+
+def _add_tls_args(p):
+    """
+    Register upstream TLS verification arguments.
+
+    Certificates are verified by default; these options are exceptions
+    for targets the user is authorized to test.
+    """
+    p.add_argument(
+        "-k", "--insecure", action="store_true",
+        help="do not verify upstream TLS certificates for any host",
+    )
+    p.add_argument(
+        "--insecure-host", action="append", metavar="HOST", default=[],
+        help="skip upstream TLS verification for HOST or *.suffix (repeatable)",
+    )
+    p.add_argument(
+        "--ca-bundle", metavar="FILE",
+        help="PEM file with extra trusted CA certificates",
+    )
 
 
 def _epilog() -> str:
@@ -224,4 +247,5 @@ examples:
   ph template info injection/sql/error-based.yaml    show template details
   ph proxy                                            start intercepting proxy
   ph proxy -p 9090                                    custom port
+  ph proxy --insecure-host lab.local                  skip TLS checks for one host
 """

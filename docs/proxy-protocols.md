@@ -1,8 +1,8 @@
 # Proxy protocol support
 
 What the embedded intercepting proxy handles today, taken from
-`backend/app/core/proxy/handler.py`, `certs.py`, `server.py` and
-`transport/`. Each section ends with what adding the missing support
+`backend/app/core/proxy/handler/`, `certs.py`, `server.py`, `transport/`
+and the upstream TLS policy in `backend/app/core/tls/`. Each section ends with what adding the missing support
 would take.
 
 ## Listener
@@ -19,6 +19,9 @@ would take.
 - Absolute-form requests are forwarded with an `aiohttp.ClientSession`
   (`auto_decompress=False`, `force_close=True`, so upstream connections are
   not reused). Origin-form requests fall back to the `Host` header.
+- An absolute `https://` target (`GET https://host/...` without CONNECT)
+  is forwarded over TLS and verified like a tunnel's upstream. Before this
+  was fixed it was silently sent as plain `http://`.
 - Hop-by-hop headers are removed in both directions. The response is
   streamed back in 64 KiB chunks; `Content-Length` is dropped and aiohttp
   re-frames the response for the client.
@@ -31,9 +34,15 @@ would take.
   a per-host certificate signed by the Phantom CA (TLS 1.2 minimum).
 - Because the upstream side is always TLS, a CONNECT to a service that does
   not speak TLS fails.
-- The upstream certificate is not verified (`CERT_NONE`, no hostname check).
-  The plain HTTP path and the replay tool (`httpx`, `verify=False`) do not
-  verify upstream certificates either.
+- The upstream certificate is verified under the upstream TLS policy
+  (next section). When verification fails, the client's tunnel is still
+  established with Phantom's certificate so the browser can show a
+  readable `502`; the first request is recorded with the failure as its
+  error and the tunnel is closed. Nothing is sent upstream.
+- Per-host certificates carry an IPAddress SAN when the CONNECT target is
+  an IPv4 or IPv6 literal and a DNSName otherwise, plus the authority and
+  subject key identifiers, `CA:FALSE`, key usage and serverAuth that strict
+  verifiers (Python 3.13+, OpenSSL 3 `X509_STRICT`) require.
 - Only the CONNECT connect timeout applies; reads inside the tunnel have
   no timeout.
 - If the server closed the upstream connection while the tunnel was idle
@@ -57,6 +66,64 @@ would take.
   context, negotiate ALPN upstream, and add an HTTP/2 frame codec (such as
   the `h2` package) on both sides that maps each stream to a captured
   exchange, including HPACK headers, flow control and server push refusal.
+
+## Upstream TLS verification
+
+One policy (`app/core/tls/`) decides how upstream certificates are checked
+by the proxy (CONNECT, absolute-form `https://`, `wss://`), the replay tool
+and the scan HTTP client.
+
+- **Default: verify.** Certificates are checked against the system CA store
+  with hostname checking. If the system store is empty (some minimal
+  containers), the `certifi` bundle is used.
+- **`ca_bundle`:** a PEM file on the backend host whose CAs are trusted in
+  addition to the system store. This keeps verification on for a lab or
+  internal CA. A bundle that cannot be loaded is rejected when saved; a
+  saved bundle that later disappears is ignored with a warning (the system
+  store still applies).
+- **`insecure_hosts`:** hosts that skip verification. An entry is an exact
+  host name, an IP address, or `*.suffix`. `*.example.com` covers
+  `a.example.com` and `a.b.example.com` but not `example.com` itself (list
+  it separately) and never `evilexample.com`. Matching ignores case, IPv6
+  brackets and a trailing dot. Other wildcards, schemes, ports and paths
+  are rejected with 422. At most 500 entries.
+- **`allow_insecure`:** skip verification for every host. Off by default;
+  the backend logs a warning when it is on.
+
+REST (persisted under the `proxy.tls` setting):
+
+```
+GET /api/v1/proxy/tls
+-> {"allow_insecure": false, "insecure_hosts": [], "ca_bundle": null, "verify_default": true}
+
+PUT /api/v1/proxy/tls
+   {"allow_insecure": false, "insecure_hosts": ["lab.local", "*.lab.local"], "ca_bundle": "/path/ca.pem"}
+-> same shape as GET, patterns canonical (lower case, de-duplicated)
+```
+
+`PUT` replaces the whole policy; omitted fields take their defaults, so it
+never widens an exception by accident. `verify_default` is false only while
+`allow_insecure` is on. Invalid patterns and unusable bundles return 422
+with the standard error body. A change applies to new upstream connections
+of the running proxy at once (tunnels already open keep theirs), and to
+the next replay and the next scan. The standalone `ph proxy` takes the same
+policy from `--insecure-host`, `--insecure` and `--ca-bundle`.
+
+A verification failure is reported with one message everywhere (proxy
+`502` body, flow `error`, replay flow `error`, scan log and
+`result_summary.tls_failures`); it is a single line, wrapped here:
+
+```
+Upstream TLS verification failed: self-signed certificate. The request was not sent to lab.local.
+If you are authorized to test lab.local without certificate checks, add "lab.local" to the upstream
+TLS exceptions (Proxy settings > Upstream TLS, PUT /api/v1/proxy/tls "insecure_hosts"), or trust its
+CA with "ca_bundle".
+```
+
+The reason is OpenSSL's verify message, for example `self-signed
+certificate`, `unable to get local issuer certificate`, `certificate has
+expired` or `Hostname mismatch, certificate is not valid for 'x'`. The
+scan HTTP client also returns `tls_error: true` with such a response.
 
 ## WebSocket
 

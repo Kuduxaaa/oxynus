@@ -11,7 +11,7 @@ import secrets
 from pathlib import Path
 from typing import List, Optional
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -46,6 +46,10 @@ class Settings(BaseSettings):
         PROXY_ADVERTISE_HOST: Address users should configure in their
             browser when it differs from the bind address (Docker).
         PROXY_ADVERTISE_PORT: Port users should configure (Docker port map).
+        PHANTOM_CONFIG_KEY: Fernet key for configuration values encrypted
+            at rest. Takes precedence over CONFIG_KEY_FILE.
+        CONFIG_KEY_FILE: Persisted Fernet key, created once (mode 0600)
+            when PHANTOM_CONFIG_KEY is not set; never regenerated.
     """
 
     model_config = SettingsConfigDict(
@@ -85,6 +89,9 @@ class Settings(BaseSettings):
     PROXY_CA_DIR: Path = Path.home() / '.ph-proxy'
     PROXY_ADVERTISE_HOST: Optional[str] = None
     PROXY_ADVERTISE_PORT: Optional[int] = Field(default=None, ge=1, le=65535)
+
+    PHANTOM_CONFIG_KEY: Optional[SecretStr] = None
+    CONFIG_KEY_FILE: Path = Path.home() / '.phantom' / 'config.key'
 
 
 settings = Settings()

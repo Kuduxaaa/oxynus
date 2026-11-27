@@ -16,7 +16,9 @@ from app.core.proxy.capture import FlowSink
 from app.core.proxy.certs import CertManager
 from app.core.proxy.config import ProxySettings
 from app.core.proxy.handler import ProxyHandler
+from app.core.proxy.handler.base import TLSPolicySource
 from app.core.proxy.intercept import Interceptor
+from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy
 
 
 logger = logging.getLogger('ph-proxy.server')
@@ -29,6 +31,9 @@ class ProxyServer:
     Attributes:
         settings: Listener and timeout configuration.
         certs: CA and per-host certificate manager.
+
+    `tls` returns the upstream TLS policy for each new connection, so the
+    embedding application can change it while the listener runs.
     """
 
     def __init__(
@@ -38,6 +43,7 @@ class ProxyServer:
         sink:        Optional[FlowSink] = None,
         verbose:     bool = False,
         interceptor: Optional[Interceptor] = None,
+        tls:         Optional[TLSPolicySource] = None,
     ):
         self.settings = settings
         self.certs = certs or CertManager()
@@ -48,6 +54,7 @@ class ProxyServer:
             certs       = self.certs,
             sink        = sink,
             interceptor = interceptor,
+            tls         = tls,
         )
         self._runner: Optional[web.ServerRunner] = None
 
@@ -107,20 +114,27 @@ class ProxyServer:
         logger.info('ph-proxy stopped')
 
 
-async def _serve(settings: ProxySettings, verbose: bool) -> None:
+async def _serve(settings: ProxySettings, verbose: bool, tls: UpstreamTLSPolicy) -> None:
     """
     Run a standalone proxy until cancelled.
 
     Args:
         settings: Proxy configuration.
         verbose: Log full headers.
+        tls: Upstream TLS policy.
     """
 
-    server = ProxyServer(settings, verbose=verbose)
+    server = ProxyServer(settings, verbose=verbose, tls=lambda: tls)
     await server.start()
 
     logger.info('CA certificate: %s', server.certs.ca_cert_path)
     logger.info('Install the CA in your browser/system to inspect HTTPS traffic')
+
+    if tls.allow_insecure:
+        logger.warning('Upstream TLS certificates are NOT verified (--insecure)')
+
+    elif tls.insecure_hosts:
+        logger.warning('Upstream TLS is not verified for: %s', ', '.join(tls.insecure_hosts))
 
     try:
         await asyncio.Event().wait()
@@ -129,7 +143,13 @@ async def _serve(settings: ProxySettings, verbose: bool) -> None:
         await server.stop()
 
 
-def run(port: int = 8080, verbose: bool = False, host: str = '127.0.0.1', **kwargs) -> None:
+def run(
+    port:    int = 8080,
+    verbose: bool = False,
+    host:    str = '127.0.0.1',
+    tls:     UpstreamTLSPolicy = DEFAULT_POLICY,
+    **kwargs,
+) -> None:
     """
     Start ph-proxy as a blocking standalone process (CLI entry point).
 
@@ -137,6 +157,7 @@ def run(port: int = 8080, verbose: bool = False, host: str = '127.0.0.1', **kwar
         port: Listening port.
         verbose: Log full request and response headers.
         host: Interface to bind; loopback by default.
+        tls: Upstream TLS policy; verifies every host by default.
         **kwargs: Extra ProxySettings fields.
     """
 
@@ -148,7 +169,7 @@ def run(port: int = 8080, verbose: bool = False, host: str = '127.0.0.1', **kwar
     settings = ProxySettings(host=host, port=port, **kwargs)
 
     try:
-        asyncio.run(_serve(settings, verbose))
+        asyncio.run(_serve(settings, verbose, tls))
 
     except KeyboardInterrupt:
         logger.info('ph-proxy shutdown complete')

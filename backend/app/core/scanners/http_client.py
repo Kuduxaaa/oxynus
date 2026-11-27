@@ -6,11 +6,19 @@ serving a huge file cannot exhaust memory during a scan. System proxy
 settings are ignored: scan traffic goes straight to the target unless a
 proxy is passed explicitly, so it never loops back into Phantom's own
 intercepting proxy.
+
+Upstream certificates are verified under an `UpstreamTLSPolicy` (verify
+everything by default). httpx fixes certificate checking per client, so
+one pooled client verifies and a second one, created only when a host has
+an exception, does not. A verification failure is returned with the
+shared failure message and remembered per host in `tls_failures`.
 """
 
 from typing import Any, Dict, Optional
 
 import httpx
+
+from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy, insecure_context, tls_failure_message
 
 
 DEFAULT_MAX_BODY = 5 * 1024 * 1024
@@ -24,6 +32,8 @@ class HTTPClient:
         timeout: Request timeout in seconds.
         follow_redirects: Whether httpx follows redirects itself.
         max_body: Maximum number of response body bytes read.
+        tls: Upstream TLS policy.
+        tls_failures: Verification failure message per host.
     """
 
     def __init__(
@@ -33,20 +43,66 @@ class HTTPClient:
         proxy:            Optional[str] = None,
         headers:          Optional[Dict[str, str]] = None,
         max_body:         int = DEFAULT_MAX_BODY,
+        tls:              UpstreamTLSPolicy = DEFAULT_POLICY,
     ):
         self.timeout = timeout
         self.follow_redirects = follow_redirects
         self.max_body = max_body
+        self.tls = tls
+        self.tls_failures: Dict[str, str] = {}
 
-        self.client = httpx.AsyncClient(
-            timeout          = timeout,
-            follow_redirects = follow_redirects,
-            verify           = False,
-            proxy            = proxy,
-            trust_env        = False,
-            headers          = headers or {},
-            limits           = httpx.Limits(max_connections=100, max_keepalive_connections=20),
-        )
+        self._options: Dict[str, Any] = {
+            'timeout':          timeout,
+            'follow_redirects': follow_redirects,
+            'proxy':            proxy,
+            'trust_env':        False,
+            'headers':          headers or {},
+            'limits':           httpx.Limits(max_connections=100, max_keepalive_connections=20),
+        }
+
+        self._insecure: Optional[httpx.AsyncClient] = None
+
+        if tls.allow_insecure:
+            self.client = self._insecure = self._insecure_client()
+
+        else:
+            self.client = httpx.AsyncClient(verify=tls.verifying_context(), **self._options)
+
+    def _insecure_client(self) -> httpx.AsyncClient:
+        """
+        Client that does not verify certificates.
+
+        Returns:
+            New httpx client sharing the other options.
+        """
+
+        return httpx.AsyncClient(verify=insecure_context(), **self._options)
+
+    def _client_for(self, url: str) -> httpx.AsyncClient:
+        """
+        Client matching the policy for a URL's host.
+
+        Args:
+            url: Absolute URL.
+
+        Returns:
+            The verifying client, or the insecure one for a host with an
+            exception.
+        """
+
+        try:
+            host = httpx.URL(url).host
+
+        except (httpx.InvalidURL, TypeError):
+            return self.client
+
+        if self.tls.verifies(host):
+            return self.client
+
+        if self._insecure is None:
+            self._insecure = self._insecure_client()
+
+        return self._insecure
 
     async def request(
         self,
@@ -67,11 +123,12 @@ class HTTPClient:
         Returns:
             Response dictionary with url, status_code, headers, body, raw,
             elapsed and `truncated`; on failure status_code is 0 and `error`
-            describes the problem.
+            describes the problem (`tls_error` is True for a certificate
+            verification failure).
         """
 
         try:
-            async with self.client.stream(method, url, headers=headers, content=body) as response:
+            async with self._client_for(url).stream(method, url, headers=headers, content=body) as response:
                 chunks = []
                 size = 0
                 truncated = False
@@ -101,18 +158,47 @@ class HTTPClient:
                 }
 
         except Exception as error:
-            return {
-                'url':         url,
-                'status_code': 0,
-                'headers':     {},
-                'body':        '',
-                'raw':         '',
-                'error':       str(error),
-            }
+            return self._failure(url, error)
+
+    def _failure(self, url: str, error: Exception) -> Dict[str, Any]:
+        """
+        Response dictionary for a failed request.
+
+        Args:
+            url: Requested URL.
+            error: Exception raised by httpx.
+
+        Returns:
+            Empty response with `error` set.
+        """
+
+        try:
+            host = httpx.URL(url).host
+
+        except (httpx.InvalidURL, TypeError):
+            host = url
+
+        failure = tls_failure_message(error, host)
+
+        if failure is not None:
+            self.tls_failures.setdefault(host, failure)
+
+        return {
+            'url':         url,
+            'status_code': 0,
+            'headers':     {},
+            'body':        '',
+            'raw':         '',
+            'error':       failure or str(error),
+            'tls_error':   failure is not None,
+        }
 
     async def close(self) -> None:
         """
-        Close the underlying connection pool.
+        Close the underlying connection pools.
         """
 
         await self.client.aclose()
+
+        if self._insecure is not None and self._insecure is not self.client:
+            await self._insecure.aclose()

@@ -37,6 +37,7 @@ from app.repositories import ScanRepository, SignatureRepository
 from app.schemas.scan import ScanRead
 from app.services.finding_service import FindingService
 from app.services.target_service import TargetService
+from app.services.upstream_tls_service import UpstreamTLSService
 from app.utils.logger import logger
 
 
@@ -295,6 +296,7 @@ class ScanRunner:
             timeout          = int(http_options.get('timeout', 15)),
             follow_redirects = bool(http_options.get('follow_redirects', False)),
             headers          = dict(http_options.get('headers', {})),
+            tls              = await UpstreamTLSService(session, self._bus).policy(),
         )
 
         context = ScanContext(
@@ -346,6 +348,12 @@ class ScanRunner:
 
         finally:
             await http.close()
+
+            if http.tls_failures:
+                summary['tls_failures'] = dict(sorted(http.tls_failures.items()))
+
+                for message in summary['tls_failures'].values():
+                    await self._log(state, 'warn', message)
 
             summary['log'] = list(state.log)[-STORED_LOG_LIMIT:]
             scan.result_summary = summary

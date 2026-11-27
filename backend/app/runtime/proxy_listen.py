@@ -1,0 +1,234 @@
+"""
+Listener address of the embedded proxy.
+
+The address is offered from the local interfaces, can be changed while the
+proxy runs, and is persisted under the `proxy.listen` setting, which
+overrides PROXY_HOST and PROXY_PORT on the next start. `ListenerMixin`
+holds the part of `ProxyRuntime` that manages it.
+"""
+
+from dataclasses import replace
+from typing import Any, List, Optional, Tuple
+
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.core.events import EventBus
+from app.core.exceptions import InvalidStateError, InvalidValueError, ServiceUnavailableError
+from app.core.proxy.config import ProxySettings
+from app.core.proxy.intercept import ReleaseReason
+from app.core.proxy.interfaces import Interface, is_exposed, local_interfaces
+from app.schemas.proxy import ProxyInterface, ProxyListenSettings
+from app.services.setting_service import SettingService
+from app.utils.logger import logger
+
+
+LISTEN_SETTING = 'proxy.listen'
+
+
+def valid_listen_value(value: Any) -> bool:
+    """
+    Check the shape of a saved listener address.
+
+    Args:
+        value: Stored JSON value.
+
+    Returns:
+        True for {'host': non-empty str, 'port': 1-65535}.
+    """
+
+    if not isinstance(value, dict):
+        return False
+
+    host = value.get('host')
+    port = value.get('port')
+
+    return isinstance(host, str) and bool(host) and isinstance(port, int) and 1 <= port <= 65535
+
+
+async def load_listen_address(
+    session_factory: async_sessionmaker[AsyncSession],
+    bus:             EventBus,
+) -> Optional[Tuple[str, int]]:
+    """
+    Read the saved listener address.
+
+    Args:
+        session_factory: Database session factory.
+        bus: Event bus.
+
+    Returns:
+        Host and port, or None when nothing valid is saved or the database
+        cannot be read.
+    """
+
+    try:
+        async with session_factory() as session:
+            saved = await SettingService(session, bus).get(LISTEN_SETTING)
+
+    except SQLAlchemyError:
+        logger.warning('Cannot read saved proxy settings; using environment defaults', exc_info=True)
+
+        return None
+
+    if not valid_listen_value(saved):
+        return None
+
+    return saved['host'], saved['port']
+
+
+async def save_listen_address(
+    session_factory: async_sessionmaker[AsyncSession],
+    bus:             EventBus,
+    host:            str,
+    port:            int,
+) -> None:
+    """
+    Persist the listener address.
+
+    Args:
+        session_factory: Database session factory.
+        bus: Event bus.
+        host: Bind address.
+        port: Bind port.
+    """
+
+    async with session_factory() as session:
+        await SettingService(session, bus).set(LISTEN_SETTING, {'host': host, 'port': port})
+
+
+class ListenerMixin:
+    """
+    Listener address management of `ProxyRuntime`.
+
+    Relies on the runtime's settings, lifecycle lock, server, intercept
+    runtime, `_bind_locked` and `_announce`.
+    """
+
+    def interfaces(self) -> List[Interface]:
+        """
+        Addresses the listener may bind to.
+
+        Returns:
+            Local interfaces, plus the current bind address when it was set
+            from the environment and is not one of them.
+        """
+
+        offered = local_interfaces()
+
+        if all(interface.address != self._settings.host for interface in offered):
+            offered.append(Interface(self._settings.host, 'Current address'))
+
+        return offered
+
+    def listen_settings(self) -> ProxyListenSettings:
+        """
+        Listener configuration for the settings screen.
+
+        Returns:
+            ProxyListenSettings.
+        """
+
+        return ProxyListenSettings(
+            host           = self._settings.host,
+            port           = self._settings.port,
+            configurable   = self.configurable,
+            exposed        = is_exposed(self._settings.host),
+            interfaces     = [ProxyInterface(address=item.address, label=item.label) for item in self.interfaces()],
+            advertise_host = self._advertise_host,
+            advertise_port = self._advertise_port,
+        )
+
+    async def configure(self, host: str, port: int) -> ProxyListenSettings:
+        """
+        Change and persist the listener address.
+
+        A running listener is moved to the new address under the lifecycle
+        lock. If the new address cannot be bound, the previous settings are
+        restored, the previous listener is started again and the bind error
+        is raised; nothing is persisted. Binding to all interfaces or a LAN
+        address exposes the MITM proxy to other machines; `exposed` in the
+        result reports it so the UI can warn.
+
+        Args:
+            host: One of the offered interface addresses.
+            port: TCP port, 1-65535.
+
+        Returns:
+            New listener settings.
+
+        Raises:
+            InvalidStateError: If the deployment fixes the bind address.
+            InvalidValueError: If the host is not an offered interface.
+            ServiceUnavailableError: If the new address cannot be bound.
+        """
+
+        if not self.configurable:
+            raise InvalidStateError('The proxy address is fixed by this deployment (PROXY_ADVERTISE_HOST is set)')
+
+        if host not in {interface.address for interface in self.interfaces()}:
+            raise InvalidValueError(f'{host} is not a local interface address', details={'host': host})
+
+        async with self._lock:
+            previous = self._settings
+            self._settings = replace(previous, host=host, port=port)
+
+            if self.running and (host, port) != (previous.host, previous.port):
+                await self._rebind_locked(previous)
+
+            await self._save_listen_setting()
+
+        await self._announce()
+
+        return self.listen_settings()
+
+    async def _rebind_locked(self, previous: ProxySettings) -> None:
+        """
+        Move the running listener to the current settings.
+
+        Args:
+            previous: Settings to restore when binding fails.
+
+        Raises:
+            ServiceUnavailableError: If the new address cannot be bound.
+        """
+
+        await self.intercept.release(ReleaseReason.STOPPED)
+        await self._server.stop()
+        self._server = None
+
+        try:
+            await self._bind_locked()
+
+        except ServiceUnavailableError as error:
+            self._settings = previous
+
+            try:
+                await self._bind_locked()
+
+            except ServiceUnavailableError:
+                logger.warning('Proxy could not return to %s:%d after a failed move', previous.host, previous.port)
+
+            await self._announce()
+
+            raise error
+
+    async def _load_listen_setting(self) -> None:
+        """
+        Apply the saved listener address, if any and if configurable.
+        """
+
+        if not self.configurable:
+            return
+
+        saved = await load_listen_address(self._session_factory, self._bus)
+
+        if saved is not None:
+            self._settings = replace(self._settings, host=saved[0], port=saved[1])
+
+    async def _save_listen_setting(self) -> None:
+        """
+        Persist the current listener address.
+        """
+
+        await save_listen_address(self._session_factory, self._bus, self._settings.host, self._settings.port)

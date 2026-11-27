@@ -1,6 +1,6 @@
 import enum
 
-from typing import Optional
+from datetime import datetime, timezone
 
 from sqlalchemy import (
     Column,
@@ -82,7 +82,7 @@ class Finding(BaseModel):
     is_duplicate = Column(Boolean, default=False)
     duplicate_of_id = Column(Integer, ForeignKey('findings.id', ondelete='SET NULL'), nullable=True)
     
-    reported_at = Column(DateTime, nullable=True)
+    reported_at = Column(DateTime(timezone=True), nullable=True)
     bounty_amount = Column(Integer, nullable=True)
     
     def __repr__(self) -> str:
@@ -101,8 +101,12 @@ class Finding(BaseModel):
     
     def mark_reported(self) -> None:
         """
-        Mark finding as reported.
+        Mark finding as reported, recording the time in UTC.
+
+        The first report time is kept when the finding is reported again.
         """
-        
+
         self.status = FindingStatus.REPORTED
-        self.reported_at = datetime.utcnow()
+
+        if self.reported_at is None:
+            self.reported_at = datetime.now(timezone.utc)

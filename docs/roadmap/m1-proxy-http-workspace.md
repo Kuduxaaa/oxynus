@@ -3,7 +3,7 @@
 ### PX — Proxy service & capture [P0/P1]
 
 - [ ] Verify HTTP/1.1 and HTTP/2 behavior, connection reuse, streaming and protocol negotiation.
-- [ ] Validate HTTP CONNECT, TLS interception, CA installation and certificate errors.
+- [ ] Validate HTTP CONNECT, TLS interception, CA installation and certificate errors. — *Progress:* upstream certificate errors are verified and reported (502 + flow error); per-host certificates use an IPAddress SAN for IP targets and pass strict verifiers (uncommitted, `tests/test_upstream_tls.py`, `tests/test_proxy_certs.py`); CA installation checks are open.
 - [x] Provide configurable listener interface, port, lifecycle and public CA download in Proxy Settings. — persisted, restarts the listener and restores it on bind failure (`f768853`, `952c330`, `tests/test_proxy_settings.py`).
 - [x] Keep proxy start/stop distinct from interception enable/disable. — separate switches in API, UI header and MCP (`f768853`, `952c330`).
 - [ ] Verify binary capture, multipart bodies, large transfers and compressed responses (gzip, deflate, Brotli, Zstandard). — *Progress:* binary bodies, stacked codings and large chunked/Content-Length bodies are tested (`f768853`); multipart fixtures are open.

@@ -146,7 +146,7 @@ class Asset(BaseModel):
 
         data = f'{target_id}:{asset_type}:{value}'
 
-        return hashlib.sha256(data.encode).hexdigest()
+        return hashlib.sha256(data.encode('utf-8')).hexdigest()
 
 @event.listens_for(Asset, 'before_insert')
 def set_asset_hash(mapper, connection, target):

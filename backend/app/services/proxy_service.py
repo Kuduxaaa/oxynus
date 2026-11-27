@@ -13,11 +13,13 @@ from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, NotFoundError, ScopeViolationError
 from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
 from app.core.scope import extract_host
+from app.core.tls import tls_failure_message
 from app.models import FlowSource, ProxyFlow
 from app.repositories import FlowFilter, ProxyFlowRepository
 from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
 from app.schemas.proxy import BodyPart, FlowDetail, FlowSummary, HostSummary, ReplayRequest
 from app.services.base import BaseService
+from app.services.upstream_tls_service import UpstreamTLSService
 from app.services.vault_service import VaultService
 
 
@@ -161,7 +163,10 @@ class ProxyService(BaseService):
         Send a request from the replay tool and record it in history.
 
         Network failures are recorded on the flow (error field) rather than
-        raised, exactly like captured traffic.
+        raised, exactly like captured traffic. The upstream certificate is
+        checked under the saved upstream TLS policy (`proxy.tls`); a
+        verification failure is recorded with the same message the proxy
+        uses.
 
         The response is read with `aiter_raw()`, so the stored body is the
         wire representation (transfer framing removed, content codings kept)
@@ -212,8 +217,17 @@ class ProxyService(BaseService):
 
         exchange.request.feed(body)
 
+        policy = await UpstreamTLSService(self.session, self.bus).policy()
+
+        client_options = {
+            'verify':           policy.context(exchange.host),
+            'follow_redirects': False,
+            'timeout':          payload.timeout,
+            'trust_env':        False,
+        }
+
         try:
-            async with httpx.AsyncClient(verify=False, follow_redirects=False, timeout=payload.timeout, trust_env=False) as client:
+            async with httpx.AsyncClient(**client_options) as client:
                 async with client.stream(
                     payload.method.upper(),
                     url,
@@ -229,7 +243,7 @@ class ProxyService(BaseService):
             exchange.finish()
 
         except httpx.HTTPError as error:
-            exchange.finish(f'{error.__class__.__name__}: {error}')
+            exchange.finish(tls_failure_message(error, exchange.host) or f'{error.__class__.__name__}: {error}')
 
         flow = await self.flows.add(ProxyFlow(**flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY)))
         await self.commit()
