@@ -185,11 +185,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'Capture filters and body limits',
         rest   = ('GET /proxy/capture', 'PUT /proxy/capture'),
         mcp    = ('proxy_capture_get',),
-        tests  = ('test_capture_filters.py', 'test_capture_rules.py', 'test_capture_budget.py', 'test_mcp_capture.py'),
+        gui    = ('captureApi.settings', 'captureApi.save'),
+        tests  = ('test_capture_filters.py', 'test_capture_rules.py', 'test_capture_budget.py', 'test_mcp_capture.py', 'captureLimits.spec.ts'),
         policy = 'Bounded rules and memory; traffic always relayed',
         notes  = (
             ('mcp', 'read only: what is recorded stays a user decision'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Proxy settings: what gets recorded (scope, static preset, rules, live counters) and memory'),
         ),
     ),
     Capability(
@@ -201,11 +202,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/flows/prune',
         ),
         mcp    = ('proxy_retention_get', 'flow_stats', 'flow_prune'),
-        tests  = ('test_retention_prune.py', 'test_retention_kept.py', 'test_retention_schedule.py', 'test_mcp_capture.py'),
+        gui    = ('captureApi.retention', 'captureApi.saveRetention', 'captureApi.stats', 'captureApi.prune'),
+        tests  = ('test_retention_prune.py', 'test_retention_kept.py', 'test_retention_schedule.py', 'test_mcp_capture.py', 'captureLimits.spec.ts'),
         policy = 'Annotated flows kept by default; agents preview only',
         notes  = (
             ('mcp', 'prune preview only; a real prune and policy changes are refused'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Proxy settings: storage stats, policy, cleanup preview and confirmed cleanup'),
         ),
     ),
     Capability(

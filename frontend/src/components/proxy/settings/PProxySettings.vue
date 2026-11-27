@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Proxy settings: getting a browser connected, where the proxy listens,
- * the interception CA certificate, and how upstream certificates are
- * verified.
+ * the interception CA certificate, how upstream certificates are
+ * verified, what gets recorded, memory limits for captured bodies, and
+ * storage and retention of the history.
  *
  * The listening interface and port are saved on the backend, which
  * restarts a running listener on the new address (and keeps the old one if
@@ -12,14 +13,27 @@
  * certificate is exported; the private key never leaves the backend.
  */
 
+import { onMounted, watch } from 'vue'
 import PSettingsCa from './PSettingsCa.vue'
 import PSettingsConnect from './PSettingsConnect.vue'
 import PSettingsListener from './PSettingsListener.vue'
 import PSettingsSaveBar from './PSettingsSaveBar.vue'
 import PSettingsUpstreamTls from './PSettingsUpstreamTls.vue'
+import PSettingsMemory from './capture/PSettingsMemory.vue'
+import PSettingsRecording from './capture/PSettingsRecording.vue'
+import PSettingsRetention from './capture/PSettingsRetention.vue'
 import { useProxySettingsForm } from '@/composables/useProxySettingsForm'
+import { useCaptureStore } from '@/stores/capture'
+import { useVaultsStore } from '@/stores/vaults'
 
 const { settings, loadError, host, port, saving, portError, dirty, exposedChoice, load, save, discard } = useProxySettingsForm()
+
+const capture = useCaptureStore()
+const vaults = useVaultsStore()
+
+onMounted(() => void capture.load())
+
+watch(() => vaults.activeId, () => void capture.loadStats())
 </script>
 
 <template>
@@ -40,6 +54,12 @@ const { settings, loadError, host, port, saving, portError, dirty, exposedChoice
       <PSettingsCa />
 
       <PSettingsUpstreamTls />
+
+      <PSettingsRecording />
+
+      <PSettingsMemory />
+
+      <PSettingsRetention />
     </div>
 
     <PSettingsSaveBar

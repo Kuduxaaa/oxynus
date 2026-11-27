@@ -147,3 +147,30 @@ intercept edits to the workstation's `/proxy/retention` and
 like the settings and MCP endpoints. Deleting history this way stays a
 user decision, as with the redaction policies. `flow_clear` is a separate,
 explicit destructive tool.
+
+## Interface
+
+Proxy → Settings has three cards (`frontend/src/components/proxy/settings/capture/`,
+state in `stores/capture.ts`, helpers in `utils/captureLimits.ts`):
+
+- **What gets recorded**: switches for in-scope only and the static
+  preset (saved at once; "What it covers" lists the preset's extensions
+  and media types), the capture rules written as sentences in the same
+  look as intercept rules ("Skip exchanges where Extension is one of
+  mp4, webm"), saved as one list with Discard, and live counters of what
+  was relayed but not recorded, by reason. Skipped traffic emits no
+  event, so the counters are polled every 5 s while the page is open.
+- **Memory**: the per-body limit and the in-flight budget as a number
+  with a unit (KiB, MiB, GiB), checked against the backend ranges before
+  saving; what is held now and how many bodies the budget cut. "Use
+  defaults" sends `null` for both, so the settings follow the defaults
+  again; values equal to a default are always sent as `null`.
+- **Storage and retention**: the active vault's statistics (flows by
+  source, stored bodies, span, annotated), the policy on a draft (each
+  limit switched on or off, include annotated, automatic cleanup and its
+  interval) saved with Save policy, "Preview cleanup" (a dry run with the
+  limits being edited, before or without saving them) and "Clean up now"
+  after an in-place confirmation naming how many flows go, and the last
+  scheduled run. Statistics refresh on `proxy.pruned`, `proxy.imported`
+  and new traffic; the history reloads on `proxy.pruned`.
+

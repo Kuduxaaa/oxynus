@@ -74,8 +74,9 @@
   setting and a shared in-flight memory budget; a global retention policy
   (per-vault flow count, body bytes, age; annotated flows kept) enforced
   every few minutes and on demand with a dry run; vault storage
-  statistics. REST and MCP (agents read and preview only). Interface
-  still to be built. See `docs/capture.md`.
+  statistics. REST and MCP (agents read and preview only). Interface in
+  Proxy → Settings (uncommitted): what gets recorded, memory, storage and
+  retention with a cleanup preview. See `docs/capture.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -88,8 +89,6 @@
 - [ ] The live history keeps at most 5000 rows in memory; older pages load
       on scroll. Filters run on the backend, except "Failed requests",
       which filters the loaded rows (failures have no status code).
-- [ ] A request's in-scope flag is set at capture time; changing the vault
-      scope does not re-flag history that is already stored.
 - [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/proxy-protocols.md`.
 - [ ] Repeater tabs and Comparer slots live for the browser session only.
 - [ ] MCP redaction relies on the loopback-only, unauthenticated API: a
@@ -121,8 +120,8 @@
 - [ ] HAR import and export, with optional redaction of cookies, tokens and
       credentials
 - [ ] WebSocket message history (frames are relayed today, not recorded)
-- [ ] Capture size limits, retention policy and storage quota as settings
-      — backend done (`15ce3c5`, `docs/capture.md`), interface in progress
+- [x] Capture size limits, retention policy and storage quota as settings
+      — backend `15ce3c5`, interface uncommitted (Proxy → Settings, `docs/capture.md`)
 - [ ] CA management: regenerate the CA, show its fingerprint and expiry in
       the interface
 - [ ] HTTP/2 interception; HTTP/3 (QUIC) evaluation

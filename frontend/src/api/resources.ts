@@ -4,68 +4,22 @@
 
 import { http } from './http'
 import type { HarImportOptions, HarImportResult } from './harTypes'
+import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
 import type {
-  Annotation,
-  AnnotationBatchInput,
-  AnnotationBatchResult,
-  AnnotationInput,
-  AnnotationKind,
-  SavedView,
-  SavedViewInput,
-  Tag,
-  TagInput,
+  Annotation, AnnotationBatchInput, AnnotationBatchResult, AnnotationInput, AnnotationKind, SavedView,
+  SavedViewInput, Tag, TagInput,
 } from './annotationTypes'
 import type {
-  DuplicateTarget,
-  PayloadAppendInput,
-  PayloadCategories,
-  PayloadCollection,
-  PayloadCollectionInput,
-  PayloadImportPreview,
-  PayloadImportRequest,
-  PayloadImportResult,
-  PayloadItem,
-  PayloadItemChange,
-  PayloadItemPage,
-  PayloadNormalizeInput,
-  PayloadSelection,
+  DuplicateTarget, PayloadAppendInput, PayloadCategories, PayloadCollection, PayloadCollectionInput,
+  PayloadImportPreview, PayloadImportRequest, PayloadImportResult, PayloadItem, PayloadItemChange,
+  PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo,
-  Finding,
-  FindingInput,
-  FindingPatch,
-  FindingStatus,
-  FlowDetail,
-  FlowSummary,
-  HostSummary,
-  InterceptEdit,
-  InterceptItemDetail,
-  InterceptReleased,
-  InterceptRule,
-  InterceptState,
-  ProxySettings,
-  ProxySettingsInput,
-  RedactionSettings,
-  RedactionSettingsInput,
-  UpstreamTls,
-  UpstreamTlsInput,
-  ProxyStatus,
-  ReplayInput,
-  Scan,
-  ScanDetail,
-  ScanInput,
-  Severity,
-  Signature,
-  SignatureDetail,
-  SignatureSource,
-  SystemInfo,
-  Target,
-  TargetInput,
-  TargetPatch,
-  ValidationReport,
-  Vault,
-  VaultInput,
+  EngineInfo, Finding, FindingInput, FindingPatch, FindingStatus, FlowDetail, FlowSummary, HostSummary,
+  InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
+  ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus,
+  ReplayInput, Scan, ScanDetail, ScanInput, Severity, Signature, SignatureDetail, SignatureSource,
+  SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
 } from './types'
 
 export const systemApi = {
@@ -230,6 +184,16 @@ export const payloadsApi = {
     http.post<PayloadImportPreview>(`/vaults/${vaultId}/payloads/import/preview`, input),
   importItems: (vaultId: number, id: number, input: PayloadImportRequest & { mode: 'append' | 'replace' }) =>
     http.post<PayloadImportResult>(`/vaults/${vaultId}/payloads/collections/${id}/import`, input),
+}
+
+export const captureApi = {
+  settings: () => http.get<CaptureSettings>('/proxy/capture'),
+  save: (input: CaptureSettingsInput) => http.put<CaptureSettings>('/proxy/capture', input),
+  retention: () => http.get<RetentionSettings>('/proxy/retention'),
+  saveRetention: (policy: RetentionPolicy) => http.put<RetentionSettings>('/proxy/retention', policy),
+  stats: (vaultId: number) => http.get<FlowStats>(`/vaults/${vaultId}/flows/stats`),
+  prune: (vaultId: number, dryRun: boolean, limits?: RetentionLimits) =>
+    http.post<PruneResult>(`/vaults/${vaultId}/flows/prune`, { dry_run: dryRun, limits }),
 }
 
 export const annotationsApi = {

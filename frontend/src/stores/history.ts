@@ -6,8 +6,8 @@
  * filter parameters and keyset pages), so every match is found, not only
  * those among loaded rows. New captures join a filtered list when they
  * match it. When a scope change re-flags stored history
- * (`proxy.rescoped`) or flows are imported (`proxy.imported`), the rows
- * reload with the current filters.
+ * (`proxy.rescoped`), or flows are imported (`proxy.imported`) or pruned
+ * (`proxy.pruned`), the rows reload with the current filters.
  */
 
 import { defineStore } from 'pinia'
@@ -161,6 +161,8 @@ export const useHistoryStore = defineStore('history', () => {
   realtime.on('proxy.imported', reloadVault)
 
   realtime.on('proxy.rescoped', reloadVault)
+
+  realtime.on('proxy.pruned', reloadVault)
 
   function reloadVault(message: { vault_id?: number | null }): void {
     if (message.vault_id !== vaults.activeId) {
