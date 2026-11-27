@@ -1,0 +1,127 @@
+/**
+ * State and triage actions of the finding inspector: the inspected
+ * finding, severity and status changes, re-test, opening its scan or
+ * signature, and delete confirmed in place.
+ */
+
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useFindingsStore, type FindingPatch } from '@/stores/findings'
+import { useScansStore } from '@/stores/scans'
+import { useTemplatesStore } from '@/stores/templates'
+import { useUiStore } from '@/stores/ui'
+import type { Finding, FindingStatus, Severity } from '@/types'
+
+export function useFindingInspector() {
+  const findings = useFindingsStore()
+  const scans = useScansStore()
+  const templates = useTemplatesStore()
+  const ui = useUiStore()
+  const router = useRouter()
+
+  const busy = ref<boolean>(false)
+  const confirmingDelete = ref<boolean>(false)
+
+  const finding = computed<Finding | null>(() => findings.inspected)
+
+  watch(() => findings.inspectedId, () => {
+    confirmingDelete.value = false
+  })
+
+  /**
+   * Apply a triage change; failures surface as a toast.
+   */
+  async function patch(change: FindingPatch, message?: string): Promise<void> {
+    if (!finding.value || busy.value) {
+      return
+    }
+
+    busy.value = true
+
+    try {
+      await findings.update(finding.value.id, change)
+
+      if (message) {
+        ui.notify(message)
+      }
+    } catch (error) {
+      ui.fail(error)
+    } finally {
+      busy.value = false
+    }
+  }
+
+  function setSeverity(value: string): void {
+    void patch({ severity: value as Severity }, 'Severity updated')
+  }
+
+  function setStatus(value: string): void {
+    void patch({ status: value as FindingStatus }, 'Status updated')
+  }
+
+  function close(): void {
+    findings.inspect(null)
+  }
+
+  function retest(): void {
+    if (finding.value) {
+      ui.open('scan', { targetId: finding.value.target_id })
+    }
+  }
+
+  async function viewSignature(): Promise<void> {
+    const pk = finding.value?.signature_pk
+
+    if (pk === null || pk === undefined) {
+      return
+    }
+
+    try {
+      if (!templates.loaded) {
+        await templates.load()
+      }
+
+      await templates.setActive(String(pk))
+      await router.push('/signatures')
+    } catch (error) {
+      ui.fail(error)
+    }
+  }
+
+  async function viewScan(): Promise<void> {
+    const scanId = finding.value?.scan_id
+
+    if (scanId === null || scanId === undefined) {
+      return
+    }
+
+    try {
+      await router.push('/scans')
+      await scans.open(scanId)
+    } catch (error) {
+      ui.fail(error)
+    }
+  }
+
+  async function remove(): Promise<void> {
+    if (!finding.value || busy.value) {
+      return
+    }
+
+    busy.value = true
+
+    try {
+      await findings.remove(finding.value.id)
+      ui.notify('Finding deleted')
+    } catch (error) {
+      ui.fail(error)
+    } finally {
+      busy.value = false
+      confirmingDelete.value = false
+    }
+  }
+
+  return { finding, busy, confirmingDelete, patch, setSeverity, setStatus, close, retest, viewSignature, viewScan, remove }
+}
+
+export type FindingInspectorState = ReturnType<typeof useFindingInspector>

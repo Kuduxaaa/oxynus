@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import type { Finding } from '@/types'
+import { findingReferences, findingTimeline, findingTotals, matchBody, searchFindings, sortFindings, statusLabel } from '../findingView'
+
+function finding(partial: Partial<Finding>): Finding {
+  return {
+    id: 1, target_id: 1, target_identifier: 'example.com', scan_id: null, signature_pk: null, signature_id: null,
+    title: 'Finding', severity: 'LOW', status: 'NEW', cvss_score: null, cwe_id: null, affected_url: '',
+    affected_parameter: null, description: '', poc: '', remediation: '', evidence: null,
+    created_at: new Date('2026-11-27T10:00:00Z'), updated_at: null, ...partial,
+  }
+}
+
+describe('sortFindings', () => {
+  it('puts the most severe first, then the newest', () => {
+    const sorted = sortFindings([
+      finding({ id: 1, severity: 'LOW' }),
+      finding({ id: 2, severity: 'CRITICAL' }),
+      finding({ id: 3, severity: 'LOW' }),
+    ])
+
+    expect(sorted.map((item) => item.id)).toEqual([2, 3, 1])
+  })
+})
+
+describe('searchFindings', () => {
+  it('matches title, URL, CWE and signature, case-insensitively', () => {
+    const items = [
+      finding({ id: 1, title: 'Reflected XSS' }),
+      finding({ id: 2, affected_url: 'https://api.example.com/login' }),
+      finding({ id: 3, cwe_id: 'CWE-89' }),
+    ]
+
+    expect(searchFindings(items, 'xss').map((item) => item.id)).toEqual([1])
+    expect(searchFindings(items, 'LOGIN').map((item) => item.id)).toEqual([2])
+    expect(searchFindings(items, 'cwe-89').map((item) => item.id)).toEqual([3])
+    expect(searchFindings(items, '  ')).toHaveLength(3)
+  })
+})
+
+describe('findingTotals', () => {
+  it('counts open, validated and reported findings', () => {
+    expect(findingTotals([
+      finding({ status: 'NEW' }),
+      finding({ status: 'TRIAGING' }),
+      finding({ status: 'VALIDATED' }),
+      finding({ status: 'ACCEPTED' }),
+    ])).toEqual({ open: 2, validated: 1, reported: 1 })
+  })
+})
+
+describe('references and timeline', () => {
+  it('links CWE and CVE identifiers', () => {
+    expect(findingReferences({ cwe_id: 'CWE-79', cve_id: 'CVE-2024-1' }).map((ref) => ref.href)).toEqual([
+      'https://cwe.mitre.org/data/definitions/79.html',
+      'https://nvd.nist.gov/vuln/detail/CVE-2024-1',
+    ])
+  })
+
+  it('lists events newest first', () => {
+    const events = findingTimeline(finding({
+      scan_id:     4,
+      status:      'REPORTED',
+      updated_at:  new Date('2026-11-27T11:00:00Z'),
+      reported_at: new Date('2026-11-27T12:00:00Z'),
+    }))
+
+    expect(events.map((event) => event.text)).toEqual(['Marked as reported', 'Last updated · Reported', 'Finding recorded'])
+    expect(events[2]!.who).toBe('scan #4')
+    expect(statusLabel('FALSE_POSITIVE')).toBe('False positive')
+  })
+})
+
+describe('matchBody', () => {
+  it('summarises the request and payloads', () => {
+    expect(matchBody({ url: 'https://a.test/?q=1', method: 'POST', status_code: 500, payload: "'", payloads: { q: "'" }, extracted: null }))
+      .toBe("POST https://a.test/?q=1\nHTTP 500\n\npayload: '\nq: '")
+  })
+})

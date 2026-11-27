@@ -1,0 +1,196 @@
+<script setup lang="ts">
+/**
+ * Top of the findings page: the vault, a quiet pulse row (total with its
+ * severity mix, open, validated, reported), search, export of what is
+ * shown, and recording a finding by hand.
+ */
+
+import { computed } from 'vue'
+import PButton from '@/components/atoms/PButton.vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import type { Finding } from '@/types'
+import { findingTotals } from '@/utils/findingView'
+
+interface Props {
+  vaultName: string
+  all:       Finding[]
+  shown:     number
+  canRecord: boolean
+}
+
+const props = defineProps<Props>()
+
+const query = defineModel<string>('query', { required: true })
+
+const emit = defineEmits<{
+  export: []
+  record: []
+}>()
+
+const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const
+
+const totals = computed(() => findingTotals(props.all))
+
+const mix = computed(() =>
+  SEVERITIES
+    .map((sev) => ({ sev: sev.toLowerCase(), count: props.all.filter((finding) => finding.severity === sev).length }))
+    .filter((part) => part.count > 0),
+)
+</script>
+
+<template>
+  <header class="p-findings-head">
+    <div class="p-findings-head__top">
+      <div>
+        <span class="p-findings-head__eyebrow">{{ vaultName }}</span>
+        <h1>Findings</h1>
+      </div>
+
+      <div class="p-findings-head__actions">
+        <PButton variant="ghost" :disabled="!shown" @click="emit('export')">
+          <template #icon><PIcon name="external" :size="12" /></template>
+          Export {{ shown }}
+        </PButton>
+        <PButton variant="primary" :disabled="!canRecord" @click="emit('record')">
+          <template #icon><PIcon name="plus" :size="12" /></template>
+          Record finding
+        </PButton>
+      </div>
+    </div>
+
+    <div class="p-findings-head__pulse">
+      <div class="p-findings-head__figure">
+        <span>Total</span>
+        <b>{{ all.length }}</b>
+        <span v-if="mix.length" class="p-findings-head__mix">
+          <i v-for="part in mix" :key="part.sev" :style="{ flexGrow: part.count, background: `var(--sev-${part.sev})` }" />
+        </span>
+      </div>
+      <div class="p-findings-head__figure"><span>Open</span><b>{{ totals.open }}</b></div>
+      <div class="p-findings-head__figure"><span>Validated</span><b>{{ totals.validated }}</b></div>
+      <div class="p-findings-head__figure"><span>Reported</span><b>{{ totals.reported }}</b></div>
+
+      <label class="p-findings-head__search">
+        <PIcon name="search" :size="13" />
+        <input v-model="query" type="search" placeholder="Search title, URL, CWE, signature" aria-label="Search findings" />
+      </label>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.p-findings-head {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.p-findings-head__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.p-findings-head__eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-findings-head h1 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.p-findings-head__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.p-findings-head__pulse {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px 36px;
+  flex-wrap: wrap;
+}
+
+.p-findings-head__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 64px;
+}
+
+.p-findings-head__figure span:first-child {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-findings-head__figure b {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.p-findings-head__mix {
+  display: flex;
+  gap: 2px;
+  width: 120px;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.p-findings-head__mix i {
+  min-width: 4px;
+}
+
+.p-findings-head__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 300px;
+  height: 34px;
+  margin-left: auto;
+  padding: 0 12px;
+  border-radius: var(--r-3);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-faint);
+  transition: box-shadow var(--dur-fast) var(--ease);
+}
+
+.p-findings-head__search:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--focus),
+    0 0 0 3px var(--accent-soft);
+}
+
+.p-findings-head__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.p-findings-head__search input::placeholder {
+  color: var(--fg-faint);
+}
+</style>

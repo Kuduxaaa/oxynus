@@ -1,26 +1,31 @@
 <script setup lang="ts">
 /**
- * Findings view — cross-target severity-sorted list with filters and inspector.
- *
- * Lists the findings of the active vault. Export downloads the findings
- * currently visible under the filters as JSON.
+ * Findings: severity and status filters in the sidebar, the vault's
+ * findings (most severe first) with search, and the inspector docked on
+ * the right. Export downloads the findings currently shown as JSON.
  */
+
 import { computed, ref } from 'vue'
-import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
-import PMainPanel from '@/components/organisms/PMainPanel.vue'
-import PFindingsTable from '@/components/organisms/PFindingsTable.vue'
-import PFindingInspector from '@/components/organisms/PFindingInspector.vue'
-import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
-import PPanelHeader from '@/components/molecules/PPanelHeader.vue'
-import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
-import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
+import PFindingInspector from '@/components/findings/PFindingInspector.vue'
+import PFindingsHeader from '@/components/findings/PFindingsHeader.vue'
+import PFindingsTable from '@/components/findings/PFindingsTable.vue'
+import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
+import PMainPanel from '@/components/organisms/PMainPanel.vue'
+import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import type { Finding, Severity } from '@/types'
+import { searchFindings } from '@/utils/findingView'
+
+const SEV_OPTIONS = ['all', 'critical', 'high', 'medium', 'low', 'info'] as const
+
+const STATUS_OPTIONS = ['all', 'new', 'triaging', 'validated', 'reported', 'accepted', 'resolved', 'duplicate', 'false_positive', 'wont_fix'] as const
 
 const findings = useFindingsStore()
 const targets = useTargetsStore()
@@ -29,64 +34,33 @@ const ui = useUiStore()
 
 const sev = ref<string>('all')
 const status = ref<string>('all')
-
-const SEV_OPTIONS = ['all', 'critical', 'high', 'medium', 'low', 'info'] as const
-
-const STATUS_OPTIONS = [
-  'all',
-  'new',
-  'triaging',
-  'validated',
-  'reported',
-  'accepted',
-  'resolved',
-  'duplicate',
-  'false_positive',
-  'wont_fix',
-] as const
+const query = ref<string>('')
 
 const filtered = computed<Finding[]>(() =>
-  findings.items.filter((f) => {
-    const okSev = sev.value === 'all' || f.severity.toLowerCase() === sev.value
-    const okStatus = status.value === 'all' || f.status.toLowerCase() === status.value
-
-    return okSev && okStatus
-  }),
+  searchFindings(findings.items, query.value).filter((finding) =>
+    (sev.value === 'all' || finding.severity.toLowerCase() === sev.value)
+    && (status.value === 'all' || finding.status.toLowerCase() === status.value)),
 )
 
-/**
- * Count findings per lowercase key of the given field.
- */
 function countBy(field: 'severity' | 'status', keys: readonly string[]): Record<string, number> {
-  const acc: Record<string, number> = {}
+  const counts: Record<string, number> = {}
 
   for (const key of keys) {
-    acc[key] = findings.items.filter((f) => f[field].toLowerCase() === key).length
+    counts[key] = key === 'all' ? findings.items.length : findings.items.filter((finding) => finding[field].toLowerCase() === key).length
   }
 
-  return acc
+  return counts
 }
 
-const sevCounts = computed<Record<string, number>>(() => countBy('severity', SEV_OPTIONS))
-const statusCounts = computed<Record<string, number>>(() => countBy('status', STATUS_OPTIONS))
-
-const breadcrumb = computed(() => [{ label: vaults.active?.name ?? 'No vault' }, { label: 'Findings' }])
-
-function inspect(f: Finding): void {
-  findings.inspect(f.id)
-}
+const sevCounts = computed(() => countBy('severity', SEV_OPTIONS))
+const statusCounts = computed(() => countBy('status', STATUS_OPTIONS))
 
 function record(): void {
-  if (!targets.items.length) {
-    ui.open('target')
-    return
-  }
-
-  ui.open('finding')
+  ui.open(targets.items.length ? 'finding' : 'target')
 }
 
 /**
- * Download the visible findings as a JSON file.
+ * Download the findings currently shown as a JSON file.
  */
 function exportJson(): void {
   const name = (vaults.active?.name ?? 'phantom').toLowerCase().replace(/[^a-z0-9]+/g, '-')
@@ -104,59 +78,44 @@ function exportJson(): void {
 
 <template>
   <PSecondaryNav title="Filters" :footer="`${filtered.length} of ${findings.items.length} findings`">
-    <PFilterGroup
-      v-model="sev"
-      label="Severity"
-      :options="SEV_OPTIONS"
-      :counts="sevCounts"
-    >
+    <PFilterGroup v-model="sev" label="Severity" :options="SEV_OPTIONS" :counts="sevCounts">
       <template #option="{ value }">
         <span v-if="value === 'all'">All</span>
-        <PSeverityBadge v-else :level="value as Severity | Lowercase<Severity>" variant="dot" />
+        <PSeverityBadge v-else :level="value as Lowercase<Severity>" variant="dot" />
       </template>
     </PFilterGroup>
 
-    <PFilterGroup
-      v-model="status"
-      label="Status"
-      :options="STATUS_OPTIONS"
-      :counts="statusCounts"
-    />
+    <PFilterGroup v-model="status" label="Status" :options="STATUS_OPTIONS" :counts="statusCounts" />
   </PSecondaryNav>
 
   <PMainPanel>
-    <PPanelHeader :breadcrumb="breadcrumb" title="Findings">
-      <template #subtitle>{{ filtered.length }} matched · sorted by severity</template>
+    <div class="p-findings">
+      <PFindingsHeader
+        v-model:query="query"
+        :vault-name="vaults.active?.name ?? 'No vault'"
+        :all="findings.items"
+        :shown="filtered.length"
+        :can-record="Boolean(vaults.active)"
+        @export="exportJson"
+        @record="record"
+      />
 
-      <template #actions>
-        <PButton variant="ghost" :disabled="!filtered.length" @click="exportJson">
-          <template #icon><PIcon name="external" :size="12" /></template>
-          Export
-        </PButton>
+      <div v-if="findings.loading && !findings.items.length" class="p-findings__loading">
+        <span v-for="index in 5" :key="index" class="phantom-skeleton" />
+      </div>
 
-        <PButton variant="secondary" :disabled="!vaults.active" @click="record">
-          <template #icon><PIcon name="plus" :size="12" /></template>
-          Record finding
-        </PButton>
-      </template>
-    </PPanelHeader>
-
-    <div class="p-findings__body">
       <PEmptyTorii
-        v-if="!findings.loading && !findings.items.length"
+        v-else-if="!findings.items.length"
         title="No findings yet"
-        :hint="
-          targets.items.length
-            ? 'Findings appear here as scans match signatures, or record one by hand.'
-            : 'Add a target to this vault, then scan it or record a finding by hand.'
-        "
+        :hint="targets.items.length
+          ? 'Findings appear here as scans match signatures, or record one by hand.'
+          : 'Add a target to this vault, then scan it or record a finding by hand.'"
       >
         <template #action>
           <PButton v-if="targets.items.length" variant="accent" @click="ui.open('scan')">
             <template #icon><PIcon name="scan" :size="12" /></template>
             Start a scan
           </PButton>
-
           <PButton v-else variant="accent" :disabled="!vaults.active" @click="ui.open('target')">
             <template #icon><PIcon name="plus" :size="12" /></template>
             Add a target first
@@ -165,17 +124,14 @@ function exportJson(): void {
       </PEmptyTorii>
 
       <PEmptyTorii
-        v-else-if="!findings.loading && !filtered.length"
-        title="Nothing matches these filters"
-        hint="Widen the severity or status filter to see more findings."
+        v-else-if="!filtered.length"
+        title="Nothing matches"
+        hint="Clear the search or widen the severity and status filters."
       />
 
-      <PFindingsTable
-        v-else
-        :findings="filtered"
-        :active-id="findings.inspectedId"
-        @select="inspect"
-      />
+      <div v-else class="p-findings__card">
+        <PFindingsTable :findings="filtered" :active-id="findings.inspectedId" @select="(finding) => findings.inspect(finding.id)" />
+      </div>
     </div>
   </PMainPanel>
 
@@ -183,11 +139,39 @@ function exportJson(): void {
 </template>
 
 <style scoped>
-.p-findings__body {
+.p-findings {
   flex: 1;
-  overflow-y: auto;
+  min-height: 0;
   min-width: 0;
+  overflow: auto;
   display: flex;
   flex-direction: column;
+  gap: 24px;
+  padding: 36px 40px 48px;
+}
+
+.p-findings > * {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.p-findings__card {
+  border-radius: var(--r-4);
+  background: var(--surface-2);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  overflow: clip;
+}
+
+.p-findings__loading {
+  display: grid;
+  gap: 8px;
+}
+
+.p-findings__loading span {
+  height: 54px;
+  border-radius: var(--r-3);
 }
 </style>

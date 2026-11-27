@@ -1,0 +1,153 @@
+/**
+ * Pure helpers for the findings page and inspector: ordering, search,
+ * triage options, references, the timeline and evidence text.
+ */
+
+import type { EvidenceMatch, Finding, FindingStatus, Severity } from '@/types'
+
+export const SEVERITY_ORDER: Record<Severity, number> = {
+  CRITICAL: 0,
+  HIGH:     1,
+  MEDIUM:   2,
+  LOW:      3,
+  INFO:     4,
+}
+
+export const SEVERITY_OPTIONS = [
+  { value: 'CRITICAL', label: 'Critical' },
+  { value: 'HIGH',     label: 'High' },
+  { value: 'MEDIUM',   label: 'Medium' },
+  { value: 'LOW',      label: 'Low' },
+  { value: 'INFO',     label: 'Info' },
+]
+
+export const STATUS_OPTIONS = [
+  { value: 'NEW',            label: 'New' },
+  { value: 'TRIAGING',       label: 'Triaging' },
+  { value: 'VALIDATED',      label: 'Validated' },
+  { value: 'REPORTED',       label: 'Reported' },
+  { value: 'ACCEPTED',       label: 'Accepted' },
+  { value: 'RESOLVED',       label: 'Resolved' },
+  { value: 'DUPLICATE',      label: 'Duplicate' },
+  { value: 'FALSE_POSITIVE', label: 'False positive' },
+  { value: 'WONT_FIX',       label: "Won't fix" },
+]
+
+const OPEN: FindingStatus[] = ['NEW', 'TRIAGING']
+
+export interface FindingReference {
+  label: string
+  href:  string
+}
+
+export interface FindingEvent {
+  at:   Date
+  who:  string
+  text: string
+}
+
+export function statusLabel(status: FindingStatus): string {
+  return STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status.toLowerCase()
+}
+
+/**
+ * Most severe first, then newest first.
+ */
+export function sortFindings(findings: Finding[]): Finding[] {
+  return [...findings].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.id - a.id)
+}
+
+/**
+ * Findings whose title, URL, target, CWE or signature contain the text.
+ */
+export function searchFindings(findings: Finding[], query: string): Finding[] {
+  const needle = query.trim().toLowerCase()
+
+  if (!needle) {
+    return findings
+  }
+
+  return findings.filter((finding) =>
+    [finding.title, finding.affected_url, finding.target_identifier, finding.cwe_id, finding.signature_id]
+      .some((value) => value?.toLowerCase().includes(needle)),
+  )
+}
+
+/**
+ * Counts for the page's pulse row.
+ */
+export function findingTotals(findings: Finding[]): { open: number; validated: number; reported: number } {
+  return {
+    open:      findings.filter((finding) => OPEN.includes(finding.status)).length,
+    validated: findings.filter((finding) => finding.status === 'VALIDATED').length,
+    reported:  findings.filter((finding) => finding.status === 'REPORTED' || finding.status === 'ACCEPTED').length,
+  }
+}
+
+/**
+ * Links derived from the finding's CWE and CVE identifiers.
+ */
+export function findingReferences(finding: Pick<Finding, 'cwe_id' | 'cve_id'>): FindingReference[] {
+  const refs: FindingReference[] = []
+  const cwe = finding.cwe_id?.match(/\d+/)?.[0]
+
+  if (cwe) {
+    refs.push({ label: `CWE-${cwe}`, href: `https://cwe.mitre.org/data/definitions/${cwe}.html` })
+  }
+
+  if (finding.cve_id) {
+    refs.push({ label: finding.cve_id, href: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(finding.cve_id)}` })
+  }
+
+  return refs
+}
+
+/**
+ * Timeline from the timestamps the backend records, newest first.
+ */
+export function findingTimeline(finding: Finding): FindingEvent[] {
+  const events: FindingEvent[] = [{
+    at:   finding.created_at,
+    who:  finding.scan_id !== null ? `scan #${finding.scan_id}` : 'manual',
+    text: 'Finding recorded',
+  }]
+
+  if (finding.updated_at && finding.updated_at.getTime() - finding.created_at.getTime() > 1000) {
+    events.push({ at: finding.updated_at, who: 'triage', text: `Last updated · ${statusLabel(finding.status)}` })
+  }
+
+  if (finding.reported_at) {
+    events.push({ at: finding.reported_at, who: 'triage', text: 'Marked as reported' })
+  }
+
+  return events.sort((a, b) => b.at.getTime() - a.at.getTime())
+}
+
+export function matchTitle(match: EvidenceMatch, index: number): string {
+  return `#${index + 1} · ${match.method ?? 'GET'} ${match.status_code ?? ''}`.trim()
+}
+
+/**
+ * Plain-text request summary of one evidence match.
+ */
+export function matchBody(match: EvidenceMatch): string {
+  const lines = [`${match.method ?? 'GET'} ${match.url ?? '—'}`]
+
+  if (match.status_code !== null && match.status_code !== undefined) {
+    lines.push(`HTTP ${match.status_code}`)
+  }
+
+  if (match.payload) {
+    lines.push('', `payload: ${match.payload}`)
+  }
+
+  for (const [name, value] of Object.entries(match.payloads ?? {})) {
+    lines.push(`${name}: ${value}`)
+  }
+
+  return lines.join('\n')
+}
+
+export function extractedEntries(match: EvidenceMatch): [string, string][] {
+  return Object.entries(match.extracted ?? {}).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)])
+}
