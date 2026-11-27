@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
 from app.services.finding_service import FindingService
+from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
@@ -112,3 +113,19 @@ class Services:
         """
 
         return AnnotationServices(self.session, self.container.bus)
+
+    @property
+    def har_exports(self) -> HarExportService:
+        """
+        HAR export of HTTP history.
+        """
+
+        return HarExportService(self.session, self.container.bus)
+
+    @property
+    def har_imports(self) -> HarImportService:
+        """
+        HAR import into HTTP history.
+        """
+
+        return HarImportService(self.session, self.container.bus)

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
 from app.services.finding_service import FindingService
+from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
 from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
@@ -148,6 +149,22 @@ def body_export_service(session: SessionDep, container: ContainerDep) -> BodyExp
     return BodyExportService(session, container.bus)
 
 
+def har_export_service(session: SessionDep, container: ContainerDep) -> HarExportService:
+    """
+    Provide a HarExportService.
+    """
+
+    return HarExportService(session, container.bus)
+
+
+def har_import_service(session: SessionDep, container: ContainerDep) -> HarImportService:
+    """
+    Provide a HarImportService.
+    """
+
+    return HarImportService(session, container.bus)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -159,3 +176,5 @@ AppSettings = Annotated[SettingService, Depends(setting_service)]
 Payloads = Annotated[PayloadServices, Depends(payload_services)]
 BodyExports = Annotated[BodyExportService, Depends(body_export_service)]
 Annotations = Annotated[AnnotationServices, Depends(annotation_services)]
+HarExports = Annotated[HarExportService, Depends(har_export_service)]
+HarImports = Annotated[HarImportService, Depends(har_import_service)]

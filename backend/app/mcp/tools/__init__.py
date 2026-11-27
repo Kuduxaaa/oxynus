@@ -9,6 +9,7 @@ from app.mcp.toolkit import Toolkit
 from app.mcp.tools import (
     annotations,
     findings,
+    flow_har,
     flows,
     intercept,
     payload_collections,
@@ -32,6 +33,7 @@ GROUPS = (
     signatures,
     proxy,
     flows,
+    flow_har,
     intercept,
     payload_collections,
     payload_items,

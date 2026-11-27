@@ -72,13 +72,31 @@ class ProxyService(BaseService):
 
         await self.vaults.get(vault_id)
 
-        if criteria.view_id is not None:
-            criteria.views = [await SavedViewService(self.session, self.bus).history_match(vault_id, criteria.view_id)]
-
+        criteria = await self.resolve(vault_id, criteria)
         flows = await self.flows.page_for_vault(vault_id, criteria)
         marks = await AnnotationMarkRepository(self.session).marks(vault_id, AnnotationKind.FLOW, [flow.id for flow in flows])
 
         return [summary(flow, marks.get(flow.id)) for flow in flows]
+
+    async def resolve(self, vault_id: int, criteria: FlowFilter) -> FlowFilter:
+        """
+        Load the saved view a filter names into its criteria.
+
+        Args:
+            vault_id: Owning vault.
+            criteria: Filters, possibly with `view_id`.
+
+        Returns:
+            The same criteria with `views` filled.
+
+        Raises:
+            NotFoundError: `view_id` is not a history view of this vault.
+        """
+
+        if criteria.view_id is not None:
+            criteria.views = [await SavedViewService(self.session, self.bus).history_match(vault_id, criteria.view_id)]
+
+        return criteria
 
     async def _flow(self, vault_id: int, flow_id: int) -> ProxyFlow:
         """

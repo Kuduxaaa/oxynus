@@ -25,7 +25,8 @@ class FlowSummary(ReadSchema):
     `intercepted` is True when a side of the exchange was held in intercept,
     `edited` when a held side was changed before it was sent. `bookmarked`
     and `tag_ids` come from the flow's annotation (`docs/annotations.md`),
-    read for a whole page in one query.
+    read for a whole page in one query. `import_batch` names the HAR import
+    an imported flow (`source: import`) came from.
     """
 
     id:            int
@@ -45,6 +46,7 @@ class FlowSummary(ReadSchema):
     error:         Optional[str] = None
     intercepted:   bool = False
     edited:        bool = False
+    import_batch:  Optional[str] = None
     bookmarked:    bool = False
     tag_ids:       List[int] = Field(default_factory=list)
     created_at:    Optional[UTCDateTime] = None

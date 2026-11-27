@@ -232,6 +232,14 @@ Downloads follow the export redaction policy (`GET`/`PUT
 
 `X-Phantom-Redacted: true|false` tells which one was served.
 
+### HAR import and export
+
+`GET /api/v1/vaults/{vault_id}/flows/export.har` streams the history (with
+the history filters or `ids`) as HAR 1.2 under the same export policy as
+downloads; `POST /api/v1/vaults/{vault_id}/flows/import` imports a HAR file
+(multipart `file`, `dry_run` to preview) as flows with `source = import`.
+Limits, mapping and what is not preserved: [har.md](har.md).
+
 ### Replay headers
 
 Replay sends header values as UTF-8 bytes exactly as written, so

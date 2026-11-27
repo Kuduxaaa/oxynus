@@ -3,9 +3,9 @@ Proxy flow queries.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, insert, select, update
 
 from app.models import ProxyFlow
 from app.repositories.base import BaseRepository
@@ -20,16 +20,46 @@ class FlowFilter(FlowMatch):
 
     Attributes:
         before_id: Return flows older than this id (cursor pagination).
+        after_id: Return flows newer than this id (cursor of an
+            oldest-first walk).
+        oldest_first: Order by ascending id instead of newest first.
         view_id: Saved view whose query must also hold.
         limit: Page size.
+        ids: Only these flows (an explicit selection, e.g. for export).
         views: Resolved saved-view criteria; each must hold as well. Filled
             by the service from `view_id`.
     """
 
-    before_id: Optional[int] = None
-    view_id:   Optional[int] = None
-    limit:     int = 200
-    views:     List[FlowMatch] = field(default_factory=list)
+    before_id:    Optional[int] = None
+    after_id:     Optional[int] = None
+    oldest_first: bool = False
+    view_id:      Optional[int] = None
+    limit:        int = 200
+    ids:          Sequence[int] = ()
+    views:        List[FlowMatch] = field(default_factory=list)
+
+
+def filter_conditions(vault_id: int, criteria: FlowFilter) -> List[ColumnElement]:
+    """
+    Every condition of a history filter except the cursor.
+
+    Args:
+        vault_id: Owning vault.
+        criteria: Filter criteria.
+
+    Returns:
+        Conditions on `ProxyFlow`, combined with AND by the caller.
+    """
+
+    conditions: List[ColumnElement] = [ProxyFlow.vault_id == vault_id]
+
+    if criteria.ids:
+        conditions.append(ProxyFlow.id.in_(sorted(set(criteria.ids))))
+
+    for match in (criteria, *criteria.views):
+        conditions.extend(match_conditions(match))
+
+    return conditions
 
 
 class ProxyFlowRepository(BaseRepository[ProxyFlow]):
@@ -41,7 +71,8 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
     async def page_for_vault(self, vault_id: int, criteria: FlowFilter) -> List[ProxyFlow]:
         """
-        Page through a vault's HTTP history, newest first.
+        Page through a vault's HTTP history, newest first (or oldest
+        first with `oldest_first`).
 
         Every filter, including tags, bookmarks and saved views, is a
         condition of the same keyset query, so pages stay exact whatever
@@ -57,18 +88,44 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
 
         query = (
             select(ProxyFlow)
-            .where(ProxyFlow.vault_id == vault_id)
-            .order_by(ProxyFlow.id.desc())
+            .where(*filter_conditions(vault_id, criteria))
+            .order_by(ProxyFlow.id.asc() if criteria.oldest_first else ProxyFlow.id.desc())
             .limit(criteria.limit)
         )
 
         if criteria.before_id is not None:
             query = query.where(ProxyFlow.id < criteria.before_id)
 
-        for match in (criteria, *criteria.views):
-            query = query.where(*match_conditions(match))
+        if criteria.after_id is not None:
+            query = query.where(ProxyFlow.id > criteria.after_id)
 
         return await self.all(query)
+
+    async def count_matching(self, vault_id: int, criteria: FlowFilter) -> int:
+        """
+        Count the flows a history filter selects, ignoring the cursor and
+        the page size.
+
+        Args:
+            vault_id: Owning vault.
+            criteria: Filter criteria.
+
+        Returns:
+            Number of matching flows.
+        """
+
+        return await self.count(*filter_conditions(vault_id, criteria))
+
+    async def insert_many(self, rows: List[Dict[str, Any]]) -> None:
+        """
+        Insert many flows in one statement, without loading them back.
+
+        Args:
+            rows: Column values per flow; every row has the same keys.
+        """
+
+        if rows:
+            await self.session.execute(insert(ProxyFlow), rows)
 
     async def hosts_for_vault(self, vault_id: int) -> List[tuple]:
         """

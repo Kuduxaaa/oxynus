@@ -63,6 +63,11 @@
   `B` / `T`, multi-select batch actions, request-panel note, Bookmarked
   and saved views in the sidebar, filters evaluated on the backend
   (uncommitted, interface). See `docs/annotations.md`.
+- HAR import and export (uncommitted, backend): streamed HAR 1.2 export
+  of filtered history or selected ids under the export redaction policy,
+  and HAR import with a dry-run preview, per-entry validation, body-limit
+  truncation and `source = import`; REST and MCP (redacted by the MCP
+  policy). Interface still to be built. See `docs/har.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---

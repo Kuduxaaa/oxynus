@@ -24,11 +24,13 @@ class FlowSource(str, enum.Enum):
     How a flow entered the history.
 
     PROXY flows were captured by the intercepting proxy; REPLAY flows were
-    sent from the workstation's replay tool.
+    sent from the workstation's replay tool; IMPORT flows were read from a
+    HAR file (`docs/har.md`).
     """
 
     PROXY  = 'proxy'
     REPLAY = 'replay'
+    IMPORT = 'import'
 
 
 class ProxyFlow(BaseModel):
@@ -40,7 +42,8 @@ class ProxyFlow(BaseModel):
     ordered lists of [name, value] pairs so duplicates (Set-Cookie) survive.
     `intercepted` and `edited` record that a side of the exchange was held in
     intercept and edited before it was sent; the stored messages are always
-    the ones that were actually sent.
+    the ones that were actually sent. `import_batch` names the HAR import
+    an imported flow came from.
     """
 
     __tablename__ = 'proxy_flows'
@@ -76,6 +79,8 @@ class ProxyFlow(BaseModel):
 
     intercepted = Column(Boolean, default=False, server_default=false(), nullable=False)
     edited = Column(Boolean, default=False, server_default=false(), nullable=False)
+
+    import_batch = Column(String(32), nullable=True)
 
     __table_args__ = (
         Index('ix_flow_vault_id_desc', 'vault_id', 'id'),

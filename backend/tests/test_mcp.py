@@ -37,7 +37,7 @@ EXPECTED_TOOLS = {
     'signature_update', 'signature_set_active', 'signature_delete',
     'proxy_status', 'proxy_start', 'proxy_stop', 'proxy_set_vault',
     'proxy_settings_get', 'proxy_settings_update', 'proxy_ca_certificate',
-    'flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_replay', 'flow_clear',
+    'flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_replay', 'flow_clear', 'flow_export_har', 'flow_import_har',
     'intercept_get', 'intercept_update', 'intercept_list', 'intercept_get_item',
     'intercept_forward', 'intercept_drop', 'intercept_release_all',
     'intercept_rules_get', 'intercept_rules_set', 'intercept_rules_test',

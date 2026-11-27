@@ -22,7 +22,7 @@
 - [x] Optional in-scope highlighting (off by default); do not conflate visual highlighting with enforcement. (`006ee60`)
 - [ ] Host list/tree, host counts, search, expand/collapse, and responsive scrolling. — *Progress:* full host list with counts and scope dot (`006ee60`); search and tree grouping open.
 - [ ] Context menu: inspect, bookmark, annotate, copy sanitized URL/cURL, export, associate with finding, compare, and open in the appropriate authorized workspace.
-- [ ] HAR import/export with validation, optional sensitive-field redaction and clear limitations.
+- [ ] HAR import/export with validation, optional sensitive-field redaction and clear limitations. — *Progress (uncommitted, backend):* streamed HAR 1.2 export with history filters or ids under the export redaction policy (redact / ask / reveal), truncation marked, 50,000-entry limit; import with dry-run preview, per-entry validation and skip reasons, body-limit truncation, `source = import`, original times, `in_scope_only`, one `proxy.imported` event; MCP `flow_export_har` (MCP policy, bounded) and `flow_import_har`; migration `a7d2c4e6f8b1` (`test_har_*.py`, `test_mcp_har.py`, `docs/har.md`). Interface open.
 - [x] Timeline with zoom, time-range filtering, request count, status distribution and latency summaries. — range selection drives the summaries and host table (`006ee60`).
 
 ### EDITOR — Universal HTTP message viewer [P1]

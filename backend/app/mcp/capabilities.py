@@ -182,6 +182,20 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'redacted'),),
     ),
     Capability(
+        name   = 'HAR import and export',
+        rest   = (
+            'GET /vaults/{vault_id}/flows/export.har',
+            'POST /vaults/{vault_id}/flows/import',
+        ),
+        mcp    = ('flow_export_har', 'flow_import_har'),
+        tests  = (
+            'test_har_export.py', 'test_har_export_limits.py', 'test_har_import.py', 'test_har_roundtrip.py',
+            'test_har_parsing.py', 'test_mcp_har.py',
+        ),
+        policy = 'Export redaction policy (REST); MCP redaction policy (MCP); bounded',
+        notes  = (('mcp', 'redacted, bounded document'), ('gui', 'interface in progress')),
+    ),
+    Capability(
         name   = 'Intercept',
         rest   = (
             'GET /proxy/intercept',
