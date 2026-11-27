@@ -34,7 +34,10 @@ function when(value: string | null): string {
     <div>
       <dt>Stored bodies</dt>
       <dd>{{ formatSize(stats.body_bytes) }}</dd>
-      <small>{{ formatSize(stats.request_body_bytes) }} sent · {{ formatSize(stats.response_body_bytes) }} received</small>
+      <small>
+        {{ formatSize(stats.request_body_bytes) }} sent · {{ formatSize(stats.response_body_bytes) }} received
+        <template v-if="stats.websocket_sessions"> · {{ formatSize(stats.frame_bytes ?? 0) }} in {{ stats.websocket_sessions.toLocaleString() }} WebSocket {{ stats.websocket_sessions === 1 ? 'session' : 'sessions' }}</template>
+      </small>
     </div>
 
     <div>

@@ -17,6 +17,10 @@ export const UNIT_BYTES: Record<ByteUnit, number> = { KiB: KIB, MiB: MIB, GiB: G
 export const BODY_RANGE = { min: KIB, max: 64 * MIB }
 export const BUDGET_RANGE = { min: MIB, max: 4 * GIB }
 export const DEFAULT_BUDGET = 128 * MIB
+export const WS_FRAMES_RANGE = { min: 1, max: 1_000_000 }
+export const WS_BYTES_RANGE = { min: 0, max: 4 * GIB }
+export const DEFAULT_WS_FRAMES = 10_000
+export const DEFAULT_WS_BYTES = 32 * MIB
 export const INTERVAL_RANGE = { min: 1, max: 1440 }
 export const MAX_AGE_DAYS = 36_500
 export const MAX_RULES = 200
@@ -79,6 +83,21 @@ export function memoryError(body: number, budget: number): string | null {
 }
 
 /**
+ * Why the WebSocket session limits are out of range, or null.
+ */
+export function wsLimitsError(frames: number, bytes: number): string | null {
+  if (!Number.isInteger(frames) || frames < WS_FRAMES_RANGE.min || frames > WS_FRAMES_RANGE.max) {
+    return 'Messages per session must be 1 to 1,000,000'
+  }
+
+  if (!Number.isFinite(bytes) || bytes < WS_BYTES_RANGE.min || bytes > WS_BYTES_RANGE.max) {
+    return `Stored bytes per session must be 0 to ${formatSize(WS_BYTES_RANGE.max)}`
+  }
+
+  return null
+}
+
+/**
  * Why a retention policy is invalid, or null.
  */
 export function retentionError(policy: RetentionPolicy): string | null {
@@ -120,6 +139,8 @@ export function captureInput(settings: CaptureSettings, change: Partial<CaptureS
     rules:               settings.rules.map((rule) => ({ ...rule })),
     max_body_bytes:      settings.max_body_bytes as number | null,
     memory_budget_bytes: settings.memory_budget_bytes as number | null,
+    ws_max_frames:       settings.ws_max_frames as number | null,
+    ws_max_bytes:        settings.ws_max_bytes as number | null,
     ...change,
   }
 
@@ -127,6 +148,8 @@ export function captureInput(settings: CaptureSettings, change: Partial<CaptureS
     ...merged,
     max_body_bytes:      merged.max_body_bytes === settings.default_max_body_bytes ? null : merged.max_body_bytes,
     memory_budget_bytes: merged.memory_budget_bytes === DEFAULT_BUDGET ? null : merged.memory_budget_bytes,
+    ws_max_frames:       merged.ws_max_frames === DEFAULT_WS_FRAMES ? null : merged.ws_max_frames,
+    ws_max_bytes:        merged.ws_max_bytes === DEFAULT_WS_BYTES ? null : merged.ws_max_bytes,
   }
 }
 

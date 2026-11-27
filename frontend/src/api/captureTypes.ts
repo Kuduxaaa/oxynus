@@ -24,6 +24,7 @@ export interface CaptureCounters {
   dropped:            number
   buffered_bytes:     number
   budget_truncations: number
+  ws_dropped_frames?: number
 }
 
 export interface CaptureSettings {
@@ -33,6 +34,8 @@ export interface CaptureSettings {
   max_body_bytes:         number
   memory_budget_bytes:    number
   default_max_body_bytes: number
+  ws_max_frames:          number
+  ws_max_bytes:           number
   static_preset:          { extensions: string[]; mime_types: string[]; mime_prefixes: string[] }
   counters:               CaptureCounters
 }
@@ -43,6 +46,8 @@ export interface CaptureSettingsInput {
   rules:               CaptureRule[]
   max_body_bytes:      number | null
   memory_budget_bytes: number | null
+  ws_max_frames?:      number | null
+  ws_max_bytes?:       number | null
 }
 
 export interface RetentionLimits {
@@ -94,4 +99,6 @@ export interface FlowStats {
   annotated:           number
   skipped_by_filter:   number
   skipped_by_reason:   Record<string, number>
+  frame_bytes?:        number
+  websocket_sessions?: number
 }

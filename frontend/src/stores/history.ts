@@ -12,6 +12,7 @@
 
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
+import type { WsClosedEvent } from '@/api/websocketTypes'
 import { toProxyEntry } from '@/api/adapters'
 import { realtime } from '@/api/realtime'
 import { proxyApi, type FlowQuery } from '@/api/resources'
@@ -130,7 +131,7 @@ export const useHistoryStore = defineStore('history', () => {
   /**
    * Update one row's annotation state wherever it is shown.
    */
-  function patch(id: number, change: Partial<Pick<ProxyEntry, 'bookmarked' | 'tag_ids'>>): void {
+  function patch(id: number, change: Partial<Pick<ProxyEntry, 'bookmarked' | 'tag_ids' | 'ws'>>): void {
     for (const list of [own.value, proxy.items]) {
       const row = list.find((entry) => entry.id === id)
 
@@ -155,6 +156,15 @@ export const useHistoryStore = defineStore('history', () => {
   realtime.on('proxy.cleared', (message) => {
     if (message.vault_id === vaults.activeId) {
       own.value = []
+    }
+  })
+
+  realtime.on('proxy.ws.closed', (message) => {
+    const data = message.data as WsClosedEvent
+    const row = [...own.value, ...proxy.items].find((entry) => entry.id === data.flow_id)
+
+    if (row?.ws) {
+      patch(data.flow_id, { ws: { ...row.ws, ...data, closed_at: new Date().toISOString() } })
     }
   })
 

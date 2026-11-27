@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Toolbar of the HTTP history: search, method, status and tag filters,
+ * Toolbar of the HTTP history: search, type, method, status and tag filters,
  * the sidebar's host filter as a removable chip, Clear, Save view, the
  * request count, HAR import and export, and the table settings. Filters run on the backend, so
  * the count reads "200+" while older matches are still to be loaded.
@@ -15,7 +15,8 @@ import PHistorySearch from './PHistorySearch.vue'
 import PSaveViewButton from './PSaveViewButton.vue'
 import PHistoryHarMenu from '@/components/proxy/har/PHistoryHarMenu.vue'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
-import { HISTORY_METHODS, HISTORY_STATUSES, toggled, type StatusClass } from '@/composables/useHistoryFilters'
+import { HISTORY_KINDS, HISTORY_METHODS, HISTORY_STATUSES, toggled, type StatusClass } from '@/composables/useHistoryFilters'
+import type { FlowKind } from '@/api/websocketTypes'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useUiStore } from '@/stores/ui'
@@ -46,6 +47,7 @@ const search = defineModel<string>('search', { required: true })
 const methods = defineModel<Set<string>>('methods', { required: true })
 const statuses = defineModel<Set<StatusClass>>('statuses', { required: true })
 const tagIds = defineModel<Set<number>>('tagIds', { required: true })
+const kinds = defineModel<Set<FlowKind>>('kinds', { required: true })
 
 const annotations = useAnnotationsStore()
 const ui = useUiStore()
@@ -74,6 +76,15 @@ defineExpose({ focusSearch })
 <template>
   <div class="p-history__toolbar">
     <PHistorySearch ref="searchField" v-model="search" />
+
+    <PHistoryFilterMenu
+      label="Type"
+      :summary="kinds.size === 1 ? HISTORY_KINDS.find((kind) => kinds.has(kind.id))!.label : 'All'"
+      :options="HISTORY_KINDS"
+      :selected="kinds"
+      menu-class="w-44"
+      @toggle="(id: FlowKind) => (kinds = toggled(kinds, id))"
+    />
 
     <PHistoryFilterMenu
       label="Method"

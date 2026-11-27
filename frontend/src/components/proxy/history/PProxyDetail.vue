@@ -6,7 +6,8 @@
  * note under it. Below them the request and the response
  * are kept clearly apart: either one at a time behind a segmented switch,
  * or both in Split layout as two separate cards with a draggable divider.
- * Cookies sent and set get their own view when there are any. The chosen
+ * Cookies sent and set get their own view when there are any, and a
+ * WebSocket session gets Messages (opened by default for a session). The chosen
  * view, layout and split ratio are remembered as interface preferences.
  */
 
@@ -19,6 +20,7 @@ import PFlowAnnotations from './PFlowAnnotations.vue'
 import PProxyCookieTable from './PProxyCookieTable.vue'
 import PProxyDetailHeader from './PProxyDetailHeader.vue'
 import PProxyDetailSwitch from './PProxyDetailSwitch.vue'
+import PWsSession from '@/components/proxy/websocket/PWsSession.vue'
 import { useProxyStore } from '@/stores/proxy'
 import { useVaultsStore } from '@/stores/vaults'
 import { API_BASE } from '@/api/http'
@@ -27,7 +29,7 @@ import { requestHead, responseHead } from '@/utils/httpMessage'
 import type { FlowDetail } from '@/api/types'
 import type { ProxyEntry } from '@/types'
 
-type View = 'request' | 'response' | 'cookies'
+type View = 'request' | 'response' | 'cookies' | 'messages'
 
 interface Props {
   request:    ProxyEntry
@@ -53,16 +55,36 @@ const flow = computed<FlowDetail | null>(() => (proxy.detail?.id === props.reque
 
 const cookies = computed<Cookie[]>(() => (flow.value ? exchangeCookies(flow.value.request_headers, flow.value.response_headers) : []))
 
-const activeView = computed<View>(() => (view.value === 'cookies' && !cookies.value.length ? 'response' : view.value))
+const isSession = computed<boolean>(() => props.request.kind === 'websocket')
 
-const showRequest = computed<boolean>(() => activeView.value === 'request' || (split.value && activeView.value !== 'cookies'))
-const showResponse = computed<boolean>(() => activeView.value === 'response' || (split.value && activeView.value !== 'cookies'))
+const messages = computed<number | null>(() => {
+  const summary = flow.value?.websocket ?? props.request.ws
+
+  return isSession.value ? (summary ? summary.client_frames + summary.server_frames : 0) : null
+})
+
+const activeView = computed<View>(() => {
+  if (view.value === 'cookies' && !cookies.value.length) return 'response'
+  if (view.value === 'messages' && !isSession.value) return 'response'
+
+  return view.value
+})
+
+const together = computed<boolean>(() => split.value && activeView.value !== 'cookies' && activeView.value !== 'messages')
+const showRequest = computed<boolean>(() => activeView.value === 'request' || together.value)
+const showResponse = computed<boolean>(() => activeView.value === 'response' || together.value)
 
 watch(split, (value) => {
-  if (value && view.value === 'cookies') {
+  if (value && (view.value === 'cookies' || view.value === 'messages')) {
     view.value = 'response'
   }
 })
+
+watch(() => props.request.id, () => {
+  if (isSession.value) {
+    view.value = 'messages'
+  }
+}, { immediate: true })
 
 function bodyUrl(part: 'request' | 'response'): string | null {
   return vaults.activeId === null ? null : `${API_BASE}/vaults/${vaults.activeId}/flows/${props.request.id}/body/${part}`
@@ -75,7 +97,7 @@ function bodyUrl(part: 'request' | 'response'): string | null {
 
     <PFlowAnnotations v-model:tags-open="tagsOpen" :request="request" :note="flow?.note" :loaded="Boolean(flow)" :note-focus="noteFocus" />
 
-    <PProxyDetailSwitch v-model:view="view" v-model:split="split" :active="activeView" :status="request.status" :cookies="cookies.length" />
+    <PProxyDetailSwitch v-model:view="view" v-model:split="split" :active="activeView" :status="request.status" :cookies="cookies.length" :messages="messages" />
 
     <div v-if="!flow" class="p-detail__loading">
       <div v-for="line in 7" :key="line" class="phantom-skeleton p-detail__bone" :style="{ width: `${92 - line * 8}%` }" />
@@ -83,11 +105,13 @@ function bodyUrl(part: 'request' | 'response'): string | null {
 
     <PProxyCookieTable v-else-if="activeView === 'cookies'" :cookies="cookies" />
 
+    <PWsSession v-else-if="activeView === 'messages'" :flow-id="request.id" :summary="flow.websocket ?? request.ws" />
+
     <div
       v-else
       class="p-detail__stack"
-      :class="{ 'is-split': split }"
-      :style="split ? { gridTemplateRows: `minmax(0, ${ratio}fr) 10px minmax(0, ${1 - ratio}fr)` } : undefined"
+      :class="{ 'is-split': together }"
+      :style="together ? { gridTemplateRows: `minmax(0, ${ratio}fr) 10px minmax(0, ${1 - ratio}fr)` } : undefined"
     >
       <section v-if="showRequest" class="p-detail__card">
         <PMessageView
@@ -101,7 +125,7 @@ function bodyUrl(part: 'request' | 'response'): string | null {
       </section>
 
       <PSplitDivider
-        v-if="split"
+        v-if="together"
         v-model="ratio"
         orientation="horizontal"
         :min="0.2"

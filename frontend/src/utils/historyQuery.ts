@@ -10,6 +10,7 @@
 
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 import type { FlowQuery } from '@/api/resources'
+import type { FlowKind } from '@/api/websocketTypes'
 import type { ProxyEntry } from '@/types'
 
 export type StatusClass = '2' | '3' | '4' | '5' | 'error'
@@ -23,6 +24,7 @@ export interface HistoryFilters {
   host:     string | null
   scope:    HistoryScope
   tagIds:   Set<number>
+  kinds?:   Set<FlowKind>
 }
 
 /**
@@ -54,6 +56,7 @@ export function toFlowQuery(filters: HistoryFilters): FlowQuery {
   if (filters.methods.size) query.method = [...filters.methods].sort()
   if (search) query.search = search
   if (filters.tagIds.size) query.tag = [...filters.tagIds].sort((a, b) => a - b)
+  if (filters.kinds?.size === 1) query.kind = [...filters.kinds][0]
 
   if (filters.statuses.size && !statusFilterIsLocal(filters.statuses)) {
     query.status_class = [...filters.statuses].map(Number).sort()
@@ -109,6 +112,10 @@ export function matchesView(row: ProxyEntry, view: HistoryViewQuery): boolean {
  */
 export function matchesFilters(row: ProxyEntry, filters: HistoryFilters, view: HistoryViewQuery | null): boolean {
   if (view && !matchesView(row, view)) {
+    return false
+  }
+
+  if (filters.kinds?.size === 1 && !filters.kinds.has(row.kind)) {
     return false
   }
 

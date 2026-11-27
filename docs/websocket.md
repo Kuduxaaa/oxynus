@@ -144,10 +144,42 @@ and `websocket_sessions`, includes frame bytes in `body_bytes`, and the
 retention `max_body_bytes` limit and prune results count them. Pruning a
 session deletes its frames.
 
+## Interface
+
+Code: `frontend/src/components/proxy/websocket/`, `composables/useWsFrames.ts`,
+`utils/websocket.ts`.
+
+- **History:** a session shows a `WS` chip instead of the method (its
+  tooltip gives the state and the messages and bytes per direction), its
+  message count as the type and its stored bytes as the size. The Type
+  filter (All, HTTP, WebSocket) sends `kind=` to the backend.
+- **Messages tab:** next to Request and Response, opened by default for a
+  session. The header shows open (with a live duration) or closed (close
+  code, reason, who closed), messages and bytes per direction, stored
+  bytes, dropped messages, extensions, subprotocol and any capture error.
+  The list is virtualized and paged 200 at a time: ↑ client to server and
+  ↓ server to client in distinct colours, opcode chip, one-line preview
+  (masked), size, time since the session opened, and markers for
+  truncated, compressed and fragmented messages. Filters (direction,
+  message types, payload search) run on the backend. While a session is
+  open, `proxy.ws.frames` fetches the messages after the last one loaded,
+  and `proxy.ws.closed` updates the header and the history row.
+- **Payload:** the selected message opens in the shared message viewer
+  below a draggable divider: text, JSON pretty-printed, binary messages in
+  the hex view (also when their bytes happen to be valid UTF-8), secrets
+  masked until revealed, and selections addable to payload collections. A
+  message the list showed clipped is fetched whole when opened.
+- **Export:** "Export" downloads the messages with the current filters as
+  JSON lines under the export redaction policy, like the HAR menu: "Secrets
+  masked" always, "As captured" only when the policy allows; the export is
+  probed first so a 409 or 403 shows as a toast.
+- **Settings:** Proxy → Settings → WebSocket sessions edits `ws_max_frames`
+  and `ws_max_bytes` (defaults are sent as null so they keep following
+  the backend) and shows `ws_dropped_frames`; the storage card adds frame
+  bytes and the session count.
+
 ## Not yet
 
-- The interface does not show sessions or frames yet (interface in
-  progress).
 - No intercept or edit of WebSocket messages, and no replay of a session.
 - Saved views and HAR export filters do not take `kind`.
 - MCP resources do not list sessions; `proxy.ws.*` events are not

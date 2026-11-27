@@ -4,6 +4,7 @@
  */
 
 import type { FlowSource } from './types'
+import type { FlowKind, WsSessionSummary } from './websocketTypes'
 
 export interface FlowSummary {
   id: number
@@ -27,6 +28,8 @@ export interface FlowSummary {
   bookmarked?: boolean
   tag_ids?: number[]
   import_batch?: string | null
+  kind?: FlowKind
+  websocket?: WsSessionSummary | null
 }
 
 export interface MessageBody {

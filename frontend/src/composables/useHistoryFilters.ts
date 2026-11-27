@@ -1,7 +1,8 @@
 /**
  * Filters of the HTTP history pane.
  *
- * Search, method, status and tag filters are local to the pane; the scope
+ * Search, type (HTTP or WebSocket), method, status and tag filters are
+ * local to the pane; the scope
  * view (all, in scope, bookmarked or a saved view) and the host filter
  * come from the proxy sidebar as getters. The backend evaluates every
  * filter (see `stores/history.ts` and `utils/historyQuery.ts`); the
@@ -11,6 +12,7 @@
 import { computed, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
+import type { FlowKind } from '@/api/websocketTypes'
 import { useHistoryStore } from '@/stores/history'
 import type { HttpMethod, ProxyEntry } from '@/types'
 import {
@@ -34,6 +36,11 @@ export interface HistoryFilterOptions {
 }
 
 export const HISTORY_METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']
+
+export const HISTORY_KINDS: { id: FlowKind; label: string }[] = [
+  { id: 'http',      label: 'HTTP' },
+  { id: 'websocket', label: 'WebSocket' },
+]
 
 export const HISTORY_STATUSES: { id: StatusClass; label: string }[] = [
   { id: '2',     label: '2xx Success' },
@@ -69,7 +76,7 @@ export function toggled<T>(set: Set<T>, value: T): Set<T> {
  *         (a `?tag=` link from a target or finding).
  *
  * Returns:
- *     The search text, method, status and tag sets, the rows to show, the
+ *     The search text, type, method, status and tag sets, the rows to show, the
  *     number of active filters, the filters as data and a function that
  *     clears them all.
  */
@@ -81,6 +88,7 @@ export function useHistoryFilters(options: HistoryFilterOptions) {
   const methods = ref<Set<string>>(new Set())
   const statuses = ref<Set<StatusClass>>(new Set())
   const tagIds = ref<Set<number>>(new Set(options.initialTags ?? []))
+  const kinds = ref<Set<FlowKind>>(new Set())
 
   const filters = computed<HistoryFilters>(() => ({
     search:   typed.value,
@@ -89,6 +97,7 @@ export function useHistoryFilters(options: HistoryFilterOptions) {
     host:     options.host(),
     scope:    options.scope(),
     tagIds:   tagIds.value,
+    kinds:    kinds.value,
   }))
 
   watchDebounced(search, (value) => (typed.value = value), { debounce: SEARCH_DEBOUNCE_MS })
@@ -106,7 +115,7 @@ export function useHistoryFilters(options: HistoryFilterOptions) {
   )
 
   const activeFilters = computed<number>(
-    () => methods.value.size + statuses.value.size + tagIds.value.size + (options.host() ? 1 : 0) + (search.value ? 1 : 0),
+    () => methods.value.size + statuses.value.size + tagIds.value.size + (kinds.value.size === 1 ? 1 : 0) + (options.host() ? 1 : 0) + (search.value ? 1 : 0),
   )
 
   function clearFilters(): void {
@@ -115,8 +124,9 @@ export function useHistoryFilters(options: HistoryFilterOptions) {
     methods.value = new Set()
     statuses.value = new Set()
     tagIds.value = new Set()
+    kinds.value = new Set()
     options.clearHost()
   }
 
-  return { search, methods, statuses, tagIds, filters, filtered, activeFilters, clearFilters }
+  return { search, methods, statuses, tagIds, kinds, filters, filtered, activeFilters, clearFilters }
 }

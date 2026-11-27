@@ -1,19 +1,21 @@
 <script setup lang="ts">
 /**
  * Segmented switch of the exchange detail: Request, Response (with its
- * status) and Cookies (when there are any), plus the Split toggle that
- * shows request and response together.
+ * status), Cookies (when there are any) and Messages for a WebSocket
+ * session, plus the Split toggle that shows request and response
+ * together.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 
-type View = 'request' | 'response' | 'cookies'
+type View = 'request' | 'response' | 'cookies' | 'messages'
 
 interface Props {
-  active:  View
-  status:  number
-  cookies: number
+  active:   View
+  status:   number
+  cookies:  number
+  messages: number | null
 }
 
 const props = defineProps<Props>()
@@ -31,7 +33,7 @@ const statusClass = computed<string>(() => `tok-status-${String(props.status)[0]
         type="button"
         role="tab"
         class="p-detail__segment"
-        :class="{ 'is-active': active === 'request' || (split && active !== 'cookies') }"
+        :class="{ 'is-active': active === 'request' || (split && active !== 'cookies' && active !== 'messages') }"
         :aria-selected="active === 'request'"
         @click="view = 'request'"
       >
@@ -42,7 +44,7 @@ const statusClass = computed<string>(() => `tok-status-${String(props.status)[0]
         type="button"
         role="tab"
         class="p-detail__segment"
-        :class="{ 'is-active': active === 'response' || (split && active !== 'cookies') }"
+        :class="{ 'is-active': active === 'response' || (split && active !== 'cookies' && active !== 'messages') }"
         :aria-selected="active === 'response'"
         @click="view = 'response'"
       >
@@ -60,6 +62,18 @@ const statusClass = computed<string>(() => `tok-status-${String(props.status)[0]
         @click="view = 'cookies'"
       >
         Cookies <em>{{ cookies }}</em>
+      </button>
+
+      <button
+        v-if="messages !== null"
+        type="button"
+        role="tab"
+        class="p-detail__segment"
+        :class="{ 'is-active': active === 'messages' }"
+        :aria-selected="active === 'messages'"
+        @click="view = 'messages'"
+      >
+        Messages <em>{{ messages.toLocaleString() }}</em>
       </button>
     </div>
 

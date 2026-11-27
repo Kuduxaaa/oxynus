@@ -8,6 +8,7 @@
 import type { ProxyStatus } from './proxyTypes'
 
 export type * from './proxyTypes'
+export type * from './websocketTypes'
 export type * from './interceptTypes'
 export type * from './settingsTypes'
 

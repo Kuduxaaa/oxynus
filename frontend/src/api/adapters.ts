@@ -167,6 +167,8 @@ export function toProxyEntry(dto: FlowSummary): ProxyEntry {
     edited:      dto.edited,
     bookmarked:  dto.bookmarked ?? false,
     tag_ids:     dto.tag_ids ?? [],
+    kind:        dto.kind ?? 'http',
+    ws:          dto.websocket ?? null,
   }
 }
 

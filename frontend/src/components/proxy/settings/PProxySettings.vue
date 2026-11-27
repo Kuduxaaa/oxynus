@@ -20,6 +20,7 @@ import PSettingsListener from './PSettingsListener.vue'
 import PSettingsSaveBar from './PSettingsSaveBar.vue'
 import PSettingsUpstreamTls from './PSettingsUpstreamTls.vue'
 import PSettingsMemory from './capture/PSettingsMemory.vue'
+import PSettingsWebSocket from './capture/PSettingsWebSocket.vue'
 import PSettingsRecording from './capture/PSettingsRecording.vue'
 import PSettingsRetention from './capture/PSettingsRetention.vue'
 import { useProxySettingsForm } from '@/composables/useProxySettingsForm'
@@ -58,6 +59,8 @@ watch(() => vaults.activeId, () => void capture.loadStats())
       <PSettingsRecording />
 
       <PSettingsMemory />
+
+      <PSettingsWebSocket />
 
       <PSettingsRetention />
     </div>

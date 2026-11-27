@@ -3,7 +3,9 @@
  * One cell of the HTTP history table: the value of `column` for `entry`,
  * formatted for that column (bookmark star, tag chips, method chip, lock
  * on HTTPS hosts, masked path, coloured status, sizes and times aligned
- * as numbers). The star toggles the bookmark without selecting the row.
+ * as numbers). A WebSocket session shows a WS chip with its message and
+ * byte counts, its message count as the type and its stored bytes as
+ * the size. The star toggles the bookmark without selecting the row.
  */
 
 import { computed } from 'vue'
@@ -17,6 +19,7 @@ import { clock, shortMime } from '@/utils/flowColumns'
 import { formatBytes } from '@/utils/format'
 import { maskUrl } from '@/utils/secrets'
 import { tagPath } from '@/utils/tagPage'
+import { sessionTooltip } from '@/utils/websocket'
 
 interface Props {
   column: string
@@ -76,7 +79,8 @@ function statusClass(entry: ProxyEntry): string {
   </span>
   <span v-else-if="column === 'id'" class="p-flows__td p-flows__mono p-flows__faint">{{ entry.id }}</span>
   <span v-else-if="column === 'method'" class="p-flows__td">
-    <span class="p-flows__method" :class="`tok-method-${entry.method.toLowerCase()}`">{{ entry.method }}</span>
+    <span v-if="entry.kind === 'websocket'" class="p-flows__method p-flows__ws" :title="sessionTooltip(entry.ws)">WS</span>
+    <span v-else class="p-flows__method" :class="`tok-method-${entry.method.toLowerCase()}`">{{ entry.method }}</span>
   </span>
   <span v-else-if="column === 'host'" class="p-flows__td p-flows__host">
     <PIcon v-if="entry.is_https" name="lock" :size="10" class="p-flows__lock" />
@@ -86,8 +90,10 @@ function statusClass(entry: ProxyEntry): string {
   <span v-else-if="column === 'status'" class="p-flows__td p-flows__mono" :class="statusClass(entry)">
     {{ entry.error ? 'ERR' : entry.status || '—' }}
   </span>
-  <span v-else-if="column === 'mime'" class="p-flows__td p-flows__faint">{{ shortMime(entry.mime) }}</span>
-  <span v-else-if="column === 'size'" class="p-flows__td p-flows__num">{{ formatBytes(entry.size) }}</span>
+  <span v-else-if="column === 'mime'" class="p-flows__td p-flows__faint">
+    {{ entry.kind === 'websocket' ? `${((entry.ws?.client_frames ?? 0) + (entry.ws?.server_frames ?? 0)).toLocaleString()} msgs` : shortMime(entry.mime) }}
+  </span>
+  <span v-else-if="column === 'size'" class="p-flows__td p-flows__num">{{ formatBytes(entry.kind === 'websocket' ? entry.ws?.stored_bytes ?? 0 : entry.size) }}</span>
   <span v-else-if="column === 'duration'" class="p-flows__td p-flows__num">{{ entry.dur }} ms</span>
   <span
     v-else-if="column === 'source'"
@@ -218,5 +224,11 @@ function statusClass(entry: ProxyEntry): string {
 .p-flows__method.tok-method-delete {
   color: var(--m-delete);
   background: rgba(240, 122, 102, 0.1);
+}
+
+.p-flows__method.p-flows__ws {
+  color: var(--sev-info);
+  background: color-mix(in srgb, var(--sev-info) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sev-info) 25%, transparent);
 }
 </style>

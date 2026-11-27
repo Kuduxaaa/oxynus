@@ -4,6 +4,7 @@
 
 import { http } from './http'
 import type { HarImportOptions, HarImportResult } from './harTypes'
+import type { FlowKind, WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
 import type {
   Annotation, AnnotationBatchInput, AnnotationBatchResult, AnnotationInput, AnnotationKind, SavedView,
@@ -94,6 +95,7 @@ export interface FlowQuery {
   tag?:          number[]
   bookmarked?:   boolean
   view_id?:      number
+  kind?:         FlowKind
   limit?:        number
 }
 
@@ -194,6 +196,13 @@ export const captureApi = {
   stats: (vaultId: number) => http.get<FlowStats>(`/vaults/${vaultId}/flows/stats`),
   prune: (vaultId: number, dryRun: boolean, limits?: RetentionLimits) =>
     http.post<PruneResult>(`/vaults/${vaultId}/flows/prune`, { dry_run: dryRun, limits }),
+}
+
+export const wsApi = {
+  frames: (vaultId: number, flowId: number, query: WsFrameQuery = {}) =>
+    http.get<WsFramePage>(`/vaults/${vaultId}/flows/${flowId}/frames`, { ...query }),
+  frame: (vaultId: number, flowId: number, seq: number) =>
+    http.get<WsFrame>(`/vaults/${vaultId}/flows/${flowId}/frames/${seq}`),
 }
 
 export const annotationsApi = {

@@ -236,14 +236,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /vaults/{vault_id}/flows/{flow_id}/frames/{seq}',
         ),
         mcp    = ('ws_frames_list', 'ws_frame_get'),
+        gui    = ('wsApi.frames', 'wsApi.frame', 'link:websocket:/vaults/{}/flows/{}/frames/export.jsonl'),
         tests  = (
             'test_websocket_capture.py', 'test_websocket_parser.py', 'test_websocket_api.py',
             'test_websocket_har.py', 'test_websocket_retention.py', 'test_mcp_websocket.py',
+            'websocket.spec.ts',
         ),
         policy = 'Export redaction policy (REST export); MCP redaction policy (MCP); bounded capture',
         notes  = (
             ('mcp', 'redacted, bounded payloads'),
-            ('gui', 'interface in progress'),
+            ('gui', 'History: WS rows and type filter; Messages tab with filters, live append, payload viewer, JSON lines export'),
         ),
     ),
     Capability(

@@ -135,6 +135,10 @@ export function useMessageContent(source: MessageSource, model: Ref<string>) {
       ? `[binary body · ${bytes.value.length} bytes · ${contentType.value || 'unknown type'} — see Hex or Preview]`
       : bodyText.value
 
+    if (!source.head) {
+      return body
+    }
+
     return body ? `${source.head}\n\n${body}` : source.head
   })
 
@@ -145,7 +149,7 @@ export function useMessageContent(source: MessageSource, model: Ref<string>) {
       return source.head ? [...tokenizeMessage(source.head, contentType.value || null), { text: '\n\n', cls: '' }, ...body] : body
     }
 
-    return tokenizeMessage(rawText.value, contentType.value || null)
+    return source.head || source.editable ? tokenizeMessage(rawText.value, contentType.value || null) : tokenizeBody(rawText.value, language.value)
   })
 
   const tokens = computed<Token[]>(() => applyMarks(baseTokens.value, source.marks))

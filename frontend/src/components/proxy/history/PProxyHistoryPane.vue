@@ -55,7 +55,7 @@ const ui = useUiStore()
 const toolbar = ref<InstanceType<typeof PHistoryToolbar> | null>(null)
 const noteFocus = ref<number>(0)
 
-const { search, methods, statuses, tagIds, filters, filtered, activeFilters, clearFilters } = useHistoryFilters({
+const { search, methods, statuses, tagIds, kinds, filters, filtered, activeFilters, clearFilters } = useHistoryFilters({
   host:        () => props.host,
   scope:       () => props.scope,
   viewQuery:   () => props.viewQuery,
@@ -128,6 +128,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       v-model:methods="methods"
       v-model:statuses="statuses"
       v-model:tag-ids="tagIds"
+      v-model:kinds="kinds"
       :host="host"
       :filters="filters"
       :view-query="viewQuery"

@@ -4,6 +4,8 @@
  * Mirrors the backend SQL models so the frontend speaks the same language as the API.
  */
 
+import type { FlowKind, WsSessionSummary } from '@/api/websocketTypes'
+
 export type PlatformType = 'HACKERONE' | 'BUGCROWD' | 'INTIGRITI' | 'YESWEHACK' | 'CUSTOM'
 
 export type TargetType = 'WEB' | 'API' | 'MOBILE' | 'NETWORK' | 'CLOUD' | 'OTHER'
@@ -167,6 +169,8 @@ export interface ProxyEntry {
   edited: boolean
   bookmarked: boolean
   tag_ids: number[]
+  kind: FlowKind
+  ws: WsSessionSummary | null
 }
 
 export interface SignatureTemplate {
