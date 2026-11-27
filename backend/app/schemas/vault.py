@@ -2,21 +2,45 @@
 Vault schemas.
 """
 
-from typing import Dict, List, Optional
+from typing import Annotated, Dict, List, Optional
 
-from pydantic import Field, HttpUrl
+from pydantic import AfterValidator, Field, HttpUrl, StringConstraints, field_validator
 
+from app.core.scope_patterns import normalize_scope_pattern
 from app.models import PlatformType
 from app.schemas.common import HostPattern, Name, ReadSchema, Schema, UTCDateTime
+
+
+ScopePattern = Annotated[str, StringConstraints(min_length=1, max_length=255), AfterValidator(normalize_scope_pattern)]
 
 
 class ScopeRules(Schema):
     """
     In/out scope patterns of a vault.
+
+    Each pattern is an exact host, a `*.` suffix, an IP literal or a CIDR
+    range (`app.core.scope_patterns`); patterns are stored in canonical
+    form, without duplicates.
     """
 
-    include: List[HostPattern] = Field(default_factory=list, alias='in', max_length=500)
-    exclude: List[HostPattern] = Field(default_factory=list, alias='out', max_length=500)
+    include: List[ScopePattern] = Field(default_factory=list, alias='in', max_length=500)
+    exclude: List[ScopePattern] = Field(default_factory=list, alias='out', max_length=500)
+
+    @field_validator('include', 'exclude')
+    @classmethod
+    def _unique(cls, value: List[str]) -> List[str]:
+        """
+        Drop duplicates of canonical patterns, keeping the first.
+
+        Args:
+            value: Canonical patterns (each validated on its own, so an
+                error points at its index).
+
+        Returns:
+            Patterns in their original order without duplicates.
+        """
+
+        return list(dict.fromkeys(value))
 
     def to_rules(self) -> Dict[str, List[str]]:
         """

@@ -13,11 +13,11 @@ from typing import AsyncIterator, Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.errors import register_error_handlers
 from app.api.security import OriginGuardMiddleware
+from app.api.trusted_hosts import TrustedHosts
 from app.api.v1 import api_router
 from app.config import Settings, settings as default_settings
 from app.database import SessionFactory
@@ -73,7 +73,7 @@ def create_app(
     app.state.mcp = mcp_server
 
     app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.CORS_ORIGINS)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
+    app.add_middleware(TrustedHosts, allowed=settings.ALLOWED_HOSTS)
 
     app.add_middleware(
         CORSMiddleware,

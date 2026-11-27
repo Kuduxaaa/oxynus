@@ -55,7 +55,7 @@ one vault.
 | `platform` | Enum `PlatformType` | Not null, default `CUSTOM` |
 | `target_domain` | String(255) | Not null |
 | `program_url` | String(255) | Nullable |
-| `scope_rules` | JSON | Not null, default `{"in": [], "out": []}`: wildcard pattern lists |
+| `scope_rules` | JSON | Not null, default `{"in": [], "out": []}`: lists of exact hosts, `*.` suffixes, IP literals or CIDR ranges, stored canonical |
 
 **Relationships (backrefs defined on the child models):** `targets` (1→N,
 `cascade='all, delete-orphan'`), `proxy_flows` (1→N, `cascade='all,
@@ -65,6 +65,14 @@ delete-orphan'`), `workflows` (1→N), `notes` (1→N).
 (`app/core/scope.py`) from `scope_rules`. `is_in_scope(domain)` is
 `scope.allows(domain)`, so it is true when an in-pattern matches and no
 out-pattern does. `is_out_scope(domain)` is its negation.
+
+Scope patterns (`app/core/scope_patterns.py`) are validated when a vault is
+saved: `example.com` matches only that host, `*.example.com` every name
+below it (not the apex), `10.0.0.0/24` every address in the range.
+Anything wider, such as `*example.com` (which would also match
+`evilexample.com`), is refused with 422 and the index of the pattern.
+Patterns stored by older versions stay conservative: an invalid in-pattern
+matches nothing, an invalid out-pattern keeps its old wildcard match.
 
 ### `PlatformType`
 `HACKERONE`, `BUGCROWD`, `INTIGRITI`, `YESWEHACK`, `CUSTOM` (stored as

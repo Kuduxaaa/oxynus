@@ -3,9 +3,16 @@ Scope policy.
 
 A pure, dependency-free implementation of vault scope rules shared by every
 layer that must enforce scope: services (target creation, scan start), the
-engines' HTTP client, and the proxy. Patterns use shell-style wildcards
-(`fnmatch`), are matched case-insensitively against the bare host, and
-out-of-scope patterns always win over in-scope ones.
+engines' HTTP client, and the proxy. Patterns are exact hosts, `*.`
+suffixes, IP literals or CIDR ranges (`app.core.scope_patterns`), matched
+against the bare host; out-of-scope patterns always win over in-scope
+ones.
+
+Vaults saved by older versions may hold patterns that are no longer
+accepted, such as `*example.com`. They stay conservative: an invalid
+in-scope pattern matches nothing (scope can only shrink), while an invalid
+out-of-scope pattern keeps its old shell-wildcard match (exclusions are
+never dropped).
 """
 
 import fnmatch
@@ -13,6 +20,8 @@ import fnmatch
 from dataclasses import dataclass, field
 from typing import Any, Iterable, List, Mapping, Tuple
 from urllib.parse import urlsplit
+
+from app.core.scope_patterns import is_valid_scope_pattern, normalize_host, normalize_scope_pattern, pattern_matches
 
 
 def extract_host(value: str) -> str:
@@ -134,10 +143,12 @@ class ScopePolicy:
         if not host:
             return False
 
-        if any(fnmatch.fnmatchcase(host, pattern) for pattern in self.exclude):
+        host = normalize_host(host)
+
+        if any(_excludes(pattern, host) for pattern in self.exclude):
             return False
 
-        return any(fnmatch.fnmatchcase(host, pattern) for pattern in self.include)
+        return any(_includes(pattern, host) for pattern in self.include)
 
     def filter(self, values: Iterable[str]) -> List[str]:
         """
@@ -151,3 +162,40 @@ class ScopePolicy:
         """
 
         return [value for value in values if self.allows(value)]
+
+
+def _includes(pattern: str, host: str) -> bool:
+    """
+    Whether an in-scope pattern covers a host; invalid patterns never do.
+
+    Args:
+        pattern: Stored pattern.
+        host: Normalized host.
+
+    Returns:
+        True when the pattern is valid and covers the host.
+    """
+
+    if not is_valid_scope_pattern(pattern):
+        return False
+
+    return pattern_matches(normalize_scope_pattern(pattern), host)
+
+
+def _excludes(pattern: str, host: str) -> bool:
+    """
+    Whether an out-of-scope pattern covers a host; invalid legacy patterns
+    keep their shell-wildcard match.
+
+    Args:
+        pattern: Stored pattern.
+        host: Normalized host.
+
+    Returns:
+        True when the pattern covers the host.
+    """
+
+    if not is_valid_scope_pattern(pattern):
+        return fnmatch.fnmatchcase(host, pattern)
+
+    return pattern_matches(normalize_scope_pattern(pattern), host)
