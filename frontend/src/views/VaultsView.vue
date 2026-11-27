@@ -1,13 +1,18 @@
 <script setup lang="ts">
 /**
- * Vaults view — bug bounty program list + active vault overview.
+ * Vaults view: bug bounty program list and the active vault overview.
+ *
+ * Every number on this page comes from the vault statistics returned by the
+ * API; the activity feed is built from the active vault's scans and findings.
  */
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PPanelHeader from '@/components/molecules/PPanelHeader.vue'
 import PPlatformGlyph from '@/components/molecules/PPlatformGlyph.vue'
+import PEditableList from '@/components/molecules/PEditableList.vue'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -16,34 +21,114 @@ import PStat from '@/components/atoms/PStat.vue'
 import PSection from '@/components/atoms/PSection.vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
-import PNewVaultModal from '@/components/organisms/PNewVaultModal.vue'
-import { ref } from 'vue'
+import { useFindingsStore } from '@/stores/findings'
+import { useScansStore } from '@/stores/scans'
+import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { fmtRel } from '@/utils/time'
 import type { Severity, Vault } from '@/types'
 
+const ACTIVITY_LIMIT = 8
+
 const vaults = useVaultsStore()
-const newVaultOpen = ref<boolean>(false)
+const scans = useScansStore()
+const findings = useFindingsStore()
+const ui = useUiStore()
+const router = useRouter()
 
 const totalFindings = computed<number>(() =>
   vaults.items.reduce((sum, v) => sum + v.stats.findings, 0),
 )
 
-const activityEvents = [
-  { ts: '8m', kind: 'scan', text: 'vulnerability_scan completed on api.acme.io · 4 findings' },
-  { ts: '35m', kind: 'finding', text: 'JWT "none" algorithm — critical · /v2/auth/refresh' },
-  { ts: '1h', kind: 'asset', text: '12 new subdomains discovered for *.acme.com' },
-  { ts: '3h', kind: 'finding', text: 'Reflected XSS validated on landing.acme.com' },
-  { ts: '18h', kind: 'report', text: 'phpMyAdmin exposure reported · awaiting triage' },
-  { ts: '2d', kind: 'workflow', text: 'recon-baseline workflow completed for 3 targets' },
-] as const
+type ActivityKind = 'scan' | 'scan-failed' | 'finding'
 
-const ACTIVITY_COLORS: Record<string, string> = {
+interface ActivityEvent {
+  key: string
+  at: Date
+  kind: ActivityKind
+  text: string
+  open: () => void
+}
+
+const ACTIVITY_COLORS: Record<ActivityKind, string> = {
   scan: 'var(--sev-info)',
+  'scan-failed': 'var(--err)',
   finding: 'var(--sev-high)',
-  asset: 'var(--ok)',
-  report: 'var(--accent)',
-  workflow: 'var(--fg-muted)',
+}
+
+/**
+ * Latest scans and findings of the active vault, newest first.
+ */
+const activityEvents = computed<ActivityEvent[]>(() => {
+  const scanEvents = scans.items.map<ActivityEvent>((scan) => {
+    const engines = scan.engines.length ? scan.engines.join(', ') : 'scan'
+    const found = scan.status === 'COMPLETED' ? ` · ${scan.findings_count} findings` : ''
+
+    return {
+      key: `scan-${scan.id}`,
+      at: scan.completed_at ?? scan.started_at ?? scan.created_at,
+      kind: scan.status === 'FAILED' ? 'scan-failed' : 'scan',
+      text: `${engines} ${scan.status.toLowerCase()} on ${scan.target_identifier}${found}`,
+      open: () => openScan(scan.id),
+    }
+  })
+
+  const findingEvents = findings.items.map<ActivityEvent>((finding) => {
+    const where = finding.target_identifier ? ` · ${finding.target_identifier}` : ''
+
+    return {
+      key: `finding-${finding.id}`,
+      at: finding.created_at,
+      kind: 'finding',
+      text: `${finding.title} — ${finding.severity.toLowerCase()}${where}`,
+      open: () => openFinding(finding.id),
+    }
+  })
+
+  return [...scanEvents, ...findingEvents]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, ACTIVITY_LIMIT)
+})
+
+/**
+ * Compact age for the activity column ("now", "8m", "3h", "2d", "5w", "1y").
+ */
+function shortAge(date: Date): string {
+  const minutes = Math.round((Date.now() - date.getTime()) / 60_000)
+
+  if (minutes < 1) {
+    return 'now'
+  }
+
+  if (minutes < 60) {
+    return `${minutes}m`
+  }
+
+  const hours = Math.round(minutes / 60)
+
+  if (hours < 24) {
+    return `${hours}h`
+  }
+
+  const days = Math.round(hours / 24)
+
+  if (days < 7) {
+    return `${days}d`
+  }
+
+  const weeks = Math.round(days / 7)
+
+  return weeks < 52 ? `${weeks}w` : `${Math.round(weeks / 52)}y`
+}
+
+function openScan(id: number): void {
+  scans.open(id).catch(ui.fail)
+  void router.push('/scans')
+}
+
+function openFinding(id: number): void {
+  findings.inspect(id)
+  void router.push('/findings')
 }
 
 interface SeverityBar {
@@ -52,21 +137,86 @@ interface SeverityBar {
 }
 
 function severityBars(vault: Vault): SeverityBar[] {
-  const data: SeverityBar[] = [
+  return [
     { sev: 'critical', count: vault.stats.critical },
     { sev: 'high', count: vault.stats.high },
-    {
-      sev: 'medium',
-      count: Math.max(0, vault.stats.findings - vault.stats.critical - vault.stats.high - 4),
-    },
-    { sev: 'low', count: 3 },
-    { sev: 'info', count: 1 },
+    { sev: 'medium', count: vault.stats.medium },
+    { sev: 'low', count: vault.stats.low },
+    { sev: 'info', count: vault.stats.info },
   ]
-  return data
 }
 
 function maxBar(bars: SeverityBar[]): number {
   return Math.max(...bars.map((b) => b.count), 1)
+}
+
+const editingScope = ref<boolean>(false)
+const savingScope = ref<boolean>(false)
+const scopeIn = ref<string[]>([])
+const scopeOut = ref<string[]>([])
+
+const confirmingDelete = ref<boolean>(false)
+const deleting = ref<boolean>(false)
+
+watch(
+  () => vaults.activeId,
+  () => {
+    editingScope.value = false
+    confirmingDelete.value = false
+  },
+)
+
+function editScope(): void {
+  if (!vaults.active) {
+    return
+  }
+
+  scopeIn.value = [...vaults.active.scope_rules.in]
+  scopeOut.value = [...vaults.active.scope_rules.out]
+  editingScope.value = true
+}
+
+/**
+ * Persist the edited scope rules on the active vault.
+ */
+async function saveScope(): Promise<void> {
+  if (!vaults.active) {
+    return
+  }
+
+  savingScope.value = true
+
+  try {
+    await vaults.update(vaults.active.id, { scope_rules: { in: scopeIn.value, out: scopeOut.value } })
+    editingScope.value = false
+    ui.notify('Scope saved')
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    savingScope.value = false
+  }
+}
+
+/**
+ * Delete the active vault once the inline confirmation is accepted.
+ */
+async function deleteVault(): Promise<void> {
+  if (!vaults.active) {
+    return
+  }
+
+  const name = vaults.active.name
+  deleting.value = true
+
+  try {
+    await vaults.remove(vaults.active.id)
+    ui.notify(`Vault ${name} deleted`)
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    deleting.value = false
+    confirmingDelete.value = false
+  }
 }
 </script>
 
@@ -76,7 +226,7 @@ function maxBar(bars: SeverityBar[]): number {
     :footer="`${vaults.items.length} programs · ${totalFindings} findings`"
   >
     <template #action>
-      <PIconButton tooltip="New vault" shortcut="N" @click="newVaultOpen = true">
+      <PIconButton tooltip="New vault" shortcut="N" @click="ui.open('vault')">
         <PIcon name="plus" :size="14" />
       </PIconButton>
     </template>
@@ -111,21 +261,35 @@ function maxBar(bars: SeverityBar[]): number {
             <span class="p-vaults__platform">{{ vaults.active.platform.toLowerCase() }}</span>
             <template v-if="vaults.active.program_url">
               <span class="p-vaults__sep">·</span>
-              <a href="#" class="p-vaults__link">
+              <a
+                :href="vaults.active.program_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="p-vaults__link"
+              >
                 program page <PIcon name="external" :size="11" />
               </a>
             </template>
           </span>
         </template>
         <template #actions>
-          <PButton variant="secondary">
-            <template #icon><PIcon name="scan" :size="12" /></template>
-            Run scan
-          </PButton>
-          <PButton variant="primary">
-            <template #icon><PIcon name="plus" :size="12" /></template>
-            Add target
-          </PButton>
+          <template v-if="confirmingDelete">
+            <PButton variant="ghost" :disabled="deleting" @click="confirmingDelete = false">Cancel</PButton>
+            <PButton variant="accent" :disabled="deleting" @click="deleteVault">
+              Delete vault and all its data
+            </PButton>
+          </template>
+          <template v-else>
+            <PButton variant="ghost" @click="confirmingDelete = true">Delete</PButton>
+            <PButton variant="secondary" @click="ui.open('scan')">
+              <template #icon><PIcon name="scan" :size="12" /></template>
+              Run scan
+            </PButton>
+            <PButton variant="primary" @click="ui.open('target')">
+              <template #icon><PIcon name="plus" :size="12" /></template>
+              Add target
+            </PButton>
+          </template>
         </template>
       </PPanelHeader>
 
@@ -148,7 +312,7 @@ function maxBar(bars: SeverityBar[]): number {
             />
             <PStat
               label="Last activity"
-              :value="fmtRel(vaults.active.last_activity)"
+              :value="vaults.active.last_activity ? fmtRel(vaults.active.last_activity) : 'none yet'"
               :mono="false"
               divider
             />
@@ -156,7 +320,34 @@ function maxBar(bars: SeverityBar[]): number {
 
           <div class="p-vaults__columns">
             <PSection title="Scope">
-              <div class="p-vaults__scope">
+              <template #action>
+                <span v-if="editingScope" class="p-vaults__scope-actions">
+                  <PButton variant="ghost" :disabled="savingScope" @click="editingScope = false">Cancel</PButton>
+                  <PButton variant="accent" :disabled="savingScope" @click="saveScope">Save</PButton>
+                </span>
+                <PButton v-else variant="ghost" @click="editScope">Edit</PButton>
+              </template>
+
+              <div v-if="editingScope" class="p-vaults__scope">
+                <div class="p-vaults__scope-block">
+                  <div class="p-vaults__scope-head">
+                    <span class="p-vaults__scope-dot" :style="{ background: 'var(--ok)' }" />
+                    <span class="label">In scope</span>
+                    <span class="p-vaults__scope-count">{{ scopeIn.length }}</span>
+                  </div>
+                  <PEditableList v-model="scopeIn" add-label="Rule" placeholder="*.example.com" />
+                </div>
+                <div class="p-vaults__scope-block">
+                  <div class="p-vaults__scope-head">
+                    <span class="p-vaults__scope-dot" :style="{ background: 'var(--err)' }" />
+                    <span class="label">Out of scope</span>
+                    <span class="p-vaults__scope-count">{{ scopeOut.length }}</span>
+                  </div>
+                  <PEditableList v-model="scopeOut" add-label="Rule" placeholder="admin.example.com" />
+                </div>
+              </div>
+
+              <div v-else class="p-vaults__scope">
                 <div class="p-vaults__scope-block">
                   <div class="p-vaults__scope-head">
                     <span class="p-vaults__scope-dot" :style="{ background: 'var(--ok)' }" />
@@ -193,14 +384,19 @@ function maxBar(bars: SeverityBar[]): number {
             </PSection>
 
             <PSection title="Recent activity">
-              <ol class="p-vaults__activity">
+              <div v-if="!activityEvents.length" class="p-vaults__activity-empty">
+                No scans or findings yet
+              </div>
+              <ol v-else class="p-vaults__activity">
                 <li
                   v-for="(e, i) in activityEvents"
-                  :key="i"
+                  :key="e.key"
                   class="p-vaults__activity-row"
                   :class="{ 'is-last': i === activityEvents.length - 1 }"
+                  :title="e.at.toLocaleString()"
+                  @click="e.open"
                 >
-                  <span class="tabular p-vaults__activity-ts">{{ e.ts }}</span>
+                  <span class="tabular p-vaults__activity-ts">{{ shortAge(e.at) }}</span>
                   <span class="p-vaults__activity-dot" :style="{ background: ACTIVITY_COLORS[e.kind] }" />
                   <span class="p-vaults__activity-text">{{ e.text }}</span>
                 </li>
@@ -232,10 +428,31 @@ function maxBar(bars: SeverityBar[]): number {
         </div>
       </div>
     </template>
-    <PEmptyTorii v-else title="No vault selected" hint="Choose a program from the list to begin." />
-  </PMainPanel>
 
-  <PNewVaultModal v-model:open="newVaultOpen" />
+    <PEmptyTorii v-else-if="vaults.error" title="Cannot load vaults" :hint="vaults.error">
+      <template #action>
+        <PButton variant="secondary" @click="vaults.load()">
+          <template #icon><PIcon name="refresh" :size="12" /></template>
+          Retry
+        </PButton>
+      </template>
+    </PEmptyTorii>
+
+    <PEmptyTorii
+      v-else-if="vaults.loaded && !vaults.items.length"
+      title="No vaults yet"
+      hint="A vault holds one bug bounty program: its scope, targets, scans, and findings."
+    >
+      <template #action>
+        <PButton variant="accent" @click="ui.open('vault')">
+          <template #icon><PIcon name="plus" :size="12" /></template>
+          New vault
+        </PButton>
+      </template>
+    </PEmptyTorii>
+
+    <PEmptyTorii v-else-if="vaults.loaded" title="No vault selected" hint="Choose a program from the list to begin." />
+  </PMainPanel>
 </template>
 
 <style scoped>
@@ -292,6 +509,11 @@ function maxBar(bars: SeverityBar[]): number {
   gap: 14px;
 }
 
+.p-vaults__scope-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
 .p-vaults__scope-head {
   display: flex;
   align-items: center;
@@ -331,15 +553,26 @@ function maxBar(bars: SeverityBar[]): number {
   list-style: none;
 }
 
+.p-vaults__activity-empty {
+  font-size: var(--t-sm);
+  color: var(--fg-faint);
+  font-style: italic;
+}
+
 .p-vaults__activity-row {
   display: flex;
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--line-soft);
+  cursor: pointer;
 }
 
 .p-vaults__activity-row.is-last {
   border-bottom: none;
+}
+
+.p-vaults__activity-row:hover .p-vaults__activity-text {
+  color: var(--fg);
 }
 
 .p-vaults__activity-ts {
@@ -363,6 +596,7 @@ function maxBar(bars: SeverityBar[]): number {
   font-size: var(--t-sm);
   color: var(--fg-muted);
   line-height: 1.55;
+  transition: color var(--dur-fast) var(--ease);
 }
 
 .p-vaults__bars {

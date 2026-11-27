@@ -5,7 +5,7 @@
  * Active items get an accent rail on the left edge plus the soft accent
  * background. Tooltips show the label + suggested shortcut on hover.
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PIcon from '../atoms/PIcon.vue'
 import PTooltip from '../atoms/PTooltip.vue'
@@ -39,9 +39,52 @@ const activeId = computed<string>(() => {
   return seg === '' ? 'vaults' : seg
 })
 
+const CHORD_MS = 900
+
+let chordUntil = 0
+
 function go(item: NavItem): void {
   void router.push(item.path)
 }
+
+/**
+ * Whether a key event comes from a text field (single-key shortcuts must
+ * not fire while typing).
+ */
+function isTyping(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null
+
+  return Boolean(element && (element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName)))
+}
+
+/**
+ * The "G then letter" shortcuts shown in the rail tooltips.
+ */
+function onKeydown(event: KeyboardEvent): void {
+  if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) {
+    return
+  }
+
+  if (Date.now() < chordUntil) {
+    chordUntil = 0
+
+    const item = ITEMS.find((nav) => nav.shortcut.toLowerCase() === `g ${event.key.toLowerCase()}`)
+
+    if (item) {
+      event.preventDefault()
+      go(item)
+    }
+
+    return
+  }
+
+  if (event.key.toLowerCase() === 'g') {
+    chordUntil = Date.now() + CHORD_MS
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -64,11 +107,6 @@ function go(item: NavItem): void {
       </button>
     </PTooltip>
     <span class="p-primary-nav__spacer" />
-    <PTooltip label="Settings" shortcut=", " position="right">
-      <button type="button" class="p-primary-nav__item">
-        <PIcon name="settings" :size="16" />
-      </button>
-    </PTooltip>
   </nav>
 </template>
 

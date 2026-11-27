@@ -1,23 +1,145 @@
 /**
- * Vault store — bug bounty programs.
+ * Vault store: research programs and the active vault.
+ *
+ * The active vault is the context of the whole interface. Changing it
+ * re-subscribes the realtime channel and every vault-scoped store reloads.
+ * The last opened vault id is the only thing remembered in localStorage.
  */
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { vaults as seed } from '@/data/mock'
+import { toVault } from '@/api/adapters'
+import { realtime } from '@/api/realtime'
+import { systemApi, vaultsApi } from '@/api/resources'
+import type { ProxyStatus, SystemInfo, Vault as VaultDto, VaultInput } from '@/api/types'
 import type { Vault } from '@/types'
 
+const ACTIVE_KEY = 'phantom.activeVault'
+
+function rememberedVault(): number | null {
+  const value = Number(window.localStorage.getItem(ACTIVE_KEY))
+
+  return Number.isFinite(value) && value > 0 ? value : null
+}
+
 export const useVaultsStore = defineStore('vaults', () => {
-  const items = ref<Vault[]>(seed)
-  const activeId = ref<number>(seed[0]?.id ?? 0)
+  const items = ref<Vault[]>([])
+  const activeId = ref<number | null>(null)
+  const loaded = ref(false)
+  const error = ref<string | null>(null)
+  const system = ref<SystemInfo | null>(null)
 
-  const active = computed<Vault | undefined>(() =>
-    items.value.find((v) => v.id === activeId.value),
-  )
+  const active = computed<Vault | undefined>(() => items.value.find((vault) => vault.id === activeId.value))
 
-  function setActive(id: number): void {
-    activeId.value = id
+  /**
+   * Load vaults and restore the last active one.
+   */
+  async function load(): Promise<void> {
+    try {
+      const [list, info] = await Promise.all([vaultsApi.list(), systemApi.info()])
+
+      items.value = list.map(toVault)
+      system.value = info
+      error.value = null
+
+      const remembered = items.value.find((vault) => vault.id === rememberedVault())
+      setActive(remembered?.id ?? items.value[0]?.id ?? null)
+    } catch (failure) {
+      error.value = failure instanceof Error ? failure.message : 'Cannot load vaults'
+    } finally {
+      loaded.value = true
+    }
   }
 
-  return { items, activeId, active, setActive }
+  function setActive(id: number | null): void {
+    activeId.value = id
+    realtime.subscribe(id)
+
+    if (id === null) {
+      window.localStorage.removeItem(ACTIVE_KEY)
+    } else {
+      window.localStorage.setItem(ACTIVE_KEY, String(id))
+    }
+  }
+
+  async function create(input: VaultInput): Promise<Vault> {
+    const vault = toVault(await vaultsApi.create(input))
+
+    upsert(vault)
+    setActive(vault.id)
+
+    return vault
+  }
+
+  async function update(id: number, input: Partial<VaultInput>): Promise<Vault> {
+    const vault = toVault(await vaultsApi.update(id, input))
+    upsert(vault)
+
+    return vault
+  }
+
+  async function remove(id: number): Promise<void> {
+    await vaultsApi.remove(id)
+    drop(id)
+  }
+
+  async function refresh(id: number): Promise<void> {
+    try {
+      upsert(toVault(await vaultsApi.get(id)))
+    } catch {
+      return
+    }
+  }
+
+  function upsert(vault: Vault): void {
+    const index = items.value.findIndex((item) => item.id === vault.id)
+
+    if (index === -1) {
+      items.value.push(vault)
+      items.value.sort((a, b) => a.name.localeCompare(b.name))
+    } else {
+      items.value[index] = vault
+    }
+  }
+
+  function drop(id: number): void {
+    items.value = items.value.filter((vault) => vault.id !== id)
+
+    if (activeId.value === id) {
+      setActive(items.value[0]?.id ?? null)
+    }
+  }
+
+  let refreshTimer: number | undefined
+
+  /**
+   * Refresh the active vault's statistics at most once per second while
+   * events keep arriving (a scan can produce many in a burst).
+   */
+  function scheduleRefresh(id: number): void {
+    window.clearTimeout(refreshTimer)
+    refreshTimer = window.setTimeout(() => void refresh(id), 1000)
+  }
+
+  realtime.on('vault.created', (m) => upsert(toVault(m.data as VaultDto)))
+  realtime.on('vault.updated', (m) => upsert(toVault(m.data as VaultDto)))
+  realtime.on('vault.deleted', (m) => drop((m.data as { id: number }).id))
+
+  for (const type of ['target.created', 'target.deleted', 'finding.created', 'finding.updated', 'finding.deleted', 'scan.updated']) {
+    realtime.on(type, (m) => {
+      if (m.vault_id !== null && m.vault_id === activeId.value) {
+        scheduleRefresh(m.vault_id)
+      }
+    })
+  }
+
+  realtime.on('proxy.status', (m) => {
+    if (system.value) {
+      system.value.proxy = m.data as ProxyStatus
+    }
+  })
+
+  realtime.on('reconnected', () => void load())
+
+  return { items, activeId, active, loaded, error, system, load, setActive, create, update, remove, refresh }
 })

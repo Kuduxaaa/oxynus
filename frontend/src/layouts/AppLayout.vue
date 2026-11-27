@@ -1,21 +1,29 @@
 <script setup lang="ts">
 /**
  * Top-level application chrome: title bar, primary nav rail, routed view,
- * status bar, and the global command palette.
+ * global command palette, dialogs and toasts.
  *
- * Wires the ⌘K / Ctrl+K shortcut to the UI store, and ESC to close the
- * inspector or palette. Individual views are responsible for their own
- * secondary nav and inspector panes.
+ * Connects the realtime channel and loads the workspace on start. When the
+ * backend cannot be reached it says so instead of showing an empty app.
+ * Ctrl/Cmd+K toggles the palette; Escape closes the palette or the finding
+ * inspector.
  */
-import { computed } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { RouterView } from 'vue-router'
+import { realtime } from '@/api/realtime'
+import PButton from '@/components/atoms/PButton.vue'
+import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PTitleBar from '@/components/organisms/PTitleBar.vue'
 import PPrimaryNav from '@/components/organisms/PPrimaryNav.vue'
 import PCommandPalette from '@/components/organisms/PCommandPalette.vue'
-import PStatusBar from '@/components/molecules/PStatusBar.vue'
-import PStatusItem from '@/components/molecules/PStatusItem.vue'
-import PKbd from '@/components/atoms/PKbd.vue'
+import PToastStack from '@/components/organisms/PToastStack.vue'
+import PNewVaultModal from '@/components/organisms/PNewVaultModal.vue'
+import PNewTargetModal from '@/components/organisms/PNewTargetModal.vue'
+import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
+import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
+import PNewSignatureModal from '@/components/organisms/PNewSignatureModal.vue'
 import { useFindingsStore } from '@/stores/findings'
+import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
@@ -23,6 +31,7 @@ import { useKeybinding } from '@/composables/useKeybinding'
 const ui = useUiStore()
 const vaults = useVaultsStore()
 const findings = useFindingsStore()
+const proxy = useProxyStore()
 
 useKeybinding(
   'k',
@@ -34,15 +43,35 @@ useKeybinding(
 )
 
 useKeybinding('Escape', () => {
-  if (ui.paletteOpen) {
-    ui.closePalette()
+  if (ui.dialog) {
     return
   }
-  if (findings.inspectedId !== null) findings.inspect(null)
+
+  if (ui.paletteOpen) {
+    ui.closePalette()
+
+    return
+  }
+
+  if (findings.inspectedId !== null) {
+    findings.inspect(null)
+  }
 })
 
-const findingsTotal = computed<number>(() => findings.items.length)
-const activeVaultId = computed<number | undefined>(() => vaults.active?.id)
+onMounted(async () => {
+  realtime.connect()
+
+  await vaults.load()
+  await proxy.loadStatus().catch(() => undefined)
+})
+
+onBeforeUnmount(() => realtime.disconnect())
+
+function closeDialog(open: boolean): void {
+  if (!open) {
+    ui.close()
+  }
+}
 </script>
 
 <template>
@@ -50,29 +79,34 @@ const activeVaultId = computed<number | undefined>(() => vaults.active?.id)
     <PTitleBar />
 
     <div class="p-app__body">
-      <PPrimaryNav />
-      <RouterView />
+      <div v-if="vaults.error && !vaults.items.length" class="p-app__offline">
+        <PEmptyTorii
+          title="Phantom can't reach its backend"
+          :hint="`${vaults.error}. Start everything with python run.py from the project folder, or docker compose up.`"
+        >
+          <template #action>
+            <PButton variant="primary" @click="vaults.load()">Try again</PButton>
+          </template>
+        </PEmptyTorii>
+      </div>
+
+      <template v-else>
+        <PPrimaryNav />
+        <RouterView v-slot="{ Component }">
+          <component :is="Component" :key="vaults.activeId ?? 0" />
+        </RouterView>
+      </template>
     </div>
 
-    <PStatusBar>
-      <PStatusItem>
-        <template #icon>
-          <span class="p-app__ok-dot" />
-        </template>
-        ready
-      </PStatusItem>
-      <PStatusItem>vault {{ activeVaultId }}</PStatusItem>
-      <PStatusItem>{{ findingsTotal }} findings</PStatusItem>
-      <PStatusItem>2 scans queued</PStatusItem>
-      <span class="p-app__spacer" />
-      <span class="p-app__hint">
-        <PKbd>⌘</PKbd><PKbd>K</PKbd>
-        <span class="p-app__hint-label">command palette</span>
-      </span>
-      <PStatusItem>phantom 1.0.0-beta</PStatusItem>
-    </PStatusBar>
-
     <PCommandPalette />
+
+    <PNewVaultModal v-if="ui.dialog?.name === 'vault'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+    <PNewTargetModal v-if="ui.dialog?.name === 'target'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+    <PNewScanModal v-if="ui.dialog?.name === 'scan'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+    <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+    <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+
+    <PToastStack />
   </div>
 </template>
 
@@ -98,27 +132,10 @@ const activeVaultId = computed<number | undefined>(() => vaults.active?.id)
   gap: 0;
 }
 
-.p-app__ok-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--ok);
-}
-
-.p-app__spacer {
+.p-app__offline {
   flex: 1;
-}
-
-.p-app__hint {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--fg-faint);
-  font-family: var(--font-mono);
-}
-
-.p-app__hint-label {
-  margin-left: 4px;
+  justify-content: center;
 }
 </style>

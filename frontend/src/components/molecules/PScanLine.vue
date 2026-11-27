@@ -2,40 +2,108 @@
 /**
  * Single line in the live scan terminal — timestamp, level, body.
  *
- * Match-level lines (critical/high/medium/low) get a subtle severity-tinted
- * leading gradient to make them stand out without "hacker glow".
+ * Accepts backend log lines (`ts` in epoch seconds) as well as preformatted
+ * lines. Finding lines carry their severity as a `[high]` prefix; that
+ * severity drives the level label and the subtle severity-tinted leading
+ * gradient, so matches stand out without "hacker glow".
  */
 import { computed } from 'vue'
-import type { ScanLine } from '@/types'
+import type { ScanLineLevel } from '@/types'
+
+export interface ScanLineInput {
+  ts: number | string
+  level: ScanLineLevel
+  text: string
+}
 
 interface Props {
-  line: ScanLine
+  line: ScanLineInput
 }
 
 const props = defineProps<Props>()
 
-const isMatch = computed<boolean>(() =>
-  ['critical', 'high', 'medium', 'low'].includes(props.line.level),
+const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info'] as const
+
+type LineSeverity = (typeof SEVERITIES)[number]
+
+const PREFIX = /^\[(critical|high|medium|low|info)\]\s*/i
+
+/**
+ * Severity of a finding line, read from its `[severity]` prefix.
+ */
+const severity = computed<LineSeverity | null>(() => {
+  if (SEVERITIES.includes(props.line.level as LineSeverity)) {
+    return props.line.level as LineSeverity
+  }
+
+  if (props.line.level !== 'finding') {
+    return null
+  }
+
+  const match = PREFIX.exec(props.line.text)
+
+  return match ? (match[1]!.toLowerCase() as LineSeverity) : 'info'
+})
+
+const isMatch = computed<boolean>(() => severity.value !== null)
+
+const label = computed<string>(() => {
+  if (severity.value) {
+    return severity.value
+  }
+
+  return props.line.level === 'info' ? '·' : props.line.level
+})
+
+const body = computed<string>(() =>
+  props.line.level === 'finding' ? props.line.text.replace(PREFIX, '') : props.line.text,
 )
 
+const timestamp = computed<string>(() => {
+  if (typeof props.line.ts === 'string') {
+    return props.line.ts
+  }
+
+  return new Date(props.line.ts * 1000).toLocaleTimeString('en-GB', { hour12: false })
+})
+
 const levelColor = computed<string>(() => {
-  if (props.line.level === 'info') return 'var(--fg-muted)'
-  return `var(--sev-${props.line.level})`
+  if (severity.value) {
+    return `var(--sev-${severity.value})`
+  }
+
+  if (props.line.level === 'warn') {
+    return 'var(--warn)'
+  }
+
+  if (props.line.level === 'error') {
+    return 'var(--err)'
+  }
+
+  return 'var(--fg-muted)'
 })
 
 const rowBackground = computed<string>(() => {
-  if (!isMatch.value) return 'transparent'
-  return `linear-gradient(90deg, var(--sev-${props.line.level}-bg), transparent 240px)`
+  if (!severity.value) {
+    return 'transparent'
+  }
+
+  return `linear-gradient(90deg, var(--sev-${severity.value}-bg), transparent 240px)`
 })
 </script>
 
 <template>
   <div class="p-scan-line" :style="{ background: rowBackground }">
-    <span class="p-scan-line__ts">{{ line.ts }}</span>
+    <span class="p-scan-line__ts">{{ timestamp }}</span>
+
     <span class="p-scan-line__level" :style="{ color: levelColor }">
-      {{ line.level === 'info' ? '·' : line.level }}
+      {{ label }}
     </span>
-    <span class="p-scan-line__text" :class="{ 'is-match': isMatch }">{{ line.text }}</span>
+
+    <span
+      class="p-scan-line__text"
+      :class="{ 'is-match': isMatch, 'is-error': line.level === 'error' }"
+    >{{ body }}</span>
   </div>
 </template>
 
@@ -61,9 +129,14 @@ const rowBackground = computed<string>(() => {
 
 .p-scan-line__text {
   color: var(--fg-muted);
+  word-break: break-word;
 }
 
 .p-scan-line__text.is-match {
   color: var(--fg);
+}
+
+.p-scan-line__text.is-error {
+  color: var(--err);
 }
 </style>

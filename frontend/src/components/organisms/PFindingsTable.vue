@@ -2,7 +2,8 @@
 /**
  * Cross-target findings table — severity, title + URL, status, CWE, signature, age.
  *
- * Sorted by severity, then by descending id. Rows emit `select` on click.
+ * Sorted by severity, then by descending id. Rows emit `select` on click;
+ * the row matching `activeId` is marked as the one being inspected.
  */
 import { computed } from 'vue'
 import PSeverityBadge from '../atoms/PSeverityBadge.vue'
@@ -12,9 +13,12 @@ import type { Finding, Severity } from '@/types'
 
 interface Props {
   findings: Finding[]
+  activeId?: number | null
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  activeId: null,
+})
 const emit = defineEmits<{ select: [finding: Finding] }>()
 
 const SEVERITY_ORDER: Record<Severity, number> = {
@@ -51,6 +55,7 @@ function onSelect(finding: Finding): void {
       :key="f.id"
       type="button"
       class="p-findings-table__row"
+      :class="{ 'is-active': f.id === activeId }"
       @click="onSelect(f)"
     >
       <span class="p-findings-table__col-sev">
@@ -58,7 +63,7 @@ function onSelect(finding: Finding): void {
       </span>
       <div class="p-findings-table__col-title p-findings-table__title">
         <div class="p-findings-table__title-text">{{ f.title }}</div>
-        <div class="p-findings-table__title-url">{{ f.affected_url }}</div>
+        <div class="p-findings-table__title-url">{{ f.affected_url || f.target_identifier || '—' }}</div>
       </div>
       <span class="p-findings-table__col-status">
         <PStatusPill :status="f.status" />
@@ -67,7 +72,7 @@ function onSelect(finding: Finding): void {
         {{ f.cwe_id || '—' }}
       </span>
       <span class="p-findings-table__col-sig p-findings-table__mono">
-        {{ f.signature_id }}
+        {{ f.signature_id || 'manual' }}
       </span>
       <span class="p-findings-table__col-age tabular p-findings-table__age">
         {{ fmtRel(f.created_at) }}
@@ -125,6 +130,14 @@ function onSelect(finding: Finding): void {
 
 .p-findings-table__row:hover::before {
   background: var(--line-strong);
+}
+
+.p-findings-table__row.is-active {
+  background: var(--active);
+}
+
+.p-findings-table__row.is-active::before {
+  background: var(--accent);
 }
 
 .p-findings-table__col-sev {

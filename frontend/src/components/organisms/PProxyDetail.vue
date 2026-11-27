@@ -1,11 +1,19 @@
 <script setup lang="ts">
 /**
- * Selected-request detail aside — request/response/headers/cookies/timing tabs.
+ * Selected-request detail aside: raw request, raw response, headers, and
+ * cookies parsed from the real `Cookie` and `Set-Cookie` headers.
+ *
+ * The summary row comes from the history list; the full exchange is the
+ * proxy store's `detail`, loaded when the row is selected.
  */
-import { computed, ref } from 'vue'
+
+import { computed, ref, watch } from 'vue'
 import PIcon from '../atoms/PIcon.vue'
 import PButton from '../atoms/PButton.vue'
-import { methodColor, statusColor } from '@/utils/format'
+import { useProxyStore } from '@/stores/proxy'
+import { useUiStore } from '@/stores/ui'
+import { formatBytes, methodColor, statusColor } from '@/utils/format'
+import type { FlowDetail, HeaderPair, MessageBody } from '@/api/types'
 import type { ProxyEntry } from '@/types'
 
 interface Props {
@@ -14,90 +22,172 @@ interface Props {
 
 const props = defineProps<Props>()
 
-type DetailTab = 'request' | 'response' | 'headers' | 'cookies' | 'timing'
+const emit = defineEmits<{ repeat: [send: boolean] }>()
+
+type DetailTab = 'request' | 'response' | 'headers' | 'cookies'
+
+interface Cookie {
+  name: string
+  value: string
+  domain: string
+  flags: string
+}
+
+const proxy = useProxyStore()
+
+const ui = useUiStore()
 
 const tab = ref<DetailTab>('request')
 
-const TABS: { id: DetailTab; label: string }[] = [
+/**
+ * Full exchange for this row, or null while it is still loading.
+ */
+const flow = computed<FlowDetail | null>(() => (proxy.detail?.id === props.request.id ? proxy.detail : null))
+
+const cookies = computed<Cookie[]>(() => {
+  if (!flow.value) {
+    return []
+  }
+
+  const sent = flow.value.request_headers
+    .filter(([key]) => key.toLowerCase() === 'cookie')
+    .flatMap(([, value]) => value.split(';'))
+    .map((pair) => pair.trim())
+    .filter(Boolean)
+    .map((pair) => {
+      const [name = '', ...rest] = pair.split('=')
+
+      return { name, value: rest.join('='), domain: '—', flags: 'sent' }
+    })
+
+  const set = flow.value.response_headers
+    .filter(([key]) => key.toLowerCase() === 'set-cookie')
+    .map(([, value]) => {
+      const [pair = '', ...attributes] = value.split(';').map((part) => part.trim())
+      const [name = '', ...rest] = pair.split('=')
+      const domain = attributes.find((attr) => attr.toLowerCase().startsWith('domain='))
+      const flags = attributes.filter((attr) => !attr.includes('=')).join(' ')
+
+      return { name, value: rest.join('='), domain: domain ? domain.slice(7) : '—', flags: flags || 'set' }
+    })
+
+  return [...sent, ...set]
+})
+
+const tabs = computed<{ id: DetailTab; label: string }[]>(() => [
   { id: 'request', label: 'Request' },
   { id: 'response', label: 'Response' },
   { id: 'headers', label: 'Headers' },
-  { id: 'cookies', label: 'Cookies' },
-  { id: 'timing', label: 'Timing' },
-]
-
-const REQ_HEADERS = computed<Array<[string, string]>>(() => [
-  ['Host', props.request.host],
-  ['User-Agent', 'Mozilla/5.0 phantom-proxy'],
-  ['Accept', props.request.mime],
-  ['Authorization', 'Bearer eyJhbGciOiJIUzI1Ni…'],
-  ['Cookie', 'session=a8f3…; csrf=4d11'],
-  ['X-Request-Id', '01HE7…'],
+  ...(cookies.value.length ? [{ id: 'cookies' as const, label: 'Cookies' }] : []),
 ])
 
-const RES_HEADERS = computed<Array<[string, string]>>(() => [
-  ['Content-Type', props.request.mime],
-  ['Content-Length', String(props.request.size)],
-  ['Server', 'nginx/1.24.0'],
-  ['Strict-Transport-Security', 'max-age=63072000'],
-  ['X-Frame-Options', 'DENY'],
-  ['Set-Cookie', 'session=b7e2…; Secure; HttpOnly'],
-])
+const httpVersion = computed<string>(() => {
+  const version = flow.value?.http_version
 
-const COOKIES: Array<[string, string, string, string]> = [
-  ['session', 'a8f3c2e1d9b4…', '.acme.io', 'HttpOnly'],
-  ['csrf', '4d11ee93a7…', '.acme.io', 'Secure'],
-  ['theme', 'dark', '.acme.io', '—'],
-]
+  if (!version) {
+    return 'HTTP/1.1'
+  }
 
-interface TimingPhase {
-  label: string
-  ratio: number
-  color: string
-}
+  return version.toUpperCase().startsWith('HTTP') ? version : `HTTP/${version}`
+})
 
-const PHASE_DEFS: TimingPhase[] = [
-  { label: 'DNS', ratio: 0.04, color: 'var(--sev-info)' },
-  { label: 'Connect', ratio: 0.10, color: 'var(--sev-medium)' },
-  { label: 'TLS', ratio: 0.18, color: 'var(--accent)' },
-  { label: 'Send', ratio: 0.05, color: 'var(--ok)' },
-  { label: 'Wait (TTFB)', ratio: 0.55, color: 'var(--fg-muted)' },
-  { label: 'Receive', ratio: 0.08, color: 'var(--sev-low)' },
-]
-
-const phases = computed(() =>
-  PHASE_DEFS.map((p) => ({ ...p, ms: Math.round(props.request.dur * p.ratio) })),
+watch(
+  () => cookies.value.length,
+  (count) => {
+    if (!count && tab.value === 'cookies') {
+      tab.value = 'request'
+    }
+  },
 )
 
-const phaseTotal = computed<number>(() => phases.value.reduce((s, p) => s + p.ms, 0))
+/**
+ * Render a captured body as text, or describe it when it cannot be shown.
+ */
+function bodyText(body: MessageBody | null): string {
+  if (!body || body.size === 0) {
+    return ''
+  }
 
-const idTail = computed<string>(() => String(props.request.id).slice(-3))
+  if (body.encoding === 'base64') {
+    return `[binary body, ${body.size.toLocaleString()} bytes]`
+  }
+
+  return body.content
+}
+
+function headerLines(headers: HeaderPair[]): string {
+  return headers.map(([key, value]) => `${key}: ${value}`).join('\n')
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`
+}
+
+/**
+ * Copy the request as a cURL command. Binary bodies are left out.
+ */
+async function copyCurl(): Promise<void> {
+  if (!flow.value) {
+    return
+  }
+
+  const parts = [`curl -X ${flow.value.method} ${shellQuote(flow.value.url)}`]
+
+  for (const [key, value] of flow.value.request_headers) {
+    if (key.toLowerCase() !== 'content-length') {
+      parts.push(`-H ${shellQuote(`${key}: ${value}`)}`)
+    }
+  }
+
+  const body = flow.value.request_body
+  const binary = body?.encoding === 'base64'
+
+  if (body && body.size > 0 && !binary) {
+    parts.push(`--data-raw ${shellQuote(body.content)}`)
+  }
+
+  try {
+    await navigator.clipboard.writeText(parts.join(' \\\n  '))
+    ui.notify(binary ? 'Copied cURL command (binary body left out)' : 'Copied cURL command')
+  } catch {
+    ui.notify('Clipboard is not available here', 'danger')
+  }
+}
 </script>
 
 <template>
   <aside class="p-proxy-detail">
     <header class="p-proxy-detail__head">
-      <div class="p-proxy-detail__id">REQUEST · #{{ idTail }}</div>
+      <div class="p-proxy-detail__id">
+        {{ request.source === 'replay' ? 'Replay' : 'Request' }} · #{{ request.id }}
+      </div>
+
       <div class="p-proxy-detail__line">
         <span
           class="pill p-proxy-detail__method"
           :style="{ background: methodColor(request.method), color: 'var(--accent-text)' }"
         >{{ request.method }}</span>
         <span class="p-proxy-detail__url">
-          {{ request.is_https ? 'https://' : 'http://' }}{{ request.host }}{{ request.path }}
+          {{ request.scheme }}://{{ request.host }}{{ request.path }}
         </span>
       </div>
+
       <div class="p-proxy-detail__quick">
-        <PButton size="sm" variant="ghost"><template #icon><PIcon name="refresh" :size="11" /></template>Replay</PButton>
-        <PButton size="sm" variant="ghost"><template #icon><PIcon name="arrow-right" :size="11" /></template>To repeater</PButton>
-        <PButton size="sm" variant="ghost"><template #icon><PIcon name="bug" :size="11" /></template>To intruder</PButton>
-        <PButton size="sm" variant="ghost"><template #icon><PIcon name="copy" :size="11" /></template>cURL</PButton>
+        <PButton size="sm" variant="ghost" :disabled="!flow" @click="emit('repeat', true)">
+          <template #icon><PIcon name="refresh" :size="11" /></template>Replay
+        </PButton>
+        <PButton size="sm" variant="ghost" :disabled="!flow" @click="emit('repeat', false)">
+          <template #icon><PIcon name="arrow-right" :size="11" /></template>To repeater
+        </PButton>
+        <PButton size="sm" variant="ghost" :disabled="!flow" @click="copyCurl">
+          <template #icon><PIcon name="copy" :size="11" /></template>cURL
+        </PButton>
       </div>
     </header>
 
     <div class="p-proxy-detail__tabs">
       <button
-        v-for="t in TABS"
+        v-for="t in tabs"
         :key="t.id"
         type="button"
         class="p-proxy-detail__tab"
@@ -107,49 +197,61 @@ const idTail = computed<string>(() => String(props.request.id).slice(-3))
     </div>
 
     <div class="p-proxy-detail__body">
-      <pre v-if="tab === 'request'" class="p-proxy-detail__pre"><code><span :style="{ color: methodColor(request.method) }">{{ request.method }}</span> <span class="p-proxy-detail__path">{{ request.path }}</span> HTTP/1.1
-<span class="p-proxy-detail__h">Host:</span> {{ request.host }}
-<span class="p-proxy-detail__h">User-Agent:</span> Mozilla/5.0 phantom-proxy
-<span class="p-proxy-detail__h">Accept:</span> {{ request.mime }}
-<span class="p-proxy-detail__h">Authorization:</span> Bearer eyJhbGc…
-<span class="p-proxy-detail__h">Cookie:</span> session=a8f3…<template v-if="request.method === 'POST'">
+      <div v-if="!flow" class="p-proxy-detail__note">Loading exchange…</div>
 
-{
-  "username": "admin",
-  "password": "***"
-}</template>
-</code></pre>
+      <template v-else-if="tab === 'request'">
+        <pre class="p-proxy-detail__pre"><code><span :style="{ color: methodColor(flow.method) }">{{ flow.method }}</span> <span class="p-proxy-detail__path">{{ request.path }}</span> {{ httpVersion }}
+<template v-for="([k, v], i) in flow.request_headers" :key="i"><span class="p-proxy-detail__h">{{ k }}:</span> {{ v }}
+</template><template v-if="bodyText(flow.request_body)">
+{{ bodyText(flow.request_body) }}</template></code></pre>
 
-      <pre v-else-if="tab === 'response'" class="p-proxy-detail__pre"><code>HTTP/1.1 <span :style="{ color: statusColor(request.status) }">{{ request.status }}</span> {{ request.status === 200 ? 'OK' : '' }}
-<span class="p-proxy-detail__h">Content-Type:</span> {{ request.mime }}
-<span class="p-proxy-detail__h">Content-Length:</span> {{ request.size }}
-<span class="p-proxy-detail__h">Server:</span> nginx/1.24.0
-<template v-if="request.mime.includes('json')">
-{
-  "data": [...],
-  "meta": { "total": 47, "page": 1 }
-}</template><template v-if="request.mime.includes('html')">
-&lt;!DOCTYPE html&gt;
-&lt;html&gt;
-  &lt;head&gt;...</template>
-</code></pre>
+        <div v-if="flow.request_body?.truncated" class="p-proxy-detail__note">
+          Body truncated · {{ formatBytes(flow.request_body.size) }} in total
+        </div>
+      </template>
+
+      <template v-else-if="tab === 'response'">
+        <div v-if="flow.error" class="p-proxy-detail__note p-proxy-detail__note--err">
+          Request failed: {{ flow.error }}
+        </div>
+
+        <div v-else-if="flow.status_code === null" class="p-proxy-detail__note">No response was recorded.</div>
+
+        <template v-else>
+          <pre class="p-proxy-detail__pre"><code>{{ httpVersion }} <span :style="{ color: statusColor(flow.status_code) }">{{ flow.status_code }}</span><template v-if="flow.duration_ms !== null"> <span class="p-proxy-detail__h">· {{ flow.duration_ms }}ms</span></template>
+<template v-for="([k, v], i) in flow.response_headers" :key="i"><span class="p-proxy-detail__h">{{ k }}:</span> {{ v }}
+</template><template v-if="bodyText(flow.response_body)">
+{{ bodyText(flow.response_body) }}</template></code></pre>
+
+          <div v-if="flow.response_body?.truncated" class="p-proxy-detail__note">
+            Body truncated · {{ formatBytes(flow.response_body.size) }} in total
+          </div>
+        </template>
+      </template>
 
       <div v-else-if="tab === 'headers'" class="p-proxy-detail__headers">
         <div class="p-proxy-detail__hgroup">
           <div class="label p-proxy-detail__hgroup-label">Request headers</div>
           <div class="p-proxy-detail__htable">
-            <div v-for="([k, v]) in REQ_HEADERS" :key="k" class="p-proxy-detail__hrow">
+            <div v-for="([k, v], i) in flow.request_headers" :key="i" class="p-proxy-detail__hrow">
               <span class="p-proxy-detail__hkey">{{ k }}</span>
               <span class="p-proxy-detail__hval">{{ v }}</span>
             </div>
+            <div v-if="!flow.request_headers.length" class="p-proxy-detail__hrow">
+              <span class="p-proxy-detail__hkey">None</span>
+            </div>
           </div>
         </div>
+
         <div class="p-proxy-detail__hgroup">
           <div class="label p-proxy-detail__hgroup-label">Response headers</div>
           <div class="p-proxy-detail__htable">
-            <div v-for="([k, v]) in RES_HEADERS" :key="k" class="p-proxy-detail__hrow">
+            <div v-for="([k, v], i) in flow.response_headers" :key="i" class="p-proxy-detail__hrow">
               <span class="p-proxy-detail__hkey">{{ k }}</span>
               <span class="p-proxy-detail__hval">{{ v }}</span>
+            </div>
+            <div v-if="!flow.response_headers.length" class="p-proxy-detail__hrow">
+              <span class="p-proxy-detail__hkey">None</span>
             </div>
           </div>
         </div>
@@ -161,28 +263,12 @@ const idTail = computed<string>(() => String(props.request.id).slice(-3))
           <div v-for="h in ['Name', 'Value', 'Domain', 'Flags']" :key="h" class="label p-proxy-detail__chead">
             {{ h }}
           </div>
-          <template v-for="(row, ri) in COOKIES" :key="ri">
-            <div
-              v-for="(c, ci) in row"
-              :key="`${ri}-${ci}`"
-              class="p-proxy-detail__ccell"
-              :class="{ 'is-name': ci === 0 }"
-            >{{ c }}</div>
+          <template v-for="(c, ri) in cookies" :key="ri">
+            <div class="p-proxy-detail__ccell is-name" :title="c.name">{{ c.name }}</div>
+            <div class="p-proxy-detail__ccell" :title="c.value">{{ c.value }}</div>
+            <div class="p-proxy-detail__ccell" :title="c.domain">{{ c.domain }}</div>
+            <div class="p-proxy-detail__ccell" :title="c.flags">{{ c.flags }}</div>
           </template>
-        </div>
-      </div>
-
-      <div v-else-if="tab === 'timing'" class="p-proxy-detail__timing">
-        <div class="label">Timing breakdown · {{ phaseTotal }}ms</div>
-        <div v-for="p in phases" :key="p.label" class="p-proxy-detail__phase">
-          <span class="p-proxy-detail__phase-label">{{ p.label }}</span>
-          <div class="p-proxy-detail__phase-track">
-            <div
-              class="p-proxy-detail__phase-fill"
-              :style="{ width: `${(p.ms / phaseTotal) * 100}%`, background: p.color }"
-            />
-          </div>
-          <span class="tabular p-proxy-detail__phase-ms">{{ p.ms }}ms</span>
         </div>
       </div>
     </div>
@@ -277,6 +363,8 @@ const idTail = computed<string>(() => String(props.request.id).slice(-3))
   font-size: 11px;
   line-height: 1.7;
   color: var(--fg);
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .p-proxy-detail__h {
@@ -364,38 +452,19 @@ const idTail = computed<string>(() => String(props.request.id).slice(-3))
   color: var(--fg);
 }
 
-.p-proxy-detail__timing {
-  padding: 14px;
-}
-
-.p-proxy-detail__phase {
-  display: grid;
-  grid-template-columns: 110px 1fr 50px;
-  gap: 10px;
-  align-items: center;
-  padding: 5px 0;
-}
-
-.p-proxy-detail__phase-label {
-  font-size: 11px;
-  color: var(--fg-muted);
-}
-
-.p-proxy-detail__phase-track {
-  height: 6px;
-  background: var(--line-soft);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.p-proxy-detail__phase-fill {
-  height: 100%;
-}
-
-.p-proxy-detail__phase-ms {
+.p-proxy-detail__note {
+  padding: 0 16px 16px;
   font-size: 11px;
   color: var(--fg-subtle);
-  text-align: right;
+}
+
+.p-proxy-detail__note:first-child {
+  padding-top: 16px;
+}
+
+.p-proxy-detail__note--err {
+  color: var(--err);
   font-family: var(--font-mono);
+  word-break: break-word;
 }
 </style>

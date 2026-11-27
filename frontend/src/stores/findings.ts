@@ -1,27 +1,160 @@
 /**
- * Findings store — vulnerabilities and security issues with triage state.
+ * Findings of the active vault, with triage actions.
  */
 
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import { findings as seed } from '@/data/mock'
-import type { Finding } from '@/types'
+import { computed, ref, watch } from 'vue'
+import { lower, toFinding, toFindingStatus } from '@/api/adapters'
+import { realtime } from '@/api/realtime'
+import { findingsApi } from '@/api/resources'
+import type { Finding as FindingDto, Severity as ApiSeverity } from '@/api/types'
+import type { Finding, FindingStatus, Severity } from '@/types'
+import { useVaultsStore } from './vaults'
+
+const SEVERITY_RANK: Record<Severity, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFO: 4 }
+
+export interface FindingPatch {
+  status?: FindingStatus
+  severity?: Severity
+  bounty_amount?: number | null
+}
+
+export interface FindingInput {
+  target_id: number
+  title: string
+  severity: Severity
+  affected_url?: string | null
+  description?: string | null
+  poc?: string | null
+}
 
 export const useFindingsStore = defineStore('findings', () => {
-  const items = ref<Finding[]>(seed)
-  const inspectedId = ref<number | null>(null)
+  const vaults = useVaultsStore()
 
-  const inspected = computed<Finding | null>(() =>
-    items.value.find((f) => f.id === inspectedId.value) ?? null,
-  )
+  const items = ref<Finding[]>([])
+  const inspectedId = ref<number | null>(null)
+  const loading = ref(false)
+
+  const inspected = computed<Finding | null>(() => items.value.find((finding) => finding.id === inspectedId.value) ?? null)
+
+  async function load(): Promise<void> {
+    const vaultId = vaults.activeId
+
+    items.value = []
+    inspectedId.value = null
+
+    if (vaultId === null) {
+      return
+    }
+
+    loading.value = true
+
+    try {
+      const list = (await findingsApi.list(vaultId)).map(toFinding)
+
+      if (vaultId === vaults.activeId) {
+        items.value = list
+      }
+    } finally {
+      loading.value = false
+    }
+  }
 
   function inspect(id: number | null): void {
     inspectedId.value = id
   }
 
   function byTarget(targetId: number): Finding[] {
-    return items.value.filter((f) => f.target_id === targetId)
+    return items.value.filter((finding) => finding.target_id === targetId)
   }
 
-  return { items, inspectedId, inspected, inspect, byTarget }
+  async function create(input: FindingInput): Promise<Finding> {
+    const vaultId = requireVault()
+
+    const finding = toFinding(
+      await findingsApi.create(vaultId, {
+        target_id:    input.target_id,
+        title:        input.title,
+        severity:     lower<ApiSeverity>(input.severity),
+        affected_url: input.affected_url ?? null,
+        description:  input.description ?? null,
+        poc:          input.poc ?? null,
+      }),
+    )
+
+    if (vaultId === vaults.activeId) {
+      upsert(finding)
+    }
+
+    return finding
+  }
+
+  async function update(id: number, patch: FindingPatch): Promise<Finding> {
+    const vaultId = requireVault()
+
+    const finding = toFinding(
+      await findingsApi.update(vaultId, id, {
+        status:        patch.status ? toFindingStatus(patch.status) : undefined,
+        severity:      patch.severity ? lower<ApiSeverity>(patch.severity) : undefined,
+        bounty_amount: patch.bounty_amount,
+      }),
+    )
+
+    if (vaultId === vaults.activeId) {
+      upsert(finding)
+    }
+
+    return finding
+  }
+
+  async function remove(id: number): Promise<void> {
+    const vaultId = requireVault()
+
+    await findingsApi.remove(vaultId, id)
+
+    if (vaultId === vaults.activeId) {
+      drop(id)
+    }
+  }
+
+  function requireVault(): number {
+    if (vaults.activeId === null) {
+      throw new Error('Open a vault first')
+    }
+
+    return vaults.activeId
+  }
+
+  function upsert(finding: Finding): void {
+    const index = items.value.findIndex((item) => item.id === finding.id)
+
+    if (index === -1) {
+      items.value.push(finding)
+    } else {
+      items.value[index] = finding
+    }
+
+    items.value.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || b.id - a.id)
+  }
+
+  function drop(id: number): void {
+    items.value = items.value.filter((finding) => finding.id !== id)
+
+    if (inspectedId.value === id) {
+      inspectedId.value = null
+    }
+  }
+
+  function belongs(vaultId: number | null): boolean {
+    return vaultId !== null && vaultId === vaults.activeId
+  }
+
+  realtime.on('finding.created', (m) => belongs(m.vault_id) && upsert(toFinding(m.data as FindingDto)))
+  realtime.on('finding.updated', (m) => belongs(m.vault_id) && upsert(toFinding(m.data as FindingDto)))
+  realtime.on('finding.deleted', (m) => belongs(m.vault_id) && drop((m.data as { id: number }).id))
+  realtime.on('reconnected', () => void load())
+
+  watch(() => vaults.activeId, load, { immediate: true })
+
+  return { items, inspectedId, inspected, loading, load, inspect, byTarget, create, update, remove }
 })

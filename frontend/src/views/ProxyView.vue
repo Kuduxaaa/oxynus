@@ -1,8 +1,13 @@
 <script setup lang="ts">
 /**
- * Proxy view — sub-application with sessions sidebar and four sub-tabs.
+ * Proxy view: capture state and hosts sidebar, plus the History, Intercept,
+ * Repeater and Timeline sub-tabs.
+ *
+ * The repeater stays mounted (hidden with `v-show`) so its tabs survive
+ * switching sub-tabs. Requests reach it through its exposed `open` method.
  */
-import { computed, ref } from 'vue'
+
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PProxyHistoryPane from '@/components/organisms/PProxyHistoryPane.vue'
@@ -17,100 +22,263 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
 import PButton from '@/components/atoms/PButton.vue'
 import { useProxyStore } from '@/stores/proxy'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
 
 type ProxyTab = 'history' | 'intercept' | 'repeater' | 'timeline'
 
+const HOSTS_COLLAPSED = 5
+
+const CONFIRM_MS = 4000
+
 const proxy = useProxyStore()
+
+const ui = useUiStore()
+
+const vaults = useVaultsStore()
+
 const tab = ref<ProxyTab>('history')
+
 const scope = ref<'all' | 'in-scope'>('all')
 
-const IN_SCOPE_HOSTS = ['api.acme.io', 'app.acme.io']
-
-const inScope = computed<number>(
-  () => proxy.items.filter((t) => IN_SCOPE_HOSTS.includes(t.host)).length,
-)
-
-const tabs = computed<PanelTab[]>(() => [
-  { id: 'history', label: 'History', count: proxy.items.length },
-  { id: 'intercept', label: 'Intercept', count: proxy.intercepted.length },
-  { id: 'repeater', label: 'Repeater', count: 3 },
-  { id: 'timeline', label: 'Timeline' },
-])
-
-const hostsAll = computed(() => {
-  const acc: Record<string, number> = {}
-  for (const t of proxy.items) acc[t.host] = (acc[t.host] ?? 0) + 1
-  return Object.entries(acc).sort((a, b) => b[1] - a[1])
-})
+const hostFilter = ref<string | null>(null)
 
 const hostsExpanded = ref<boolean>(false)
 
-const hosts = computed(() =>
-  hostsExpanded.value ? hostsAll.value : hostsAll.value.slice(0, 5),
+const toggling = ref<boolean>(false)
+
+const confirmingClear = ref<boolean>(false)
+
+const clearing = ref<boolean>(false)
+
+const repeater = ref<InstanceType<typeof PProxyRepeaterPane> | null>(null)
+
+let confirmTimer: number | undefined
+
+const address = computed<string>(() => (proxy.status ? `${proxy.status.host}:${proxy.status.port}` : ''))
+
+const runningElsewhere = computed<boolean>(() => Boolean(proxy.status?.running && !proxy.capturingHere))
+
+/**
+ * Plain-language capture state for the subtitle and the sidebar row.
+ */
+const stateLabel = computed<string>(() => {
+  if (!proxy.status) {
+    return 'checking proxy'
+  }
+
+  if (proxy.capturingHere) {
+    return `listening · ${address.value}`
+  }
+
+  if (runningElsewhere.value) {
+    return `capturing into another vault · ${address.value}`
+  }
+
+  return 'stopped'
+})
+
+const toggleLabel = computed<string>(() => {
+  if (proxy.capturingHere) {
+    return 'Stop capture'
+  }
+
+  return runningElsewhere.value ? 'Capture here' : 'Start capture'
+})
+
+const sortedHosts = computed(() => [...proxy.hosts].sort((a, b) => b.count - a.count))
+
+const visibleHosts = computed(() =>
+  hostsExpanded.value ? sortedHosts.value : sortedHosts.value.slice(0, HOSTS_COLLAPSED),
 )
+
+const totalCount = computed<number>(() => proxy.hosts.reduce((sum, host) => sum + host.count, 0))
+
+const inScopeCount = computed<number>(() =>
+  proxy.hosts.filter((host) => host.in_scope).reduce((sum, host) => sum + host.count, 0),
+)
+
+const scopes = computed(() => [
+  { id: 'all' as const, label: 'All hosts', count: totalCount.value },
+  { id: 'in-scope' as const, label: 'In-scope only', count: inScopeCount.value },
+])
+
+const tabs = computed<PanelTab[]>(() => [
+  { id: 'history', label: 'History', count: proxy.items.length },
+  { id: 'intercept', label: 'Intercept' },
+  { id: 'repeater', label: 'Repeater', count: repeater.value?.count ?? 0 },
+  { id: 'timeline', label: 'Timeline' },
+])
+
+const footer = computed<string>(() => {
+  if (!proxy.status) {
+    return 'proxy status unknown'
+  }
+
+  return proxy.status.running ? `proxy on ${address.value}` : `proxy stopped · ${address.value}`
+})
+
+onMounted(() => {
+  proxy.loadStatus().catch(ui.fail)
+})
+
+onBeforeUnmount(() => window.clearTimeout(confirmTimer))
+
+/**
+ * Start, stop, or move capture to the active vault.
+ */
+async function toggleCapture(): Promise<void> {
+  toggling.value = true
+
+  try {
+    await proxy.togglePause()
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    toggling.value = false
+  }
+}
+
+/**
+ * First click arms the confirmation; it disarms itself after a few seconds.
+ */
+function armClear(): void {
+  confirmingClear.value = true
+  window.clearTimeout(confirmTimer)
+  confirmTimer = window.setTimeout(() => (confirmingClear.value = false), CONFIRM_MS)
+}
+
+async function clearHistory(): Promise<void> {
+  clearing.value = true
+
+  try {
+    const deleted = await proxy.clear()
+
+    hostFilter.value = null
+    ui.notify(`Cleared ${deleted} ${deleted === 1 ? 'request' : 'requests'}`)
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    clearing.value = false
+    confirmingClear.value = false
+    window.clearTimeout(confirmTimer)
+  }
+}
+
+function reload(): void {
+  if (proxy.loading) {
+    return
+  }
+
+  proxy.load().catch(ui.fail)
+  proxy.loadStatus().catch(ui.fail)
+}
+
+function toggleHost(host: string): void {
+  hostFilter.value = hostFilter.value === host ? null : host
+  tab.value = 'history'
+}
+
+/**
+ * Download the proxy CA certificate so HTTPS traffic can be inspected.
+ */
+function downloadCa(): void {
+  if (!proxy.status?.ca_cert_url) {
+    return
+  }
+
+  const link = document.createElement('a')
+
+  link.href = proxy.status.ca_cert_url
+  link.download = ''
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
+/**
+ * Load the selected flow into the repeater, optionally sending it at once.
+ */
+function repeat(send: boolean): void {
+  if (!proxy.detail || !repeater.value) {
+    return
+  }
+
+  repeater.value.open(proxy.detail, send)
+  tab.value = 'repeater'
+}
 </script>
 
 <template>
-  <PSecondaryNav title="Sessions" footer="mitm CA loaded · :8080">
+  <PSecondaryNav title="Capture" :footer="footer">
     <template #action>
-      <PIconButton tooltip="New session" shortcut="N"><PIcon name="plus" :size="12" /></PIconButton>
+      <PIconButton tooltip="Reload history" @click="reload">
+        <PIcon name="refresh" :size="12" />
+      </PIconButton>
     </template>
 
-    <PNavRow
-      active
-      label="Live capture"
-      :sub="`${proxy.items.length} reqs · ${proxy.intercepted.length} held`"
-    >
+    <PNavRow active label="Live capture" :sub="`${proxy.items.length} reqs · ${stateLabel}`">
       <template #leading><PRunningPulse :paused="proxy.paused" /></template>
     </PNavRow>
-    <PNavRow label="acme api spelunking" sub="184 requests" trailing="pinned">
-      <template #leading><PIcon name="note" :size="12" /></template>
+
+    <PNavRow
+      v-if="proxy.status?.ca_cert_url"
+      label="CA certificate"
+      sub="Install it to inspect HTTPS"
+      @click="downloadCa"
+    >
+      <template #leading><PIcon name="lock" :size="12" /></template>
+      <template #trailing><PIcon name="external" :size="11" /></template>
     </PNavRow>
-    <PNavRow label="auth flow trace" sub="29 requests">
-      <template #leading><PIcon name="note" :size="12" /></template>
-    </PNavRow>
-    <PNavRow label="2026-05-04" sub="411 requests">
-      <template #leading><PIcon name="note" :size="12" /></template>
-    </PNavRow>
+
+    <div v-if="proxy.status?.error" class="p-proxy__status-error">{{ proxy.status.error }}</div>
 
     <div class="p-proxy__group">
       <div class="label p-proxy__group-label">Scope</div>
+
       <button
-        v-for="s in [
-          { id: 'all', label: 'All hosts', count: proxy.items.length },
-          { id: 'in-scope', label: 'In-scope only', count: inScope },
-        ]"
+        v-for="s in scopes"
         :key="s.id"
         type="button"
         class="p-proxy__scope-btn"
         :class="{ 'is-active': scope === s.id }"
-        @click="scope = s.id as 'all' | 'in-scope'"
+        @click="scope = s.id"
       >
         <span>{{ s.label }}</span>
         <span class="tabular p-proxy__scope-count">{{ s.count }}</span>
       </button>
     </div>
 
-    <div class="p-proxy__group">
+    <div v-if="sortedHosts.length" class="p-proxy__group">
       <div class="label p-proxy__group-label">Hosts</div>
-      <div v-for="[host, n] in hosts" :key="host" class="p-proxy__host">
-        <span class="p-proxy__host-name">{{ host }}</span>
-        <span class="tabular p-proxy__host-count">{{ n }}</span>
-      </div>
+
       <button
-        v-if="hostsAll.length > 5"
+        v-for="h in visibleHosts"
+        :key="h.host"
+        type="button"
+        class="p-proxy__host"
+        :class="{ 'is-active': hostFilter === h.host, 'is-out': !h.in_scope }"
+        :title="h.in_scope ? h.host : `${h.host} · out of scope`"
+        @click="toggleHost(h.host)"
+      >
+        <span class="p-proxy__host-name">{{ h.host }}</span>
+        <span class="tabular p-proxy__host-count">{{ h.count }}</span>
+      </button>
+
+      <button
+        v-if="sortedHosts.length > HOSTS_COLLAPSED"
         type="button"
         class="p-proxy__host-more"
         @click="hostsExpanded = !hostsExpanded"
       >
-        {{ hostsExpanded ? 'Show less' : `Show ${hostsAll.length - 5} more` }}
+        {{ hostsExpanded ? 'Show less' : `Show ${sortedHosts.length - HOSTS_COLLAPSED} more` }}
       </button>
     </div>
   </PSecondaryNav>
 
   <PMainPanel>
     <PPanelHeader
-      :breadcrumb="[{ label: 'Proxy' }, { label: 'Live capture' }]"
+      :breadcrumb="[{ label: 'Proxy' }, { label: vaults.active?.name ?? 'No vault' }]"
       title="HTTP / HTTPS proxy"
       :tabs="tabs"
       :active-tab="tab"
@@ -119,31 +287,46 @@ const hosts = computed(() =>
       <template #subtitle>
         <span class="p-proxy__subtitle">
           <PRunningPulse :paused="proxy.paused" />
-          <span>{{ proxy.paused ? 'paused' : 'listening' }} · 127.0.0.1:8080</span>
+          <span>{{ stateLabel }}</span>
           <span class="p-proxy__sep">·</span>
           <span class="tabular">{{ proxy.items.length }} reqs</span>
           <span class="p-proxy__sep">·</span>
           <span class="tabular p-proxy__err">{{ proxy.errors }} err</span>
-          <span class="p-proxy__sep">·</span>
-          <span class="tabular p-proxy__held">{{ proxy.intercepted.length }} held</span>
         </span>
       </template>
+
       <template #actions>
-        <PButton variant="ghost" @click="proxy.togglePause()">
+        <PButton variant="ghost" :disabled="toggling || !vaults.active" @click="toggleCapture">
           <template #icon>
-            <PIcon :name="proxy.paused ? 'play' : 'pause'" :size="12" />
+            <PIcon :name="proxy.capturingHere ? 'pause' : 'play'" :size="12" />
           </template>
-          {{ proxy.paused ? 'Resume' : 'Pause' }}
+          {{ toggleLabel }}
         </PButton>
-        <PButton variant="ghost"><template #icon><PIcon name="refresh" :size="12" /></template>Clear</PButton>
-        <PButton variant="secondary"><template #icon><PIcon name="external" :size="12" /></template>Export HAR</PButton>
+
+        <template v-if="confirmingClear">
+          <PButton variant="ghost" :disabled="clearing" @click="confirmingClear = false">Cancel</PButton>
+          <PButton variant="accent" :disabled="clearing" @click="clearHistory">Clear all history</PButton>
+        </template>
+
+        <PButton v-else variant="ghost" :disabled="!proxy.items.length" @click="armClear">
+          <template #icon><PIcon name="refresh" :size="12" /></template>
+          Clear
+        </PButton>
       </template>
     </PPanelHeader>
 
-    <PProxyHistoryPane v-if="tab === 'history'" />
+    <PProxyHistoryPane
+      v-if="tab === 'history'"
+      v-model:host="hostFilter"
+      :in-scope-only="scope === 'in-scope'"
+      @repeat="repeat"
+    />
+
     <PProxyInterceptPane v-else-if="tab === 'intercept'" />
-    <PProxyRepeaterPane v-else-if="tab === 'repeater'" />
-    <PProxyTimelinePane v-else />
+
+    <PProxyTimelinePane v-else-if="tab === 'timeline'" />
+
+    <PProxyRepeaterPane v-show="tab === 'repeater'" ref="repeater" />
   </PMainPanel>
 </template>
 
@@ -155,6 +338,13 @@ const hosts = computed(() =>
 
 .p-proxy__group-label {
   padding: 0 6px 6px;
+}
+
+.p-proxy__status-error {
+  margin: 8px 8px 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--err);
 }
 
 .p-proxy__scope-btn {
@@ -187,8 +377,25 @@ const hosts = computed(() =>
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  width: 100%;
   padding: 4px 8px;
   font-size: 11px;
+  text-align: left;
+  background: transparent;
+  border-radius: var(--r-2);
+}
+
+.p-proxy__host:hover {
+  background: var(--hover);
+}
+
+.p-proxy__host.is-active {
+  background: var(--active);
+}
+
+.p-proxy__host.is-out {
+  opacity: 0.55;
 }
 
 .p-proxy__host-name {
@@ -197,6 +404,10 @@ const hosts = computed(() =>
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.p-proxy__host.is-active .p-proxy__host-name {
+  color: var(--fg);
 }
 
 .p-proxy__host-count {
@@ -231,9 +442,5 @@ const hosts = computed(() =>
 
 .p-proxy__err {
   color: var(--err);
-}
-
-.p-proxy__held {
-  color: var(--accent);
 }
 </style>

@@ -18,9 +18,17 @@ defineProps<Props>()
 
 defineEmits<{ 'update:modelValue': [value: string] }>()
 
+/**
+ * Sentence-case an option value, turning `false_positive` into "False positive".
+ */
 function capitalize(s: string): string {
-  if (s === 'all') return 'All'
-  return s[0]!.toUpperCase() + s.slice(1)
+  if (s === 'all') {
+    return 'All'
+  }
+
+  const words = s.replace(/_/g, ' ')
+
+  return words[0]!.toUpperCase() + words.slice(1)
 }
 </script>
 

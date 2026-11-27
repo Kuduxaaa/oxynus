@@ -14,6 +14,8 @@ const ui = useUiStore()
 const vaults = useVaultsStore()
 
 const activeVault = computed(() => vaults.active)
+
+const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 </script>
 
 <template>
@@ -31,7 +33,7 @@ const activeVault = computed(() => vaults.active)
     <button type="button" class="p-title-bar__palette" @click="ui.openPalette()">
       <PIcon name="search" :size="13" />
       <span class="p-title-bar__palette-text">Search or run command</span>
-      <PKbd>⌘K</PKbd>
+      <PKbd>{{ paletteKey }}</PKbd>
     </button>
   </div>
 </template>

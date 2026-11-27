@@ -36,14 +36,16 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/ProxyView.vue'),
   },
   {
+    path: '/:pathMatch(.*)*',
+    redirect: '/',
+  },
+  {
     path: '/workflows',
     name: 'workflows',
     component: () => import('@/views/PlaceholderView.vue'),
     props: {
-      title: 'No workflows yet',
-      hint: 'Chain signatures into reusable scan recipes. Workflows run multiple signatures in sequence and roll up results.',
-      actionLabel: 'New workflow',
-      actionKind: 'workflow',
+      title: 'Workflows are planned',
+      hint: 'Reusable pipelines that chain engines together, for example crawl, fingerprint, then run a signature set. Not built yet; tracked in ROADMAP.md.',
     },
   },
   {
@@ -51,10 +53,8 @@ const routes: RouteRecordRaw[] = [
     name: 'notes',
     component: () => import('@/views/PlaceholderView.vue'),
     props: {
-      title: 'Notes',
-      hint: 'Plain-text notes alongside your engagement. Markdown supported.',
-      actionLabel: 'New note',
-      actionKind: 'note',
+      title: 'Notes are planned',
+      hint: 'Markdown notes attached to a vault or a target, stored with the rest of the vault. Not built yet; tracked in ROADMAP.md.',
     },
   },
 ]

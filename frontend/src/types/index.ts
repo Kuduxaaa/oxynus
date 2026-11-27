@@ -40,7 +40,7 @@ export type ScanStatus = 'QUEUED' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'CANCEL
 
 export type AssetStatus = 'NEW' | 'VERIFIED' | 'CHANGED' | 'REMOVED' | 'MONITORED'
 
-export type ScanLineLevel = 'info' | 'critical' | 'high' | 'medium' | 'low'
+export type ScanLineLevel = 'info' | 'critical' | 'high' | 'medium' | 'low' | 'warn' | 'error' | 'finding'
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'OPTIONS' | 'HEAD'
 
@@ -54,6 +54,9 @@ export interface VaultStats {
   findings: number
   critical: number
   high: number
+  medium: number
+  low: number
+  info: number
   scans_running: number
 }
 
@@ -65,11 +68,13 @@ export interface Vault {
   program_url?: string
   scope_rules: ScopeRules
   stats: VaultStats
-  last_activity: Date
+  created_at: Date | null
+  last_activity: Date | null
 }
 
 export interface Target {
   id: number
+  vault_id: number | null
   identifier: string
   target_type: TargetType
   status: TargetStatus
@@ -77,20 +82,33 @@ export interface Target {
   ip_address: string | null
   tech_stack: string[]
   risk_score: number
+  description: string | null
   last_scanned_at: Date | null
+  created_at: Date | null
   assets_count: number
   findings_count: number
+}
+
+export interface EvidenceMatch {
+  url: string | null
+  method: string | null
+  status_code: number | null
+  payload: string | null
+  payloads: Record<string, string> | null
+  extracted: Record<string, unknown> | null
 }
 
 export interface Finding {
   id: number
   target_id: number
-  scan_id: number
-  signature_id: string
+  target_identifier: string | null
+  scan_id: number | null
+  signature_pk: number | null
+  signature_id: string | null
   title: string
   severity: Severity
   status: FindingStatus
-  cvss_score: string
+  cvss_score: string | null
   cve_id?: string | null
   cwe_id?: string | null
   affected_url: string
@@ -98,7 +116,9 @@ export interface Finding {
   description: string
   poc: string
   remediation: string
+  evidence: { matches?: EvidenceMatch[]; total_matches?: number; signature_id?: string } | null
   created_at: Date
+  updated_at: Date | null
   reported_at?: Date | null
   bounty_amount?: number
 }
@@ -109,22 +129,45 @@ export interface ScanLine {
   text: string
 }
 
+export interface ScanRecord {
+  id: number
+  target_id: number
+  target_identifier: string
+  status: ScanStatus
+  url: string
+  engines: string[]
+  config: Record<string, any>
+  summary: Record<string, any>
+  error_message: string | null
+  findings_count: number
+  started_at: Date | null
+  completed_at: Date | null
+  duration_seconds: number | null
+  created_at: Date
+}
+
 export interface ProxyEntry {
   id: number
   ts: number
   method: HttpMethod
+  scheme: string
   host: string
+  port: number
   path: string
   status: number
   size: number
   dur: number
   mime: string
   is_https: boolean
+  in_scope: boolean
+  error: string | null
+  source: 'proxy' | 'replay'
   intercepted: boolean
 }
 
 export interface SignatureTemplate {
   id: string
+  pk: number
   signature_id: string
   name: string
   severity: Lowercase<Severity>
@@ -135,6 +178,8 @@ export interface SignatureTemplate {
   success_count: number
   version: string
   author: string
+  description: string
+  source: 'builtin' | 'user'
 }
 
 export type ViewKey =

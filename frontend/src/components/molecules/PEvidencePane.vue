@@ -6,7 +6,7 @@
  * Optional `highlight` array marks substrings inside the body with a critical-tone
  * mark so reviewers can spot them at a glance.
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PIcon from '../atoms/PIcon.vue'
 
 interface Props {
@@ -34,29 +34,59 @@ function escapeRegex(value: string): string {
 }
 
 const segments = computed<Segment[]>(() => {
-  if (!props.highlight.length) return [{ text: props.body, highlighted: false }]
-  const pattern = new RegExp(`(${props.highlight.map(escapeRegex).join('|')})`, 'g')
+  const needles = props.highlight.filter((value) => value !== '')
+
+  if (!needles.length) {
+    return [{ text: props.body, highlighted: false }]
+  }
+
+  const pattern = new RegExp(`(${needles.map(escapeRegex).join('|')})`, 'g')
   const parts: Segment[] = []
+
   let last = 0
   let match: RegExpExecArray | null
+
   while ((match = pattern.exec(props.body))) {
-    if (match.index > last) parts.push({ text: props.body.slice(last, match.index), highlighted: false })
+    if (match.index > last) {
+      parts.push({ text: props.body.slice(last, match.index), highlighted: false })
+    }
+
     parts.push({ text: match[1] ?? '', highlighted: true })
     last = match.index + match[0].length
   }
-  if (last < props.body.length) parts.push({ text: props.body.slice(last), highlighted: false })
+
+  if (last < props.body.length) {
+    parts.push({ text: props.body.slice(last), highlighted: false })
+  }
+
   return parts
 })
+
+const copied = ref<boolean>(false)
+
+/**
+ * Copy the pane body to the clipboard and flash a check mark.
+ */
+async function copy(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(props.body)
+
+    copied.value = true
+    window.setTimeout(() => (copied.value = false), 1200)
+  } catch {
+    copied.value = false
+  }
+}
 </script>
 
 <template>
   <div class="p-evidence-pane">
     <div class="p-evidence-pane__header">
       <span class="p-evidence-pane__dot" :style="{ background: toneColor }" />
-      <span class="label">{{ title }}</span>
+      <span class="label p-evidence-pane__title">{{ title }}</span>
       <span class="p-evidence-pane__spacer" />
-      <button type="button" class="p-evidence-pane__copy" title="Copy">
-        <PIcon name="copy" :size="11" />
+      <button type="button" class="p-evidence-pane__copy" title="Copy" @click="copy">
+        <PIcon :name="copied ? 'check' : 'copy'" :size="11" />
       </button>
     </div>
     <pre class="p-evidence-pane__body"><template v-for="(seg, i) in segments" :key="i"><mark v-if="seg.highlighted" class="p-evidence-pane__mark">{{ seg.text }}</mark><template v-else>{{ seg.text }}</template></template></pre>
@@ -84,6 +114,13 @@ const segments = computed<Segment[]>(() => {
   width: 6px;
   height: 6px;
   border-radius: 999px;
+}
+
+.p-evidence-pane__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .p-evidence-pane__spacer {

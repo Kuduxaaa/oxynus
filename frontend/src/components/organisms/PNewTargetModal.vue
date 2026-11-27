@@ -1,29 +1,38 @@
 <script setup lang="ts">
 /**
- * "New target" modal — adds an asset to the targets store.
+ * "New target" modal: adds a host, URL, or wildcard to the active vault.
+ *
+ * Submits via the targets store and shows backend errors (such as a target
+ * outside the vault scope) inline. Two-way bound via `v-model:open`.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PModal from '../atoms/PModal.vue'
 import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
 import PButton from '../atoms/PButton.vue'
 import { useTargetsStore } from '@/stores/targets'
-import type { Target, TargetType } from '@/types'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
+import type { TargetType } from '@/types'
 
 interface Props {
   open: boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const targets = useTargetsStore()
+const vaults = useVaultsStore()
+const ui = useUiStore()
 
 const identifier = ref<string>('')
 const targetType = ref<TargetType>('WEB')
 const description = ref<string>('')
+const submitting = ref<boolean>(false)
+const error = ref<string | null>(null)
 
 const TYPE_OPTIONS = [
   { value: 'WEB', label: 'Web application' },
@@ -34,7 +43,22 @@ const TYPE_OPTIONS = [
   { value: 'OTHER', label: 'Other' },
 ]
 
-const canSubmit = computed<boolean>(() => identifier.value.trim() !== '')
+const modalDescription = computed<string>(() =>
+  vaults.active
+    ? `Add a host, endpoint, or asset to scan within ${vaults.active.name}.`
+    : 'Add a host, endpoint, or asset to scan within this vault.',
+)
+
+const canSubmit = computed<boolean>(() => identifier.value.trim() !== '' && !submitting.value)
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) {
+      error.value = null
+    }
+  },
+)
 
 function close(): void {
   emit('update:open', false)
@@ -44,28 +68,32 @@ function reset(): void {
   identifier.value = ''
   targetType.value = 'WEB'
   description.value = ''
+  error.value = null
 }
 
-function submit(): void {
-  if (!canSubmit.value) return
-  const id = Math.max(0, ...targets.items.map((t) => t.id)) + 1
-  const target: Target = {
-    id,
-    identifier: identifier.value.trim(),
-    target_type: targetType.value,
-    status: 'ACTIVE',
-    is_wildcard: identifier.value.includes('*'),
-    ip_address: null,
-    tech_stack: [],
-    risk_score: 0,
-    last_scanned_at: null,
-    assets_count: 0,
-    findings_count: 0,
+async function submit(): Promise<void> {
+  if (!canSubmit.value) {
+    return
   }
-  targets.items.push(target)
-  targets.setActive(target.id)
-  reset()
-  close()
+
+  submitting.value = true
+  error.value = null
+
+  try {
+    const target = await targets.create({
+      identifier: identifier.value.trim(),
+      target_type: targetType.value,
+      description: description.value.trim() || null,
+    })
+
+    ui.notify(`Target ${target.identifier} added`)
+    reset()
+    close()
+  } catch (failure) {
+    error.value = failure instanceof Error ? failure.message : 'Cannot add the target'
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -73,11 +101,11 @@ function submit(): void {
   <PModal
     :open="open"
     title="New target"
-    description="Add a host, endpoint, or asset to scan within this vault."
+    :description="modalDescription"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField label="Identifier" required hint="Domain, URL, or wildcard. e.g., api.acme.io or *.acme.com">
-      <PInput v-model="identifier" placeholder="api.acme.io" mono autofocus />
+    <PFormField label="Identifier" required hint="Domain, URL, or wildcard. e.g., api.example.com or *.example.com">
+      <PInput v-model="identifier" placeholder="api.example.com" mono autofocus />
     </PFormField>
 
     <PFormField label="Type">
@@ -88,9 +116,21 @@ function submit(): void {
       <PInput v-model="description" placeholder="Public REST API used by the mobile app" />
     </PFormField>
 
+    <div v-if="error" class="p-new-target__error" role="alert">{{ error }}</div>
+
     <template #footer>
       <PButton variant="ghost" @click="close">Cancel</PButton>
-      <PButton variant="accent" :disabled="!canSubmit" @click="submit">Add target</PButton>
+      <PButton variant="accent" :disabled="!canSubmit" @click="submit">
+        {{ submitting ? 'Adding…' : 'Add target' }}
+      </PButton>
     </template>
   </PModal>
 </template>
+
+<style scoped>
+.p-new-target__error {
+  font-size: var(--t-sm);
+  color: var(--err);
+  line-height: 1.5;
+}
+</style>

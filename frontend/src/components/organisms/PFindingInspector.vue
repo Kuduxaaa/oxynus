@@ -3,24 +3,49 @@
  * Right-side finding inspector — overview / evidence / fix / timeline tabs.
  *
  * Reads the inspected finding from the store and renders nothing when no
- * finding is selected.
+ * finding is selected. Triage actions (validate, report, severity and status
+ * changes, delete) go straight to the findings store.
  */
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import PIcon from '../atoms/PIcon.vue'
 import PIconButton from '../atoms/PIconButton.vue'
 import PSeverityBadge from '../atoms/PSeverityBadge.vue'
 import PStatusPill from '../atoms/PStatusPill.vue'
 import PCodeBlock from '../atoms/PCodeBlock.vue'
 import PButton from '../atoms/PButton.vue'
+import PSelect from '../atoms/PSelect.vue'
 import PKeyValue from '../molecules/PKeyValue.vue'
 import PEvidencePane from '../molecules/PEvidencePane.vue'
-import { useFindingsStore } from '@/stores/findings'
+import { useFindingsStore, type FindingPatch } from '@/stores/findings'
+import { useScansStore } from '@/stores/scans'
+import { useTemplatesStore } from '@/stores/templates'
+import { useUiStore } from '@/stores/ui'
 import { fmtRel } from '@/utils/time'
+import type { EvidenceMatch, Finding, FindingStatus, Severity } from '@/types'
 
 type InspectorTab = 'overview' | 'evidence' | 'remediation' | 'history'
 
+interface Reference {
+  label: string
+  href: string
+}
+
+interface TimelineEvent {
+  at: Date
+  who: string
+  text: string
+}
+
 const findings = useFindingsStore()
+const scans = useScansStore()
+const templates = useTemplatesStore()
+const ui = useUiStore()
+const router = useRouter()
+
 const tab = ref<InspectorTab>('overview')
+const busy = ref<boolean>(false)
+const confirmingDelete = ref<boolean>(false)
 
 const TABS: { id: InspectorTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -29,59 +54,250 @@ const TABS: { id: InspectorTab; label: string }[] = [
   { id: 'history', label: 'Timeline' },
 ]
 
-const REQUEST_BODY = `GET /v2/users?q=1' HTTP/1.1
-Host: api.acme.io
-Authorization: Bearer eyJhbGciOiJIUzI1Ni...
-User-Agent: phantom/1.0
-Accept: */*
-`
+const SEVERITY_OPTIONS = [
+  { value: 'CRITICAL', label: 'Critical' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'LOW', label: 'Low' },
+  { value: 'INFO', label: 'Info' },
+]
 
-const RESPONSE_BODY = `HTTP/1.1 500 Internal Server Error
-Content-Type: application/json
-Content-Length: 187
-Server: nginx/1.24.0
+const STATUS_OPTIONS = [
+  { value: 'NEW', label: 'New' },
+  { value: 'TRIAGING', label: 'Triaging' },
+  { value: 'VALIDATED', label: 'Validated' },
+  { value: 'REPORTED', label: 'Reported' },
+  { value: 'ACCEPTED', label: 'Accepted' },
+  { value: 'RESOLVED', label: 'Resolved' },
+  { value: 'DUPLICATE', label: 'Duplicate' },
+  { value: 'FALSE_POSITIVE', label: 'False positive' },
+  { value: 'WONT_FIX', label: "Won't fix" },
+]
 
-{
-  "error": "internal_error",
-  "message": "PostgreSQL ERROR: unterminated quoted string at or near \\"1''\\""
+const finding = computed<Finding | null>(() => findings.inspected)
+
+const matches = computed<EvidenceMatch[]>(() => finding.value?.evidence?.matches ?? [])
+const totalMatches = computed<number>(() => finding.value?.evidence?.total_matches ?? matches.value.length)
+
+const hasEvidence = computed<boolean>(() => matches.value.length > 0 || !!finding.value?.poc)
+
+/**
+ * External references derived from the finding's CWE and CVE identifiers.
+ */
+const references = computed<Reference[]>(() => {
+  const refs: Reference[] = []
+  const cwe = finding.value?.cwe_id?.match(/\d+/)?.[0]
+  const cve = finding.value?.cve_id
+
+  if (cwe) {
+    refs.push({ label: `CWE-${cwe}`, href: `https://cwe.mitre.org/data/definitions/${cwe}.html` })
+  }
+
+  if (cve) {
+    refs.push({ label: cve, href: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve)}` })
+  }
+
+  return refs
+})
+
+/**
+ * Timeline built from the timestamps the backend records, newest first.
+ */
+const timeline = computed<TimelineEvent[]>(() => {
+  const f = finding.value
+
+  if (!f) {
+    return []
+  }
+
+  const source = f.scan_id !== null ? `scan #${f.scan_id}` : 'manual'
+  const events: TimelineEvent[] = [{ at: f.created_at, who: source, text: 'Finding recorded' }]
+
+  if (f.updated_at && f.updated_at.getTime() - f.created_at.getTime() > 1000) {
+    events.push({ at: f.updated_at, who: 'triage', text: `Last updated · status ${statusLabel(f.status)}` })
+  }
+
+  if (f.reported_at) {
+    events.push({ at: f.reported_at, who: 'triage', text: 'Marked as reported' })
+  }
+
+  return events.sort((a, b) => b.at.getTime() - a.at.getTime())
+})
+
+watch(
+  () => findings.inspectedId,
+  () => {
+    confirmingDelete.value = false
+  },
+)
+
+function statusLabel(status: FindingStatus): string {
+  return status.replace(/_/g, ' ').toLowerCase()
 }
-`
 
-const TIMELINE = [
-  { when: 'just now', who: 'system', text: 'Finding created from scan #9001' },
-  { when: '8m ago', who: 'system', text: 'Re-test queued — awaiting capacity' },
-  { when: '12m ago', who: 'kuduxaaa', text: 'Status changed: NEW → TRIAGING' },
-  { when: '14m ago', who: 'kuduxaaa', text: 'Comment: "Confirmed reproducible. CWE-89."' },
-  { when: '18m ago', who: 'system', text: 'Linked to signature sql-injection-error-based v1.4' },
-] as const
+/**
+ * Request line shown as the evidence pane title.
+ */
+function matchTitle(match: EvidenceMatch, index: number): string {
+  return `#${index + 1} · ${match.method ?? 'GET'} ${match.status_code ?? ''}`.trim()
+}
 
-const REFERENCES = [
-  ['CWE-89: SQL Injection', 'cwe.mitre.org/data/definitions/89'],
-  ['OWASP Top 10 — A03:2021 Injection', 'owasp.org/Top10/A03_2021-Injection'],
-  ['SQLAlchemy: Using parameters', 'docs.sqlalchemy.org/en/20/core/tutorial.html'],
-] as const
+/**
+ * Plain-text body of one evidence match.
+ */
+function matchBody(match: EvidenceMatch): string {
+  const lines = [`${match.method ?? 'GET'} ${match.url ?? '—'}`]
+
+  if (match.status_code !== null && match.status_code !== undefined) {
+    lines.push(`HTTP ${match.status_code}`)
+  }
+
+  if (match.payload) {
+    lines.push('', `payload: ${match.payload}`)
+  }
+
+  for (const [name, value] of Object.entries(match.payloads ?? {})) {
+    lines.push(`${name}: ${value}`)
+  }
+
+  return lines.join('\n')
+}
+
+function extractedEntries(match: EvidenceMatch): [string, string][] {
+  return Object.entries(match.extracted ?? {}).map(([key, value]) => [
+    key,
+    typeof value === 'string' ? value : JSON.stringify(value),
+  ])
+}
 
 function close(): void {
   findings.inspect(null)
+}
+
+/**
+ * Apply a triage change and surface failures as a toast.
+ */
+async function patch(change: FindingPatch, message?: string): Promise<void> {
+  if (!finding.value || busy.value) {
+    return
+  }
+
+  busy.value = true
+
+  try {
+    await findings.update(finding.value.id, change)
+
+    if (message) {
+      ui.notify(message)
+    }
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    busy.value = false
+  }
+}
+
+function setSeverity(value: string): void {
+  void patch({ severity: value as Severity })
+}
+
+function setStatus(value: string): void {
+  void patch({ status: value as FindingStatus })
+}
+
+function retest(): void {
+  if (finding.value) {
+    ui.open('scan', { targetId: finding.value.target_id })
+  }
+}
+
+/**
+ * Open the signature that produced this finding in the signatures view.
+ */
+async function viewTemplate(): Promise<void> {
+  const pk = finding.value?.signature_pk
+
+  if (pk === null || pk === undefined) {
+    return
+  }
+
+  try {
+    if (!templates.loaded) {
+      await templates.load()
+    }
+
+    await templates.setActive(String(pk))
+    await router.push('/signatures')
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
+async function viewScan(): Promise<void> {
+  const scanId = finding.value?.scan_id
+
+  if (scanId === null || scanId === undefined) {
+    return
+  }
+
+  try {
+    await router.push('/scans')
+    await scans.open(scanId)
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
+async function remove(): Promise<void> {
+  if (!finding.value || busy.value) {
+    return
+  }
+
+  busy.value = true
+
+  try {
+    await findings.remove(finding.value.id)
+    ui.notify('Finding deleted')
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    busy.value = false
+    confirmingDelete.value = false
+  }
 }
 </script>
 
 <template>
   <Transition name="p-finding-inspector">
-    <aside v-if="findings.inspected" class="p-finding-inspector">
+    <aside v-if="finding" class="p-finding-inspector">
     <header class="p-finding-inspector__head">
-      <PSeverityBadge :level="findings.inspected.severity" />
+      <PSeverityBadge :level="finding.severity" />
+
       <div class="p-finding-inspector__head-body">
-        <div class="p-finding-inspector__title">{{ findings.inspected.title }}</div>
+        <div class="p-finding-inspector__title">{{ finding.title }}</div>
+
         <div class="p-finding-inspector__meta">
-          <PStatusPill :status="findings.inspected.status" />
-          <span class="p-finding-inspector__cwe">{{ findings.inspected.cwe_id }}</span>
-          <span>·</span>
-          <span class="p-finding-inspector__cvss">CVSS {{ findings.inspected.cvss_score }}</span>
-          <span>·</span>
-          <span>created {{ fmtRel(findings.inspected.created_at) }}</span>
+          <PStatusPill :status="finding.status" />
+
+          <template v-if="finding.cwe_id">
+            <span class="p-finding-inspector__cwe">{{ finding.cwe_id }}</span>
+            <span>·</span>
+          </template>
+
+          <template v-if="finding.cvss_score">
+            <span class="p-finding-inspector__cvss">CVSS {{ finding.cvss_score }}</span>
+            <span>·</span>
+          </template>
+
+          <template v-if="finding.target_identifier">
+            <span class="p-finding-inspector__cwe">{{ finding.target_identifier }}</span>
+            <span>·</span>
+          </template>
+
+          <span>created {{ fmtRel(finding.created_at) }}</span>
         </div>
       </div>
+
       <PIconButton tooltip="Close" shortcut="esc" tooltip-position="left" @click="close">
         <PIcon name="close" :size="14" />
       </PIconButton>
@@ -103,34 +319,73 @@ function close(): void {
     <div class="p-finding-inspector__body">
       <template v-if="tab === 'overview'">
         <div class="p-finding-inspector__stats">
-          <PKeyValue label="Severity" :value="findings.inspected.severity" />
-          <PKeyValue label="CVSS" :value="findings.inspected.cvss_score" divider />
-          <PKeyValue label="CWE" :value="findings.inspected.cwe_id ?? '—'" />
-          <PKeyValue label="Status" :value="findings.inspected.status.replace('_', ' ').toLowerCase()" divider />
+          <PKeyValue label="Severity" :value="finding.severity" />
+          <PKeyValue label="CVSS" :value="finding.cvss_score ?? '—'" divider />
+          <PKeyValue label="CWE" :value="finding.cwe_id ?? '—'" />
+          <PKeyValue label="Status" :value="statusLabel(finding.status)" divider />
+        </div>
+
+        <div class="p-finding-inspector__block">
+          <div class="label">Triage</div>
+
+          <div class="p-finding-inspector__triage">
+            <PSelect
+              :model-value="finding.severity"
+              :options="SEVERITY_OPTIONS"
+              :disabled="busy"
+              size="sm"
+              @update:model-value="setSeverity"
+            />
+
+            <PSelect
+              :model-value="finding.status"
+              :options="STATUS_OPTIONS"
+              :disabled="busy"
+              size="sm"
+              @update:model-value="setStatus"
+            />
+          </div>
         </div>
 
         <div class="p-finding-inspector__block">
           <div class="label">Description</div>
-          <p class="p-finding-inspector__prose">{{ findings.inspected.description }}</p>
+          <p v-if="finding.description" class="p-finding-inspector__prose">{{ finding.description }}</p>
+          <p v-else class="p-finding-inspector__muted">No description recorded.</p>
         </div>
 
-        <div class="p-finding-inspector__block">
+        <div v-if="finding.affected_url" class="p-finding-inspector__block">
           <div class="label">Affected URL</div>
-          <PCodeBlock>{{ findings.inspected.affected_url }}</PCodeBlock>
+          <PCodeBlock>{{ finding.affected_url }}</PCodeBlock>
         </div>
 
-        <div v-if="findings.inspected.affected_parameter" class="p-finding-inspector__block">
+        <div v-if="finding.affected_parameter" class="p-finding-inspector__block">
           <div class="label">Parameter</div>
-          <code class="p-finding-inspector__param">{{ findings.inspected.affected_parameter }}</code>
+          <code class="p-finding-inspector__param">{{ finding.affected_parameter }}</code>
         </div>
 
         <div class="p-finding-inspector__block">
           <div class="label">Detected by</div>
+
           <div class="p-finding-inspector__signature">
             <PIcon name="signature" :size="14" />
-            <span class="p-finding-inspector__sig-id">{{ findings.inspected.signature_id }}</span>
+            <span class="p-finding-inspector__sig-id">{{ finding.signature_id ?? 'Recorded manually' }}</span>
             <span class="p-finding-inspector__spacer" />
-            <button type="button" class="p-finding-inspector__view-template">
+
+            <button
+              v-if="finding.scan_id !== null"
+              type="button"
+              class="p-finding-inspector__view-template"
+              @click="viewScan"
+            >
+              scan #{{ finding.scan_id }} <PIcon name="arrow-right" :size="10" />
+            </button>
+
+            <button
+              v-if="finding.signature_pk !== null"
+              type="button"
+              class="p-finding-inspector__view-template"
+              @click="viewTemplate"
+            >
               view template <PIcon name="arrow-right" :size="10" />
             </button>
           </div>
@@ -138,57 +393,75 @@ function close(): void {
       </template>
 
       <template v-if="tab === 'evidence'">
-        <div class="label">Side-by-side evidence</div>
-        <div class="p-finding-inspector__evidence">
-          <PEvidencePane title="Request" tone="request" :body="REQUEST_BODY" />
-          <PEvidencePane
-            title="Response"
-            tone="response"
-            :body="RESPONSE_BODY"
-            :highlight="['PostgreSQL ERROR', 'SQL syntax', 'AKIA']"
-          />
-        </div>
-        <div class="p-finding-inspector__block">
-          <div class="label">Reproduction</div>
-          <PCodeBlock multiline>{{ findings.inspected.poc }}</PCodeBlock>
-        </div>
-        <div class="p-finding-inspector__block">
-          <div class="label">Extracted</div>
-          <div class="p-finding-inspector__extract">
-            <span class="p-finding-inspector__extract-key">error_message</span> =
-            <span class="p-finding-inspector__extract-val">"PostgreSQL ERROR: unterminated quoted string..."</span>
+        <p v-if="!hasEvidence" class="p-finding-inspector__muted">
+          No evidence recorded for this finding.
+        </p>
+
+        <template v-if="matches.length">
+          <div class="label">
+            Matched requests
+            <template v-if="totalMatches > matches.length"> · {{ matches.length }} of {{ totalMatches }}</template>
           </div>
+
+          <div class="p-finding-inspector__evidence">
+            <div v-for="(match, i) in matches" :key="i" class="p-finding-inspector__match">
+              <PEvidencePane
+                :title="matchTitle(match, i)"
+                tone="request"
+                :body="matchBody(match)"
+                :highlight="match.payload ? [match.payload] : []"
+              />
+
+              <div v-if="extractedEntries(match).length" class="p-finding-inspector__extract">
+                <div v-for="[key, value] in extractedEntries(match)" :key="key">
+                  <span class="p-finding-inspector__extract-key">{{ key }}</span> =
+                  <span class="p-finding-inspector__extract-val">{{ value }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <div v-if="finding.poc" class="p-finding-inspector__block">
+          <div class="label">Reproduction</div>
+          <PCodeBlock multiline>{{ finding.poc }}</PCodeBlock>
         </div>
       </template>
 
       <template v-if="tab === 'remediation'">
         <div class="p-finding-inspector__block">
           <div class="label">Suggested fix</div>
-          <p class="p-finding-inspector__prose">{{ findings.inspected.remediation }}</p>
+          <p v-if="finding.remediation" class="p-finding-inspector__prose">{{ finding.remediation }}</p>
+          <p v-else class="p-finding-inspector__muted">No remediation recorded.</p>
         </div>
-        <div class="p-finding-inspector__block">
+
+        <div v-if="references.length" class="p-finding-inspector__block">
           <div class="label">References</div>
+
           <a
-            v-for="(r, i) in REFERENCES"
-            :key="i"
-            href="#"
+            v-for="r in references"
+            :key="r.href"
+            :href="r.href"
+            target="_blank"
+            rel="noopener noreferrer"
             class="p-finding-inspector__ref"
           >
             <PIcon name="external" :size="11" />
-            <span class="p-finding-inspector__ref-label">{{ r[0] }}</span>
-            <span class="p-finding-inspector__ref-url">{{ r[1] }}</span>
+            <span class="p-finding-inspector__ref-label">{{ r.label }}</span>
+            <span class="p-finding-inspector__ref-url">{{ r.href.replace(/^https:\/\//, '') }}</span>
           </a>
         </div>
       </template>
 
       <template v-if="tab === 'history'">
         <ol class="p-finding-inspector__timeline">
-          <li v-for="(e, i) in TIMELINE" :key="i" class="p-finding-inspector__t-row">
-            <span class="p-finding-inspector__t-when">{{ e.when }}</span>
+          <li v-for="(e, i) in timeline" :key="i" class="p-finding-inspector__t-row">
+            <span class="p-finding-inspector__t-when">{{ fmtRel(e.at) }}</span>
             <span class="p-finding-inspector__t-dot" />
+
             <div class="p-finding-inspector__t-body">
               <div class="p-finding-inspector__t-text">{{ e.text }}</div>
-              <div class="p-finding-inspector__t-who">{{ e.who }}</div>
+              <div class="p-finding-inspector__t-who">{{ e.who }} · {{ e.at.toLocaleString() }}</div>
             </div>
           </li>
         </ol>
@@ -196,19 +469,43 @@ function close(): void {
     </div>
 
     <footer class="p-finding-inspector__foot">
-      <PButton variant="ghost">
-        <template #icon><PIcon name="check" :size="12" /></template>
-        Validate
-      </PButton>
-      <PButton variant="ghost">
-        <template #icon><PIcon name="refresh" :size="12" /></template>
-        Re-test
-      </PButton>
-      <span class="p-finding-inspector__spacer" />
-      <PButton variant="primary">
-        <template #icon><PIcon name="external" :size="12" /></template>
-        Report
-      </PButton>
+      <template v-if="confirmingDelete">
+        <span class="p-finding-inspector__confirm">Delete this finding?</span>
+        <span class="p-finding-inspector__spacer" />
+        <PButton variant="ghost" :disabled="busy" @click="confirmingDelete = false">Keep</PButton>
+        <PButton variant="accent" :disabled="busy" @click="remove">Delete</PButton>
+      </template>
+
+      <template v-else>
+        <PButton
+          variant="ghost"
+          :disabled="busy || finding.status === 'VALIDATED'"
+          @click="patch({ status: 'VALIDATED' }, 'Finding validated')"
+        >
+          <template #icon><PIcon name="check" :size="12" /></template>
+          Validate
+        </PButton>
+
+        <PButton variant="ghost" @click="retest">
+          <template #icon><PIcon name="refresh" :size="12" /></template>
+          Re-test
+        </PButton>
+
+        <PIconButton tooltip="Delete finding" @click="confirmingDelete = true">
+          <PIcon name="close" :size="12" />
+        </PIconButton>
+
+        <span class="p-finding-inspector__spacer" />
+
+        <PButton
+          variant="primary"
+          :disabled="busy || finding.status === 'REPORTED'"
+          @click="patch({ status: 'REPORTED' }, 'Finding marked as reported')"
+        >
+          <template #icon><PIcon name="external" :size="12" /></template>
+          Report
+        </PButton>
+      </template>
     </footer>
     </aside>
   </Transition>
@@ -468,5 +765,32 @@ function close(): void {
   padding: 10px 16px;
   border-top: 1px solid var(--line);
   background: var(--bg);
+}
+
+.p-finding-inspector__triage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.p-finding-inspector__muted {
+  font-size: var(--t-sm);
+  color: var(--fg-subtle);
+  margin: 0;
+}
+
+.p-finding-inspector__match {
+  display: grid;
+  gap: 6px;
+}
+
+.p-finding-inspector__extract {
+  word-break: break-all;
+}
+
+.p-finding-inspector__confirm {
+  align-self: center;
+  font-size: var(--t-sm);
+  color: var(--fg);
 }
 </style>

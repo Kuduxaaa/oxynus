@@ -1,0 +1,116 @@
+/**
+ * Typed endpoint functions, one group per backend resource.
+ */
+
+import { http } from './http'
+import type {
+  EngineInfo,
+  Finding,
+  FindingInput,
+  FindingPatch,
+  FindingStatus,
+  FlowDetail,
+  FlowSummary,
+  HostSummary,
+  ProxyStatus,
+  ReplayInput,
+  Scan,
+  ScanDetail,
+  ScanInput,
+  Severity,
+  Signature,
+  SignatureDetail,
+  SignatureSource,
+  SystemInfo,
+  Target,
+  TargetInput,
+  TargetPatch,
+  ValidationReport,
+  Vault,
+  VaultInput,
+} from './types'
+
+export const systemApi = {
+  info: () => http.get<SystemInfo>('/system/info'),
+}
+
+export const vaultsApi = {
+  list: () => http.get<Vault[]>('/vaults'),
+  get: (id: number) => http.get<Vault>(`/vaults/${id}`),
+  create: (input: VaultInput) => http.post<Vault>('/vaults', input),
+  update: (id: number, input: Partial<VaultInput>) => http.patch<Vault>(`/vaults/${id}`, input),
+  remove: (id: number) => http.delete(`/vaults/${id}`),
+}
+
+export const targetsApi = {
+  list: (vaultId: number) => http.get<Target[]>(`/vaults/${vaultId}/targets`),
+  create: (vaultId: number, input: TargetInput) => http.post<Target>(`/vaults/${vaultId}/targets`, input),
+  update: (vaultId: number, id: number, input: TargetPatch) =>
+    http.patch<Target>(`/vaults/${vaultId}/targets/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/targets/${id}`),
+}
+
+export interface FindingQuery {
+  severity?: Severity[]
+  status?: FindingStatus[]
+  target_id?: number
+  search?: string
+}
+
+export const findingsApi = {
+  list: (vaultId: number, query: FindingQuery = {}) =>
+    http.get<Finding[]>(`/vaults/${vaultId}/findings`, { ...query }),
+  create: (vaultId: number, input: FindingInput) => http.post<Finding>(`/vaults/${vaultId}/findings`, input),
+  update: (vaultId: number, id: number, input: FindingPatch) =>
+    http.patch<Finding>(`/vaults/${vaultId}/findings/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/findings/${id}`),
+}
+
+export const scansApi = {
+  engines: () => http.get<EngineInfo[]>('/engines'),
+  list: (vaultId: number) => http.get<Scan[]>(`/vaults/${vaultId}/scans`),
+  get: (vaultId: number, id: number) => http.get<ScanDetail>(`/vaults/${vaultId}/scans/${id}`),
+  create: (vaultId: number, input: ScanInput) => http.post<Scan>(`/vaults/${vaultId}/scans`, input),
+  cancel: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/cancel`),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scans/${id}`),
+}
+
+export interface SignatureQuery {
+  search?: string
+  category?: string
+  source?: SignatureSource
+  active?: boolean
+}
+
+export const signaturesApi = {
+  list: (query: SignatureQuery = {}) => http.get<Signature[]>('/signatures', { ...query }),
+  get: (id: number) => http.get<SignatureDetail>(`/signatures/${id}`),
+  validate: (template: string) => http.post<ValidationReport>('/signatures/validate', { template }),
+  create: (template: string) => http.post<SignatureDetail>('/signatures', { template }),
+  update: (id: number, input: { template?: string; is_active?: boolean }) =>
+    http.patch<SignatureDetail>(`/signatures/${id}`, input),
+  remove: (id: number) => http.delete(`/signatures/${id}`),
+}
+
+export interface FlowQuery {
+  before_id?: number
+  in_scope?: boolean
+  host?: string
+  method?: string
+  status_class?: number
+  search?: string
+  limit?: number
+}
+
+export const proxyApi = {
+  status: () => http.get<ProxyStatus>('/proxy/status'),
+  start: (vaultId: number) => http.post<ProxyStatus>('/proxy/start', { vault_id: vaultId }),
+  stop: () => http.post<ProxyStatus>('/proxy/stop'),
+  setVault: (vaultId: number) => http.put<ProxyStatus>('/proxy/vault', { vault_id: vaultId }),
+  flows: (vaultId: number, query: FlowQuery = {}) =>
+    http.get<FlowSummary[]>(`/vaults/${vaultId}/flows`, { ...query }),
+  flow: (vaultId: number, id: number) => http.get<FlowDetail>(`/vaults/${vaultId}/flows/${id}`),
+  hosts: (vaultId: number) => http.get<HostSummary[]>(`/vaults/${vaultId}/flows/hosts`),
+  clear: (vaultId: number) => http.delete<{ deleted: number }>(`/vaults/${vaultId}/flows`),
+  replay: (vaultId: number, input: ReplayInput) => http.post<FlowDetail>(`/vaults/${vaultId}/replay`, input),
+}

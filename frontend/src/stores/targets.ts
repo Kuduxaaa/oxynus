@@ -1,27 +1,147 @@
 /**
- * Targets store — discovered hosts within the active vault.
+ * Targets of the active vault.
  */
 
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import { targets as seed } from '@/data/mock'
-import type { Target } from '@/types'
+import { computed, ref, watch } from 'vue'
+import { lower, toTarget } from '@/api/adapters'
+import { realtime } from '@/api/realtime'
+import { targetsApi } from '@/api/resources'
+import type { Target as TargetDto, TargetStatus as ApiTargetStatus, TargetType as ApiTargetType } from '@/api/types'
+import type { Target, TargetStatus, TargetType } from '@/types'
+import { useVaultsStore } from './vaults'
+
+export interface TargetPatch {
+  status?: TargetStatus
+  target_type?: TargetType
+  description?: string | null
+}
 
 export const useTargetsStore = defineStore('targets', () => {
-  const items = ref<Target[]>(seed)
-  const activeId = ref<number>(seed[0]?.id ?? 0)
+  const vaults = useVaultsStore()
 
-  const active = computed<Target | undefined>(() =>
-    items.value.find((t) => t.id === activeId.value),
-  )
+  const items = ref<Target[]>([])
+  const activeId = ref<number | null>(null)
+  const loading = ref(false)
+
+  const active = computed<Target | undefined>(() => items.value.find((target) => target.id === activeId.value))
+
+  async function load(): Promise<void> {
+    const vaultId = vaults.activeId
+
+    items.value = []
+    activeId.value = null
+
+    if (vaultId === null) {
+      return
+    }
+
+    loading.value = true
+
+    try {
+      const list = (await targetsApi.list(vaultId)).map(toTarget)
+
+      if (vaultId === vaults.activeId) {
+        items.value = list
+        activeId.value = list[0]?.id ?? null
+      }
+    } finally {
+      loading.value = false
+    }
+  }
 
   function setActive(id: number): void {
     activeId.value = id
   }
 
   function byId(id: number): Target | undefined {
-    return items.value.find((t) => t.id === id)
+    return items.value.find((target) => target.id === id)
   }
 
-  return { items, activeId, active, setActive, byId }
+  async function create(input: { identifier: string; target_type: TargetType; description?: string | null }): Promise<Target> {
+    const vaultId = requireVault()
+
+    const target = toTarget(
+      await targetsApi.create(vaultId, {
+        identifier:  input.identifier,
+        target_type: lower<ApiTargetType>(input.target_type),
+        description: input.description ?? null,
+      }),
+    )
+
+    if (vaultId === vaults.activeId) {
+      upsert(target)
+      activeId.value = target.id
+    }
+
+    return target
+  }
+
+  async function update(id: number, patch: TargetPatch): Promise<Target> {
+    const vaultId = requireVault()
+
+    const target = toTarget(
+      await targetsApi.update(vaultId, id, {
+        status:      patch.status ? lower<ApiTargetStatus>(patch.status) : undefined,
+        target_type: patch.target_type ? lower<ApiTargetType>(patch.target_type) : undefined,
+        description: patch.description,
+      }),
+    )
+
+    if (vaultId === vaults.activeId) {
+      upsert(target)
+    }
+
+    return target
+  }
+
+  async function remove(id: number): Promise<void> {
+    const vaultId = requireVault()
+
+    await targetsApi.remove(vaultId, id)
+
+    if (vaultId === vaults.activeId) {
+      drop(id)
+    }
+  }
+
+  function requireVault(): number {
+    if (vaults.activeId === null) {
+      throw new Error('Open a vault first')
+    }
+
+    return vaults.activeId
+  }
+
+  function upsert(target: Target): void {
+    const index = items.value.findIndex((item) => item.id === target.id)
+
+    if (index === -1) {
+      items.value.push(target)
+      items.value.sort((a, b) => a.identifier.localeCompare(b.identifier))
+    } else {
+      items.value[index] = target
+    }
+  }
+
+  function drop(id: number): void {
+    items.value = items.value.filter((target) => target.id !== id)
+
+    if (activeId.value === id) {
+      activeId.value = items.value[0]?.id ?? null
+    }
+  }
+
+  function belongs(vaultId: number | null): boolean {
+    return vaultId !== null && vaultId === vaults.activeId
+  }
+
+  realtime.on('target.created', (m) => belongs(m.vault_id) && upsert(toTarget(m.data as TargetDto)))
+  realtime.on('target.updated', (m) => belongs(m.vault_id) && upsert(toTarget(m.data as TargetDto)))
+  realtime.on('target.deleted', (m) => belongs(m.vault_id) && drop((m.data as { id: number }).id))
+  realtime.on('reconnected', () => void load())
+
+  watch(() => vaults.activeId, load, { immediate: true })
+
+  return { items, activeId, active, loading, load, setActive, byId, create, update, remove }
 })

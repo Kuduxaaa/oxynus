@@ -1,49 +1,62 @@
 <script setup lang="ts">
 /**
- * "New vault" modal — creates a Vault entry from name, platform, and target domain.
+ * "New vault" modal: creates a vault from name, platform, target domain,
+ * and optional program URL and scope rules.
  *
- * Submits via the vaults store. Two-way bound via `v-model:open`.
+ * Submits via the vaults store and shows backend errors inline.
+ * Two-way bound via `v-model:open`.
  */
 import { computed, ref, watch } from 'vue'
 import PModal from '../atoms/PModal.vue'
 import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
+import PTextarea from '../atoms/PTextarea.vue'
 import PButton from '../atoms/PButton.vue'
 import { useVaultsStore } from '@/stores/vaults'
-import type { PlatformType, Vault } from '@/types'
+import { useUiStore } from '@/stores/ui'
+import type { Platform } from '@/api/types'
 
 interface Props {
   open: boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const vaults = useVaultsStore()
+const ui = useUiStore()
 
 const name = ref<string>('')
-const platform = ref<PlatformType>('HACKERONE')
+const platform = ref<Platform>('hackerone')
 const targetDomain = ref<string>('')
 const programUrl = ref<string>('')
+const scopeIn = ref<string>('')
+const scopeOut = ref<string>('')
+const submitting = ref<boolean>(false)
+const error = ref<string | null>(null)
 
 const PLATFORM_OPTIONS = [
-  { value: 'HACKERONE', label: 'HackerOne' },
-  { value: 'BUGCROWD', label: 'Bugcrowd' },
-  { value: 'INTIGRITI', label: 'Intigriti' },
-  { value: 'YESWEHACK', label: 'YesWeHack' },
-  { value: 'CUSTOM', label: 'Custom' },
+  { value: 'hackerone', label: 'HackerOne' },
+  { value: 'bugcrowd', label: 'Bugcrowd' },
+  { value: 'intigriti', label: 'Intigriti' },
+  { value: 'yeswehack', label: 'YesWeHack' },
+  { value: 'custom', label: 'Custom' },
 ]
 
-watch(
-  () => name.value,
-  () => {
-    /* placeholder for derived values; kept for clarity */
-  },
+const canSubmit = computed<boolean>(
+  () => name.value.trim() !== '' && targetDomain.value.trim() !== '' && !submitting.value,
 )
 
-const canSubmit = computed<boolean>(() => name.value.trim() !== '' && targetDomain.value.trim() !== '')
+watch(
+  () => props.open,
+  (open) => {
+    if (open) {
+      error.value = null
+    }
+  },
+)
 
 function close(): void {
   emit('update:open', false)
@@ -51,28 +64,56 @@ function close(): void {
 
 function reset(): void {
   name.value = ''
-  platform.value = 'HACKERONE'
+  platform.value = 'hackerone'
   targetDomain.value = ''
   programUrl.value = ''
+  scopeIn.value = ''
+  scopeOut.value = ''
+  error.value = null
 }
 
-function submit(): void {
-  if (!canSubmit.value) return
-  const nextId = Math.max(0, ...vaults.items.map((v) => v.id)) + 1
-  const vault: Vault = {
-    id: nextId,
-    name: name.value.trim(),
-    platform: platform.value,
-    target_domain: targetDomain.value.trim(),
-    program_url: programUrl.value.trim() || undefined,
-    scope_rules: { in: [`*.${targetDomain.value.trim()}`], out: [] },
-    stats: { targets: 0, findings: 0, critical: 0, high: 0, scans_running: 0 },
-    last_activity: new Date(),
+/**
+ * Split a textarea into one pattern per non-empty line.
+ */
+function lines(value: string): string[] {
+  return value
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+async function submit(): Promise<void> {
+  if (!canSubmit.value) {
+    return
   }
-  vaults.items.push(vault)
-  vaults.setActive(vault.id)
-  reset()
-  close()
+
+  submitting.value = true
+  error.value = null
+
+  const rulesIn = lines(scopeIn.value)
+  const rulesOut = lines(scopeOut.value)
+
+  try {
+    let vault = await vaults.create({
+      name: name.value.trim(),
+      platform: platform.value,
+      target_domain: targetDomain.value.trim(),
+      program_url: programUrl.value.trim() || null,
+      scope_rules: rulesIn.length ? { in: rulesIn, out: rulesOut } : undefined,
+    })
+
+    if (!rulesIn.length && rulesOut.length) {
+      vault = await vaults.update(vault.id, { scope_rules: { in: vault.scope_rules.in, out: rulesOut } })
+    }
+
+    ui.notify(`Vault ${vault.name} created`)
+    reset()
+    close()
+  } catch (failure) {
+    error.value = failure instanceof Error ? failure.message : 'Cannot create the vault'
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -85,24 +126,48 @@ function submit(): void {
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <PFormField label="Program name" required>
-      <PInput v-model="name" placeholder="Acme Corp" autofocus />
+      <PInput v-model="name" placeholder="Example Inc" autofocus />
     </PFormField>
 
     <PFormField label="Platform">
       <PSelect v-model="platform" :options="PLATFORM_OPTIONS" />
     </PFormField>
 
-    <PFormField label="Target domain" required hint="The primary domain. Wildcard scope will be derived from it.">
-      <PInput v-model="targetDomain" placeholder="acme.com" mono />
+    <PFormField
+      label="Target domain"
+      required
+      hint="The primary domain of the program."
+    >
+      <PInput v-model="targetDomain" placeholder="example.com" mono />
     </PFormField>
 
     <PFormField label="Program URL">
-      <PInput v-model="programUrl" placeholder="https://hackerone.com/acme" mono type="url" />
+      <PInput v-model="programUrl" placeholder="https://hackerone.com/example" mono type="url" />
     </PFormField>
+
+    <PFormField label="In scope" hint="Optional. One pattern per line; left empty, the domain and its subdomains are in scope.">
+      <PTextarea v-model="scopeIn" :rows="3" placeholder="*.example.com" mono />
+    </PFormField>
+
+    <PFormField label="Out of scope" hint="Optional. One pattern per line.">
+      <PTextarea v-model="scopeOut" :rows="2" placeholder="admin.example.com" mono />
+    </PFormField>
+
+    <div v-if="error" class="p-new-vault__error" role="alert">{{ error }}</div>
 
     <template #footer>
       <PButton variant="ghost" @click="close">Cancel</PButton>
-      <PButton variant="accent" :disabled="!canSubmit" @click="submit">Create vault</PButton>
+      <PButton variant="accent" :disabled="!canSubmit" @click="submit">
+        {{ submitting ? 'Creating…' : 'Create vault' }}
+      </PButton>
     </template>
   </PModal>
 </template>
+
+<style scoped>
+.p-new-vault__error {
+  font-size: var(--t-sm);
+  color: var(--err);
+  line-height: 1.5;
+}
+</style>

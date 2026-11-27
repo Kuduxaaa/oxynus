@@ -1,50 +1,229 @@
 /**
- * Proxy store — captured HTTP/HTTPS traffic and the active selection.
+ * Proxy store: control of the embedded proxy and HTTP history of the active
+ * vault, streamed live over the realtime channel.
+ *
+ * `paused` mirrors the real proxy state (not capturing into this vault means
+ * paused). Intercept (hold, edit, forward, drop) is not built yet, so
+ * `intercepted` is always empty.
  */
 
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import { proxyTraffic as seed } from '@/data/mock'
+import { computed, ref, watch } from 'vue'
+import { toProxyEntry } from '@/api/adapters'
+import { realtime } from '@/api/realtime'
+import { proxyApi } from '@/api/resources'
+import type { FlowDetail, FlowSummary, HostSummary, ProxyStatus, ReplayInput } from '@/api/types'
 import type { ProxyEntry } from '@/types'
+import { useVaultsStore } from './vaults'
+
+const PAGE_SIZE = 200
+const MAX_ROWS = 5000
 
 export const useProxyStore = defineStore('proxy', () => {
-  const items = ref<ProxyEntry[]>(seed)
-  const selectedId = ref<number | null>(seed[3]?.id ?? null)
-  const paused = ref<boolean>(false)
+  const vaults = useVaultsStore()
 
-  const selected = computed<ProxyEntry | undefined>(() =>
-    items.value.find((t) => t.id === selectedId.value),
-  )
+  const items = ref<ProxyEntry[]>([])
+  const hosts = ref<HostSummary[]>([])
+  const selectedId = ref<number | null>(null)
+  const detail = ref<FlowDetail | null>(null)
+  const status = ref<ProxyStatus | null>(null)
+  const loading = ref(false)
+  const exhausted = ref(false)
 
-  const intercepted = computed<ProxyEntry[]>(() =>
-    items.value.filter((t) => t.intercepted),
-  )
+  const selected = computed<ProxyEntry | undefined>(() => items.value.find((entry) => entry.id === selectedId.value))
+  const intercepted = computed<ProxyEntry[]>(() => [])
+  const errors = computed<number>(() => items.value.filter((entry) => entry.status >= 400 || entry.error).length)
+  const capturingHere = computed(() => Boolean(status.value?.running && status.value.vault_id === vaults.activeId))
+  const paused = computed<boolean>(() => !capturingHere.value)
 
-  const errors = computed<number>(() =>
-    items.value.filter((t) => t.status >= 400).length,
-  )
+  let requestSeq = 0
 
-  function select(id: number | null): void {
+  async function loadStatus(): Promise<void> {
+    status.value = await proxyApi.status()
+  }
+
+  /**
+   * Reload the newest page of history and the host list.
+   */
+  async function load(): Promise<void> {
+    const vaultId = vaults.activeId
+    const seq = ++requestSeq
+
+    items.value = []
+    hosts.value = []
+    selectedId.value = null
+    detail.value = null
+    exhausted.value = false
+
+    if (vaultId === null) {
+      return
+    }
+
+    loading.value = true
+
+    try {
+      const [page, seen] = await Promise.all([proxyApi.flows(vaultId, { limit: PAGE_SIZE }), proxyApi.hosts(vaultId)])
+
+      if (seq === requestSeq && vaultId === vaults.activeId) {
+        items.value = page.map(toProxyEntry)
+        hosts.value = seen
+        exhausted.value = page.length < PAGE_SIZE
+      }
+    } finally {
+      if (seq === requestSeq) {
+        loading.value = false
+      }
+    }
+  }
+
+  async function loadOlder(): Promise<void> {
+    const vaultId = vaults.activeId
+    const oldest = items.value[items.value.length - 1]
+
+    if (vaultId === null || !oldest || exhausted.value || loading.value) {
+      return
+    }
+
+    loading.value = true
+
+    try {
+      const page = await proxyApi.flows(vaultId, { limit: PAGE_SIZE, before_id: oldest.id })
+
+      if (vaultId === vaults.activeId) {
+        const known = new Set(items.value.map((entry) => entry.id))
+
+        items.value.push(...page.map(toProxyEntry).filter((entry) => !known.has(entry.id)))
+        exhausted.value = page.length < PAGE_SIZE
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /**
+   * Select a flow and load its full request and response.
+   */
+  async function select(id: number | null): Promise<void> {
     selectedId.value = id
+
+    if (id === null || vaults.activeId === null) {
+      detail.value = null
+      return
+    }
+
+    const flow = await proxyApi.flow(vaults.activeId, id)
+
+    if (selectedId.value === id) {
+      detail.value = flow
+    }
   }
 
   function clearSelection(): void {
     selectedId.value = null
+    detail.value = null
   }
 
-  function togglePause(): void {
-    paused.value = !paused.value
+  /**
+   * Start capturing into the active vault, or stop the proxy.
+   */
+  async function togglePause(): Promise<void> {
+    const vaultId = requireVault()
+
+    if (capturingHere.value) {
+      status.value = await proxyApi.stop()
+    } else if (status.value?.running) {
+      status.value = await proxyApi.setVault(vaultId)
+    } else {
+      status.value = await proxyApi.start(vaultId)
+    }
   }
+
+  async function clear(): Promise<number> {
+    const vaultId = requireVault()
+    const { deleted } = await proxyApi.clear(vaultId)
+
+    if (vaultId === vaults.activeId) {
+      items.value = []
+      hosts.value = []
+      clearSelection()
+    }
+
+    return deleted
+  }
+
+  function replay(input: ReplayInput): Promise<FlowDetail> {
+    return proxyApi.replay(requireVault(), input)
+  }
+
+  function requireVault(): number {
+    if (vaults.activeId === null) {
+      throw new Error('Open a vault first')
+    }
+
+    return vaults.activeId
+  }
+
+  realtime.on('proxy.status', (m) => {
+    status.value = m.data as ProxyStatus
+  })
+
+  realtime.on('proxy.flow', (m) => {
+    if (m.vault_id === null || m.vault_id !== vaults.activeId) {
+      return
+    }
+
+    const entry = toProxyEntry(m.data as FlowSummary)
+
+    if (items.value.some((item) => item.id === entry.id)) {
+      return
+    }
+
+    items.value.unshift(entry)
+
+    if (items.value.length > MAX_ROWS) {
+      items.value.length = MAX_ROWS
+    }
+
+    const host = hosts.value.find((item) => item.host === entry.host)
+
+    if (host) {
+      host.count += 1
+    } else {
+      hosts.value.push({ host: entry.host, in_scope: entry.in_scope, count: 1 })
+    }
+  })
+
+  realtime.on('proxy.cleared', (m) => {
+    if (m.vault_id === vaults.activeId) {
+      items.value = []
+      hosts.value = []
+    }
+  })
+
+  realtime.on('reconnected', () => void load())
+
+  watch(() => vaults.activeId, load, { immediate: true })
 
   return {
     items,
+    hosts,
     selectedId,
     selected,
+    detail,
+    status,
+    loading,
+    exhausted,
     intercepted,
     errors,
     paused,
+    capturingHere,
+    loadStatus,
+    load,
+    loadOlder,
     select,
     clearSelection,
     togglePause,
+    clear,
+    replay,
   }
 })
