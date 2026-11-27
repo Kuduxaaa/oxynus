@@ -9,12 +9,13 @@
 
 import PIcon from '@/components/atoms/PIcon.vue'
 import PMessageCode from './PMessageCode.vue'
-import type { TextPiece } from '@/utils/secrets'
+import type { CodeLinesState } from '@/composables/useCodeLines'
 
 interface Props {
   secrets: number
-  tokens:  TextPiece[]
+  code:    CodeLinesState
   wrap:    boolean
+  numbers: boolean
 }
 
 defineProps<Props>()
@@ -30,7 +31,7 @@ const emit = defineEmits<{ reveal: [] }>()
       <button type="button" @click="emit('reveal')">Reveal and edit</button>
     </div>
 
-    <PMessageCode :tokens="tokens" :wrap="wrap" />
+    <PMessageCode :code="code" :wrap="wrap" :numbers="numbers" />
   </div>
 </template>
 

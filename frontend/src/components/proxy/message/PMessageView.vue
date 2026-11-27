@@ -4,12 +4,21 @@
  * history, repeater, findings evidence, comparer.
  *
  * Modes:
- *   Pretty  — the body formatted for its language (JSON, HTML/XML, form).
+ *   Pretty  — the body formatted for its language (JSON, HTML/XML, form),
+ *             foldable for JSON and markup.
  *   Raw     — the message as on the wire, highlighted. With `editable` it
  *             becomes the editor: a transparent textarea over the
  *             highlighted text, bound with `v-model`.
+ *   Headers — the header lines as a table.
+ *   Params  — query, form and top-level JSON parameters (requests).
+ *   Parts   — the parts of a multipart body.
  *   Hex     — offset / hex / ASCII dump of the body bytes.
  *   Preview — images, and HTML rendered in a sandbox with scripts off.
+ *
+ * Code views have line numbers (a remembered preference), and Ctrl+F
+ * inside the viewer opens find over the shown text. Long messages are
+ * virtualized. A metadata row shows the content type, size, decoding
+ * pipeline and flags.
  *
  * Modes that make no sense for a message (Pretty for plain text, Preview
  * for JSON) are not offered. `marks` highlights every occurrence of the
@@ -31,13 +40,17 @@
 
 import { useLocalStorage } from '@vueuse/core'
 import type { MessageBody } from '@/api/types'
-import { useMessageContent } from '@/composables/useMessageContent'
+import { useMessageViewer } from '@/composables/useMessageViewer'
 import PSelectionMenu from '@/components/molecules/PSelectionMenu.vue'
 import PAddToPayloads from '@/components/payloads/PAddToPayloads.vue'
 import type { PayloadFlowPart } from '@/api/payloadTypes'
 import PMessageCode from './PMessageCode.vue'
 import PMessageEditor from './PMessageEditor.vue'
+import PMessageFields from './PMessageFields.vue'
+import PMessageFind from './PMessageFind.vue'
 import PMessageLocked from './PMessageLocked.vue'
+import PMessageMeta from './PMessageMeta.vue'
+import PMessageParts from './PMessageParts.vue'
 import PMessagePreview from './PMessagePreview.vue'
 import PMessageToolbar from './PMessageToolbar.vue'
 
@@ -71,57 +84,69 @@ const model = defineModel<string>({ default: '' })
 
 const wrap = useLocalStorage<boolean>('phantom.viewer.wrap', true)
 
-const {
-  contentType,
-  modes,
-  mode,
-  tokens,
-  shown,
-  secrets,
-  reveal,
-  locked,
-  previewHtml,
-  hex,
-  isImage,
-  imageSource,
-  sizeLabel,
-  isEmpty,
-  copy,
-} = useMessageContent(props, model)
+const view = useMessageViewer(props, model)
+
+const { modes, mode, tokens, secrets, reveal, locked, previewHtml, isImage, imageSource, isEmpty, copy } = view
+
+/**
+ * Ctrl+F (Cmd+F) inside the viewer opens find instead of the page's.
+ */
+function onKey(event: KeyboardEvent): void {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && view.codeMode.value && !props.editable) {
+    event.preventDefault()
+    view.openFind()
+  }
+}
 </script>
 
 <template>
-  <section class="p-message" :class="{ 'is-wrapped': wrap }">
+  <section class="p-message" :class="{ 'is-wrapped': wrap }" tabindex="-1" @keydown="onKey">
     <PMessageToolbar
       v-model:mode="mode"
       v-model:reveal="reveal"
       v-model:wrap="wrap"
+      v-model:numbers="view.numbers.value"
       :label="label"
       :modes="modes"
-      :truncated="Boolean(body?.truncated)"
-      :size-label="sizeLabel"
-      :content-type="contentType"
       :secrets="secrets"
       :download-url="downloadUrl && body ? downloadUrl : null"
+      :findable="view.codeMode.value && !editable"
+      :foldable="view.code.folds.value.size > 0"
+      :numbered="view.codeMode.value && !editable"
       @copy="copy"
+      @find="view.openFind"
+      @fold-all="view.code.foldAll"
+      @unfold-all="view.code.unfoldAll"
     />
+
+    <PMessageMeta v-if="view.meta.value && !isEmpty" :meta="view.meta.value" :dimensions="view.dimensions.value" />
+
+    <PMessageFind v-if="view.find.open.value && view.codeMode.value" :find="view.find" />
 
     <div v-if="isEmpty" class="p-message__empty">{{ emptyText }}</div>
 
     <PSelectionMenu v-else>
-      <PMessageLocked v-if="locked" :secrets="secrets" :tokens="shown" :wrap="wrap" @reveal="reveal = true" />
+      <PMessageLocked v-if="locked" :secrets="secrets" :code="view.code" :wrap="wrap" :numbers="view.numbers.value" @reveal="reveal = true" />
 
       <PMessageEditor v-else-if="editable" v-model="model" :tokens="tokens" :label="label" :wrap="wrap" />
 
-      <PMessagePreview v-else-if="mode === 'preview'" :is-image="isImage" :image-source="imageSource" :html="previewHtml" />
+      <PMessagePreview
+        v-else-if="mode === 'preview'"
+        :is-image="isImage"
+        :image-source="imageSource"
+        :html="previewHtml"
+        @dimensions="(value) => (view.dimensions.value = value)"
+      />
+
+      <PMessageFields v-else-if="mode === 'headers' || mode === 'params'" :rows="view.fields.value" :label="mode === 'headers' ? 'Headers' : 'Parameters'" />
+
+      <PMessageParts v-else-if="mode === 'multipart'" :parts="view.parts.value" />
 
       <div v-else-if="mode === 'hex' && secrets && !reveal" class="p-message__empty">
         The body contains hidden secrets. Reveal them to see the raw bytes.
       </div>
 
-      <PMessageCode v-else-if="mode === 'hex'" :text="hex" :wrap="wrap" />
-
-      <PMessageCode v-else :tokens="shown" :wrap="wrap" />
+      <PMessageCode v-else :code="view.code" :find="view.find" :wrap="wrap" :numbers="view.numbers.value" />
 
       <template #actions="{ selection }">
         <PAddToPayloads :text="selection.text" :flow-id="flowId" :part="part" />
@@ -134,8 +159,11 @@ const {
 .p-message {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   height: 100%;
+  overflow: hidden;
+  outline: none;
 }
 
 .p-message__empty {

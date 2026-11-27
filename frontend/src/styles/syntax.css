@@ -116,3 +116,14 @@
   padding: 0 2px;
   font-style: normal;
 }
+
+.tok-find {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--sev-medium) 28%, transparent);
+  border-radius: 2px;
+}
+
+.tok-find.is-current {
+  background: color-mix(in srgb, var(--sev-medium) 62%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sev-medium) 80%, transparent);
+}

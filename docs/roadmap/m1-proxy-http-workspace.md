@@ -29,13 +29,13 @@
 
 - [ ] Reuse one message viewer across History, Intercept, Repeater, Findings, Reports and other modules. — *Progress:* `PMessageView` used by History, Intercept, Repeater and finding evidence (`006ee60`, `952c330`); Reports do not exist yet.
 - [x] Clear separation between Request and Response with adjustable split, side-by-side or stacked layout. — segmented switch or split cards with a draggable divider (`952c330`).
-- [ ] Raw, Pretty, Headers, Cookies, Params, Hex and safe Preview modes where applicable.
-- [ ] Syntax highlighting, line numbers, folding, search, word wrap and copy/export controls.
-- [ ] JSON, XML, HTML, form data, multipart and text formatting; do not silently modify original evidence.
-- [ ] Image preview, binary metadata, byte size and original-body download with explicit confirmation where sensitive.
+- [x] Raw, Pretty, Headers, Cookies, Params, Hex and safe Preview modes where applicable. — Headers and Params (query, form, top-level JSON) tables, Parts for multipart, masked; Cookies stays in the request panel switch (uncommitted, `viewerFields.spec.ts`).
+- [x] Syntax highlighting, line numbers, folding, search, word wrap and copy/export controls. — line numbers (preference), fold JSON and markup with fold all/unfold all, Ctrl+F find over the shown text with case and bounded regex (uncommitted, `viewerCode.spec.ts`).
+- [x] JSON, XML, HTML, form data, multipart and text formatting; do not silently modify original evidence. — every view derives from the shown text; captured bytes are unchanged (uncommitted).
+- [x] Image preview, binary metadata, byte size and original-body download with explicit confirmation where sensitive. — metadata row with size, binary flag and image dimensions; download menu states masked or as captured (uncommitted).
 - [x] Distinguish editable messages from read-only captured evidence. — captured messages are read-only; Repeater and Intercept use the editor (`952c330`).
-- [ ] Show decoding pipeline, original/decoded sizes and any unavailable content.
-- [ ] Accessibility, large-body performance and secret-masking regression tests.
+- [x] Show decoding pipeline, original/decoded sizes and any unavailable content. — e.g. `br → 853.6 KB decoded from 117.3 KB`, undecoded codings and truncation flagged (uncommitted).
+- [ ] Accessibility, large-body performance and secret-masking regression tests. — *Progress (uncommitted):* virtualized code view above 400 lines; a 5 MB JSON body formats, masks, splits, folds and searches in ~230 ms (`viewerPerf.spec.ts`); masking regressions for find, Headers, Params and Parts; aria labels on toolbar controls. A full accessibility audit is open.
 
 ### REPEATER — Manual authorized request workspace [P1]
 

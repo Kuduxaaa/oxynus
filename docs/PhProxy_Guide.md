@@ -215,6 +215,23 @@ The stored bytes are never changed.
   when its type is textual or unknown and it decodes. Otherwise it is
   returned as base64. `kind` is `text`, `image` or `binary`.
 
+### Message viewer
+
+Every request and response view uses the same viewer:
+
+- **Modes**: Pretty, Raw, Headers (a table), Params (query, form and
+  top-level JSON fields of a request), Parts (multipart bodies), Hex and
+  Preview, offered only where they apply.
+- **Reading**: line numbers (a remembered preference), folding of pretty
+  JSON and markup with fold all and unfold all, and **Ctrl+F** inside a
+  viewer to find text, with case and regular expression options. Find
+  searches what the view shows, so masked secrets cannot be found until
+  revealed. Regular expressions with nested repetition are refused.
+- **Metadata row**: content type, size, the decoding pipeline (for example
+  `br → 853.6 KB decoded from 117.3 KB`), truncation and binary flags, and
+  image dimensions in Preview.
+- Long bodies are virtualized: only visible lines are rendered.
+
 ### Body download
 
 `GET /api/v1/vaults/{vault_id}/flows/{flow_id}/body/{request|response}`

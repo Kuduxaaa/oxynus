@@ -15,6 +15,8 @@ import type { MessageBody } from '@/api/types'
 import { useUiStore } from '@/stores/ui'
 import { applyMarks } from '@/utils/marks'
 import { maskPieces, maskText } from '@/utils/secrets'
+import { paramRows } from '@/utils/viewer/fields'
+import { boundaryOf } from '@/utils/viewer/multipart'
 import {
   detectLanguage,
   hexDump,
@@ -26,7 +28,7 @@ import {
   type Token,
 } from '@/utils/httpSyntax'
 
-export type MessageMode = 'pretty' | 'raw' | 'hex' | 'preview'
+export type MessageMode = 'pretty' | 'raw' | 'headers' | 'params' | 'multipart' | 'hex' | 'preview'
 
 export interface MessageSource {
   head:     string
@@ -37,10 +39,13 @@ export interface MessageSource {
 }
 
 export const MODE_LABELS: Record<MessageMode, string> = {
-  pretty:  'Pretty',
-  raw:     'Raw',
-  hex:     'Hex',
-  preview: 'Preview',
+  pretty:    'Pretty',
+  raw:       'Raw',
+  headers:   'Headers',
+  params:    'Params',
+  multipart: 'Parts',
+  hex:       'Hex',
+  preview:   'Preview',
 }
 
 /**
@@ -115,6 +120,9 @@ export function useMessageContent(source: MessageSource, model: Ref<string>) {
 
     list.push('raw')
 
+    if (/\r?\n[^\r\n]+:/.test(source.head)) list.push('headers')
+    if (!/^HTTP\//.test(source.head) && paramRows(source.head, bodyText.value, contentType.value, true).length) list.push('params')
+    if (boundaryOf(contentType.value) && bodyText.value) list.push('multipart')
     if (bytes.value.length) list.push('hex')
     if (isImage.value || isHtml.value) list.push('preview')
 
@@ -178,16 +186,6 @@ export function useMessageContent(source: MessageSource, model: Ref<string>) {
     return `data:${contentType.value};charset=utf-8,${encodeURIComponent(source.body.content)}`
   })
 
-  const sizeLabel = computed<string>(() => {
-    const size = source.body?.size ?? bytes.value.length
-
-    if (!size) {
-      return ''
-    }
-
-    return size < 1024 ? `${size} B` : size < 1048576 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1048576).toFixed(1)} MB`
-  })
-
   const isEmpty = computed<boolean>(() => !source.editable && !source.head && !source.body)
 
   /**
@@ -219,8 +217,10 @@ export function useMessageContent(source: MessageSource, model: Ref<string>) {
     hex,
     isImage,
     imageSource,
-    sizeLabel,
     isEmpty,
+    bodyText,
+    bytes,
+    language,
     copy,
   }
 }

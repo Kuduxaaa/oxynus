@@ -2,6 +2,7 @@
 /**
  * Preview mode of the message viewer: an image, or HTML rendered in a
  * sandboxed frame with scripts, forms and same-origin access all off.
+ * A loaded image reports its natural dimensions.
  */
 
 interface Props {
@@ -11,11 +12,19 @@ interface Props {
 }
 
 defineProps<Props>()
+
+const emit = defineEmits<{ dimensions: [value: string] }>()
+
+function onLoad(event: Event): void {
+  const image = event.target as HTMLImageElement
+
+  emit('dimensions', `${image.naturalWidth} × ${image.naturalHeight} px`)
+}
 </script>
 
 <template>
   <div class="p-message__preview">
-    <img v-if="isImage" :src="imageSource" alt="Response image preview" class="p-message__image" />
+    <img v-if="isImage" :src="imageSource" alt="Response image preview" class="p-message__image" @load="onLoad" />
     <iframe
       v-else
       class="p-message__frame"
