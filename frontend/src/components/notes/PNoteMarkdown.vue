@@ -7,7 +7,7 @@
 
 import type { NoteLink } from '@/api/notesTypes'
 import type { Block } from '@/utils/notes/markdown'
-import { maskText } from '@/utils/secrets'
+import PNoteCodeBlock from './PNoteCodeBlock.vue'
 import PNoteInline from './PNoteInline.vue'
 
 interface Props {
@@ -22,10 +22,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{ toggle: [line: number] }>()
-
-function shown(text: string): string {
-  return props.reveal ? text : maskText(text)
-}
 </script>
 
 <template>
@@ -46,7 +42,7 @@ function shown(text: string): string {
       </li>
     </component>
 
-    <pre v-else-if="block.type === 'code'" class="p-md__code" :data-lang="block.lang || undefined"><code>{{ shown(block.text) }}</code></pre>
+    <PNoteCodeBlock v-else-if="block.type === 'code'" :code="block.text" :lang="block.lang" :reveal="reveal" />
 
     <blockquote v-else-if="block.type === 'quote'" class="p-md__quote">
       <PNoteMarkdown :blocks="block.blocks" :reveal="reveal" :links="links" :readonly="readonly" @toggle="(line) => emit('toggle', line)" />
@@ -115,18 +111,6 @@ function shown(text: string): string {
   text-decoration-color: var(--fg-faint);
 }
 
-.p-md__code {
-  margin: 0.9em 0;
-  padding: 12px 14px;
-  border-radius: var(--r-3);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-  overflow-x: auto;
-  font-family: var(--font-mono);
-  font-size: 0.86em;
-  line-height: 1.6;
-  color: var(--fg-muted);
-}
 
 .p-md__quote {
   margin: 0.9em 0;

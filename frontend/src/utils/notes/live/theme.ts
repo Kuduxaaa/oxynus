@@ -15,7 +15,7 @@ export const noteTheme = EditorView.theme({
   },
   '&.cm-focused':        { outline: 'none' },
   '.cm-scroller':        { fontFamily: 'var(--font-sans)', lineHeight: '1.75', overflow: 'visible' },
-  '.cm-content':         { padding: '0 0 40vh', caretColor: 'var(--accent)', minHeight: '320px' },
+  '.cm-content':         { padding: '0 0 24vh', caretColor: 'var(--accent)', minHeight: '320px' },
   '.cm-line':            { padding: '0' },
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--accent)' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': {
@@ -50,10 +50,24 @@ export const noteTheme = EditorView.theme({
   '.cm-pn-fence': {
     fontFamily: 'var(--font-mono)',
     fontSize:   '13px',
-    background: 'var(--surface-2)',
+    background: 'var(--bg-sunken)',
     padding:    '0 14px !important',
-    color:      'var(--fg)',
+    color:      'var(--fg-muted)',
+    boxShadow:  'inset 1px 0 0 var(--line-soft), inset -1px 0 0 var(--line-soft)',
   },
+  '.cm-pn-fence-start': {
+    borderTopLeftRadius:  '10px',
+    borderTopRightRadius: '10px',
+    paddingTop:           '6px !important',
+    boxShadow:            'inset 1px 0 0 var(--line-soft), inset -1px 0 0 var(--line-soft), inset 0 1px 0 var(--line-soft)',
+  },
+  '.cm-pn-fence-end': {
+    borderBottomLeftRadius:  '10px',
+    borderBottomRightRadius: '10px',
+    paddingBottom:           '6px !important',
+    boxShadow:               'inset 1px 0 0 var(--line-soft), inset -1px 0 0 var(--line-soft), inset 0 -1px 0 var(--line-soft)',
+  },
+  '.cm-pn-fence-mark': { color: 'var(--fg-faint)', fontSize: '11.5px' },
 
   '.cm-pn-bullet': { display: 'inline-block', width: '1.1em', color: 'var(--fg-faint)' },
   '.cm-pn-task':   {

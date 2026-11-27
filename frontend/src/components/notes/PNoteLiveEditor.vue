@@ -1,18 +1,27 @@
 <script setup lang="ts">
 /**
  * The note's writing surface: Markdown that renders as you type (live),
- * or the plain source. Typing `[[` opens suggestions at the caret; arrow
- * keys move through them, Enter or Tab inserts one, Escape closes them.
- * Reference chips open their object.
+ * or the plain source.
+ *
+ * - `[[` opens link suggestions at the caret (arrows, Enter or Tab,
+ *   Escape).
+ * - `/` at the start of a line opens the block menu (headings, lists,
+ *   tasks, quote, code, divider, link).
+ * - Selecting text shows a formatting toolbar; its link button turns the
+ *   selection into the search for a link.
+ * - Reference chips open their object.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { EditorView } from '@codemirror/view'
 import type { NoteLink } from '@/api/notesTypes'
 import { useLinkSuggestions, type LinkSuggestion } from '@/composables/useLinkSuggestions'
+import { useSlashMenu } from '@/composables/useSlashMenu'
 import { createNoteEditor, type EditMode, type NoteEditor } from '@/utils/notes/live/editor'
 import type { RefLabels } from '@/utils/notes/live/refs'
 import { formatRef, linkQueryAt, type LinkQuery } from '@/utils/notes/links'
+import PNoteFormatBar from './PNoteFormatBar.vue'
+import PNoteSlashMenu from './PNoteSlashMenu.vue'
 import PNoteSuggest from './PNoteSuggest.vue'
 
 interface Props {
@@ -25,19 +34,24 @@ const props = defineProps<Props>()
 
 const body = defineModel<string>({ required: true })
 
-const emit = defineEmits<{
-  open: [kind: string, id: number]
-}>()
+const emit = defineEmits<{ open: [kind: string, id: number] }>()
 
 const host = ref<HTMLElement | null>(null)
+const view = shallowRef<EditorView | null>(null)
 const context = ref<LinkQuery | null>(null)
 const highlighted = ref<number>(0)
 const dismissed = ref<boolean>(false)
 const caret = ref<{ left: number; top: number }>({ left: 0, top: 0 })
+const selection = ref<{ left: number; top: number } | null>(null)
+const pointerDown = ref<boolean>(false)
 
 const noteId = computed<number | null>(() => props.noteId)
 const { items, loading } = useLinkSuggestions(context, noteId)
-const open = computed<boolean>(() => context.value !== null && !dismissed.value)
+const slash = useSlashMenu()
+const linking = computed<boolean>(() => context.value !== null && !dismissed.value)
+const formatting = computed<boolean>(() => selection.value !== null && !pointerDown.value && !linking.value && !slash.open.value)
+
+const BAR_HALF = 175
 
 let editor: NoteEditor | null = null
 
@@ -45,13 +59,20 @@ function labels(): RefLabels {
   return new Map(props.links.map((link) => [`${link.kind}:${link.id}`, { label: link.alias ?? link.label, exists: link.exists }]))
 }
 
+function relative(position: number, below: boolean): { left: number; top: number } | null {
+  const coords = view.value?.coordsAtPos(position)
+  const frame = host.value?.getBoundingClientRect()
+
+  return coords && frame ? { left: coords.left - frame.left, top: (below ? coords.bottom : coords.top) - frame.top } : null
+}
+
 /**
- * Follow the caret: the reference being typed and where to draw the
- * suggestions.
+ * Follow the caret: the link or `/` command being typed, the selection
+ * toolbar, and where to draw them.
  */
-function track(view: EditorView): void {
-  const position = view.state.selection.main.head
-  const next = view.hasFocus ? linkQueryAt(view.state.doc.toString(), position) : null
+function track(target: EditorView): void {
+  const main = target.state.selection.main
+  const next = target.hasFocus && main.empty ? linkQueryAt(target.state.doc.toString(), main.head) : null
 
   if (JSON.stringify(next) !== JSON.stringify(context.value)) {
     context.value = next
@@ -59,53 +80,77 @@ function track(view: EditorView): void {
     dismissed.value = false
   }
 
-  const coords = next ? view.coordsAtPos(position) : null
-  const frame = host.value?.getBoundingClientRect()
+  slash.track(target)
 
-  if (coords && frame) {
-    caret.value = { left: Math.max(0, coords.left - frame.left - 12), top: coords.bottom - frame.top + 6 }
+  const at = relative(main.head, true)
+
+  if (at) {
+    caret.value = { left: Math.max(0, at.left - 12), top: at.top + 6 }
   }
+
+  const start = !main.empty && target.hasFocus ? relative(main.from, false) : null
+  const end = start ? relative(main.to, false) : null
+
+  const width = host.value?.clientWidth ?? 0
+  const centre = start && end ? (start.top === end.top ? (start.left + end.left) / 2 : start.left + 120) : 0
+
+  selection.value = start ? { left: Math.min(Math.max(centre, BAR_HALF), Math.max(BAR_HALF, width - BAR_HALF)), top: start.top - 8 } : null
 }
 
 function choose(item: LinkSuggestion): void {
-  const view = editor?.view
+  const target = view.value
   const current = context.value
 
-  if (!view || !current || !item.kind) {
+  if (!target || !current || !item.kind) {
     return
   }
 
-  const head = view.state.selection.main.head
+  const head = target.state.selection.main.head
   const insert = item.id === null ? `[[${item.kind}:` : formatRef(item.kind, item.id)
-  const rest = view.state.sliceDoc(head, head + 220).match(/^[^\s\]]*\]\]/)?.[0].length ?? 0
+  const rest = target.state.sliceDoc(head, head + 220).match(/^[^\s\]]*\]\]/)?.[0].length ?? 0
 
-  view.dispatch({ changes: { from: current.start, to: head + rest, insert }, selection: { anchor: current.start + insert.length } })
-  view.focus()
+  target.dispatch({ changes: { from: current.start, to: head + rest, insert }, selection: { anchor: current.start + insert.length } })
+  target.focus()
 }
 
 /**
- * Keys for the suggestions, caught before the editor sees them.
+ * Turn the selection into the search of a new link.
+ */
+function linkSelection(): void {
+  const target = view.value
+
+  if (!target) {
+    return
+  }
+
+  const { from, to } = target.state.selection.main
+  const text = target.state.sliceDoc(from, to).replace(/[\]\n|]/g, ' ').trim()
+
+  target.dispatch({ changes: { from, to, insert: `[[${text}` }, selection: { anchor: from + 2 + text.length } })
+  target.focus()
+}
+
+/**
+ * Keys for the open menu, caught before the editor sees them.
  */
 function onKey(event: KeyboardEvent): void {
-  if (!open.value || !items.value.length) {
-    return
+  let handled = slash.onKey(event)
+
+  if (!handled && linking.value && items.value.length && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) {
+    handled = true
+
+    if (event.key === 'Escape') {
+      dismissed.value = true
+    } else if (event.key === 'Enter' || event.key === 'Tab') {
+      choose(items.value[highlighted.value]!)
+    } else {
+      highlighted.value = (highlighted.value + (event.key === 'ArrowDown' ? 1 : -1) + items.value.length) % items.value.length
+    }
   }
 
-  const handled = ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)
-
-  if (!handled) {
-    return
-  }
-
-  event.preventDefault()
-  event.stopPropagation()
-
-  if (event.key === 'Escape') {
-    dismissed.value = true
-  } else if (event.key === 'Enter' || event.key === 'Tab') {
-    choose(items.value[highlighted.value]!)
-  } else {
-    highlighted.value = (highlighted.value + (event.key === 'ArrowDown' ? 1 : -1) + items.value.length) % items.value.length
+  if (handled) {
+    event.preventDefault()
+    event.stopPropagation()
   }
 }
 
@@ -113,12 +158,13 @@ onMounted(() => {
   editor = createNoteEditor(host.value!, {
     doc:         body.value,
     mode:        props.mode,
-    placeholder: 'Write…  Type [[ to link a request, finding, target or note.',
+    placeholder: 'Start writing…  Type / for blocks, [[ to link a request, finding, target or note.',
     onChange:    (text) => (body.value = text),
     onCaret:     track,
     onOpenRef:   (kind, id) => emit('open', kind, id),
   })
 
+  view.value = editor.view
   editor.setLabels(labels())
 })
 
@@ -136,18 +182,39 @@ defineExpose({ focus: () => editor?.view.focus() })
 </script>
 
 <template>
-  <div class="p-live" @keydown.capture="onKey" @focusout="dismissed = true">
+  <div
+    class="p-live"
+    @keydown.capture="onKey"
+    @focusout="(dismissed = true, slash.close(), (selection = null))"
+    @pointerdown="pointerDown = true"
+    @pointerup="(pointerDown = false, view && track(view))"
+  >
     <div ref="host" class="p-live__host" />
 
     <PNoteSuggest
-      v-if="open"
-      class="p-live__suggest"
+      v-if="linking"
       :style="{ left: `${caret.left}px`, top: `${caret.top}px` }"
       :items="items"
       :loading="loading"
       :highlighted="highlighted"
       @choose="choose"
       @hover="(index) => (highlighted = index)"
+    />
+
+    <PNoteSlashMenu
+      v-if="slash.open.value"
+      :style="{ left: `${caret.left}px`, top: `${caret.top}px` }"
+      :commands="slash.commands.value"
+      :highlighted="slash.highlighted.value"
+      @choose="slash.choose"
+      @hover="(index) => (slash.highlighted.value = index)"
+    />
+
+    <PNoteFormatBar
+      v-if="formatting && view && selection"
+      :view="view"
+      :style="{ left: `${selection.left}px`, top: `${selection.top}px` }"
+      @link="linkSelection"
     />
   </div>
 </template>

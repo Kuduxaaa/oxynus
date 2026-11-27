@@ -114,7 +114,7 @@ function decorateNode(state: EditorState, node: SyntaxNode, out: Range<Decoratio
       break
 
     case 'FencedCode':
-      eachLine(state, node, Decoration.line({ class: 'cm-pn-fence' }), out)
+      decorateFence(state, node, out)
       break
 
     case 'ListMark':
@@ -130,6 +130,23 @@ function decorateNode(state: EditorState, node: SyntaxNode, out: Range<Decoratio
         out.push(Decoration.replace({ widget: new RuleWidget() }).range(node.from, node.to))
       }
       break
+  }
+}
+
+/**
+ * A fenced code block: one rounded panel across its lines, with the
+ * fence lines quiet unless the cursor is on them.
+ */
+function decorateFence(state: EditorState, node: SyntaxNode, out: Range<Decoration>[]): void {
+  const first = state.doc.lineAt(node.from)
+  const last = state.doc.lineAt(node.to)
+
+  for (let number = first.number; number <= last.number; number += 1) {
+    const line = state.doc.line(number)
+    const edge = number === first.number ? ' cm-pn-fence-start' : number === last.number ? ' cm-pn-fence-end' : ''
+    const quiet = edge && !touched(state, line.from, line.to) ? ' cm-pn-fence-mark' : ''
+
+    out.push(Decoration.line({ class: `cm-pn-fence${edge}${quiet}` }).range(line.from))
   }
 }
 

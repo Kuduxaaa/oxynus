@@ -17,6 +17,7 @@ import { parseMarkdown } from '@/utils/notes/markdown'
 import type { NoteMode } from '@/utils/notes/objects'
 import { toggleTask } from '@/utils/notes/tasks'
 import { findSecrets } from '@/utils/secrets'
+import PNoteFooter from './PNoteFooter.vue'
 import PNoteHeader from './PNoteHeader.vue'
 import PNoteMarkdown from './PNoteMarkdown.vue'
 import PNoteRail from './PNoteRail.vue'
@@ -90,6 +91,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
           <p v-else class="p-note-editor__empty">Nothing written yet.</p>
         </div>
       </div>
+
+      <PNoteFooter class="p-note-editor__foot" :note="note" :body="body" />
     </article>
 
     <PNoteRail v-if="rail" :note="note" :body="body" :flush="save" />
@@ -131,6 +134,14 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   overflow-wrap: anywhere;
 }
 
+
+.p-note-editor__foot {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto !important;
+  padding-bottom: 14px;
+  background: var(--surface);
+}
 
 .p-note-editor__empty {
   margin: 0;

@@ -8,9 +8,10 @@
 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
-import { Compartment, EditorSelection, EditorState, Prec, type Extension } from '@codemirror/state'
+import { Compartment, EditorSelection, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, keymap, placeholder as placeholderText } from '@codemirror/view'
 import { livePreview } from './decorate'
+import { languages, liveCodeHighlight } from './highlight'
 import { refLabels, setRefLabels, type RefLabels } from './refs'
 import { noteTheme, sourceTheme } from './theme'
 
@@ -104,7 +105,8 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
       extensions: [
         history(),
         Prec.highest(keymap.of([{ key: 'Enter', run: endEmptyMarkup }])),
-        markdown({ base: markdownLanguage }),
+        markdown({ base: markdownLanguage, codeLanguages: languages }),
+        liveCodeHighlight,
         refLabels,
         modes.of(modeExtension(options.mode)),
         noteTheme,
@@ -154,7 +156,11 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
 
       const caret = Math.min(view.state.selection.main.head, text.length)
 
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: caret } })
+      view.dispatch({
+        changes:     { from: 0, to: view.state.doc.length, insert: text },
+        selection:   { anchor: caret },
+        annotations: Transaction.addToHistory.of(false),
+      })
     },
     setMode(mode) {
       view.dispatch({ effects: modes.reconfigure(modeExtension(mode)) })
