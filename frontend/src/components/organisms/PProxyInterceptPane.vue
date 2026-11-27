@@ -14,6 +14,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PButton from '../atoms/PButton.vue'
 import PIcon from '../atoms/PIcon.vue'
 import PResizeHandle from '../atoms/PResizeHandle.vue'
+import PInterceptRules from './PInterceptRules.vue'
 import PMessageView from './PMessageView.vue'
 import { useResizable } from '@/composables/useResizable'
 import { bodyInEditor, buildEdit, useInterceptStore } from '@/stores/intercept'
@@ -21,10 +22,13 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import type { InterceptItemSummary } from '@/api/types'
 import { formatBytes } from '@/utils/format'
+import { maskUrl } from '@/utils/secrets'
 
 const intercept = useInterceptStore()
 const proxy = useProxyStore()
 const ui = useUiStore()
+
+const rulesOpen = ref<boolean>(false)
 
 const queuePanel = useResizable('intercept-queue', { initial: 340, min: 260, max: 560 })
 
@@ -201,6 +205,14 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
+      <button type="button" class="p-intercept__chip" :disabled="!intercept.options" @click="rulesOpen = true">
+        <PIcon name="filter" :size="12" />
+        Rules
+        <span v-if="intercept.options?.rules?.filter((rule) => rule.enabled).length" class="p-intercept__rules-count">
+          {{ intercept.options?.rules?.filter((rule) => rule.enabled).length }}
+        </span>
+      </button>
+
       <span class="p-intercept__spacer" />
 
       <span v-if="!proxy.capturingHere && intercept.enabled" class="p-intercept__warn">Start capture to hold traffic</span>
@@ -209,6 +221,8 @@ onBeforeUnmount(() => {
         Forward all <span class="p-intercept__count">{{ intercept.held.length }}</span>
       </PButton>
     </div>
+
+    <PInterceptRules v-model:open="rulesOpen" />
 
     <div v-if="intercept.loadError" class="p-intercept__empty">
       <p>{{ intercept.loadError }}</p>
@@ -265,7 +279,7 @@ onBeforeUnmount(() => {
                 <span v-if="item.status_code" class="tok-status" :class="`tok-status-${String(item.status_code)[0]}`">{{ item.status_code }}</span>
                 <span class="p-intercept__host">{{ item.host }}</span>
               </span>
-              <span class="p-intercept__path">{{ pathOf(item.url) }}</span>
+              <span class="p-intercept__path">{{ maskUrl(pathOf(item.url)) }}</span>
             </span>
 
             <span class="p-intercept__timer" :class="{ 'is-urgent': urgency(item) }">{{ remaining(item) }}</span>
@@ -286,7 +300,7 @@ onBeforeUnmount(() => {
               <span class="p-intercept__dir" :class="`is-${detail.direction}`">
                 {{ detail.direction === 'request' ? 'Request' : 'Response' }}
               </span>
-              <span class="p-intercept__url">{{ detail.url }}</span>
+              <span class="p-intercept__url">{{ maskUrl(detail.url) }}</span>
             </div>
 
             <div class="p-intercept__actions">
@@ -419,6 +433,20 @@ onBeforeUnmount(() => {
   background: var(--active);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--fg);
+}
+
+.p-intercept__rules-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .p-intercept__spacer {

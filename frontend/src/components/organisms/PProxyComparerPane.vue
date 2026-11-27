@@ -32,7 +32,7 @@ import { useComparerStore, type ComparerSide } from '@/stores/comparer'
 import { diffLines, inlineDiff, type DiffRow, type InlinePart } from '@/utils/diff'
 import { requestTarget, wireVersion } from '@/utils/httpMessage'
 import { prettyJson } from '@/utils/httpSyntax'
-import { findSecrets, maskText } from '@/utils/secrets'
+import { findSecrets, maskText, maskUrl } from '@/utils/secrets'
 
 type Display = { type: 'row'; row: DiffRow; index: number } | { type: 'gap'; start: number; count: number }
 
@@ -224,9 +224,9 @@ function label(flow: FlowDetail): string {
   try {
     const url = new URL(flow.url)
 
-    return `${url.host}${url.pathname}${url.search}`
+    return maskUrl(`${url.host}${url.pathname}${url.search}`)
   } catch {
-    return flow.url
+    return maskUrl(flow.url)
   }
 }
 
@@ -268,7 +268,7 @@ function clear(side: ComparerSide): void {
 
           <template v-if="comparer[side]">
             <span class="tok-method" :class="`tok-method-${comparer[side]!.method.toLowerCase()}`">{{ comparer[side]!.method }}</span>
-            <span class="p-compare__url" :title="comparer[side]!.url">{{ label(comparer[side]!) }}</span>
+            <span class="p-compare__url" :title="maskUrl(comparer[side]!.url)">{{ label(comparer[side]!) }}</span>
             <span v-if="comparer[side]!.status_code" class="tok-status" :class="`tok-status-${String(comparer[side]!.status_code)[0]}`">
               {{ comparer[side]!.status_code }}
             </span>

@@ -267,9 +267,22 @@ class ProxyHandler:
             request: The request.
             response: The response, for response items.
 
+        Messages the interceptor does not select (filter rules) are
+        forwarded unchanged without being held or flagged as intercepted.
+
         Returns:
             The decision; an interceptor failure forwards unchanged.
         """
+
+        try:
+            selected = self._interceptor.selects(direction, plan, request, response)
+
+        except Exception:
+            logger.exception('Interceptor failed to select %s; holding it', exchange.url)
+            selected = True
+
+        if not selected:
+            return Decision(Action.FORWARD, ReleaseReason.FILTERED)
 
         exchange.intercepted = True
 

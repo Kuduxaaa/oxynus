@@ -6,7 +6,7 @@ Decisions made here release the same held messages the interface shows;
 the browser waiting on a held request gets the answer at once.
 """
 
-from typing import Annotated, List, Optional, Tuple
+from typing import Annotated, Any, Dict, List, Optional, Tuple
 
 from pydantic import Field
 
@@ -19,8 +19,20 @@ from app.schemas.intercept import (
     InterceptItemSummary,
     InterceptReleased,
     InterceptReleaseResult,
+    InterceptRuleRead,
+    InterceptRulesUpdate,
+    InterceptRuleTest,
+    InterceptRuleTestResult,
     InterceptState,
     InterceptUpdate,
+)
+
+
+RULE_FORMAT = (
+    'Rule object: {id?: uuid, enabled: bool = true, action: "include"|"exclude", '
+    'target: "request"|"response"|"both", field: "host"|"method"|"path"|"url"|"query"|"header"|"status"|"mime"|"body", '
+    'header_name?: str (required for field "header"), operator: "equals"|"contains"|"starts_with"|"ends_with"|"wildcard"|"regex", '
+    'value: str (<= 512 chars), negate: bool = false, note?: str}. status and mime need target "response".'
 )
 
 
@@ -42,7 +54,7 @@ def register(toolkit: Toolkit) -> None:
         seconds without a decision.
 
         Returns:
-            {enabled, requests, responses, in_scope_only, timeout, held: [item]}.
+            {enabled, requests, responses, in_scope_only, timeout, rules: [rule], held: [item]}.
         """
 
         async with toolkit.services() as services:
@@ -68,6 +80,69 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return await services.intercept.update(payload)
+
+    @toolkit.tool('intercept_rules_get', read_only=True)
+    async def intercept_rules_get() -> List[InterceptRuleRead]:
+        """
+        The intercept filter rules, in order.
+
+        A message is held only if it matches no enabled exclude rule and,
+        when enabled include rules target its direction, at least one of
+        them; this is on top of the switch, the requests/responses options
+        and in_scope_only.
+
+        Returns:
+            [{id, enabled, action, target, field, header_name, operator,
+            value, negate, note}].
+        """
+
+        async with toolkit.services() as services:
+            return services.intercept.rules()
+
+    @toolkit.tool('intercept_rules_set', idempotent=True)
+    async def intercept_rules_set(
+        rules: Annotated[List[Dict[str, Any]], Field(description=f'The full ordered list (max 200); [] removes every rule. {RULE_FORMAT}')],
+    ) -> InterceptState:
+        """
+        Replace every intercept filter rule with a new ordered list; the rules are saved.
+
+        Held messages the new rules no longer select are forwarded unchanged.
+        Fails with "invalid_value" when a rule is not acceptable and saves
+        nothing: details are [{field: "rules.<index>.<attribute>", message}]
+        for a wrong type or unknown value, and {index, field} for a rule
+        that does not fit together (status/mime without target "response",
+        header without header_name, a regex that does not compile,
+        duplicate id).
+
+        Returns:
+            New intercept state, including `rules`.
+        """
+
+        payload = InterceptRulesUpdate.model_validate({'rules': rules})
+
+        async with toolkit.services() as services:
+            return await services.intercept.set_rules(payload)
+
+    @toolkit.tool('intercept_rules_test', read_only=True)
+    async def intercept_rules_test(
+        sample: Annotated[Dict[str, Any], Field(description='Message to test: {direction?, method, url, headers: [[name, value]], status_code?, mime?, body?, body_encoding?}. direction defaults to "response" when status_code is given; headers and body are those of the tested message.')],
+        rule:   Annotated[Optional[Dict[str, Any]], Field(description=f'One rule to test. {RULE_FORMAT}')] = None,
+        rules:  Annotated[Optional[List[Dict[str, Any]]], Field(description='A rule list to test; omit rule and rules to test the saved rules.')] = None,
+    ) -> InterceptRuleTestResult:
+        """
+        Check which rules match a sample message and whether the rules would hold it; nothing changes.
+
+        `held` reflects the rules only, not the switch, options or scope.
+
+        Returns:
+            {direction, held, verdict: "excluded"|"included"|"not_included"|"no_include_rules",
+            results: [{index, id, action, applies, matched}]}.
+        """
+
+        payload = InterceptRuleTest.model_validate({'rule': rule, 'rules': rules, 'sample': sample})
+
+        async with toolkit.services() as services:
+            return services.intercept.test_rules(payload)
 
     @toolkit.tool('intercept_list', read_only=True)
     async def intercept_list() -> List[InterceptItemSummary]:

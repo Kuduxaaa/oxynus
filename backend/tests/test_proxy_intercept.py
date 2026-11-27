@@ -292,6 +292,7 @@ def test_state_defaults_validation_and_persistence(settings: Settings) -> None:
             'responses':     False,
             'in_scope_only': True,
             'timeout':       300.0,
+            'rules':         [],
             'held':          [],
         }
 

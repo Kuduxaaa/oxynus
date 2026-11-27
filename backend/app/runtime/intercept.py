@@ -7,19 +7,27 @@ InterceptQueue and announces held and released messages on the event bus:
 
 - `intercept.held`: an InterceptItemSummary;
 - `intercept.released`: an InterceptReleased;
-- `intercept.updated`: the switch and options (InterceptState without
-  `held`).
+- `intercept.updated`: the switch, options and filter rules
+  (InterceptState without `held`).
 
 All three are global events, like `proxy.status`, and carry the capture
 vault in their payload. The options are persisted under the
-`proxy.intercept` setting. The switch itself is not persisted and always
+`proxy.intercept` setting and the filter rules under
+`proxy.intercept.rules`. The switch itself is not persisted and always
 starts off, so a restart never silently holds browser traffic.
+
+Filter rules are kept as one immutable RuleSet that is replaced as a
+whole, so a message being evaluated always sees either the old or the new
+rules, never a mix.
 """
 
 import base64
+import uuid
 
 from dataclasses import asdict, dataclass
 from typing import Any, Awaitable, Callable, Optional
+
+from pydantic import ValidationError
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -28,6 +36,7 @@ from app.core.events import EventBus
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.proxy.constants import HOLD_TIMEOUT
 from app.core.proxy.framing import content_length
+from app.core.proxy.intercept_rules import MAX_RULES, InterceptRule, RuleError, RuleSet, Sample
 from app.core.proxy.intercept import (
     Action,
     Decision,
@@ -47,6 +56,8 @@ from app.schemas.intercept import (
     InterceptItemDetail,
     InterceptItemSummary,
     InterceptReleased,
+    InterceptRuleRead,
+    InterceptRuleSpec,
     InterceptState,
     RawBody,
 )
@@ -55,6 +66,8 @@ from app.utils.logger import logger
 
 
 INTERCEPT_SETTING = 'proxy.intercept'
+
+RULES_SETTING = 'proxy.intercept.rules'
 
 
 @dataclass(frozen=True)
@@ -81,6 +94,7 @@ class InterceptRuntime:
         queue: Held messages.
         enabled: The intercept switch.
         options: Current options.
+        rules: Current filter rules, replaced as a whole.
         on_change: Coroutine called whenever the switch or the number of
             held messages changes (the proxy runtime announces its status).
     """
@@ -99,11 +113,12 @@ class InterceptRuntime:
         self.queue = InterceptQueue(timeout=timeout, observer=self)
         self.enabled = False
         self.options = InterceptOptions()
+        self.rules = RuleSet()
         self.on_change: Optional[Callable[[], Awaitable[None]]] = None
 
     def state(self) -> InterceptState:
         """
-        Switch, options and held messages.
+        Switch, options, filter rules and held messages.
 
         Returns:
             InterceptState.
@@ -115,17 +130,21 @@ class InterceptRuntime:
             responses     = self.options.responses,
             in_scope_only = self.options.in_scope_only,
             timeout       = self.queue.timeout,
+            rules         = [rule_read(rule) for rule in self.rules.rules],
             held          = [item_summary(item) for item in self.queue.items()],
         )
 
     async def load(self) -> None:
         """
-        Apply the saved options, if any.
+        Apply the saved options and filter rules, if any.
         """
 
         try:
             async with self._session_factory() as session:
-                saved = await SettingService(session, self._bus).get(INTERCEPT_SETTING)
+                settings = SettingService(session, self._bus)
+
+                saved = await settings.get(INTERCEPT_SETTING)
+                saved_rules = await settings.get(RULES_SETTING)
 
         except SQLAlchemyError:
             logger.warning('Cannot read saved intercept options; using defaults', exc_info=True)
@@ -136,6 +155,54 @@ class InterceptRuntime:
 
         if options is not None:
             self.options = options
+
+        self.rules = self.parse_rules(saved_rules)
+
+    @staticmethod
+    def parse_rules(value: Any) -> RuleSet:
+        """
+        Rebuild stored filter rules, skipping invalid ones instead of
+        failing startup.
+
+        Args:
+            value: Stored JSON value, normally a list of rule objects.
+
+        Returns:
+            The valid rules in stored order, at most MAX_RULES.
+        """
+
+        if value is None:
+            return RuleSet()
+
+        if not isinstance(value, list):
+            logger.warning('Ignoring saved intercept rules: expected a list, got %s', type(value).__name__)
+
+            return RuleSet()
+
+        if len(value) > MAX_RULES:
+            logger.warning('Ignoring %d saved intercept rules beyond the limit of %d', len(value) - MAX_RULES, MAX_RULES)
+
+        rules = []
+        seen = set()
+
+        for index, entry in enumerate(value[:MAX_RULES]):
+            try:
+                rule = build_rule(InterceptRuleSpec.model_validate(entry))
+
+            except (ValidationError, RuleError) as error:
+                logger.warning('Ignoring saved intercept rule %d: %s', index, error)
+
+                continue
+
+            if rule.id in seen:
+                logger.warning('Ignoring saved intercept rule %d: duplicate id %s', index, rule.id)
+
+                continue
+
+            seen.add(rule.id)
+            rules.append(rule)
+
+        return RuleSet(tuple(rules))
 
     @staticmethod
     def parse_options(value: Any) -> Optional[InterceptOptions]:
@@ -159,29 +226,37 @@ class InterceptRuntime:
 
         return InterceptOptions(**{name: value.get(name, default) for name, default in fields.items()})
 
-    async def apply(self, enabled: bool, options: InterceptOptions) -> InterceptState:
+    async def apply(
+        self,
+        enabled: bool,
+        options: InterceptOptions,
+        rules:   Optional[RuleSet] = None,
+    ) -> InterceptState:
         """
-        Change the switch and options.
+        Change the switch, options and filter rules.
 
         Held messages the new settings would no longer hold (all of them
-        when the switch is turned off) are forwarded unchanged with reason
-        'disabled'.
+        when the switch is turned off, those the new rules do not select)
+        are forwarded unchanged with reason 'disabled'.
 
         Args:
             enabled: New switch state.
             options: New options.
+            rules: New filter rules, None to keep the current ones.
 
         Returns:
             New state.
         """
 
-        changed = (enabled, options) != (self.enabled, self.options)
+        rules = self.rules if rules is None else rules
+        changed = (enabled, options, rules) != (self.enabled, self.options, self.rules)
 
         self.enabled = enabled
         self.options = options
+        self.rules = rules
 
         for item in self.queue.items():
-            if not self._wanted(item.direction, item.context.in_scope):
+            if not self._wanted(item.direction, item.context.in_scope) or not self._selected(item):
                 await self.queue.decide(item.id, Decision(Action.FORWARD, ReleaseReason.DISABLED))
 
         state = self.state()
@@ -211,6 +286,19 @@ class InterceptRuntime:
             return False
 
         return self.options.requests if direction == 'request' else self.options.responses
+
+    def _selected(self, item: HeldItem) -> bool:
+        """
+        Whether the current filter rules hold a held item.
+
+        Args:
+            item: Held item.
+
+        Returns:
+            True when the rules select it.
+        """
+
+        return self.rules.holds(Sample.of(item.direction, item.request, item.response))
 
     async def plan(self, scheme: str, host: str, port: int, tunnel: bool) -> Optional[InterceptPlan]:
         """
@@ -271,6 +359,28 @@ class InterceptRuntime:
             vault = await session.get(Vault, vault_id)
 
             return vault is not None and vault.scope.allows(host)
+
+    def selects(
+        self,
+        direction: Direction,
+        plan:      InterceptPlan,
+        request:   RequestMessage,
+        response:  Optional[ResponseMessage] = None,
+    ) -> bool:
+        """
+        Interceptor contract: apply the filter rules to a read message.
+
+        Args:
+            direction: Which message would be held.
+            plan: Plan of the exchange.
+            request: The request.
+            response: The response, for response items.
+
+        Returns:
+            True when the rules hold it.
+        """
+
+        return self.rules.holds(Sample.of(direction, request, response))
 
     async def hold(
         self,
@@ -412,6 +522,59 @@ class InterceptRuntime:
 
         if self.on_change is not None:
             await self.on_change()
+
+
+def build_rule(spec: InterceptRuleSpec) -> InterceptRule:
+    """
+    Validate and compile a rule.
+
+    Args:
+        spec: Rule as sent or stored; a missing id gets a new UUID.
+
+    Returns:
+        InterceptRule.
+
+    Raises:
+        RuleError: If the rule is not acceptable.
+    """
+
+    return InterceptRule(
+        id          = str(spec.id or uuid.uuid4()),
+        enabled     = spec.enabled,
+        action      = spec.action,
+        target      = spec.target,
+        field       = spec.field,
+        operator    = spec.operator,
+        value       = spec.value,
+        negate      = spec.negate,
+        header_name = spec.header_name,
+        note        = spec.note,
+    )
+
+
+def rule_read(rule: InterceptRule) -> InterceptRuleRead:
+    """
+    Serialise a rule for the state, events and storage.
+
+    Args:
+        rule: Rule.
+
+    Returns:
+        InterceptRuleRead.
+    """
+
+    return InterceptRuleRead(
+        id          = rule.id,
+        enabled     = rule.enabled,
+        action      = rule.action,
+        target      = rule.target,
+        field       = rule.field,
+        header_name = rule.header_name,
+        operator    = rule.operator,
+        value       = rule.value,
+        negate      = rule.negate,
+        note        = rule.note,
+    )
 
 
 def _body_size(message: Message) -> int:

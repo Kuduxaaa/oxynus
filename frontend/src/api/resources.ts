@@ -132,5 +132,5 @@ export const interceptApi = {
   forward: (id: number, edit?: InterceptEdit) => http.post<InterceptReleased>(`/proxy/intercept/items/${id}/forward`, edit ?? {}),
   drop: (id: number) => http.post<InterceptReleased>(`/proxy/intercept/items/${id}/drop`),
   release: () => http.post<{ released: number }>('/proxy/intercept/release'),
-  saveRules: (rules: InterceptRule[]) => http.put<InterceptState>('/proxy/intercept/rules', rules),
+  saveRules: (rules: InterceptRule[]) => http.put<InterceptState>('/proxy/intercept/rules', { rules }),
 }

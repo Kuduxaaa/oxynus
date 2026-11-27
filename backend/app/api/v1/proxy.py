@@ -15,6 +15,9 @@ from app.schemas.intercept import (
     InterceptItemDetail,
     InterceptReleased,
     InterceptReleaseResult,
+    InterceptRulesUpdate,
+    InterceptRuleTest,
+    InterceptRuleTestResult,
     InterceptState,
     InterceptUpdate,
 )
@@ -91,7 +94,8 @@ async def update_proxy_settings(payload: ProxyListenUpdate, container: Container
 @router.get('/proxy/intercept', response_model=InterceptState)
 async def intercept_state(intercept: Intercept) -> InterceptState:
     """
-    Intercept switch, options and the messages waiting for a decision.
+    Intercept switch, options, filter rules and the messages waiting for a
+    decision.
     """
 
     return intercept.state()
@@ -106,6 +110,26 @@ async def update_intercept(payload: InterceptUpdate, intercept: Intercept) -> In
     """
 
     return await intercept.update(payload)
+
+
+@router.put('/proxy/intercept/rules', response_model=InterceptState)
+async def update_intercept_rules(payload: InterceptRulesUpdate, intercept: Intercept) -> InterceptState:
+    """
+    Replace the intercept filter rules with a full ordered list.
+
+    Held messages the new rules no longer select are forwarded unchanged.
+    """
+
+    return await intercept.set_rules(payload)
+
+
+@router.post('/proxy/intercept/rules/test', response_model=InterceptRuleTestResult)
+async def test_intercept_rules(payload: InterceptRuleTest, intercept: Intercept) -> InterceptRuleTestResult:
+    """
+    Run one rule, a rule list or the saved rules against a sample message.
+    """
+
+    return intercept.test_rules(payload)
 
 
 @router.post('/proxy/intercept/release', response_model=InterceptReleaseResult)

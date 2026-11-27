@@ -3,9 +3,19 @@ Intercept schemas.
 """
 
 from typing import Annotated, List, Literal, Optional, Tuple
+from uuid import UUID
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
+from app.core.proxy.intercept_rules import (
+    MAX_RULES,
+    MAX_VALUE_LENGTH,
+    RuleAction,
+    RuleField,
+    RuleOperator,
+    RuleTarget,
+    Verdict,
+)
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
 from app.schemas.proxy import MessageBody, Method
 
@@ -31,6 +41,18 @@ HeaderValue = Annotated[str, StringConstraints(
 
 EditedBody = Annotated[str, StringConstraints(
     max_length       = 10_000_000,
+    strip_whitespace = False,
+)]
+
+RuleValue = Annotated[str, StringConstraints(
+    max_length       = MAX_VALUE_LENGTH,
+    strip_whitespace = False,
+)]
+
+RuleNote = Annotated[str, StringConstraints(max_length=256)]
+
+SampleBody = Annotated[str, StringConstraints(
+    max_length       = 1_000_000,
     strip_whitespace = False,
 )]
 
@@ -139,9 +161,186 @@ class InterceptItemDetail(InterceptItemSummary):
     request_body:    Optional[MessageBody] = None
 
 
+class InterceptRuleSpec(Schema):
+    """
+    An intercept filter rule as sent by a client.
+
+    Semantic checks (response-only fields, header_name, regex) are made by
+    the service, which names the rule index in its error.
+
+    Attributes:
+        id: UUID; a new one is assigned when omitted.
+        enabled: Disabled rules are kept but never apply.
+        action: 'include' (hold only matching messages) or 'exclude'
+            (never hold matching messages).
+        target: 'request', 'response' or 'both'.
+        field: host, method, path, url, query, header, status, mime or
+            body. status and mime require target 'response'.
+        header_name: Header tested; required when field is 'header'.
+        operator: equals, contains, starts_with, ends_with, wildcard or
+            regex.
+        value: Text or pattern, at most 512 characters, not trimmed.
+        negate: Invert the outcome.
+        note: Free text.
+    """
+
+    id:          Optional[UUID] = None
+    enabled:     bool = True
+    action:      RuleAction
+    target:      RuleTarget
+    field:       RuleField
+    header_name: Optional[HeaderName] = None
+    operator:    RuleOperator
+    value:       RuleValue
+    negate:      bool = False
+    note:        Optional[RuleNote] = None
+
+
+class InterceptRuleRead(ReadSchema):
+    """
+    A saved intercept filter rule.
+
+    Attributes:
+        id: UUID.
+        enabled: The rule applies.
+        action: 'include' or 'exclude'.
+        target: 'request', 'response' or 'both'.
+        field: Tested field.
+        header_name: Tested header, for the 'header' field.
+        operator: Comparison.
+        value: Text or pattern.
+        negate: Outcome inverted.
+        note: Free text.
+    """
+
+    id:          str
+    enabled:     bool
+    action:      RuleAction
+    target:      RuleTarget
+    field:       RuleField
+    header_name: Optional[str] = None
+    operator:    RuleOperator
+    value:       str
+    negate:      bool
+    note:        Optional[str] = None
+
+
+class InterceptRulesUpdate(Schema):
+    """
+    Replace the intercept filter rules.
+
+    Attributes:
+        rules: The full ordered list; an empty list removes every rule.
+    """
+
+    rules: List[InterceptRuleSpec] = Field(max_length=MAX_RULES)
+
+
+class InterceptRuleSample(Schema):
+    """
+    A message to test rules against.
+
+    Attributes:
+        direction: 'request' or 'response'; defaults to 'response' when
+            status_code is given, otherwise 'request'.
+        method: Request method.
+        url: Absolute request URL.
+        headers: Headers of the tested message (response headers for a
+            response).
+        status_code: Response status.
+        mime: Response media type; read from Content-Type when omitted.
+        body: Body of the tested message, in body_encoding.
+        body_encoding: 'utf-8' text or 'base64' bytes.
+    """
+
+    direction:     Optional[Direction] = None
+    method:        Method
+    url:           Annotated[str, StringConstraints(min_length=1, max_length=8192)]
+    headers:       List[Tuple[HeaderName, HeaderValue]] = Field(default_factory=list, max_length=500)
+    status_code:   Optional[int] = Field(default=None, ge=100, le=599)
+    mime:          Optional[Annotated[str, StringConstraints(max_length=256)]] = None
+    body:          Optional[SampleBody] = None
+    body_encoding: BodyEncoding = 'utf-8'
+
+
+class InterceptRuleTest(Schema):
+    """
+    Run rules against a sample message without changing anything.
+
+    Give `rule`, `rules`, or neither to test the saved rules.
+
+    Attributes:
+        rule: One rule.
+        rules: An ordered rule list.
+        sample: The message.
+    """
+
+    rule:   Optional[InterceptRuleSpec] = None
+    rules:  Optional[List[InterceptRuleSpec]] = Field(default=None, max_length=MAX_RULES)
+    sample: InterceptRuleSample
+
+    @model_validator(mode='after')
+    def _one_source(self) -> 'InterceptRuleTest':
+        """
+        Reject `rule` and `rules` together.
+
+        Returns:
+            The model.
+
+        Raises:
+            ValueError: If both are given.
+        """
+
+        if self.rule is not None and self.rules is not None:
+            raise ValueError('give either rule or rules, not both')
+
+        return self
+
+
+class InterceptRuleOutcome(ReadSchema):
+    """
+    How one rule saw the sample.
+
+    Attributes:
+        index: Position in the tested list.
+        id: Rule id (assigned for the test when omitted).
+        action: 'include' or 'exclude'.
+        applies: Enabled and targeting the sample's direction.
+        matched: Matches the sample, negate applied; reported even when
+            the rule does not apply.
+    """
+
+    index:   int
+    id:      str
+    action:  RuleAction
+    applies: bool
+    matched: bool
+
+
+class InterceptRuleTestResult(ReadSchema):
+    """
+    Result of a rule test.
+
+    `held` reflects the rules only: the switch, the requests/responses
+    options and the scope check are not considered.
+
+    Attributes:
+        direction: Direction the sample was tested as.
+        held: The rules would let the message be held.
+        verdict: 'excluded', 'included', 'not_included' or
+            'no_include_rules'.
+        results: One per rule, in order.
+    """
+
+    direction: Direction
+    held:      bool
+    verdict:   Verdict
+    results:   List[InterceptRuleOutcome] = Field(default_factory=list)
+
+
 class InterceptState(ReadSchema):
     """
-    Intercept switch, options and held messages.
+    Intercept switch, options, filter rules and held messages.
 
     Attributes:
         enabled: The switch is on.
@@ -149,6 +348,7 @@ class InterceptState(ReadSchema):
         responses: Responses are held.
         in_scope_only: Only in-scope hosts are held.
         timeout: Seconds after which a held message is forwarded unchanged.
+        rules: Filter rules, in order.
         held: Messages waiting for a decision, oldest first.
     """
 
@@ -157,6 +357,7 @@ class InterceptState(ReadSchema):
     responses:     bool
     in_scope_only: bool
     timeout:       float
+    rules:         List[InterceptRuleRead] = Field(default_factory=list)
     held:          List[InterceptItemSummary] = Field(default_factory=list)
 
 

@@ -6,7 +6,7 @@ import base64
 import binascii
 
 from dataclasses import asdict, replace
-from typing import Optional
+from typing import List, Optional
 from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,12 +14,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import EventBus
 from app.core.exceptions import InvalidValueError
 from app.core.proxy.intercept import Action, Decision, HeldItem, Message, ReleaseReason
-from app.runtime.intercept import INTERCEPT_SETTING, InterceptRuntime, item_detail
+from app.core.proxy.intercept_rules import RuleError, RuleSet, Sample
+from app.runtime.intercept import (
+    INTERCEPT_SETTING,
+    RULES_SETTING,
+    InterceptRuntime,
+    build_rule,
+    item_detail,
+    rule_read,
+)
 from app.schemas.intercept import (
     InterceptEdit,
     InterceptItemDetail,
     InterceptReleased,
     InterceptReleaseResult,
+    InterceptRuleOutcome,
+    InterceptRuleRead,
+    InterceptRuleSample,
+    InterceptRulesUpdate,
+    InterceptRuleSpec,
+    InterceptRuleTest,
+    InterceptRuleTestResult,
     InterceptState,
     InterceptUpdate,
 )
@@ -68,6 +83,153 @@ class InterceptService(BaseService):
         enabled = self.intercept.enabled if payload.enabled is None else payload.enabled
 
         return await self.intercept.apply(enabled, options)
+
+    def rules(self) -> List[InterceptRuleRead]:
+        """
+        The filter rules, in order.
+
+        Returns:
+            Saved rules.
+        """
+
+        return [rule_read(rule) for rule in self.intercept.rules.rules]
+
+    async def set_rules(self, payload: InterceptRulesUpdate) -> InterceptState:
+        """
+        Replace the filter rules; they are persisted and applied at once.
+
+        Held messages the new rules no longer select are forwarded
+        unchanged with reason 'disabled'.
+
+        Args:
+            payload: The full ordered list.
+
+        Returns:
+            New state.
+
+        Raises:
+            InvalidValueError: If a rule is not acceptable; the message
+                and details name the rule index and field.
+        """
+
+        rules = self._compile(payload.rules)
+
+        if rules != self.intercept.rules:
+            stored = [rule_read(rule).model_dump(mode='json') for rule in rules.rules]
+            await SettingService(self.session, self.bus).set(RULES_SETTING, stored)
+
+        return await self.intercept.apply(self.intercept.enabled, self.intercept.options, rules)
+
+    def test_rules(self, payload: InterceptRuleTest) -> InterceptRuleTestResult:
+        """
+        Run rules against a sample message; nothing is changed.
+
+        Args:
+            payload: `rule`, `rules` or neither (the saved rules), and the
+                sample.
+
+        Returns:
+            Per-rule outcomes and whether the rules would hold it.
+
+        Raises:
+            InvalidValueError: If a rule or the sample body is not
+                acceptable.
+        """
+
+        if payload.rule is not None:
+            rules = self._compile([payload.rule])
+
+        elif payload.rules is not None:
+            rules = self._compile(payload.rules)
+
+        else:
+            rules = self.intercept.rules
+
+        sample = self._sample(payload.sample)
+        evaluation = rules.evaluate(sample)
+
+        return InterceptRuleTestResult(
+            direction = sample.direction,
+            held      = evaluation.held,
+            verdict   = evaluation.verdict,
+            results   = [
+                InterceptRuleOutcome(
+                    index   = index,
+                    id      = outcome.rule.id,
+                    action  = outcome.rule.action,
+                    applies = outcome.applies,
+                    matched = outcome.matched,
+                )
+                for index, outcome in enumerate(evaluation.outcomes)
+            ],
+        )
+
+    @staticmethod
+    def _compile(specs: List[InterceptRuleSpec]) -> RuleSet:
+        """
+        Validate and compile an ordered rule list.
+
+        Args:
+            specs: Rules as sent.
+
+        Returns:
+            RuleSet.
+
+        Raises:
+            InvalidValueError: If a rule is not acceptable or two rules
+                share an id.
+        """
+
+        rules = []
+        seen = set()
+
+        for index, spec in enumerate(specs):
+            try:
+                rule = build_rule(spec)
+
+            except RuleError as error:
+                raise InvalidValueError(
+                    f'Rule {index}: {error.field}: {error.message}',
+                    details = {'index': index, 'field': error.field},
+                ) from error
+
+            if rule.id in seen:
+                raise InvalidValueError(
+                    f'Rule {index}: id: duplicate id {rule.id}',
+                    details = {'index': index, 'field': 'id'},
+                )
+
+            seen.add(rule.id)
+            rules.append(rule)
+
+        return RuleSet(tuple(rules))
+
+    def _sample(self, sample: InterceptRuleSample) -> Sample:
+        """
+        Build the matcher sample from a test request.
+
+        Args:
+            sample: Sample as sent.
+
+        Returns:
+            Sample.
+
+        Raises:
+            InvalidValueError: If a base64 body is invalid.
+        """
+
+        direction = sample.direction or ('response' if sample.status_code is not None else 'request')
+        body = b'' if sample.body is None else self._decode_body(sample.body, sample.body_encoding)
+
+        return Sample(
+            direction   = direction,
+            method      = sample.method,
+            url         = sample.url,
+            headers     = tuple((name, value) for name, value in sample.headers),
+            body        = body,
+            status_code = sample.status_code if direction == 'response' else None,
+            mime        = sample.mime if direction == 'response' else None,
+        )
 
     def item(self, item_id: int) -> InterceptItemDetail:
         """

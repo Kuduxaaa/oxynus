@@ -48,6 +48,9 @@ class Action(str, Enum):
 class ReleaseReason(str, Enum):
     """
     Why a held message was released.
+
+    FILTERED is never announced: it marks a message the filter rules did
+    not select, which was forwarded without being held.
     """
 
     USER      = 'user'
@@ -56,6 +59,7 @@ class ReleaseReason(str, Enum):
     TIMEOUT   = 'timeout'
     STOPPED   = 'stopped'
     CANCELLED = 'cancelled'
+    FILTERED  = 'filtered'
 
 
 @dataclass
@@ -253,6 +257,29 @@ class Interceptor(Protocol):
 
         Returns:
             A plan, or None when nothing is held.
+        """
+
+    def selects(
+        self,
+        direction: Direction,
+        plan:      InterceptPlan,
+        request:   RequestMessage,
+        response:  Optional[ResponseMessage] = None,
+    ) -> bool:
+        """
+        Decide, once the message is read, whether a planned side is held.
+
+        The plan only knows the destination; filter rules also look at the
+        start line, headers and body.
+
+        Args:
+            direction: Which message would be held.
+            plan: Plan of the exchange.
+            request: The request.
+            response: The response, for response items.
+
+        Returns:
+            True to hold it, False to forward it without holding.
         """
 
     async def hold(

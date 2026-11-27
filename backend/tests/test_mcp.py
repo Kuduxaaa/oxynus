@@ -40,6 +40,7 @@ EXPECTED_TOOLS = {
     'flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_replay', 'flow_clear',
     'intercept_get', 'intercept_update', 'intercept_list', 'intercept_get_item',
     'intercept_forward', 'intercept_drop', 'intercept_release_all',
+    'intercept_rules_get', 'intercept_rules_set', 'intercept_rules_test',
 }
 
 
@@ -406,6 +407,52 @@ def test_intercept_forward_with_edit_and_drop(
 
     tool(client, 'intercept_update', enabled=False)
     tool(client, 'proxy_stop')
+
+
+def test_intercept_rule_tools_share_rules_with_the_api(client: TestClient) -> None:
+    """
+    Rules set through MCP are the rules the REST API reports, validation
+    errors carry the same index and field, and the tester uses them.
+    """
+
+    assert tool(client, 'intercept_rules_get') == []
+
+    exclude_assets = {
+        'action':   'exclude',
+        'target':   'request',
+        'field':    'path',
+        'operator': 'regex',
+        'value':    r'\.(png|css|js)$',
+    }
+
+    state = tool(client, 'intercept_rules_set', rules=[exclude_assets])
+
+    assert state['rules'] == client.get('/api/v1/proxy/intercept').json()['rules']
+    assert tool(client, 'intercept_rules_get') == state['rules']
+
+    error = tool_error(client, 'intercept_rules_set', rules=[exclude_assets, {**exclude_assets, 'field': 'status'}])
+
+    assert error['code'] == 'invalid_value'
+    assert error['details'] == {'index': 1, 'field': 'target'}
+    structural = tool_error(client, 'intercept_rules_set', rules=[{**exclude_assets, 'operator': 'like'}])
+
+    assert structural['code'] == 'invalid_value'
+    assert structural['details'][0]['field'] == 'rules.0.operator'
+    assert tool(client, 'intercept_rules_get') == state['rules']
+
+    sample = {'method': 'GET', 'url': 'http://127.0.0.1/static/app.js'}
+    tested = tool(client, 'intercept_rules_test', sample=sample)
+
+    assert tested['held'] is False
+    assert tested['verdict'] == 'excluded'
+    assert tested['results'][0]['id'] == state['rules'][0]['id']
+
+    single = tool(client, 'intercept_rules_test', sample=sample, rule={**exclude_assets, 'value': r'\.html$'})
+
+    assert single['verdict'] == 'no_include_rules'
+    assert tool_error(client, 'intercept_rules_test', sample=sample, rule=exclude_assets, rules=[])['code'] == 'invalid_value'
+
+    assert tool(client, 'intercept_rules_set', rules=[])['rules'] == []
 
 
 def test_signature_tools_follow_api_rules(client: TestClient) -> None:
