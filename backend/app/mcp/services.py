@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.runtime.container import Container
 from app.services.finding_service import FindingService
 from app.services.intercept_service import InterceptService
+from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.scan_service import ScanService
 from app.services.setting_service import SettingService
@@ -94,3 +95,11 @@ class Services:
         """
 
         return SettingService(self.session, self.container.bus)
+
+    @property
+    def payloads(self) -> PayloadServices:
+        """
+        Payload collections, items, import and export.
+        """
+
+        return PayloadServices(self.session, self.container.bus)

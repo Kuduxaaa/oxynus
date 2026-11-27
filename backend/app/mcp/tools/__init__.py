@@ -6,10 +6,34 @@ operation of the REST API.
 """
 
 from app.mcp.toolkit import Toolkit
-from app.mcp.tools import findings, flows, intercept, proxy, scans, signatures, system, vaults
+from app.mcp.tools import (
+    findings,
+    flows,
+    intercept,
+    payload_collections,
+    payload_items,
+    payload_transfer,
+    proxy,
+    scans,
+    signatures,
+    system,
+    vaults,
+)
 
 
-GROUPS = (system, vaults, findings, scans, signatures, proxy, flows, intercept)
+GROUPS = (
+    system,
+    vaults,
+    findings,
+    scans,
+    signatures,
+    proxy,
+    flows,
+    intercept,
+    payload_collections,
+    payload_items,
+    payload_transfer,
+)
 
 
 def register_all(toolkit: Toolkit) -> None:

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.runtime.container import Container
 from app.services.finding_service import FindingService
 from app.services.intercept_service import InterceptService
+from app.services.payloads import PayloadServices
 from app.services.proxy_service import ProxyService
 from app.services.scan_service import ScanService
 from app.services.body_export_service import BodyExportService
@@ -122,6 +123,14 @@ def setting_service(session: SessionDep, container: ContainerDep) -> SettingServ
     return SettingService(session, container.bus)
 
 
+def payload_services(session: SessionDep, container: ContainerDep) -> PayloadServices:
+    """
+    Provide the payload collection services.
+    """
+
+    return PayloadServices(session, container.bus)
+
+
 def body_export_service(session: SessionDep, container: ContainerDep) -> BodyExportService:
     """
     Provide a BodyExportService.
@@ -138,4 +147,5 @@ Scans = Annotated[ScanService, Depends(scan_service)]
 Proxy = Annotated[ProxyService, Depends(proxy_service)]
 Intercept = Annotated[InterceptService, Depends(intercept_service)]
 AppSettings = Annotated[SettingService, Depends(setting_service)]
+Payloads = Annotated[PayloadServices, Depends(payload_services)]
 BodyExports = Annotated[BodyExportService, Depends(body_export_service)]

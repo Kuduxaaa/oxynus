@@ -153,6 +153,29 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
 - `intercept_rules_test`: evaluate a sample message against given or saved
   rules; nothing is saved.
 
+### Payload collections
+Every payload tool takes an optional `vault_id`. With it, the tool reaches
+the vault's collections and the global ones. Without it, the tool reaches
+the global library only. Collections and items an agent creates record
+`actor: agent`. See `docs/payloads.md` for the model, limits and separators.
+- `payload_collection_list` (filters `visibility`, `search`, `category`,
+  `tag`, `archived`), `payload_collection_get`, `payload_categories`.
+- `payload_collection_create`, `payload_collection_update`,
+  `payload_collection_duplicate` (`target`: same, vault or global),
+  `payload_collection_archive` (`archived: false` restores),
+  `payload_collection_delete`.
+- `payload_items_list`: paged with `cursor` / `next_cursor`. Values are
+  redacted: items selected from captured traffic are masked whole, other
+  items have credential formats masked.
+- `payload_items_append` (`items`, `before_id`, `flow_id` and `part` for
+  provenance), `payload_items_update` (`edits`), `payload_items_delete`
+  (`ids`, `ranges`, `all`), `payload_items_normalize` (`trim`,
+  `drop_empty`, `dedupe`). Values carrying a redaction placeholder are
+  refused.
+- `payload_import_preview` (nothing is saved), `payload_import` (`mode`:
+  append or replace), `payload_export` (TXT, JSON or CSV text, redacted,
+  cut at `max_chars`).
+
 ## Resources
 
 Read-only JSON snapshots, read through the same services as the tools and
@@ -195,7 +218,8 @@ the interface):
   re-serialised. Non-UTF-8 bodies are scanned byte by byte.
 - `mode: "reveal"`: data is returned as stored.
 - `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,
-  `intercept_get_item`, `finding_get` and `scan_logs` accept
+  `intercept_get_item`, `finding_get`, `scan_logs`, `payload_items_list`
+  and `payload_export` accept
   `reveal_secrets: true` for one call. While it is false, that argument is
   refused with `permission_denied`. It is never silently ignored.
 
@@ -203,7 +227,8 @@ Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
 `intercept_get`, `intercept_update`, `intercept_rules_set`,
 `intercept_list`, `intercept_get_item`, `finding_list`, `finding_get`,
 `finding_create`, `finding_update`, `scan_list`, `scan_start`, `scan_get`,
-`scan_logs`, `scan_cancel`, and every resource. Detail results carry
+`scan_logs`, `scan_cancel`, `payload_items_list`, `payload_export`, and
+every resource. Detail results carry
 `redacted: true|false`. Stored data is never changed, and the REST API
 returns data as stored (the interface masks it on screen).
 
@@ -234,8 +259,9 @@ the client.
   targets, scan start URLs, every request a scan engine sends, and replays.
   Capture records every host but flags each flow `in_scope`.
 - **Destructive tools are flagged.** `vault_delete`, `target_delete`,
-  `finding_delete`, `scan_delete`, `signature_delete`, `flow_clear` and
-  `intercept_drop` carry `destructiveHint`. Clients that confirm such calls
+  `finding_delete`, `scan_delete`, `signature_delete`, `flow_clear`,
+  `intercept_drop`, `payload_collection_delete`, `payload_items_delete` and
+  `payload_items_normalize` carry `destructiveHint`. Clients that confirm such calls
   will ask you first.
 - **Secrets are redacted** for agents by default; see [Redaction](#redaction).
 - `proxy_settings_update` can bind the proxy to a LAN address. The result

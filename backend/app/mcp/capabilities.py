@@ -57,6 +57,31 @@ class Capability:
         return dict(self.notes)
 
 
+PAYLOAD_TREES = ('/payloads', '/vaults/{vault_id}/payloads')
+
+
+def payload_routes(*routes: str) -> Tuple[str, ...]:
+    """
+    One set of payload routes on both trees: the global library and a
+    vault's view (`docs/payloads.md`).
+
+    Args:
+        *routes: `METHOD /path` below the tree prefix.
+
+    Returns:
+        Every route on both trees.
+    """
+
+    found = []
+
+    for tree in PAYLOAD_TREES:
+        for route in routes:
+            method, path = route.split(' ', 1)
+            found.append(f'{method} {tree}{path}')
+
+    return tuple(found)
+
+
 CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'System and engine information',
@@ -269,6 +294,59 @@ CAPABILITIES: Tuple[Capability, ...] = (
             ('mcp', 'deliberately absent: agents cannot widen their own access'),
             ('gui', 'Settings > Privacy; the download menu follows the export policy'),
         ),
+    ),
+    Capability(
+        name   = 'Payload collections',
+        rest   = payload_routes(
+            'GET /collections',
+            'POST /collections',
+            'GET /categories',
+            'GET /collections/{collection_id}',
+            'PATCH /collections/{collection_id}',
+            'DELETE /collections/{collection_id}',
+            'POST /collections/{collection_id}/duplicate',
+            'POST /collections/{collection_id}/archive',
+            'POST /collections/{collection_id}/restore',
+        ),
+        mcp    = (
+            'payload_collection_list', 'payload_collection_get', 'payload_categories', 'payload_collection_create',
+            'payload_collection_update', 'payload_collection_duplicate', 'payload_collection_archive',
+            'payload_collection_delete',
+        ),
+        tests  = ('test_payload_api.py', 'test_payload_isolation.py', 'test_mcp_payloads.py'),
+        policy = 'Vault-isolated; global reachable everywhere',
+        notes  = (('gui', 'interface planned with the Intruder workspace'),),
+    ),
+    Capability(
+        name   = 'Payload items',
+        rest   = payload_routes(
+            'GET /collections/{collection_id}/items',
+            'POST /collections/{collection_id}/items',
+            'PATCH /collections/{collection_id}/items',
+            'POST /collections/{collection_id}/items/delete',
+            'POST /collections/{collection_id}/items/normalize',
+            'PATCH /collections/{collection_id}/items/{item_id}',
+            'DELETE /collections/{collection_id}/items/{item_id}',
+        ),
+        mcp    = (
+            'payload_items_list', 'payload_items_append', 'payload_items_update', 'payload_items_delete',
+            'payload_items_normalize',
+        ),
+        tests  = ('test_payload_api.py', 'test_payload_isolation.py', 'test_payload_parsing.py', 'test_mcp_payloads.py'),
+        policy = 'Stored as given; MCP redacted by policy',
+        notes  = (('mcp', 'redacted, captured selections masked whole'), ('gui', 'selection menu action planned')),
+    ),
+    Capability(
+        name   = 'Payload import and export',
+        rest   = payload_routes(
+            'POST /import/preview',
+            'POST /collections/{collection_id}/import',
+            'GET /collections/{collection_id}/export',
+        ),
+        mcp    = ('payload_import_preview', 'payload_import', 'payload_export'),
+        tests  = ('test_payload_transfer.py', 'test_payload_parsing.py', 'test_mcp_payloads.py'),
+        policy = 'Size limits enforced on backend',
+        notes  = (('mcp', 'export redacted'), ('gui', 'planned')),
     ),
     Capability(
         name   = 'Asset inventory',

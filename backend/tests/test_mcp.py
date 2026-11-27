@@ -41,6 +41,11 @@ EXPECTED_TOOLS = {
     'intercept_get', 'intercept_update', 'intercept_list', 'intercept_get_item',
     'intercept_forward', 'intercept_drop', 'intercept_release_all',
     'intercept_rules_get', 'intercept_rules_set', 'intercept_rules_test',
+    'payload_collection_list', 'payload_collection_get', 'payload_categories', 'payload_collection_create',
+    'payload_collection_update', 'payload_collection_duplicate', 'payload_collection_archive',
+    'payload_collection_delete', 'payload_items_list', 'payload_items_append', 'payload_items_update',
+    'payload_items_delete', 'payload_items_normalize', 'payload_import_preview', 'payload_import',
+    'payload_export',
 }
 
 

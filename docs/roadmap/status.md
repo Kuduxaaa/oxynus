@@ -46,6 +46,13 @@
   selected URL, host, wildcard domain or IP.
 - Torii favicon, app icons, web manifest, page metadata and per-route
   titles.
+- Payload collections (uncommitted): global and vault-owned reusable
+  payload lists with categories, tags, search, duplicate and archive;
+  ordered items with per-item provenance (including selections from a
+  captured flow); import preview and import from TXT (any separator, escape
+  sequences), CSV and JSON with optional trim / drop empty / dedupe; bulk
+  edit and delete; TXT, JSON and CSV export; backend-enforced limits; REST
+  and MCP (redacted). Interface still to be built. See `docs/payloads.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---

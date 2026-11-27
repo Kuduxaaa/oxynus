@@ -1,7 +1,12 @@
 # Design: Intruder payloads
 
-Status: requirement recorded, to be built with the Intruder workspace
-(roadmap M2, UTIL). Owner's request: keep it simple and keep the design's
+Status: backend built (uncommitted) as a first-class payload collection
+resource shared by every tool: model, REST (global and vault trees), MCP
+and tests; see `docs/payloads.md`. The list editor, the import row and the
+"Add to payloads" selection action are still to be built in the interface
+(roadmap M2, UTIL). The "payload set" below is called a payload collection
+in the code, and agent-added items record `actor = agent` (the source stays
+the item's provenance). Owner's request: keep it simple and keep the design's
 aesthetics. Payloads should feel like a quiet, well-made list, not a
 configuration screen.
 

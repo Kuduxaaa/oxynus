@@ -2,10 +2,10 @@
 What an agent may see of captured data.
 
 Every MCP result that can carry captured data (flows and their bodies,
-held intercept messages, findings, scans and their logs, replay results)
-goes through a `Disclosure`. It applies the MCP redaction policy that the
-user sets in the interface; agents can read that policy's effect but have
-no tool that changes it.
+held intercept messages, findings, scans and their logs, replay results,
+payload items) goes through a `Disclosure`. It applies the MCP redaction
+policy that the user sets in the interface; agents can read that policy's
+effect but have no tool that changes it.
 
 Tools that return captured data in detail accept `reveal_secrets`. It is
 honoured only when the user allowed the argument; otherwise the call is
@@ -25,6 +25,7 @@ from app.core.redaction import (
     redact_log,
     redact_scan,
 )
+from app.core.payloads import redact_items
 from app.core.redaction.structures import as_record
 from app.schemas.settings import McpRedactionPolicy
 
@@ -137,3 +138,11 @@ class Disclosure:
         """
 
         return as_record(lines) if self.reveal else redact_log(lines)
+
+    def payload_items(self, items: List[Any]) -> List[Dict[str, Any]]:
+        """
+        Payload items: values lifted from captured traffic are masked whole,
+        other values have credential formats masked.
+        """
+
+        return as_record(items) if self.reveal else redact_items(items)
