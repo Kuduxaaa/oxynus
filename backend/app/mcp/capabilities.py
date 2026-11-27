@@ -211,6 +211,20 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'History flow delete',
+        rest   = (
+            'DELETE /vaults/{vault_id}/flows/{flow_id}',
+            'POST /vaults/{vault_id}/flows/delete',
+        ),
+        mcp    = ('flow_delete',),
+        tests  = ('test_flow_delete.py',),
+        policy = 'Annotations, frames and attack references go with the flows; agents refused',
+        notes  = (
+            ('mcp', 'listed but refused: flows do not record who created them, deleting history stays a user decision'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
         name   = 'HAR import and export',
         rest   = (
             'GET /vaults/{vault_id}/flows/export.har',

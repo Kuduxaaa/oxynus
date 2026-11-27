@@ -36,6 +36,7 @@ deletes its annotation in the same transaction:
 | Delete path | Annotations removed |
 |---|---|
 | `DELETE /vaults/{id}/flows` (clear history) | every flow annotation of the vault |
+| `DELETE /vaults/{id}/flows/{flow_id}`, `POST /vaults/{id}/flows/delete` | the deleted flows' |
 | `DELETE /vaults/{id}/targets/{target_id}` | the target's, and those of its findings (deleted with it) |
 | `DELETE /vaults/{id}/findings/{finding_id}` | the finding's |
 | `DELETE /vaults/{id}` | all of the vault's tags, annotations and views (ON DELETE CASCADE) |

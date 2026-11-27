@@ -106,6 +106,8 @@ class ProxyServer:
         if self._runner is None:
             return
 
+        self._handler.end_websockets()
+
         await self._runner.cleanup()
         await self._handler.stop()
 

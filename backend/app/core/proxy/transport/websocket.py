@@ -10,6 +10,13 @@ With a session capture, every relayed message is recorded as it crossed
 the upstream connection: the client's messages as sent upstream, the
 server's as received. When the server starts the close handshake, the
 close frame the proxy sends back upstream is recorded as the client's.
+
+A relay that ends without a whole close handshake (the proxy stops, a
+peer goes away, a close is not answered in time) ends the peers still
+open with `1001 Going Away` and a reason naming the cause. Those frames
+are recorded in the direction they travel (towards the server as the
+client's, towards the client as the server's), so the session summary
+carries a close code, reason and side instead of none.
 """
 
 import asyncio
@@ -24,6 +31,12 @@ from app.core.websocket import Direction, Opcode, WsSessionCapture
 
 
 CLOSE_WAIT = 10.0
+
+GOING_AWAY = 1001
+
+STOPPED = 'Phantom proxy stopped'
+
+GONE = 'Peer went away'
 
 UNSENDABLE_CODES = frozenset({0, 1005, 1006, 1015})
 
@@ -131,22 +144,63 @@ async def _forward(
         return 'closed'
 
 
+async def farewell(
+    client_ws:   web.WebSocketResponse,
+    upstream_ws: aiohttp.ClientWebSocketResponse,
+    session:     Optional[WsSessionCapture],
+    reason:      str,
+) -> None:
+    """
+    End the peers still open with `1001 Going Away` and record the frames.
+
+    The server is closed first, so the summary names the client side (as
+    the server saw it) with the proxy's reason.
+
+    Args:
+        client_ws: Client side.
+        upstream_ws: Upstream side.
+        session: Session capture, if frames are recorded.
+        reason: Why the proxy ends the session.
+    """
+
+    peers = (
+        (upstream_ws, Direction.CLIENT, True),
+        (client_ws,   Direction.SERVER, False),
+    )
+
+    for ws, direction, masked in peers:
+        if ws.closed:
+            continue
+
+        if session is not None:
+            session.record_close(direction, GOING_AWAY, reason, masked)
+
+        try:
+            await asyncio.wait_for(ws.close(code=GOING_AWAY, message=reason.encode('utf-8')), CLOSE_WAIT)
+
+        except Exception:
+            pass
+
+
 async def tunnel(
     client_ws:   web.WebSocketResponse,
     upstream_ws: aiohttp.ClientWebSocketResponse,
     session:     Optional[WsSessionCapture] = None,
+    stop:        Optional[asyncio.Event] = None,
 ) -> None:
     """
     Relay messages in both directions until the session ends.
 
     The task that sees the first close frame relays the whole close
     handshake; the other one stops and is waited for. When a peer goes
-    away without a close handshake, the other task is cancelled.
+    away without a close handshake, the other task is cancelled. Peers
+    left open are ended with `1001 Going Away` (`farewell`).
 
     Args:
         client_ws: Client side.
         upstream_ws: Upstream side.
         session: Session capture, if frames are recorded.
+        stop: Set when the proxy stops; ends the session at once.
     """
 
     tasks = [
@@ -154,14 +208,22 @@ async def tunnel(
         asyncio.create_task(_forward(upstream_ws, client_ws, Direction.SERVER, upstream_ws, session)),
     ]
 
-    done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    stopper = asyncio.create_task((stop or asyncio.Event()).wait())
 
-    closing = any(not task.cancelled() and task.exception() is None and task.result() == 'closing' for task in done)
+    done, pending = await asyncio.wait([*tasks, stopper], return_when=asyncio.FIRST_COMPLETED)
 
-    if closing and pending:
-        done, pending = await asyncio.wait(pending, timeout=CLOSE_WAIT)
+    stopped = stopper in done
+    closing = any(task in done and not task.cancelled() and task.exception() is None and task.result() == 'closing' for task in tasks)
+    relaying = [task for task in tasks if task in pending]
 
-    for task in pending:
+    if closing and relaying and not stopped:
+        await asyncio.wait([*relaying, stopper], timeout=CLOSE_WAIT, return_when=asyncio.FIRST_COMPLETED)
+
+        stopped = stopper.done()
+
+    for task in [*tasks, stopper]:
         task.cancel()
 
-    await asyncio.gather(*tasks, return_exceptions=True)
+    await asyncio.gather(*tasks, stopper, return_exceptions=True)
+
+    await farewell(client_ws, upstream_ws, session, STOPPED if stopped else GONE)

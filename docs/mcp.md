@@ -141,6 +141,9 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   unchanged masked body are sent as stored. A request that would still
   send a placeholder fails with `invalid_value`.
 - `flow_clear`: delete the vault's history.
+- `flow_delete`: delete chosen flows. Listed so agents know it exists;
+  every agent call fails with `permission_denied` (flows do not record who
+  created them, so deleting history stays a user decision).
 - `proxy_capture_get`, `proxy_retention_get`, `flow_stats`: capture
   settings and counters, the retention policy, a vault's storage
   statistics ([capture.md](capture.md)).
@@ -284,7 +287,7 @@ the client.
   targets, scan start URLs, every request a scan engine sends, and replays.
   Capture records every host but flags each flow `in_scope`.
 - **Destructive tools are flagged.** `vault_delete`, `target_delete`,
-  `finding_delete`, `scan_delete`, `signature_delete`, `flow_clear`,
+  `finding_delete`, `scan_delete`, `signature_delete`, `flow_clear`, `flow_delete`,
   `intercept_drop`, `payload_collection_delete`, `payload_items_delete`,
   `payload_items_normalize`, `tag_delete` and `view_delete` carry
   `destructiveHint`. Clients that confirm such calls

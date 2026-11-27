@@ -5,8 +5,9 @@ Replay and intercept edits let an agent choose where a request goes. A
 request to the workstation's own settings or MCP endpoints on a loopback
 address could change the redaction policy from inside the agent's
 session, so both tools refuse such destinations before anything is sent.
-The retention policy and prune endpoints are refused for the same reason:
-deleting history stays a user decision (`docs/capture.md`).
+The retention policy, prune and flow delete (`/flows/delete`) endpoints
+are refused for the same reason: deleting history stays a user decision
+(`docs/capture.md`).
 """
 
 import ipaddress
@@ -52,14 +53,14 @@ def refuse_workstation_control(url: str, api_prefix: str) -> None:
 
     Raises:
         PermissionDeniedError: The URL targets the settings, retention,
-            prune or MCP endpoints on a loopback address.
+            prune, flow delete or MCP endpoints on a loopback address.
     """
 
     parts = urlsplit(url)
     path = parts.path or '/'
 
     protected = (f'{api_prefix}/settings', f'{api_prefix}/mcp', '/mcp', f'{api_prefix}/proxy/retention')
-    prune = re.compile(rf'^{re.escape(api_prefix)}/vaults/[^/]+/flows/prune/?$')
+    prune = re.compile(rf'^{re.escape(api_prefix)}/vaults/[^/]+/flows/(prune|delete)/?$')
 
     guarded = any(path == prefix or path.startswith(f'{prefix}/') for prefix in protected) or prune.match(path)
 

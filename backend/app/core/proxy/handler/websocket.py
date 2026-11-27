@@ -111,7 +111,7 @@ class WebSocketMixin(WsCaptureMixin):
         session = self._open_websocket(exchange)
 
         try:
-            await tunnel(client_ws, upstream_ws, session)
+            await tunnel(client_ws, upstream_ws, session, self._stopping)
 
         finally:
             for ws in (upstream_ws, client_ws):

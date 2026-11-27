@@ -25,6 +25,8 @@ Upstream TLS certificates are checked under the policy returned by `tls`
 (verified by default, see `app.core.tls`).
 """
 
+import asyncio
+
 from aiohttp import web, ClientSession, TCPConnector
 
 from app.core.proxy.handler.connect import ConnectMixin
@@ -51,12 +53,21 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin):
         context chosen by the upstream TLS policy for its host.
         """
 
+        self._stopping = asyncio.Event()
         connector = TCPConnector(ssl=False, force_close=True)
 
         self._session = ClientSession(
             connector       = connector,
             auto_decompress = False,
         )
+
+    def end_websockets(self) -> None:
+        """
+        End the open WebSocket relays of the plain path with `1001 Going
+        Away`, before the listener waits for its handlers to finish.
+        """
+
+        self._stopping.set()
 
     async def stop(self) -> None:
         """

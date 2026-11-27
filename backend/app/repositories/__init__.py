@@ -9,6 +9,7 @@ from app.repositories.app_setting import AppSettingRepository
 from app.repositories.attack import AttackRepository
 from app.repositories.attack_result import AttackResultRepository, ResultFilter
 from app.repositories.finding import FindingFilter, FindingRepository
+from app.repositories.flow_delete import FlowDeleteRepository
 from app.repositories.flow_match import FlowMatch
 from app.repositories.flow_retention import FlowRetentionRepository, PruneMatch
 from app.repositories.payload_collection import CollectionFilter, PayloadCollectionRepository
@@ -36,6 +37,7 @@ __all__ = [
     'CollectionFilter',
     'FindingFilter',
     'FindingRepository',
+    'FlowDeleteRepository',
     'FlowFilter',
     'FrameFilter',
     'FlowMatch',

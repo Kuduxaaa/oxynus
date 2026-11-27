@@ -37,7 +37,7 @@ EXPECTED_TOOLS = {
     'signature_update', 'signature_set_active', 'signature_delete',
     'proxy_status', 'proxy_start', 'proxy_stop', 'proxy_set_vault',
     'proxy_settings_get', 'proxy_settings_update', 'proxy_ca_certificate',
-    'flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_replay', 'flow_clear', 'flow_export_har', 'flow_import_har',
+    'flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_replay', 'flow_clear', 'flow_delete', 'flow_export_har', 'flow_import_har',
     'ws_frames_list', 'ws_frame_get',
     'proxy_capture_get', 'proxy_retention_get', 'flow_stats', 'flow_prune',
     'intercept_get', 'intercept_update', 'intercept_list', 'intercept_get_item',
@@ -151,6 +151,7 @@ def test_lists_every_tool_with_schema_and_hints(client: TestClient) -> None:
 
     assert tools['flow_list'].annotations.read_only_hint is True
     assert tools['vault_delete'].annotations.destructive_hint is True
+    assert tools['flow_delete'].annotations.destructive_hint is True
     assert tools['target_create'].input_schema['required'] == ['vault_id', 'identifier']
 
 

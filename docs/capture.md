@@ -147,8 +147,8 @@ session's frames count as its flow's stored bytes and are pruned with it.
 
 Agents cannot change the capture settings or the retention policy (no
 tools; the policy refuses agent calls in the service), and replay or
-intercept edits to the workstation's `/proxy/retention` and
-`/vaults/{id}/flows/prune` endpoints on a loopback address are refused,
+intercept edits to the workstation's `/proxy/retention`,
+`/vaults/{id}/flows/prune` and `/vaults/{id}/flows/delete` endpoints on a loopback address are refused,
 like the settings and MCP endpoints. Deleting history this way stays a
 user decision, as with the redaction policies. `flow_clear` is a separate,
 explicit destructive tool.

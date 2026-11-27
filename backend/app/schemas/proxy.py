@@ -7,6 +7,7 @@ from typing import Annotated, List, Literal, Optional, Tuple
 from pydantic import Field, StringConstraints
 
 from app.models import FlowSource
+from app.schemas.annotations.fields import BatchIds
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
 from app.schemas.websocket import WsSessionSummary
 
@@ -215,3 +216,25 @@ class ProxyControl(Schema):
     """
 
     vault_id: int
+
+
+class FlowDeleteRequest(Schema):
+    """
+    Flows to delete from a vault's history (at most 1000, repeats dropped).
+    """
+
+    ids: BatchIds
+
+
+class FlowDeleteResult(ReadSchema):
+    """
+    What a flow delete removed.
+
+    Attributes:
+        deleted: Number of deleted flows.
+        ids: Their ids, ascending; ids of other vaults or unknown ids are
+            not listed.
+    """
+
+    deleted: int
+    ids:     List[int]

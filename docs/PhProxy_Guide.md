@@ -244,6 +244,30 @@ downloads; `POST /api/v1/vaults/{vault_id}/flows/import` imports a HAR file
 (multipart `file`, `dry_run` to preview) as flows with `source = import`.
 Limits, mapping and what is not preserved: [har.md](har.md).
 
+### Deleting flows
+
+`DELETE /api/v1/vaults/{vault_id}/flows/{flow_id}` deletes one flow (404
+when it is not in that vault). `POST /api/v1/vaults/{vault_id}/flows/delete`
+with `{"ids": [...]}` (1 to 1000 ids, repeats dropped) deletes the vault's
+flows among them; ids of other vaults and unknown ids are ignored. Both
+answer `{deleted, ids}` with the ids actually deleted, ascending.
+
+One transaction removes the flows, their annotations (notes, bookmarks,
+tag links), their WebSocket summaries and frames (ON DELETE CASCADE), and
+clears `source_flow_id` on Intruder attacks built from a deleted flow (the
+attack keeps its template and endpoint). A live WebSocket session whose
+flow is deleted stops recording. One `proxy.flows.deleted {vault_id, ids}`
+event follows a delete that removed something. `DELETE
+/api/v1/vaults/{vault_id}/flows` still clears the whole history
+(`proxy.cleared`).
+
+Agents cannot delete chosen flows: flows do not record who created them,
+so an agent cannot be limited to its own replays or imports. The MCP tool
+`flow_delete` is listed (destructive) but always fails with
+`permission_denied`, like a real prune, and replay, intercept edits and
+agent attacks cannot reach `/flows/delete` on the workstation's loopback
+address.
+
 ### Replay headers
 
 Replay sends header values as UTF-8 bytes exactly as written, so

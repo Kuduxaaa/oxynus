@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
 from app.services.capture import RetentionService
+from app.services.flow_delete_service import FlowDeleteService
 from app.services.finding_service import FindingService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
@@ -176,6 +177,14 @@ def retention_service(session: SessionDep, container: ContainerDep) -> Retention
     return RetentionService(session, container.bus, container.proxy.capture.skipped)
 
 
+def flow_delete_service(session: SessionDep, container: ContainerDep) -> FlowDeleteService:
+    """
+    Provide a FlowDeleteService.
+    """
+
+    return FlowDeleteService(session, container.bus)
+
+
 def ws_frame_service(session: SessionDep, container: ContainerDep) -> WsFrameService:
     """
     Provide a WsFrameService.
@@ -206,5 +215,6 @@ Annotations = Annotated[AnnotationServices, Depends(annotation_services)]
 HarExports = Annotated[HarExportService, Depends(har_export_service)]
 HarImports = Annotated[HarImportService, Depends(har_import_service)]
 Retention = Annotated[RetentionService, Depends(retention_service)]
+FlowDeletes = Annotated[FlowDeleteService, Depends(flow_delete_service)]
 WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
 Intruder = Annotated[IntruderServices, Depends(intruder_services)]

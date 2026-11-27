@@ -6,6 +6,7 @@ CONNECT, tunnel relay, intercept holds inside a tunnel, WebSocket, capture
 hooks). They all read the attributes declared here.
 """
 
+import asyncio
 import logging
 import ssl
 
@@ -37,6 +38,7 @@ class HandlerBase:
         _interceptor: Holds messages for review, if set.
         _tls: Returns the current upstream TLS policy.
         _session: Upstream HTTP session of the plain path.
+        _stopping: Set when the proxy stops; ends open WebSocket relays.
     """
 
     def __init__(
@@ -55,6 +57,7 @@ class HandlerBase:
         self._interceptor = interceptor
         self._tls: TLSPolicySource = tls or (lambda: DEFAULT_POLICY)
         self._session: Optional[ClientSession] = None
+        self._stopping = asyncio.Event()
 
     def _upstream_context(self, host: str) -> ssl.SSLContext:
         """

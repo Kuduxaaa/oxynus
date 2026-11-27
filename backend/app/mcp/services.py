@@ -11,6 +11,7 @@ from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
 from app.services.capture import RetentionService
 from app.services.finding_service import FindingService
+from app.services.flow_delete_service import FlowDeleteService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
 from app.services.intruder import IntruderServices
@@ -84,6 +85,14 @@ class Services:
         """
 
         return ProxyService(self.session, self.container.bus)
+
+    @property
+    def flow_deletes(self) -> FlowDeleteService:
+        """
+        Deleting chosen flows from history.
+        """
+
+        return FlowDeleteService(self.session, self.container.bus)
 
     @property
     def intercept(self) -> InterceptService:

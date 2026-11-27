@@ -92,7 +92,7 @@ def resource_uris(event: Event) -> Set[str]:
     if vault_id is not None and kind.startswith('finding.'):
         uris.add(VAULT_FINDINGS.format(vault_id=vault_id))
 
-    if vault_id is not None and kind in ('proxy.flow', 'proxy.cleared', 'proxy.imported'):
+    if vault_id is not None and kind in ('proxy.flow', 'proxy.cleared', 'proxy.imported', 'proxy.flows.deleted'):
         uris.add(VAULT_FLOWS.format(vault_id=vault_id))
 
     if vault_id is not None and changes_flow_marks(event):
