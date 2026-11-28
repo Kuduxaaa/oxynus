@@ -23,6 +23,7 @@ import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import PAgentNavigateSwitch from '@/components/uicontrol/PAgentNavigateSwitch.vue'
 import PAgentSees from './PAgentSees.vue'
+import PAgentSkillsUsed from './PAgentSkillsUsed.vue'
 import PAgentWorkspace from './PAgentWorkspace.vue'
 import './agent-panel.css'
 
@@ -95,6 +96,9 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
       </header>
 
       <PAgentSees>
+        <template #lead>
+          <PAgentSkillsUsed />
+        </template>
         <PAgentNavigateSwitch v-if="conversations.active" :conversation-id="conversations.active.id" />
       </PAgentSees>
 

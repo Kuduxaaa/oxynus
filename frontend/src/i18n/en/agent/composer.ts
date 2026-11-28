@@ -40,6 +40,16 @@ const composer = {
     manage:    'Manage skills…',
   },
 
+  skillsUsed: {
+    count:   '{count} skill | {count} skills',
+    aria:    'Skills the agent loaded in this conversation: {count}',
+    title:   'Loaded in this conversation',
+    core:    'method',
+    section: 'section {name}',
+    meta:    'summary',
+    tokens:  '{count} token | {count} tokens',
+  },
+
   model: {
     aria:         'Model: {name}',
     notChosen:    'not chosen',

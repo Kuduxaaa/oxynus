@@ -73,12 +73,12 @@ SKILLS = (
         name   = 'Skill disclosure and suggestions (metadata, core, section; usage)',
         rest   = skill_routes('GET /{skill_id}/content', 'POST /suggest', 'GET /usage'),
         mcp    = ('skill_get', 'skill_suggest'),
-        gui    = gui('suggest'),
+        gui    = gui('suggest', 'usage'),
         tests  = ('test_mcp_skills.py', 'test_skills_core.py'),
         policy = 'Wrapped as reference material, never policy; token budget per call and per conversation enforced by the engine; skills grant nothing, missing grants reported',
         notes  = (
             ('mcp', 'redacted by the MCP policy; disabled skills cannot be loaded; usage recorded per conversation'),
-            ('gui', 'composer Skills menu: suggestions for the view and every skill that is on; a pick is a `skill` reference the agent loads with skill_get'),
+            ('gui', 'composer Skills menu: suggestions for the view and every skill that is on; a pick is a `skill` reference the agent loads with skill_get; the conversation header lists the skills it loaded (parts, tokens)'),
         ),
     ),
     Capability(

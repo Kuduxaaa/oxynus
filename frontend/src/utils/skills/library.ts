@@ -9,7 +9,7 @@ import { API_BASE } from '@/api/http'
 import { skillsApi, vaultSkillsApi } from '@/api/resources'
 import type {
   Skill, SkillCategory, SkillDiff, SkillLibrary, SkillPage, SkillQuery, SkillScope, SkillSuggestContext, SkillSuggestion,
-  SkillSummary, SkillValidation, SkillVersion, SkillVersionSummary,
+  SkillSummary, SkillUsage, SkillValidation, SkillVersion, SkillVersionSummary,
 } from '@/api/skillTypes'
 
 export interface SkillLibraryApi {
@@ -29,6 +29,7 @@ export interface SkillLibraryApi {
   restore:    (id: string, number: number) => Promise<Skill>
   exportUrl:  (id: string, scope?: SkillScope) => string
   suggest:    (context: SkillSuggestContext) => Promise<{ items: SkillSuggestion[] }>
+  usage:      (conversationId: number) => Promise<SkillUsage[]>
 }
 
 /**
@@ -70,6 +71,7 @@ export function skillLibrary(library: SkillLibrary): SkillLibraryApi {
     diff:       (id, from, to, scope) => vault.diff(library, id, from, to, scope),
     restore:    (id, number) => vault.restore(library, id, number),
     suggest:    (context) => vault.suggest(library, context),
+    usage:      (conversationId) => vault.usage(library, conversationId),
     exportUrl:  (id, scope) => `${API_BASE}/vaults/${library}/skills/${id}/export` + layer(scope),
   }
 }

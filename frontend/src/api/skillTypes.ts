@@ -202,6 +202,18 @@ export interface SkillSuggestContext {
   limit?:   number
 }
 
+export interface SkillUsage {
+  conversation_id: number
+  id:              string
+  scope:           SkillScope
+  number:          number
+  version:         string
+  part:            string
+  tokens:          number
+  actor:           string
+  created_at:      string | null
+}
+
 export interface SkillQuery {
   q?:        string
   category?: string

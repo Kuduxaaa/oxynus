@@ -2,9 +2,8 @@
 
 Status: **phase 1 in place** (backend registry, data, REST, read-only
 MCP, the built-in seed and three built-in skills) and **the Skills page**
-and the composer picker of phase 2. Still to come: a line in
-conversations showing which skill parts an agent loaded (`/usage`). See [Phase 1 as built](#phase-1-as-built) and
-[The Skills page](#the-skills-page).
+the composer picker and the loaded-skills chip of phase 2. See
+[Phase 1 as built](#phase-1-as-built) and [The Skills page](#the-skills-page).
 
 ## Why
 
@@ -259,6 +258,15 @@ a line asking the agent to load the attached skills with `skill_get`, and
 a model provider's user turn carries the id and the same request
 (`services/providers/turns/framing.py`). An agent without `skills.read`
 does not see the reference. A skill chip opens `/skills?skill=<id>`.
+
+## Loaded skills in a conversation
+
+The conversation header (page and panel) reads
+`/vaults/{id}/skills/usage?conversation_id=` when the conversation opens
+and again shortly after its messages change. Records are grouped per
+skill (`utils/skills/usage.ts`): latest version, parts in the order first
+loaded, tokens summed. The chip appears only once something was loaded;
+a failed read keeps what it showed.
 
 ## Related
 

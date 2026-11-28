@@ -39,6 +39,16 @@ const composer: AgentComposerMessages = {
     manage:    'Управление навыками…',
   },
 
+  skillsUsed: {
+    count:   '{count} навык | {count} навыка | {count} навыков',
+    aria:    'Навыки, которые агент загрузил в этом разговоре: {count}',
+    title:   'Загружено в этом разговоре',
+    core:    'метод',
+    section: 'раздел {name}',
+    meta:    'описание',
+    tokens:  '{count} токен | {count} токена | {count} токенов',
+  },
+
   model: {
     aria:         'Модель: {name}',
     notChosen:    'не выбрана',

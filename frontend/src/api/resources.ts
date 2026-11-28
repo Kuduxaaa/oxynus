@@ -30,7 +30,7 @@ import type {
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type {
-  Skill, SkillCategory, SkillDiff, SkillPage, SkillQuery, SkillScope, SkillSuggestContext, SkillSuggestion, SkillValidation,
+  Skill, SkillCategory, SkillDiff, SkillPage, SkillQuery, SkillScope, SkillSuggestContext, SkillSuggestion, SkillUsage, SkillValidation,
   SkillVersion, SkillVersionSummary,
 } from './skillTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
@@ -396,6 +396,7 @@ export const skillsApi = {
   diff: (id: string, from: number, to?: number, scope?: SkillScope) => http.get<SkillDiff>(`/skills/${id}/diff`, { from, to, scope }),
   restore: (id: string, number: number) => http.post<Skill>(`/skills/${id}/versions/${number}/restore`),
   suggest: (context: SkillSuggestContext) => http.post<{ items: SkillSuggestion[] }>('/skills/suggest', context),
+  usage: (conversationId: number) => http.get<SkillUsage[]>('/skills/usage', { conversation_id: conversationId }),
 }
 
 /**
@@ -425,4 +426,6 @@ export const vaultSkillsApi = {
   restore: (vaultId: number, id: string, number: number) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/versions/${number}/restore`),
   suggest: (vaultId: number, context: SkillSuggestContext) =>
     http.post<{ items: SkillSuggestion[] }>(`/vaults/${vaultId}/skills/suggest`, context),
+  usage: (vaultId: number, conversationId: number) =>
+    http.get<SkillUsage[]>(`/vaults/${vaultId}/skills/usage`, { conversation_id: conversationId }),
 }

@@ -1,9 +1,8 @@
 # Skills
 
 Status: **available in the interface** (registry, REST, read-only MCP, three
-built-in skills, the Skills page, the composer picker); a line in
-conversations showing loaded skills is planned
-([Skills Engine](../design/skills-engine.md)).
+built-in skills, the Skills page, the composer picker, the loaded-skills
+chip in conversations) ([Skills Engine](../design/skills-engine.md)).
 
 Skills are Phantom's research method, written down. Each skill describes
 how to do one part of security research well: validate a finding, rule
@@ -60,8 +59,10 @@ permissions.
   attached object; click it to open the skill, or remove it. The agent
   receives only the skill's id with the message and loads the text itself,
   within its own permissions; nothing is pasted into the prompt.
-- **In conversations.** A quiet line shows when an agent loads a skill or
-  one of its sections.
+- **In conversations.** Once the agent loads a skill, a small chip in the
+  conversation header ("2 skills") says so. It lists each skill with its
+  version, the parts the agent read (method, summary, a named section) and
+  the tokens they took; click one to open it on the Skills page.
 
 ## What skills never do
 
