@@ -9,9 +9,11 @@
  * reached it says so instead of showing an empty app. Ctrl/Cmd+K toggles
  * the palette, Ctrl/Cmd+B the sidebar, Ctrl/Cmd+. the agent panel (Ctrl+J would open the browser's downloads) (on
  * every page but the Agent page, which shows the same conversation);
+ * it tells the panels which page hosts the agent panel, so the sidebar
+ * only yields to a panel that is on screen (`usePanels`).
  * Escape closes the palette or the finding inspector.
  */
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue'
 import { MotionConfig } from 'motion-v'
 import { RouterView, useRoute } from 'vue-router'
 import { realtime } from '@/api/realtime'
@@ -33,7 +35,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
-import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
+import { setAgentPanelHosted, useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useAgentUiActions } from '@/composables/useAgentUiActions'
 import { useWorkspaceContextPublisher } from '@/composables/useWorkspaceContext'
 
@@ -50,6 +52,8 @@ const routed = computed<boolean>(() => route.matched.length > 0)
 
 useWorkspaceContextPublisher()
 useAgentUiActions()
+
+watchEffect(() => setAgentPanelHosted(routed.value && !onAgentPage.value))
 
 useKeybinding(
   '.',

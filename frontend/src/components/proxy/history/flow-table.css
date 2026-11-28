@@ -1,0 +1,66 @@
+/*
+ * The HTTP history table (PFlowTable): the scrolling grid and its
+ * virtualized rows, with the selected, checked and in-scope states.
+ */
+
+.p-flows {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  contain: strict;
+}
+
+.p-flows__body {
+  position: relative;
+  margin: 4px 0;
+}
+
+.p-flows__row {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  display: grid;
+  align-items: center;
+  height: 32px;
+  border-radius: var(--r-2);
+  font-size: 12.5px;
+  color: var(--fg);
+  cursor: default;
+  transition: background-color 80ms var(--ease);
+}
+
+.p-flows__row:hover {
+  background: var(--hover);
+}
+
+.p-flows__row.is-selected {
+  background: var(--active);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-flows__row.is-checked {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.p-flows__row[data-state='open'] {
+  background: var(--active);
+}
+
+.is-highlighting .p-flows__row:not(.is-scope) {
+  color: var(--fg-subtle);
+}
+
+.is-highlighting .p-flows__row.is-scope::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}

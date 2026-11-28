@@ -2,7 +2,7 @@
 /**
  * One line of the code view: the gutter (line number and fold chevron)
  * and the highlighted text, with find matches marked. A wrapped line
- * keeps its number at the top of the gutter.
+ * keeps its number at the top of the gutter, never broken across rows.
  */
 
 import { computed } from 'vue'
@@ -81,6 +81,8 @@ const hidden = computed<number>(() => (props.foldEnd !== null ? props.foldEnd - 
 }
 
 .p-code-line__number {
+  white-space: nowrap;
+  word-break: normal;
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }

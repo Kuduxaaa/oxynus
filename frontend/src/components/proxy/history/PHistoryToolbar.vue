@@ -6,6 +6,8 @@
  * export, and the table settings. Filters run on the backend, so the
  * count reads "200+" while older matches are still to be loaded.
  * `focusSearch()` is exposed for the pane's `/` shortcut.
+ * When the toolbar runs short of room the search field narrows and
+ * the count drops its noun, so the controls on the right are never cut.
  */
 
 import { computed, ref } from 'vue'
@@ -145,7 +147,7 @@ defineExpose({ focusSearch })
     <span class="p-history__count">
       <b>{{ shown.toLocaleString() }}{{ more ? '+' : '' }}</b>
       <template v-if="shown !== total || more"> of {{ total.toLocaleString() }}</template>
-      {{ shown === 1 && !more ? 'request' : 'requests' }}
+      <span class="p-history__noun">{{ shown === 1 && !more ? 'request' : 'requests' }}</span>
     </span>
 
     <slot name="layout" />
@@ -159,6 +161,7 @@ defineExpose({ focusSearch })
 <style scoped>
 .p-history__toolbar {
   display: flex;
+  container-type: inline-size;
   align-items: center;
   gap: 6px;
   height: 52px;
@@ -216,9 +219,26 @@ defineExpose({ focusSearch })
   margin-right: 4px;
 }
 
+.p-history__noun {
+  margin-left: 0.3em;
+}
+
 .p-history__count b {
   font-weight: 500;
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 780px) {
+  .p-history__noun {
+    display: none;
+  }
+}
+
+@media (max-width: 1366px) {
+  .p-history__toolbar {
+    height: 46px;
+    padding: 0 10px 0 12px;
+  }
 }
 </style>

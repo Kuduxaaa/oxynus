@@ -11,13 +11,17 @@
  * actions of the row or of the selected rows. Scrolling near the end asks
  * for older history (`nearEnd`). The selected row is kept in view when
  * it changes and when the table is resized under it (`useRowReveal`).
+ * Columns are fitted to the table's own width (`utils/flowFit`): Tags
+ * only shows while a row has a tag, and Status, Size and Time are never cut.
  */
 
 import { computed, ref, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
+import { useElementSize } from '@vueuse/core'
 import PFlowCell from './PFlowCell.vue'
 import PFlowRowMenu from './PFlowRowMenu.vue'
 import PFlowTableHead from './PFlowTableHead.vue'
+import './flow-table.css'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useFlowTable } from '@/composables/useFlowTable'
 import { useFlowTableKeys } from '@/composables/useFlowTableKeys'
@@ -45,9 +49,12 @@ const emit = defineEmits<{
 
 const ROW_HEIGHT = 32
 
-const { table, rows, visibleColumns, gridTemplate, minWidth, prefs } = useFlowTable(() => props.rows)
-
 const scroller = ref<HTMLElement | null>(null)
+
+const { width } = useElementSize(scroller)
+
+const { table, rows, visibleColumns, gridTemplate, minWidth, prefs } = useFlowTable(() => props.rows, () => Math.max(0, width.value - 16))
+
 const body = ref<HTMLElement | null>(null)
 const menuRow = ref<ProxyEntry | null>(null)
 
@@ -135,7 +142,7 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
     @keydown="onKeydown"
     @mousedown="(event: MouseEvent) => event.shiftKey && event.preventDefault()"
   >
-    <PFlowTableHead :table="table" :grid-template="gridTemplate" :min-width="minWidth" />
+    <PFlowTableHead :table="table" :shown="visibleColumns.map((column) => column.id)" :grid-template="gridTemplate" :min-width="minWidth" />
 
     <ContextMenu :modal="false">
       <ContextMenuTrigger as-child>
@@ -183,67 +190,3 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
     </ContextMenu>
   </div>
 </template>
-
-<style scoped>
-.p-flows {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  outline: none;
-  contain: strict;
-}
-
-.p-flows__body {
-  position: relative;
-  margin: 4px 0;
-}
-
-.p-flows__row {
-  position: absolute;
-  top: 0;
-  left: 8px;
-  right: 8px;
-  display: grid;
-  align-items: center;
-  height: 32px;
-  border-radius: var(--r-2);
-  font-size: 12.5px;
-  color: var(--fg);
-  cursor: default;
-  transition: background-color 80ms var(--ease);
-}
-
-.p-flows__row:hover {
-  background: var(--hover);
-}
-
-.p-flows__row.is-selected {
-  background: var(--active);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.p-flows__row.is-checked {
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.p-flows__row[data-state='open'] {
-  background: var(--active);
-}
-
-.is-highlighting .p-flows__row:not(.is-scope) {
-  color: var(--fg-subtle);
-}
-
-.is-highlighting .p-flows__row.is-scope::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 9px;
-  bottom: 9px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-</style>

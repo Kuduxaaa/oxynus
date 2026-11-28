@@ -2,7 +2,7 @@
 /**
  * Search field of the HTTP history toolbar. Escape clears it; the `/`
  * hint shows while it is empty. `focus()` is exposed for the pane's
- * keyboard shortcut.
+ * keyboard shortcut. It narrows first when the toolbar runs out of room.
  */
 
 import { ref } from 'vue'
@@ -32,7 +32,8 @@ defineExpose({ focus })
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(380px, 34vw);
+  flex: 0 1 380px;
+  min-width: 140px;
   height: 34px;
   padding: 0 8px 0 12px;
   margin-right: 6px;

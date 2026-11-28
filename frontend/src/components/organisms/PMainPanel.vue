@@ -28,6 +28,12 @@
   animation: p-sheet-in var(--dur-slow) var(--ease-out);
 }
 
+@media (max-width: 1366px) {
+  .p-sheet {
+    margin: 8px 8px 8px 0;
+  }
+}
+
 @keyframes p-sheet-in {
   from {
     opacity: 0;

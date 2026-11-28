@@ -7,9 +7,10 @@
  * list under a section title, with an optional `action` slot (usually a
  * "+" button) and footer text. Its width is dragged from the right edge;
  * dragging it narrow collapses it, and dragging the same edge back out
- * (or Ctrl+B) brings it back. In a narrow window it is a drawer over the
- * page instead: the rail or Ctrl+B opens it, and navigating, Escape or a
- * click beside it closes it.
+ * (or Ctrl+B) brings it back. In a narrow window, and while the agent
+ * panel is open in a window below 1440px (`usePanels`), it is a drawer
+ * over the page instead: the rail or Ctrl+B opens it, and navigating,
+ * Escape or a click beside it closes it.
  */
 
 import PIcon from '../atoms/PIcon.vue'
@@ -19,7 +20,6 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import { closeSidebarDrawer, useSidebarPanel } from '@/composables/usePanels'
-import { useViewport } from '@/composables/useViewport'
 import { useUiStore } from '@/stores/ui'
 
 interface Props {
@@ -32,7 +32,6 @@ defineProps<Props>()
 const ui = useUiStore()
 const panel = useSidebarPanel()
 const route = useRoute()
-const { narrow } = useViewport()
 
 const sidebarRoot = ref<HTMLElement | null>(null)
 
@@ -48,11 +47,11 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
     ref="sidebarRoot"
     class="p-sidebar"
     aria-label="Sidebar"
-    :class="{ 'is-collapsed': panel.collapsed.value, 'is-dragging': panel.dragging.value, 'is-drawer': narrow }"
-    @keydown.esc="narrow && closeSidebarDrawer()"
+    :class="{ 'is-collapsed': panel.collapsed.value, 'is-dragging': panel.dragging.value, 'is-drawer': panel.drawer.value }"
+    @keydown.esc="panel.drawer.value && closeSidebarDrawer()"
     :style="{ width: `${panel.width.value}px` }"
   >
-    <div v-if="narrow && !panel.collapsed.value" class="p-sidebar__scrim" aria-hidden="true" @click="closeSidebarDrawer" />
+    <div v-if="panel.drawer.value && !panel.collapsed.value" class="p-sidebar__scrim" aria-hidden="true" @click="closeSidebarDrawer" />
 
     <div class="p-sidebar__clip" :inert="panel.collapsed.value && !panel.dragging.value">
       <div
@@ -87,7 +86,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
     </div>
 
     <PResizeHandle
-      v-if="!narrow"
+      v-if="!panel.drawer.value"
       class="p-sidebar__handle"
       :panel="panel"
       edge="end"

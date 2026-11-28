@@ -4,7 +4,8 @@
  *
  * Click a column to sort it, drag its right edge to resize (double-click
  * restores the default width), and drag the header onto another one to
- * move the column there.
+ * move the column there. Only the columns in `shown` are drawn, the ones
+ * the table fitted into its width.
  */
 
 import { ref } from 'vue'
@@ -16,6 +17,7 @@ import { COLUMN_META } from '@/utils/flowColumns'
 
 interface Props {
   table:        Table<ProxyEntry>
+  shown:        string[]
   gridTemplate: string
   minWidth:     number
 }
@@ -48,7 +50,7 @@ function onHeaderDrop(target: string): void {
 <template>
   <div class="p-flows__head" role="row" :style="{ gridTemplateColumns: gridTemplate, minWidth: `${minWidth}px` }">
     <div
-      v-for="header in table.getFlatHeaders().filter((item) => item.column.getIsVisible())"
+      v-for="header in table.getFlatHeaders().filter((item) => shown.includes(item.id))"
       :key="header.id"
       class="p-flows__th"
       :class="{

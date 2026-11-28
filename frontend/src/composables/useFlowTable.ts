@@ -1,6 +1,8 @@
 /**
  * TanStack table instance of the HTTP history, bound to the remembered
- * layout preferences, plus the grid template its rows share.
+ * layout preferences, plus the grid template its rows share. The columns
+ * drawn are fitted to the room the table has (`utils/flowFit`), so the
+ * remembered layout is never changed by a narrow window.
  */
 
 import { computed } from 'vue'
@@ -14,6 +16,7 @@ import {
 import { useFlowTablePrefs, type FlowColumn } from '@/composables/useFlowTablePrefs'
 import type { ProxyEntry } from '@/types'
 import { COLUMN_META, FLOW_ACCESSORS } from '@/utils/flowColumns'
+import { fitFlowColumns } from '@/utils/flowFit'
 
 const columns: ColumnDef<ProxyEntry>[] = (Object.keys(COLUMN_META) as FlowColumn[]).map((id) => ({
   id,
@@ -34,12 +37,14 @@ function apply<T>(updater: Updater<T>, current: T): T {
  *
  * Args:
  *     data: Getter of the rows to show, already filtered.
+ *     available: Getter of the width the rows have in pixels (0 while
+ *         not measured).
  *
  * Returns:
- *     The table, its sorted rows, the visible columns, the shared CSS grid
+ *     The table, its sorted rows, the columns drawn, the shared CSS grid
  *     template, the minimum width in pixels and the layout preferences.
  */
-export function useFlowTable(data: () => ProxyEntry[]) {
+export function useFlowTable(data: () => ProxyEntry[], available: () => number) {
   const prefs = useFlowTablePrefs()
 
   const table = useVueTable({
@@ -74,15 +79,26 @@ export function useFlowTable(data: () => ProxyEntry[]) {
 
   const rows = computed(() => table.getRowModel().rows)
 
-  const visibleColumns = computed(() => table.getVisibleLeafColumns())
+  const wanted = computed(() => table.getVisibleLeafColumns())
+
+  const hasTags = computed<boolean>(() => data().some((row) => row.tag_ids.length > 0))
+
+  const fit = computed(() => fitFlowColumns(
+    wanted.value.map((column) => ({ id: column.id as FlowColumn, size: column.getSize() })),
+    { available: available(), hasTags: hasTags.value },
+  ))
+
+  const visibleColumns = computed(() => wanted.value.filter((column) => !fit.value.hidden.has(column.id as FlowColumn)))
+
+  const sizeOf = (id: string): number => fit.value.sizes[id as FlowColumn] ?? 0
 
   const gridTemplate = computed<string>(() =>
     visibleColumns.value
-      .map((column) => (column.id === 'path' ? `minmax(${column.getSize()}px, 1fr)` : `${column.getSize()}px`))
+      .map((column) => (column.id === 'path' ? `minmax(${sizeOf(column.id)}px, 1fr)` : `${sizeOf(column.id)}px`))
       .join(' '),
   )
 
-  const minWidth = computed<number>(() => visibleColumns.value.reduce((sum, column) => sum + column.getSize(), 0) + 16)
+  const minWidth = computed<number>(() => visibleColumns.value.reduce((sum, column) => sum + sizeOf(column.id), 0) + 16)
 
   return { table, rows, visibleColumns, gridTemplate, minWidth, prefs }
 }

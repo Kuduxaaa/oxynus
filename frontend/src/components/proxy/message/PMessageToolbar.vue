@@ -7,11 +7,18 @@
  * Mode tabs are only shown when there is more than one mode to choose.
  * `mode`, `reveal` and `wrap` are bound with `v-model`; copy is emitted so
  * the viewer decides what the current mode shows.
+ *
+ * When the tools would not fit on one row (`useToolbarFit`) the toolbar
+ * turns compact: the secrets toggle and Wrap become icons, and line
+ * numbers, the fold actions and the download move into a ⋯ menu.
  */
 
+import { ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { useToolbarFit } from '@/composables/useToolbarFit'
 import { MODE_LABELS, type MessageMode } from '@/composables/useMessageContent'
 import PMessageDownload from './PMessageDownload.vue'
+import PMessageMoreMenu from './PMessageMoreMenu.vue'
 
 interface Props {
   label:       string
@@ -23,7 +30,7 @@ interface Props {
   numbered:    boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{ copy: []; find: []; foldAll: []; unfoldAll: [] }>()
 
@@ -31,10 +38,23 @@ const mode = defineModel<MessageMode>('mode', { required: true })
 const reveal = defineModel<boolean>('reveal', { required: true })
 const wrap = defineModel<boolean>('wrap', { required: true })
 const numbers = defineModel<boolean>('numbers', { required: true })
+
+const bar = ref<HTMLElement | null>(null)
+
+const compact = useToolbarFit(bar, '.p-message__tools', () => [
+  props.label,
+  props.modes.join(),
+  props.secrets > 0,
+  props.findable,
+  props.foldable,
+  props.numbered,
+  Boolean(props.downloadUrl),
+  reveal.value,
+].join('|'))
 </script>
 
 <template>
-  <header class="p-message__bar">
+  <header ref="bar" class="p-message__bar" :class="{ 'is-compact': compact }">
     <span v-if="label" class="p-message__label">{{ label }}</span>
 
     <div v-if="modes.length > 1" class="p-message__modes" role="tablist">
@@ -63,14 +83,15 @@ const numbers = defineModel<boolean>('numbers', { required: true })
         @click="reveal = !reveal"
       >
         <PIcon name="eye" :size="13" />
-        {{ reveal ? 'Secrets shown' : `${secrets} hidden` }}
+        <template v-if="compact">{{ reveal ? '' : secrets }}</template>
+        <template v-else>{{ reveal ? 'Secrets shown' : `${secrets} hidden` }}</template>
       </button>
 
       <button v-if="findable" type="button" class="p-message__tool" aria-label="Find in message" title="Find (Ctrl+F)" @click="emit('find')">
         <PIcon name="search" :size="13" />
       </button>
 
-      <template v-if="foldable">
+      <template v-if="foldable && !compact">
         <button type="button" class="p-message__tool" aria-label="Fold all blocks" title="Fold all blocks" @click="emit('foldAll')">
           <PIcon name="chevron-right" :size="13" />
         </button>
@@ -79,19 +100,30 @@ const numbers = defineModel<boolean>('numbers', { required: true })
         </button>
       </template>
 
-      <button v-if="numbered" type="button" class="p-message__tool" :class="{ 'is-on': numbers }" :aria-pressed="numbers" aria-label="Line numbers" title="Line numbers" @click="numbers = !numbers">
+      <button v-if="numbered && !compact" type="button" class="p-message__tool" :class="{ 'is-on': numbers }" :aria-pressed="numbers" aria-label="Line numbers" title="Line numbers" @click="numbers = !numbers">
         #
       </button>
 
-      <button type="button" class="p-message__tool" :class="{ 'is-on': wrap }" :aria-pressed="wrap" @click="wrap = !wrap">
-        Wrap
+      <button type="button" class="p-message__tool" :class="{ 'is-on': wrap }" :aria-pressed="wrap" aria-label="Wrap long lines" title="Wrap long lines" @click="wrap = !wrap">
+        <PIcon v-if="compact" name="wrap" :size="13" />
+        <template v-else>Wrap</template>
       </button>
 
-      <PMessageDownload v-if="downloadUrl" :url="downloadUrl" />
+      <PMessageDownload v-if="downloadUrl && !compact" :url="downloadUrl" />
 
       <button type="button" class="p-message__tool" aria-label="Copy" @click="emit('copy')">
         <PIcon name="copy" :size="13" />
       </button>
+
+      <PMessageMoreMenu
+        v-if="compact"
+        v-model:numbers="numbers"
+        :foldable="foldable"
+        :numbered="numbered"
+        :download-url="downloadUrl"
+        @fold-all="emit('foldAll')"
+        @unfold-all="emit('unfoldAll')"
+      />
     </div>
   </header>
 </template>
@@ -153,8 +185,22 @@ const numbers = defineModel<boolean>('numbers', { required: true })
   box-shadow: 0 0 0 1px var(--line);
 }
 
+.p-message__bar.is-compact {
+  gap: 4px;
+  padding: 6px 6px 6px 10px;
+}
 
+.p-message__bar.is-compact .p-message__tools {
+  gap: 2px;
+}
 
+.p-message__bar.is-compact .p-message__label {
+  margin-right: 0;
+}
+
+.p-message__bar.is-compact .p-message__mode {
+  padding: 0 6px;
+}
 
 :deep(.p-message__tool) {
   flex-shrink: 0;
@@ -180,6 +226,11 @@ const numbers = defineModel<boolean>('numbers', { required: true })
 
 :deep(.p-message__tool.is-on) {
   color: var(--fg-muted);
+}
+
+.p-message__bar.is-compact :deep(.p-message__tool) {
+  min-width: 24px;
+  padding: 0 5px;
 }
 
 .p-message__secrets {

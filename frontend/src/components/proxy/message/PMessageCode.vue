@@ -163,4 +163,10 @@ watch(() => props.find?.active.value ?? null, (match) => void showMatch(match))
   left: 0;
   width: 100%;
 }
+
+@media (max-width: 1366px) {
+  .p-message__code {
+    padding: 10px 12px 12px;
+  }
+}
 </style>

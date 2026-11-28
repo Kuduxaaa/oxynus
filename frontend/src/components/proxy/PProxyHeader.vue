@@ -194,4 +194,11 @@ async function clearHistory(): Promise<void> {
 .p-proxy-head__spacer {
   flex: 1;
 }
+
+@media (max-width: 1366px) {
+  .p-proxy-head {
+    height: 50px;
+    padding: 0 12px 0 16px;
+  }
+}
 </style>

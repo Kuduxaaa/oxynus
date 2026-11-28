@@ -23,7 +23,10 @@
  * Modes that make no sense for a message (Pretty for plain text, Preview
  * for JSON) are not offered. `marks` highlights every occurrence of the
  * given strings (a payload, a matched value). The chosen mode and line
- * wrapping are remembered as interface preferences.
+ * wrapping are remembered as interface preferences. A narrow viewer
+ * (`utils/viewer/fit`) wraps by default and remembers its own wrap
+ * choice, so a body never runs out of a narrow pane while wide viewers
+ * keep theirs.
  *
  * Secrets (credential headers, cookie values, sensitive parameters and
  * JSON fields, known token formats) are masked by default in every mode;
@@ -42,8 +45,8 @@
  * is shown, so it never reveals a masked value; Esc or a click clears it.
  */
 
-import { nextTick } from 'vue'
-import { useLocalStorage } from '@vueuse/core'
+import { computed, nextTick, ref } from 'vue'
+import { useElementSize, useLocalStorage } from '@vueuse/core'
 import type { MessageBody } from '@/api/types'
 import { useMarkRequest } from '@/composables/useAgentMark'
 import { useMessageViewer } from '@/composables/useMessageViewer'
@@ -61,6 +64,7 @@ import PMessageParts from './PMessageParts.vue'
 import PMessagePreview from './PMessagePreview.vue'
 import PMessageToolbar from './PMessageToolbar.vue'
 import { isKey } from '@/utils/keys'
+import { wrapPreference } from '@/utils/viewer/fit'
 
 interface Props {
   head?:        string
@@ -90,7 +94,19 @@ const props = withDefaults(defineProps<Props>(), {
 
 const model = defineModel<string>({ default: '' })
 
-const wrap = useLocalStorage<boolean>('phantom.viewer.wrap', true)
+const root = ref<HTMLElement | null>(null)
+
+const { width } = useElementSize(root)
+
+const wrapPrefs = {
+  wrap:       useLocalStorage<boolean>('phantom.viewer.wrap', true),
+  wrapNarrow: useLocalStorage<boolean>('phantom.viewer.wrapNarrow', true),
+}
+
+const wrap = computed<boolean>({
+  get: () => wrapPrefs[wrapPreference(width.value)].value,
+  set: (value) => { wrapPrefs[wrapPreference(width.value)].value = value },
+})
 
 const view = useMessageViewer(props, model)
 
@@ -128,7 +144,7 @@ function onKey(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <section class="p-message" :class="{ 'is-wrapped': wrap }" tabindex="-1" @keydown="onKey" @pointerdown="view.find.clearAgent()">
+  <section ref="root" class="p-message" :class="{ 'is-wrapped': wrap }" tabindex="-1" @keydown="onKey" @pointerdown="view.find.clearAgent()">
     <PMessageToolbar
       v-model:mode="mode"
       v-model:reveal="reveal"

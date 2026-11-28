@@ -62,6 +62,12 @@ Every request and response view in Phantom uses the same viewer:
   `br → 853.6 KB decoded from 117.3 KB`), truncation and binary flags, and
   image dimensions in Preview.
 - Long bodies are virtualized: only visible lines are rendered.
+- **Narrow panes:** a viewer narrower than 460 px wraps long lines by
+  default; Wrap there is remembered separately from wider viewers, which
+  keep long lines on one row and scroll them inside the pane. When the
+  toolbar would not fit on one row, Wrap and the secrets toggle become
+  icons, and line numbers, fold / unfold and the download move into a
+  **⋯** menu.
 
 ## Layout
 
@@ -88,6 +94,16 @@ right side stays free for the agent panel.
 - **Agent panel:** when it is open and the history is narrower than
   1,100 px, the detail is shown below even if Right was chosen. The
   choice is kept; the Right icon carries a dot and its tooltip says why.
+- **Sidebar:** while the agent panel is open in a window narrower than
+  1,440 px, the sidebar steps aside so the history keeps its room. The
+  rail button or **Ctrl+B** opens it over the page; it docks again when
+  the panel closes or the window widens. Your sidebar setting is not
+  changed.
+- **Columns fit the table:** Tags is left out while no listed request
+  has a tag. When the table is narrow, Path and Host shrink first, then
+  Tags, Source, Captured at and Type are left out; Status, Size and Time
+  always stay visible. The saved column layout is not changed, so a
+  wider table shows it again.
 - The selected row stays in view when the detail opens, when a divider
   is dragged and when the arrow keys move the selection.
 

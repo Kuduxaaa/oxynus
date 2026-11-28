@@ -116,4 +116,10 @@ function bodyUrl(part: 'request' | 'response'): string | null {
   box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
+
+@media (max-width: 1366px) {
+  .p-detail__stack {
+    padding: 0 8px 8px;
+  }
+}
 </style>
