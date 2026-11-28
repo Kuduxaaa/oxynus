@@ -1,13 +1,19 @@
 <script setup lang="ts">
 /**
- * A research reference in a conversation: kind and label, opening the
- * object in its own module. In the composer it can be removed.
+ * A research reference in a conversation: the kind's icon and a short
+ * description of the object (`utils/agent/refDescribe.ts`: "GET
+ * chatgpt.com/backend-api/…" for a request, a note's title), or the
+ * kind and number when nothing more is known. Opens the object in its
+ * own module; in the composer it can be removed. Requests read in the
+ * mono face, titles in the text face.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useOpenRef } from '@/composables/useOpenRef'
-import { kindName, refLabel, type AttachedRef } from '@/utils/agent/refs'
+import { useRefSources } from '@/composables/useRefSources'
+import { describeRef, refIcon } from '@/utils/agent/refDescribe'
+import { kindName, type AttachedRef } from '@/utils/agent/refs'
 import { maskText } from '@/utils/secrets'
 
 interface Props {
@@ -22,17 +28,27 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{ remove: [] }>()
 
 const open = useOpenRef()
+const sources = useRefSources()
 
-const label = computed<string>(() => maskText(props.item.label?.trim() ? props.item.label : `#${props.item.id}`))
+const kind = computed<string>(() => kindName(props.item.kind))
+const number = computed<string>(() => `${kind.value} #${props.item.id}`)
+const description = computed<string | null>(() => {
+  const text = describeRef(props.item, sources.value)
+
+  return text ? maskText(text) : null
+})
+
+const mono = computed<boolean>(() => props.item.kind === 'flow' && Boolean(description.value))
+const hint = computed<string>(() => (description.value ? `Open ${number.value.toLowerCase()}: ${description.value}` : `Open ${number.value.toLowerCase()}`))
 </script>
 
 <template>
-  <span class="p-chip">
-    <button type="button" class="p-chip__open" :title="`Open ${refLabel(item)}`" @click="open(item)">
-      <span class="p-chip__kind">{{ kindName(item.kind) }}</span>
-      <span class="p-chip__label">{{ label }}</span>
+  <span class="p-chip" :class="{ 'is-removable': removable }">
+    <button type="button" class="p-chip__open" :title="hint" :aria-label="hint" @click="open(item)">
+      <PIcon :name="refIcon(item.kind)" :size="13" class="p-chip__icon" />
+      <span class="p-chip__label" :class="{ 'is-mono': mono }">{{ description ?? number }}</span>
     </button>
-    <button v-if="removable" type="button" class="p-chip__remove" :aria-label="`Remove ${refLabel(item)}`" @click="emit('remove')">
+    <button v-if="removable" type="button" class="p-chip__remove" :aria-label="`Remove ${number.toLowerCase()}`" @click="emit('remove')">
       <PIcon name="close" :size="11" />
     </button>
   </span>
@@ -43,32 +59,43 @@ const label = computed<string>(() => maskText(props.item.label?.trim() ? props.i
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--surface-3);
+  height: 26px;
+  border-radius: 7px;
+  background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12px;
-  transition: box-shadow var(--dur-fast) var(--ease);
+  font-size: 12.5px;
+  transition:
+    box-shadow var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
 }
 
 .p-chip:hover {
+  background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .p-chip__open {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 0 8px;
+  height: 100%;
+  padding: 0 10px 0 8px;
+  border-radius: 7px;
   color: var(--fg);
 }
 
-.p-chip__kind {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.p-chip.is-removable .p-chip__open {
+  padding-right: 4px;
+}
+
+.p-chip__open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.p-chip__icon {
+  flex-shrink: 0;
   color: var(--fg-subtle);
 }
 
@@ -76,7 +103,11 @@ const label = computed<string>(() => maskText(props.item.label?.trim() ? props.i
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 220px;
+  max-width: 260px;
+  line-height: 1;
+}
+
+.p-chip__label.is-mono {
   font-family: var(--font-mono);
   font-size: 11.5px;
 }
@@ -87,7 +118,7 @@ const label = computed<string>(() => maskText(props.item.label?.trim() ? props.i
   justify-content: center;
   width: 20px;
   height: 20px;
-  margin-right: 2px;
+  margin-right: 3px;
   border-radius: 4px;
   color: var(--fg-faint);
 }
@@ -95,5 +126,10 @@ const label = computed<string>(() => maskText(props.item.label?.trim() ? props.i
 .p-chip__remove:hover {
   color: var(--fg);
   background: var(--hover);
+}
+
+.p-chip__remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 </style>

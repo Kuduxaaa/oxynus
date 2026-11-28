@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Message } from '@/api/bridgeTypes'
 import type { TimelineRow } from '@/utils/agent/timeline'
 import { latestAgentTurn, shortAgo, turnReply } from '@/utils/agent/replies'
+import { replyBlocks } from '@/utils/agent/replyBlocks'
 import { threadTurns } from '@/utils/agent/turns'
+import { parseMarkdown } from '@/utils/notes/markdown'
 
 function message(id: number, sender: Message['sender']['kind'], type: Message['type'], extra: Partial<Message> = {}): Message {
   return {
@@ -58,5 +60,14 @@ describe('agent replies', () => {
     expect(shortAgo('2026-11-25T12:00:00Z', now)).toBe('3d')
     expect(shortAgo('2026-08-28T12:00:00Z', now)).toBe('3mo')
     expect(shortAgo('2026-11-28T12:05:00Z', now)).toBe('now')
+  })
+})
+
+describe('reply blocks', () => {
+  it('turns bold-only lines into section headings and leaves the rest', () => {
+    const blocks = replyBlocks(parseMarkdown('**flow #719 in short:**\n\n⚠️ **Two things:**\n\n**What it does:** asks for a URL.\n\n## Real heading'))
+
+    expect(blocks.map((block) => (block.type === 'heading' ? `h${block.level}` : block.type))).toEqual(['h3', 'h3', 'paragraph', 'h2'])
+    expect(blocks[0]).toEqual({ type: 'heading', level: 3, inline: [{ type: 'text', text: 'flow #719 in short:' }] })
   })
 })

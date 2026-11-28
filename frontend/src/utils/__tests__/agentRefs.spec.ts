@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Approval } from '@/api/bridgeTypes'
 import { approvalCard, expiresIn, grantLabel } from '@/utils/agent/approvals'
 import { createPending, failPending, retryPending } from '@/utils/agent/outbox'
+import { describeRef, flowSummary, refIcon, type RefSources } from '@/utils/agent/refDescribe'
 import { bridgeKind, dedupeRefs, mentionedRefs, messageRefs, noteKind, refLabel } from '@/utils/agent/refs'
 import { timeline, titleFrom } from '@/utils/agent/timeline'
 
@@ -80,5 +81,36 @@ describe('timeline', () => {
 
     expect(rows.map((row) => row.kind)).toEqual(['message', 'task', 'message', 'pending'])
     expect(titleFrom('> **Why** does [[flow:812|GET /a]] fail?\nmore')).toBe('Why does GET /a fail?')
+  })
+})
+
+describe('reference descriptions', () => {
+  const sources: RefSources = {
+    flows:    [{ id: 719, method: 'get', host: 'chatgpt.com', path: '/backend-api/celsius/ws/user?x=1' }, { id: 2, method: 'POST', host: 'a.test', path: '/' }],
+    notes:    [{ id: 4, title: 'Login notes ' }],
+    findings: [{ id: 9, title: 'IDOR on /orders' }],
+    targets:  [{ id: 3, identifier: '*.example.com' }],
+  }
+
+  it('describes requests in a few words', () => {
+    expect(flowSummary(sources.flows[0]!)).toBe('GET chatgpt.com/backend-api/…')
+    expect(flowSummary(sources.flows[1]!)).toBe('POST a.test')
+    expect(flowSummary({ id: 5, method: 'GET', host: 'a.test', path: '/login' })).toBe('GET a.test/login')
+  })
+
+  it('prefers the chip label, then what this window holds, else nothing', () => {
+    expect(describeRef({ kind: 'flow', id: 719, label: 'my label' }, sources)).toBe('my label')
+    expect(describeRef({ kind: 'flow', id: 719 }, sources)).toBe('GET chatgpt.com/backend-api/…')
+    expect(describeRef({ kind: 'note', id: 4 }, sources)).toBe('Login notes')
+    expect(describeRef({ kind: 'finding', id: '9' }, sources)).toBe('IDOR on /orders')
+    expect(describeRef({ kind: 'target', id: 3 }, sources)).toBe('*.example.com')
+    expect(describeRef({ kind: 'flow', id: 1 }, sources)).toBeNull()
+    expect(describeRef({ kind: 'scan', id: 1 }, sources)).toBeNull()
+  })
+
+  it('gives every kind an icon', () => {
+    expect(refIcon('flow')).toBe('proxy')
+    expect(refIcon('note')).toBe('note')
+    expect(refIcon('view')).toBe('dot')
   })
 })

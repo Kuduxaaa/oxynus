@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { WorkspaceContext } from '@/api/bridgeTypes'
 import { boundContext, contextBytes, contextChange, LIMITS, mergeParts } from '@/utils/agent/context'
 import { ContextPublisher } from '@/utils/agent/contextPublisher'
-import { contextPieces } from '@/utils/agent/contextSummary'
+import { contextPieces, seesOnlyAgent } from '@/utils/agent/contextSummary'
 
 const BASE = { vault_id: 1, module: 'proxy', page: 'proxy' }
 
@@ -23,6 +23,12 @@ describe('context builder', () => {
       state: {},
     })
     expect(contextPieces(context)).toEqual(['History', 'request #812', '2 selected', 'filter host=api.example.com'])
+    expect(seesOnlyAgent(context)).toBe(false)
+  })
+
+  it('knows when the agent sees only the Agent page itself', () => {
+    expect(seesOnlyAgent({ vault_id: 1, module: 'agent', page: 'agent' } as WorkspaceContext)).toBe(true)
+    expect(seesOnlyAgent({ vault_id: 1, module: 'agent', page: 'agent', open: [{ kind: 'note', id: 4 }] } as WorkspaceContext)).toBe(false)
   })
 
   it('bounds counts, values and the selected text', () => {

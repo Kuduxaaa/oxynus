@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /**
- * The quiet label over an agent turn: the agent's name small and faint
- * (a conversation has one agent, so no monogram competes with the
- * reply), the time shown on hover or focus within the turn.
+ * The label over an agent turn: a small monogram of the agent and its
+ * name, one step quieter than the reply it introduces, so the change of
+ * speaker reads at a glance without turning the reply into a bubble.
+ * The time shows on hover or focus within the turn.
  */
 
 import { computed } from 'vue'
+import PAgentMonogram from './PAgentMonogram.vue'
 
 interface Props {
   name: string
@@ -23,6 +25,7 @@ const time = computed<string>(() => {
 
 <template>
   <header class="p-tturn__head">
+    <PAgentMonogram :name="name" :size="20" class="p-tturn__mono" />
     <span class="p-tturn__name">{{ name }}</span>
     <time v-if="time" class="p-tturn__time" :datetime="at ?? undefined">{{ time }}</time>
   </header>

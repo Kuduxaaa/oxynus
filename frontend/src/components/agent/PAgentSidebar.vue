@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
- * Agent sidebar: New conversation and search on top, then the
- * conversations in collapsible groups (Pinned, Recent, Archived on
- * demand) as single-line rows, and the connected agents folded into a
- * compact group at the end (a click starts a conversation with one).
+ * Agent sidebar: one New conversation row (the only way to start one
+ * here, so the heading carries no second + button) and search on top,
+ * then the conversations in collapsible groups (Pinned, Recent,
+ * Archived on demand) as single-line rows, and the connected agents
+ * folded into a compact group at the end (a click starts a
+ * conversation with one).
  */
 
 import { computed, ref, watch } from 'vue'
@@ -53,12 +55,6 @@ function startWith(agentId: string | null = null): void {
 
 <template>
   <PSecondaryNav title="Agent" :footer="footer">
-    <template #action>
-      <button type="button" class="p-agent-side__new" aria-label="New conversation" title="New conversation" @click="startWith()">
-        <PIcon name="plus" :size="14" />
-      </button>
-    </template>
-
     <div class="p-agent-side">
       <div class="p-agent-side__top">
         <PNavRow label="New conversation" :active="conversations.activeId === null" @click="startWith()">

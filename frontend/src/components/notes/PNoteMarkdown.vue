@@ -32,7 +32,7 @@ const emit = defineEmits<{ toggle: [line: number] }>()
 
     <p v-else-if="block.type === 'paragraph'" class="p-md__p"><PNoteInline :nodes="block.inline" :reveal="reveal" :links="links" /></p>
 
-    <component :is="block.ordered ? 'ol' : 'ul'" v-else-if="block.type === 'list'" class="p-md__list">
+    <component :is="block.ordered ? 'ol' : 'ul'" v-else-if="block.type === 'list'" class="p-md__list" :start="block.ordered && block.start !== 1 ? block.start : undefined">
       <li v-for="item in block.items" :key="item.line" :class="{ 'is-task': item.task !== null, 'is-done': item.task === true }">
         <label v-if="item.task !== null" class="p-md__task">
           <input type="checkbox" :checked="item.task" :disabled="readonly" @change="emit('toggle', item.line)" />

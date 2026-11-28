@@ -92,6 +92,26 @@ describe('safe markdown', () => {
     expect(list.items.map((item) => [item.task, item.line])).toEqual([[false, 4], [true, 5]])
     expect((blocks[1] as Extract<Block, { type: 'paragraph' }>).inline.some((node) => node.type === 'ref')).toBe(true)
   })
+
+  it('keeps ordered numbering across blank lines, a start number and continuation lines', () => {
+    const loose = parseMarkdown('Two things:\n\n1. **first**\n   still first\n\n2. second\n\nAfter.')
+
+    expect(loose.map((block) => block.type)).toEqual(['paragraph', 'list', 'paragraph'])
+
+    const list = loose[1] as Extract<Block, { type: 'list' }>
+
+    expect([list.ordered, list.start, list.items.length]).toEqual([true, 1, 2])
+    expect(texts(list.items[0]!.inline)).toBe('first\nstill first')
+    expect(list.items.map((item) => item.line)).toEqual([2, 5])
+
+    const resumed = parseMarkdown('3. third\n4. fourth')[0] as Extract<Block, { type: 'list' }>
+
+    expect([resumed.start, resumed.items.length]).toEqual([3, 2])
+
+    const split = parseMarkdown('1. one\n\n- bullet\n\n2. two')
+
+    expect(split.map((block) => (block.type === 'list' ? `${block.ordered}:${block.start}` : block.type))).toEqual(['true:1', 'false:1', 'true:2'])
+  })
 })
 
 describe('masking and paragraphs', () => {

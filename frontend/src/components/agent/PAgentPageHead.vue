@@ -2,7 +2,7 @@
 /**
  * The Agent page's header: the conversation title on the left (renamed
  * in place from the ⋯ menu), then one faint line of what the agent sees
- * of this window, and on the right only quiet controls: open work when
+ * of this window (left out while that is only this page), and on the right only quiet controls: open work when
  * there is some, the agent as a status chip (dot and name; its protocol
  * limits in the title), the labelled Sharing and Navigate chips the
  * panel uses, and ⋯ with Rename, Pin and Archive.
@@ -83,7 +83,7 @@ function run(action: ConversationAction): void {
     />
     <h1 v-else class="p-agent-head__title" :title="title">{{ title }}</h1>
 
-    <PAgentSees inline class="p-agent-head__sees">
+    <PAgentSees inline hide-self class="p-agent-head__sees">
       <template #lead>
         <PAgentOpenWork />
         <span v-if="agent" class="p-agent-head__agent" :title="`${agent.display_name} · ${agent.status} · ${protocolLimits(agent)}`">

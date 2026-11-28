@@ -8,21 +8,24 @@
  * page puts its open work and agent status there), the `default` slot
  * after it (Navigate); in a narrow panel the chips drop their icons so
  * the line keeps room to say what is shared. `inline` drops the band's
- * padding and hairline, for a line inside the Agent page's header.
+ * padding and hairline, for a line inside the Agent page's header;
+ * `hideSelf` leaves the line out while it would only say "Agent".
  */
 
 import { computed } from 'vue'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useWorkspaceContextStore } from '@/stores/workspaceContext'
-import { contextPieces } from '@/utils/agent/contextSummary'
+import { contextPieces, seesOnlyAgent } from '@/utils/agent/contextSummary'
 import PAgentAccessChip from './PAgentAccessChip.vue'
 
 interface Props {
-  inline?: boolean
+  inline?:   boolean
+  hideSelf?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
-  inline: false,
+const props = withDefaults(defineProps<Props>(), {
+  inline:   false,
+  hideSelf: false,
 })
 
 const context = useWorkspaceContextStore()
@@ -31,6 +34,7 @@ const conversations = useAgentConversationsStore()
 const sharing = computed<boolean>(() => conversations.active?.share_context ?? true)
 const pieces = computed<string[]>(() => contextPieces(context.context))
 const line = computed<string>(() => pieces.value.join(' · '))
+const quiet = computed<boolean>(() => props.hideSelf && seesOnlyAgent(context.context))
 
 const hint = computed<string>(() => {
   if (!conversations.active) {
@@ -51,12 +55,12 @@ function setSharing(value: boolean): void {
 
 <template>
   <div class="p-sees" :class="{ 'is-paused': !sharing, 'is-inline': inline }">
-    <p class="p-sees__line" :title="sharing ? line : 'The agent cannot read this window while sharing is paused'">
-      <template v-if="sharing">
+    <p class="p-sees__line" :title="quiet ? undefined : sharing ? line : 'The agent cannot read this window while sharing is paused'">
+      <template v-if="sharing && !quiet">
         <span class="p-sees__label">Sees</span>
         <span class="p-sees__what">{{ line }}</span>
       </template>
-      <span v-else class="p-sees__label">Not shared with the agent</span>
+      <span v-else-if="!sharing" class="p-sees__label">Not shared with the agent</span>
     </p>
 
     <span v-if="context.status === 'error'" class="p-sees__error" :title="context.error ?? ''">not updated</span>

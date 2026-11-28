@@ -5,7 +5,8 @@
  * (queued, failed with Retry), an agent's reply as Markdown through the
  * notes' safe renderer as plain reading prose (`agent-prose.css`:
  * highlighted code with Copy in its own scrolling box, reference chips
- * that open their module), streaming with a thin vermillion caret that never
+ * that open their module; a bold-only line becomes a section heading,
+ * `replyBlocks.ts`), streaming with a thin vermillion caret that never
  * shifts the layout, and errors with what went wrong.
  */
 
@@ -14,6 +15,7 @@ import PNoteMarkdown from '@/components/notes/PNoteMarkdown.vue'
 import type { NoteLink } from '@/api/notesTypes'
 import type { BridgeRef, Message } from '@/api/bridgeTypes'
 import { deliveryLabel, messageShape } from '@/utils/agent/activity'
+import { replyBlocks } from '@/utils/agent/replyBlocks'
 import { parseMarkdown } from '@/utils/notes/markdown'
 import { maskText } from '@/utils/secrets'
 import PAgentRefChip from './PAgentRefChip.vue'
@@ -36,7 +38,7 @@ const emit = defineEmits<{ retry: [] }>()
 const LINKS = new Map<string, NoteLink>()
 
 const shape = computed(() => messageShape(props.message))
-const blocks = computed(() => parseMarkdown(props.text))
+const blocks = computed(() => replyBlocks(parseMarkdown(props.text)))
 const refs = computed<BridgeRef[]>(() => props.message.refs ?? [])
 const note = computed<string | null>(() => deliveryLabel(props.message.delivery, props.online, props.message.failed_reason))
 

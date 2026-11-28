@@ -81,3 +81,13 @@ export function contextPieces(context: WorkspaceContext): string[] {
 
   return pieces
 }
+
+/**
+ * Whether the context names only the Agent page itself, with nothing
+ * open, selected or filtered: a "Sees Agent" line would say nothing.
+ */
+export function seesOnlyAgent(context: WorkspaceContext): boolean {
+  const pieces = contextPieces(context)
+
+  return pieces.length === 1 && pieces[0] === PAGE_LABELS.agent
+}

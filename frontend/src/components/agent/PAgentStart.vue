@@ -2,14 +2,15 @@
 /**
  * The start of a new conversation: who it is with, whether the agent
  * can be reached now (messages wait for it otherwise), and what it will
- * see of this window.
+ * see of this window (only how it reads objects, when that is just the
+ * Agent page itself).
  */
 
 import { computed } from 'vue'
 import type { AgentRead } from '@/api/connectionsTypes'
 import { isOnline, protocolLimits } from '@/stores/agentRoster'
 import { useWorkspaceContextStore } from '@/stores/workspaceContext'
-import { contextPieces } from '@/utils/agent/contextSummary'
+import { contextPieces, seesOnlyAgent } from '@/utils/agent/contextSummary'
 import PAgentMonogram from './PAgentMonogram.vue'
 
 interface Props {
@@ -24,6 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
 const context = useWorkspaceContextStore()
 
 const sees = computed<string>(() => contextPieces(context.context).join(' · '))
+const self = computed<boolean>(() => seesOnlyAgent(context.context))
 const reachable = computed<boolean>(() => isOnline(props.agent))
 </script>
 
@@ -39,7 +41,8 @@ const reachable = computed<boolean>(() => isOnline(props.agent))
       {{ reachable ? 'Connected now.' : 'Not connected: your messages wait in the queue and send when it connects.' }}
       {{ protocolLimits(agent) }}.
     </p>
-    <p class="p-start__sees">It sees <b>{{ sees }}</b>, by reference, never bodies. Mention objects with <code>[[</code> or attach them from any menu.</p>
+    <p v-if="self" class="p-start__sees">It reads objects by reference, never bodies. Mention them with <code>[[</code> or attach them from any menu.</p>
+    <p v-else class="p-start__sees">It sees <b>{{ sees }}</b>, by reference, never bodies. Mention objects with <code>[[</code> or attach them from any menu.</p>
   </section>
 </template>
 

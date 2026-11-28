@@ -21,6 +21,13 @@ describe('noteHtmlDocument', () => {
     expect(html).toContain('&lt;b&gt;code&lt;/b&gt;')
   })
 
+  it('keeps the number an ordered list starts at', () => {
+    const html = noteHtmlDocument('List', '1. one\n\n- aside\n\n2. two', 'Meta')
+
+    expect(html).toContain('<ol><li>one</li></ol>')
+    expect(html).toContain('<ol start="2"><li>two</li></ol>')
+  })
+
   it('escapes every special character', () => {
     expect(escapeHtml(`<a href="x" title='y'>&</a>`)).toBe('&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;&lt;/a&gt;')
   })

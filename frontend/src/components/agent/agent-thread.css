@@ -1,11 +1,13 @@
 /*
  * The conversation column of the Agent page and panel: a calm measure
- * (740px, the composer aligned to it) and one spacing rhythm. Turns (a speaker's consecutive rows) are
- * 28px apart (24px in the panel); rows inside a turn 10px (8px). The agent's
- * quiet label appears once per turn; times and reply actions stay
- * hidden until the turn is hovered or focused (the latest reply keeps
- * its actions). Turns fade up 6px on arrival; nothing moves with
- * reduced motion. Messages: `agent-turn.css`; tools and reasoning:
+ * (740px, the composer aligned to it) and one spacing rhythm. Turns (a
+ * speaker's consecutive rows) are 28px apart (24px in the panel), and a
+ * new exchange (your message after a reply) a further 20px (16px), so
+ * question and answer read as a pair; rows inside a turn 10px (8px).
+ * The agent's label (monogram and name) appears once per turn; times
+ * and reply actions stay hidden until the turn is hovered or focused
+ * (the latest reply keeps its actions). Turns fade up 6px on arrival;
+ * nothing moves with reduced motion. Messages: `agent-turn.css`; tools and reasoning:
  * `agent-tools.css`; tasks and approvals: `agent-work.css`.
  */
 
@@ -48,6 +50,14 @@
   gap: 6px;
 }
 
+.p-tturn--agent + .p-tturn--user {
+  margin-top: 20px;
+}
+
+.p-thread.is-compact .p-tturn--agent + .p-tturn--user {
+  margin-top: 16px;
+}
+
 .p-turn {
   animation: p-turn-in var(--dur-slow) var(--ease-out);
 }
@@ -67,15 +77,21 @@
 
 .p-tturn__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  margin-bottom: -4px;
-  font-size: 12px;
-  color: var(--fg-faint);
+  min-width: 0;
+  margin-bottom: -2px;
+  font-size: 12.5px;
+  line-height: 20px;
+  color: var(--fg-subtle);
 }
 
 .p-tturn__name {
-  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
 }
 
 .p-tturn__time,
@@ -102,7 +118,7 @@
 .p-reply-actions {
   display: flex;
   gap: 2px;
-  margin: -4px 0 0 -6px;
+  margin: -4px 0 0 -7px;
   opacity: 0;
   transition: opacity var(--dur-fast) var(--ease);
 }
@@ -126,7 +142,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--r-1);
-  color: var(--fg-faint);
+  color: var(--fg-subtle);
   transition:
     color var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease);
@@ -137,7 +153,12 @@
   background: var(--hover);
 }
 
+.p-reply-actions__btn.is-done {
+  color: var(--ok);
+}
+
 .p-reply-actions__btn:focus-visible {
+  color: var(--fg);
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: 0;
 }

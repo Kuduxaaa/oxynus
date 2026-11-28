@@ -52,7 +52,9 @@ function block(node: Block): string {
         ? `<li>${inline(item.inline)}</li>`
         : `<li class="task${item.task ? ' done' : ''}"><span class="box">${item.task ? '&#10003;' : ''}</span>${inline(item.inline)}</li>`)
 
-      return `<${tag}>${items.join('')}</${tag}>`
+      const start = node.ordered && node.start !== 1 ? ` start="${node.start}"` : ''
+
+      return `<${tag}${start}>${items.join('')}</${tag}>`
     }
     case 'code':
       return `<pre><code>${escapeHtml(node.text)}</code></pre>`

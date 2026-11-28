@@ -2,6 +2,8 @@
  * Block-level Markdown into a node tree for the note preview: headings,
  * paragraphs (line breaks kept), lists with task items (carrying their
  * source line so a click can toggle them), fenced code, quotes and rules.
+ * An ordered list keeps the number it starts at, items separated by blank
+ * lines stay one list, and indented lines under an item continue it.
  * Like the inline parser it never produces HTML.
  */
 
@@ -17,7 +19,7 @@ export interface ListItem {
 export type Block =
   | { type: 'heading';   level: number; inline: Inline[] }
   | { type: 'paragraph'; inline: Inline[] }
-  | { type: 'list';      ordered: boolean; items: ListItem[] }
+  | { type: 'list';      ordered: boolean; start: number; items: ListItem[] }
   | { type: 'code';      lang: string; text: string }
   | { type: 'quote';     blocks: Block[] }
   | { type: 'rule' }
@@ -26,9 +28,85 @@ const HEADING = /^(#{1,6})\s+(.*)$/
 const ITEM = /^\s*([-*+]|\d+[.)])\s+(.*)$/
 const FENCE = /^(```|~~~)\s*([\w+-]*)/
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/
+const CONTINUATION = /^\s{2,}\S/
 
 function isBlockStart(line: string): boolean {
   return HEADING.test(line) || ITEM.test(line) || FENCE.test(line) || RULE.test(line) || line.startsWith('>')
+}
+
+/**
+ * Whether a line is a list item of the given kind.
+ *
+ * Args:
+ *   line: Source line.
+ *   ordered: True for numbered items, false for bullets.
+ */
+function isItem(line: string | undefined, ordered: boolean): boolean {
+  const item = line === undefined ? null : ITEM.exec(line)
+
+  return item !== null && /\d/.test(item[1]!) === ordered
+}
+
+/**
+ * Read one list starting at `index`: its items (a blank line between
+ * items of the same kind keeps the list going), indented continuation
+ * lines folded into the item above, and the first number of an ordered
+ * list.
+ *
+ * Args:
+ *   lines: All lines of the body.
+ *   index: Line of the first item.
+ *   offset: Line number of the first line (for nested quotes).
+ */
+function readList(lines: string[], index: number, offset: number): { block: Block; next: number } {
+  const first = ITEM.exec(lines[index]!)!
+  const ordered = /\d/.test(first[1]!)
+  const start = ordered ? Number.parseInt(first[1]!, 10) : 1
+  const drafts: { text: string; task: boolean | null; line: number }[] = []
+
+  let at = index
+
+  while (at < lines.length) {
+    const current = lines[at]!
+    const item = ITEM.exec(current)
+
+    if (item && /\d/.test(item[1]!) === ordered) {
+      const task = taskState(current)
+      const text = task === null ? item[2]! : item[2]!.replace(/^\[[ xX]\](?:\s|$)/, '')
+
+      drafts.push({ text, task, line: offset + at })
+      at += 1
+
+      continue
+    }
+
+    if (!item && CONTINUATION.test(current) && !FENCE.test(current.trim()) && drafts.length) {
+      drafts[drafts.length - 1]!.text += `\n${current.trim()}`
+      at += 1
+
+      continue
+    }
+
+    if (!current.trim()) {
+      let ahead = at
+
+      while (ahead < lines.length && !lines[ahead]!.trim()) {
+        ahead += 1
+      }
+
+      if (isItem(lines[ahead], ordered)) {
+        at = ahead
+
+        continue
+      }
+    }
+
+    break
+  }
+
+  const items: ListItem[] = drafts.map((draft) => ({ inline: parseInline(draft.text), task: draft.task, line: draft.line }))
+
+  return { block: { type: 'list', ordered, start, items }, next: at }
 }
 
 /**
@@ -95,27 +173,11 @@ export function parseMarkdown(body: string, offset = 0): Block[] {
       continue
     }
 
-    const item = ITEM.exec(line)
+    if (ITEM.test(line)) {
+      const list = readList(lines, index, offset)
 
-    if (item) {
-      const ordered = /\d/.test(item[1]!)
-      const items: ListItem[] = []
-
-      while (index < lines.length) {
-        const current = ITEM.exec(lines[index]!)
-
-        if (!current || /\d/.test(current[1]!) !== ordered) {
-          break
-        }
-
-        const task = taskState(lines[index]!)
-        const text = task === null ? current[2]! : current[2]!.replace(/^\[[ xX]\](?:\s|$)/, '')
-
-        items.push({ inline: parseInline(text), task, line: offset + index })
-        index += 1
-      }
-
-      blocks.push({ type: 'list', ordered, items })
+      blocks.push(list.block)
+      index = list.next
 
       continue
     }
