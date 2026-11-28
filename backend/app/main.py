@@ -6,7 +6,11 @@ Phantom API application.
 stopped by the lifespan handler, so every application instance, including
 test instances, is isolated. The MCP server is built on the same container
 and served at `/mcp`, so agents and the interface share one live state.
+Stopping is bounded by `SHUTDOWN_LIMIT`, so a part that does not stop in
+time cannot keep a reloading worker from exiting.
 """
+
+import asyncio
 
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Optional
@@ -25,6 +29,9 @@ from app.database import SessionFactory
 from app.mcp.server import build_server as build_mcp_server, mount as mount_mcp
 from app.runtime.container import Container
 from app.utils.logger import logger
+
+
+SHUTDOWN_LIMIT = 8
 
 
 def create_app(
@@ -65,7 +72,12 @@ def create_app(
                 yield
 
         finally:
-            await container.stop()
+            try:
+                await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)
+
+            except asyncio.TimeoutError:
+                logger.warning('Runtime did not stop within %s s; exiting anyway', SHUTDOWN_LIMIT)
+
             logger.info('Stopped %s', settings.PROJECT_NAME)
 
     app = FastAPI(

@@ -42,6 +42,8 @@ RESET = '\033[0m'
 DIM = '\033[2m'
 RED = '\033[31m'
 
+GRACEFUL_SHUTDOWN = 3
+
 BACKEND_PACKAGES = ['uvicorn', 'fastapi', 'sqlalchemy', 'greenlet', 'aiosqlite', 'alembic', 'aiohttp', 'httpx']
 
 NATIVE_CHECK = (
@@ -516,6 +518,7 @@ def build_services(args: argparse.Namespace) -> List[Service]:
             sys.executable, '-m', 'uvicorn', 'app.main:app',
             '--host', args.host,
             '--port', str(args.backend_port),
+            '--timeout-graceful-shutdown', str(GRACEFUL_SHUTDOWN),
         ]
 
         if not args.no_reload:
