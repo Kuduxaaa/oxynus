@@ -6,6 +6,7 @@
 
 import { API_BASE } from '@/api/http'
 import type { McpLauncher } from '@/api/settingsTypes'
+import type { BridgeClient } from '@/composables/useAiComposer'
 
 export interface Snippet {
   key:   string
@@ -28,20 +29,16 @@ export function mcpUrl(origin: string, apiBase: string = API_BASE): string {
 }
 
 /**
- * Client configurations for one URL and token. Claude Code's live
- * channel has its own steps (`claudeCode.ts`); with the launch facts the
- * list also holds an `mcpServers` entry for clients that only launch a
- * command, with this machine's interpreter and path filled in.
+ * Client configurations for one URL and token, for the chosen client:
+ * Codex gets its config.toml entry only; another MCP client gets the
+ * generic entries (with the launch facts, also an `mcpServers` entry for
+ * clients that only launch a command); Claude Code's commands live in its
+ * own steps (`claudeCode.ts`), so it sees the other clients' entries as
+ * extras.
  */
-export function snippets(url: string, token: string, launcher?: McpLauncher | null): Snippet[] {
+export function snippets(url: string, token: string, launcher?: McpLauncher | null, client: BridgeClient = 'mcp'): Snippet[] {
   const header = `Bearer ${token}`
   const list: Snippet[] = [
-    {
-      key:   'claude',
-      label: 'Claude Code (tools only)',
-      hint:  'Run once in a terminal. For the live channel, use Connect Claude Code below.',
-      text:  `claude mcp add --transport http phantom ${url} --header "Authorization: ${header}"`,
-    },
     {
       key:   'codex',
       label: 'Codex (config.toml)',
@@ -63,6 +60,14 @@ export function snippets(url: string, token: string, launcher?: McpLauncher | nu
       hint:  'For clients that can only launch a command. The client starts it; nothing to run by hand.',
       text:  JSON.stringify(stdioServer(launcher, token), null, 2),
     })
+  }
+
+  if (client === 'codex') {
+    return list.filter((item) => item.key === 'codex')
+  }
+
+  if (client === 'mcp') {
+    return list.filter((item) => item.key !== 'codex')
   }
 
   return list

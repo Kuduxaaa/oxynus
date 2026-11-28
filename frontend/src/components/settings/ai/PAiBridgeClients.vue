@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
  * Bridge, step one: which agent connects. Each choice fills the next
- * step with a fitting name and permission preset; Claude Code over the
- * live channel is the recommended one.
+ * step with a fitting name and permission preset.
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -23,7 +22,7 @@ const emit = defineEmits<{ pick: [client: BridgeClient] }>()
     <div class="p-ai-choices">
       <button v-for="(item, index) in CLIENTS" :key="item.key" type="button" class="p-ai-choice" :autofocus="index === 0" @click="emit('pick', item.key)">
         <span class="p-ai-choice__text">
-          <strong>{{ item.title }} <em v-if="item.recommended">Recommended</em></strong>
+          <strong>{{ item.title }}</strong>
           <span>{{ item.line }}</span>
         </span>
         <PIcon name="chevron-right" :size="14" />

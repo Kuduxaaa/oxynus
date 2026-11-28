@@ -11,7 +11,7 @@
 import { computed, ref, watch } from 'vue'
 import PComposer from '@/components/organisms/PComposer.vue'
 import { useAiComposer } from '@/composables/useAiComposer'
-import { useBridgeFlow } from '@/composables/useBridgeFlow'
+import { CLIENTS, useBridgeFlow } from '@/composables/useBridgeFlow'
 import { useProviderFlow } from '@/composables/useProviderFlow'
 import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
@@ -36,6 +36,7 @@ const kind = ref<'choose' | 'standard' | 'bridge'>('choose')
 
 const sheet = computed(() => composer.sheet.value)
 const open = computed<boolean>({ get: () => sheet.value !== null, set: (value) => { if (!value) composer.close() } })
+const placeholder = computed<string | undefined>(() => CLIENTS.find((item) => item.key === bridge.client.value)?.placeholder)
 const text = computed(() => sheetText(sheet.value, kind.value, standard.form.preset.value?.label ?? null, bridge.client.value))
 
 watch(sheet, (next, previous) => {
@@ -108,7 +109,7 @@ async function submit(): Promise<void> {
 
     <template v-else>
       <PAiBridgeClients v-if="!bridge.client.value && !bridge.form.original.value" @pick="bridge.choose" />
-      <PAiBridgeForm v-else-if="connections.model" :form="bridge.form" :model="connections.model" />
+      <PAiBridgeForm v-else-if="connections.model" :form="bridge.form" :model="connections.model" :placeholder="placeholder" />
       <p v-if="bridge.error.value" class="p-conn-error" role="alert">{{ bridge.error.value }}</p>
     </template>
 

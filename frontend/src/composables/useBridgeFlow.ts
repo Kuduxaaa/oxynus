@@ -1,6 +1,6 @@
 /**
  * Adding or editing a Bridge connection in the AI composer: which
- * client it is for (Claude Code over the live channel, Codex or another
+ * client it is for (Claude Code over the live channel, Codex, another
  * MCP client, or a custom Bridge client), then its name, permissions and
  * expiry, then the token, issued for every vault. The issued plaintext
  * goes straight to the composer's result view and is not kept here.
@@ -17,8 +17,8 @@ export interface ClientChoice {
   title:       string
   line:        string
   name:        string
+  placeholder: string
   preset:      string
-  recommended: boolean
 }
 
 export const CLIENTS: ClientChoice[] = [
@@ -27,24 +27,32 @@ export const CLIENTS: ClientChoice[] = [
     title:       'Claude Code',
     line:        'Live channel: what you write on the Agent page arrives in your running Claude Code session, and it answers there with every Phantom tool.',
     name:        'Claude Code',
+    placeholder: 'Claude Code on my laptop',
     preset:      'research_assistant',
-    recommended: true,
+  },
+  {
+    key:         'codex',
+    title:       'Codex',
+    line:        'Codex calls Phantom’s tools over MCP with a token, configured in its config.toml.',
+    name:        'Codex',
+    placeholder: 'Codex on my laptop',
+    preset:      'read_only',
   },
   {
     key:         'mcp',
-    title:       'Codex or another MCP client',
-    line:        'Codex, Cursor, Claude Desktop or any client that speaks MCP over HTTP or stdio calls Phantom\'s tools with a token.',
+    title:       'Another MCP client',
+    line:        'Cursor, Claude Desktop or any client that speaks MCP over HTTP or stdio calls Phantom’s tools with a token.',
     name:        'MCP client',
+    placeholder: 'My MCP client',
     preset:      'read_only',
-    recommended: false,
   },
   {
     key:         'custom',
     title:       'Custom Bridge client',
-    line:        'Your own agent talks to the Agent Bridge API (conversations, tasks, approvals) with a token. See docs/agent-protocol.md.',
+    line:        'Your own agent talks to the Agent Bridge API (conversations, tasks, approvals) with a token. See the Bridge protocol in the documentation.',
     name:        'Bridge client',
+    placeholder: 'My research agent',
     preset:      'read_only',
-    recommended: false,
   },
 ]
 

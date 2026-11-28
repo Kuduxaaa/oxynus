@@ -40,7 +40,8 @@ const others = ref<boolean>(false)
 const bridgeUrl = computed<string>(() => url.value.trim().replace(/\/mcp$/, '').replace(/\/api\/v1$/, ''))
 const bridgeCommand = computed<string>(() => `PHANTOM_TOKEN=${props.issued.plaintext} python docs/examples/bridge_client.py --url ${bridgeUrl.value}`)
 
-const configs = computed(() => snippets(url.value.trim(), props.issued.plaintext, mcp.state?.launcher))
+const direct = computed<boolean>(() => props.client === 'mcp' || props.client === 'codex')
+const configs = computed(() => snippets(url.value.trim(), props.issued.plaintext, mcp.state?.launcher, props.client))
 
 /**
  * Copy text to the clipboard and say so.
@@ -100,13 +101,13 @@ async function copy(text: string, what: string): Promise<void> {
   <section class="p-composer-section">
     <header class="p-composer-section__head p-ai-split-head">
       <div>
-        <h3 class="p-composer-section__title">{{ client === 'mcp' ? 'Add it to your MCP client' : 'Other MCP clients' }}</h3>
+        <h3 class="p-composer-section__title">{{ client === 'codex' ? 'Add it to Codex' : client === 'mcp' ? 'Add it to your MCP client' : 'Other MCP clients' }}</h3>
         <p class="p-composer-section__hint">Uses the address this interface reaches the API on. The backend also serves <code class="p-conn-mono">/mcp</code> directly on its own port.</p>
       </div>
-      <PButton v-if="client !== 'mcp'" variant="ghost" size="sm" :aria-expanded="others" @click="others = !others">{{ others ? 'Hide' : 'Show' }}</PButton>
+      <PButton v-if="!direct" variant="ghost" size="sm" :aria-expanded="others" @click="others = !others">{{ others ? 'Hide' : 'Show' }}</PButton>
     </header>
 
-    <template v-if="client === 'mcp' || others">
+    <template v-if="direct || others">
       <label class="p-token-result__url">
         <span>MCP URL</span>
         <PInput v-model="url" mono size="sm" />
@@ -115,7 +116,7 @@ async function copy(text: string, what: string): Promise<void> {
       <article v-for="(config, index) in configs" :key="config.key" class="p-token-result__config">
         <header>
           <div>
-            <strong><span v-if="client === 'mcp'" class="p-token-result__num">{{ index + 1 }}</span>{{ config.label }}</strong>
+            <strong><span v-if="direct && configs.length > 1" class="p-token-result__num">{{ index + 1 }}</span>{{ config.label }}</strong>
             <span>{{ config.hint }}</span>
           </div>
           <PButton variant="secondary" size="sm" :aria-label="`Copy ${config.label} configuration`" @click="copy(config.text, `the ${config.label} configuration`)">

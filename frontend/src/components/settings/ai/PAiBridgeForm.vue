@@ -18,18 +18,19 @@ import PConnPresetPick from '../connections/PConnPresetPick.vue'
 import './ai.css'
 
 interface Props {
-  form:  TokenForm
-  model: PermissionModel
+  form:         TokenForm
+  model:        PermissionModel
+  placeholder?: string
 }
 
-defineProps<Props>()
+withDefaults(defineProps<Props>(), { placeholder: 'My agent' })
 </script>
 
 <template>
   <section class="p-composer-section">
     <div class="p-composer-row p-composer-row--wide-first">
       <PFormField label="Name" required hint="Shown in the Agent picker and the activity.">
-        <PInput v-model="form.name.value" placeholder="Claude Code on my laptop" autofocus />
+        <PInput v-model="form.name.value" :placeholder="placeholder" autofocus />
       </PFormField>
 
       <PFormField label="Note" hint="Optional; where and why it is used.">

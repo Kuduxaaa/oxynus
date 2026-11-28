@@ -25,7 +25,7 @@ every request answers `503 mcp_disabled`.
 deployments that only forward `/api/`.
 
 **Every request needs a token.** Create one in Settings → AI & Agents →
-Add connection → Bridge → Codex or another MCP client: a name, a grant
+Add connection → Bridge → Codex (or Another MCP client): a name, a grant
 preset (Read only by default, up to Full access) and an expiry; the token
 reaches every vault. The token (`phm_pat_…`) is shown once, together with these
 configurations ready to copy. Requests without a valid token get `401`

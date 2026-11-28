@@ -14,7 +14,7 @@ import type { TokenIssued, TokenRead } from '@/api/connectionsTypes'
 import type { Provider } from '@/api/providerTypes'
 import type { AddStart } from '@/utils/settingsSections'
 
-export type BridgeClient = 'claude_code' | 'mcp' | 'custom'
+export type BridgeClient = 'claude_code' | 'codex' | 'mcp' | 'custom'
 
 export type AiSheet =
   | { mode: 'add'; start: AddStart }
