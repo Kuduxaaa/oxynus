@@ -193,7 +193,7 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   references approved per message; function calling over the MCP registry
   under the provider principal with approvals. See
   `docs/agents/model-providers.md`.
-- Settings and the AI & Agents module (uncommitted): Settings sidebar
+- Settings and the AI & Agents module (`f646b0b`): Settings sidebar
   with icons and groups (General: Privacy, Proxy & TLS link;
   Intelligence: AI & Agents). AI & Agents is one module for every model
   provider and external agent, with a fixed head and tabs: Overview (what
