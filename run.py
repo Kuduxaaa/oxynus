@@ -195,6 +195,93 @@ def die_with_parent() -> None:
         pass
 
 
+def kill_group(pgid: int) -> None:
+    """
+    SIGKILL whatever is left of a child's process group (a reloading
+    worker, an esbuild helper), so nothing keeps holding a port.
+
+    Args:
+        pgid: The group id, which is the child's own pid.
+    """
+
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+
+
+def stale_listeners(port: int) -> List[int]:
+    """
+    Processes of an earlier Phantom run from this checkout that still
+    listen on a port (Linux only), found through /proc.
+
+    Args:
+        port: The port to check.
+
+    Returns:
+        Process group ids to stop; empty when the port is free or held by
+        something else.
+    """
+
+    proc = Path('/proc')
+    tcp = proc / 'net' / 'tcp'
+
+    if not tcp.exists():
+        return []
+
+    wanted = f':{port:04X}'
+    inodes = set()
+
+    for path in (tcp, proc / 'net' / 'tcp6'):
+        try:
+            for line in path.read_text().splitlines()[1:]:
+                fields = line.split()
+
+                if fields[1].endswith(wanted) and fields[3] == '0A':
+                    inodes.add(fields[9])
+
+        except OSError:
+            continue
+
+    groups = set()
+
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+
+        try:
+            command = (entry / 'cmdline').read_bytes().replace(b'\0', b' ').decode(errors='replace')
+            sockets = {os.readlink(fd) for fd in (entry / 'fd').iterdir()}
+
+        except OSError:
+            continue
+
+        owns = any(f'socket:[{inode}]' in sockets for inode in inodes)
+        ours = str(ROOT) in command or 'app.main:app' in command or 'vite' in command
+
+        if owns and ours:
+            groups.add(os.getpgid(int(entry.name)))
+
+    return sorted(groups)
+
+
+def free_port(port: int, name: str) -> None:
+    """
+    Stop an earlier Phantom process that still holds a port, so a new run
+    does not fail with "address already in use".
+
+    Args:
+        port: The port the service needs.
+        name: The service, for the message.
+    """
+
+    for pgid in stale_listeners(port):
+        print(f'[run] stopping an earlier {name} still on port {port} (process group {pgid})', flush=True)
+        kill_group(pgid)
+        time.sleep(0.5)
+
+
 def install_signal_handlers() -> None:
     """
     Treat SIGTERM, SIGHUP and SIGBREAK (kill, closed terminal) like Ctrl+C.
@@ -306,8 +393,10 @@ class Service:
                 try:
                     self.proc.wait(timeout=5)
 
-                except subprocess.TimeoutExpired:
-                    os.killpg(self.proc.pid, signal.SIGKILL)
+                except (subprocess.TimeoutExpired, KeyboardInterrupt):
+                    pass
+
+                kill_group(self.proc.pid)
 
         except (ProcessLookupError, OSError):
             pass
@@ -524,6 +613,7 @@ def build_services(args: argparse.Namespace) -> List[Service]:
         if not args.no_reload:
             command += ['--reload', '--reload-dir', 'app']
 
+        free_port(args.backend_port, 'backend')
         services.append(Service('api', command, BACKEND, backend_env(args)))
 
     if not args.no_frontend:
@@ -535,6 +625,7 @@ def build_services(args: argparse.Namespace) -> List[Service]:
         command = [node, str(vite)] if node and vite.exists() else [npm, 'run', 'dev', '--']
         command += ['--host', args.host, '--port', str(args.frontend_port), '--strictPort']
 
+        free_port(args.frontend_port, 'interface')
         services.append(Service('web', command, FRONTEND, frontend_env(args)))
 
     return services
