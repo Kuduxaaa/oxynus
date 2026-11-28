@@ -24,7 +24,7 @@ Palette (`TagColor`), fixed so tags stay legible on the Kuro theme:
 
 | Field | Notes |
 |---|---|
-| `object_kind`, `object_id` | `flow`, `target` or `finding`. Unique together. The service checks the object exists in the route's vault (SQL cannot enforce a polymorphic reference). |
+| `object_kind`, `object_id` | `flow`, `target`, `finding` or `asset` ([assets.md](assets.md); migration `b7e5c3a9d2f8`). Unique together. The service checks the object exists in the route's vault (SQL cannot enforce a polymorphic reference). |
 | `bookmarked` | The star. |
 | `note` | Markdown, up to 4,000 characters, trimmed; empty means none. |
 | `tag_ids` | Tags of the same vault, returned ascending. |

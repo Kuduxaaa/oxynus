@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
+from app.services.assets import AssetServices
 from app.services.capture import RetentionService
 from app.services.comparer import ComparerService
 from app.services.flow_delete_service import FlowDeleteService
@@ -237,6 +238,14 @@ def comparer_service(session: SessionDep, container: ContainerDep) -> ComparerSe
     return ComparerService(session, container.bus)
 
 
+def asset_services(session: SessionDep, container: ContainerDep) -> AssetServices:
+    """
+    Provide the asset services.
+    """
+
+    return AssetServices(session, container.bus)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -258,3 +267,4 @@ Repeater = Annotated[RepeaterServices, Depends(repeater_services)]
 Notes = Annotated[NoteServices, Depends(note_services)]
 Reports = Annotated[ReportServices, Depends(report_services)]
 Comparisons = Annotated[ComparerService, Depends(comparer_service)]
+Assets = Annotated[AssetServices, Depends(asset_services)]

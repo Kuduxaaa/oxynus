@@ -89,7 +89,7 @@ def test_missing_objects_unknown_kinds_and_limits(client: TestClient, vault: dic
 
     assert client.put(f'{base}/annotations/flow/999999', json={'bookmarked': True}).status_code == 404
     assert client.put(f'{base}/annotations/target/{flow_id}', json={'bookmarked': True}).status_code == 404
-    assert client.put(f'{base}/annotations/asset/{flow_id}', json={'bookmarked': True}).status_code == 422
+    assert client.put(f'{base}/annotations/scan/{flow_id}', json={'bookmarked': True}).status_code == 422
     assert client.put(f'{base}/annotations/flow/{flow_id}', json={'note': 'x' * 4001}).status_code == 422
     assert client.put(f'{base}/annotations/flow/{flow_id}', json={'tag_ids': list(range(1, 34))}).status_code == 422
     assert client.put(f'{base}/annotations/flow/{flow_id}', json={'color': 'red'}).status_code == 422

@@ -1,0 +1,262 @@
+# Asset Intelligence
+
+Asset Intelligence is the research memory of what a target exposes:
+domains, hosts, services, endpoints, APIs and technologies, each a
+research object of its vault with its evidence, its relations and its
+history. The inventory is derived from research the vault already holds
+(captured flows, targets, scans, findings) and from inventories the
+researcher imports or types; it never sends traffic. Discovery is kept
+apart from permission: a discovered asset waits in the review queue, and
+its scope state is computed from the vault's scope, never assumed.
+
+The interface is in progress; this document is the backend contract.
+Graph data: [Graph](#graph). Contract for agents: [MCP](#mcp).
+
+## Model
+
+Migration `b7e5c3a9d2f8_asset_intelligence` (after `a4d7e2c9f1b6`),
+additive. Types and states are plain strings (no database enum types).
+
+**ResearchAsset** (`research_assets`, cascades from the vault), unique on
+(vault, type, key).
+
+| Field | Notes |
+|---|---|
+| `asset_type` | `domain`, `subdomain`, `ip`, `service`, `endpoint`, `parameter`, `api`, `technology`, `certificate`, `websocket`, `email`, `repository`, `cloud_resource` |
+| `key` | Canonical key (below), the dedup identity; up to 512 characters, longer keys end in a SHA-256 |
+| `value` | What is shown, e.g. `GET https://api.shop.test/users/{id}` |
+| `host` | Canonical host the asset lives on (scope, filters, grouping) |
+| `review` | `discovered` (queue), `accepted`, `ignored`; set by the user only |
+| `scope` | `in`, `out`, `unknown`; computed from the vault scope |
+| `active` | False when a rebuild found no evidence left (`removed`) |
+| `first_seen_at`, `last_seen_at`, `reviewed_at` | Evidence times; review time |
+| `observation_count`, `confidence`, `sources` | All observations, the bounded ones included; aggregated confidence; `{kind: {count, confidence, last_seen}}` |
+| `attributes` | Type facts: service `host/port/protocol`; endpoint `method/scheme/host/port/path/parameters`; technology `name/versions`; api `kind/base/title/version` |
+| `custom_fields` | Up to 32 text fields (64-char names, 1,000-char values) |
+| `origin`, `actor` | First source kind; `system` (sync), `user` or `agent` |
+
+**AssetObservation** (`asset_observations`): one row per (asset, source
+kind, source ref) with `source_id`, `observed_at`, `confidence`,
+`details`. Source kinds: `proxy_flow`, `scan`, `crawler`, `signature`,
+`finding`, `target`, `import`, `manual`, `agent`. Source records are
+referenced by id only (like note references); a deleted flow reads as
+`exists: false`. Proxy observations keep 50 rows per asset; later ones
+still count.
+
+**AssetRelation** (`asset_relations`): typed, directed edge from an asset
+to an asset, a finding or a target, unique per (source, relation, peer
+kind, peer id), with `origin`, `sources` `{kind: count}`, `confidence`,
+`observation_count`, first / last seen and `details` (a technology's
+`version` on a host).
+
+| Relation | From → to |
+|---|---|
+| `contains` | domain → subdomain |
+| `resolves_to` | host → ip (target IP address, imports) |
+| `serves` | host → service |
+| `exposes` | host → endpoint, websocket, api |
+| `has_parameter` | endpoint → parameter (manual / import) |
+| `uses` | host → technology (version on the edge) |
+| `describes` | api → endpoint |
+| `affected_by` | host / service / endpoint → finding |
+| `belongs_to` | host → target |
+
+Flow evidence is not an edge: it is the asset's `proxy_flow`
+observations (`seen_in`).
+
+**AssetEvent** (`asset_events`): history `created`, `observed` (a new
+source kind), `changed` (technology version: `{field, host, previous,
+current}`), `reviewed`, `scoped`, `edited`, `removed`, `restored`, with
+actor; the newest 100 per asset are kept.
+
+**AssetSyncState** (`asset_sync_states`): per vault `flow_watermark`,
+`synced_at`, `rebuilt_at`, last `stats`.
+
+Annotations gain kind `asset` (bookmark, note, tags), so
+`/annotations/asset/{id}` and `annotation_set` work on assets.
+
+**The earlier `assets` table** (target-scoped, global unique hash, never
+written by the application; the dev database held 0 rows) is retired,
+not dropped: it stays in existing databases, ignored by `alembic check`.
+The migration copies its rows of known types into `research_assets`
+under the target's vault (`discovered`, origin `import`). Retiring was
+chosen over evolving it because its identity (target + global hash)
+cannot express per-vault dedup, and the new shape changes every column.
+
+## Canonical keys
+
+| Type | Key | Example |
+|---|---|---|
+| domain / subdomain / ip | lower-case punycode name, compressed address (IPv4-mapped IPv6 as IPv4) | `xn--bcher-kva.example`, `2001:db8::1` |
+| service | `host:port/protocol` | `api.shop.test:443/https` |
+| endpoint | `METHOD scheme://host:port/template` | `GET https://api.shop.test:443/users/{id}` |
+| websocket | `ws(s)://host:port/template` | `wss://api.shop.test:443/live` |
+| parameter | `<endpoint key>#location:name` | `GET https://a.test:443/search#query:q` |
+| api | `kind:scheme://host:port/base` | `openapi:https://api.shop.test:443/v2` |
+| technology | lower-case name | `ruby-on-rails` |
+| certificate | SHA-256 fingerprint | 64 hex digits |
+| email / repository | lower-case address; `host/owner/name` | `github.com/owner/repo` |
+
+Host types follow the host: `example.com` is a domain and
+`api.example.com` a subdomain whatever was asked. The registrable domain
+uses a built-in suffix list (two-letter country codes with `co`, `com`,
+`org`... and hosting suffixes such as `github.io`), not the full Public
+Suffix List. Path templates: query and fragment dropped, dot segments
+resolved, then numbers, UUIDs, hex runs of 16+ and 20+ character tokens
+with 3+ digits become `{id}`; OpenAPI `{name}` becomes `{id}` too.
+
+## Ingestion
+
+**When it runs.** Explicitly: `POST /assets/sync` (or `asset_sync`).
+Nothing runs on the proxy's hot path; the interface shows
+`pending_flows` from `/assets/counts` and syncs when the inventory is
+opened. A sync reads targets, scans and findings whole, then flows past
+the watermark, 500 per committed step (at most 20,000 per call; call
+again while `pending_flows > 0`). Flows are read as summary columns and
+response headers, never bodies. Syncs of one vault run one at a time.
+
+**From a flow**: the host (and domain + `contains`), the service, the
+endpoint (static media and stylesheets skipped; scripts kept) with the
+query's parameter names (never values), WebSocket handshakes, GraphQL
+and OpenAPI entry points by path, and technologies from headers
+(`Server`, `X-Powered-By`, presence headers such as `CF-Ray`, cookie
+names such as `PHPSESSID`, `JSESSIONID`, `laravel_session`), table in
+`app/core/assets/fingerprints.py`. Flows record no IP addresses, so
+`resolves_to` comes from targets and imports only.
+
+**From records**: a target names its host (`accepted`, `belongs_to`),
+its IP (`resolves_to`) and tech stack; a scan its URL (`crawler` when
+the crawler ran; the engines keep only counts, so no crawled endpoints);
+a finding its affected URL (host, service, endpoint `affected_by` it,
+source `signature` when it came from a template). Edges to deleted
+findings and targets are dropped at the next sync.
+
+**Idempotency**: a source record that already showed an asset adds
+nothing. **Rebuild** (`POST /assets/rebuild`, user only) removes derived
+observations and counts, re-reads everything, marks assets without
+evidence `removed` (inactive), keeps reviews, custom fields, notes,
+imports and manual entries; evidence that returns `restored` them.
+Scope states are recomputed on every sync and when the vault's scope
+changes (history `scoped`, event `asset.updated` action `scoped`).
+
+**Bounds**: 50,000 assets per vault, 2,000 endpoints per host (past
+them: `skipped_limit`).
+
+## Imports
+
+`POST /assets/import` `{format: csv|json|openapi, content, dry_run =
+true, review?: discovered|accepted, base_url?}`; content up to 2 MiB and
+5,000 rows or operations. CSV needs `type,value` headers (`method`,
+`name`, `location`, `kind`, `title` refine; other columns become custom
+fields); JSON is a list or `{"assets": [...]}`. Bad rows are reported
+(`errors: [{row, message}]`) and skipped. OpenAPI 3 / Swagger 2 in JSON
+or YAML (aliases refused) becomes an `api` asset and one endpoint per
+operation (`describes`), with parameter names and `operationId`.
+Imports bring implied parents (host, domain, service). The observation
+source is the file's SHA-256, so re-importing changes nothing. Imported
+assets are `accepted` unless `review` says otherwise.
+
+Result: `{dry_run, format, rows, valid, assets, created, existing,
+relations, errors, error_count, preview: [{row, type, value, key,
+exists}] (50), api: {value, version, endpoints}, batch}`.
+
+## REST
+
+All under `/api/v1/vaults/{vault_id}/assets`. Filters (list, graph,
+export): `type`, `review`, `scope`, `source`, `tag` (repeatable),
+`search`, `seen_since`, `has_findings`, `active`, `bookmarked`, `host`.
+
+| Method and path | Does |
+|---|---|
+| `GET /assets` | `{items: [AssetSummary], total, next_cursor}`; `sort` = `last_seen` (default) / `first_seen` / `value` / `confidence` / `observations`, `limit` ≤ 500, `cursor` |
+| `GET /assets/counts` | `{total, by_type, by_review, by_scope, inactive, pending_flows, flow_watermark, synced_at, rebuilt_at}` |
+| `POST /assets` | Manual asset `{type, value, method?, name?, location?, kind?, title?, review?, custom_fields?, note?}` → AssetDetail, 201 |
+| `POST /assets/review` | `{ids (≤ 1,000), review}` → `{updated, ids}` |
+| `GET /assets/{id}` | AssetDetail |
+| `GET /assets/{id}/observations` | `{items, next_cursor}`; `source`, `cursor`, `limit` |
+| `PATCH /assets/{id}` | `{review?, custom_fields? (replaces), note?}` → AssetDetail |
+| `DELETE /assets/{id}` | 204; evidence, edges, history and annotation go with it |
+| `POST /assets/sync`, `/rebuild` | SyncResult |
+| `POST /assets/import` | ImportResult |
+| `GET /assets/export` | `format=json|csv`, `reveal`; export redaction policy (409 for `ask` without a choice), `X-Phantom-Redacted`, `X-Phantom-Entries`; CSV formula-safe |
+| `GET /assets/graph` | GraphRead (below) |
+
+**AssetSummary**: `id, vault_id, type, key, value, host, review, scope,
+active, confidence, observation_count, first_seen_at, last_seen_at,
+reviewed_at, origin, actor, sources {kind: {count, confidence,
+last_seen}}, attributes, custom_fields, finding_count, bookmarked,
+tag_ids, has_note`.
+
+**AssetDetail** adds `note`, `observations` (20 newest: `id,
+source_kind, source_ref, source_id, observed_at, confidence, details,
+exists`), `observations_next`, `relations` (≤ 200 each way: `id,
+relation, direction (out|in), peer {kind, id, label, type, missing},
+origin, sources, confidence, observation_count, first_seen_at,
+last_seen_at, details`), `history` (50 newest: `id, kind, actor,
+details, created_at`), `links {findings, flows, scans, targets, notes}`.
+
+**SyncResult**: `rebuild, flows_read, flow_watermark, pending_flows,
+records_read {targets, scans, findings}, created, created_by_type,
+observed, relations_created, removed, restored, skipped_limit,
+pruned_relations, rescoped, duration_ms, synced_at`.
+
+Events (counts and ids only): `asset.updated {action: created |
+observed | updated | reviewed | imported | scoped, vault_id, count, ids
+(≤ 100)}`, `asset.deleted {id, vault_id}`, `assets.synced {vault_id,
+rebuild, flows_read, pending_flows, created, observed,
+relations_created, removed, restored, rescoped}`.
+
+## Graph
+
+`GET /assets/graph?focus=&depth=1..3&limit=1..500 (200)&include_findings=true&include_targets=false` plus filters.
+
+- With `focus`: breadth-first over stored edges, both directions, up to
+  `depth`, at most `limit` nodes; the walk passes through every asset,
+  `type` / `review` / `scope` / `active` decide which are returned.
+- Without: the `limit` most recently seen assets the filter selects and
+  the edges among them.
+- Findings and targets joined by an edge become their own nodes.
+
+`GraphRead {focus: "asset:<id>" | null, depth, nodes, edges, groups,
+truncated, omitted_edges, node_limit}`. Node `{id: "asset:12" |
+"finding:4" | "target:1", kind, object_id, label, level, group, degree,
+missing}` plus for assets `type, review, scope, active, confidence,
+finding_count` and for findings `severity, status`. `level` is the
+top-down layer (target −1, domain 0, subdomain / ip 1, service / api /
+certificate 2, endpoint / websocket / technology 3, parameter 4, finding
+5); `group` the registrable domain (or type for host-less assets);
+`groups [{id, label, node_count}]` largest first. Edge `{id: "rel:<id>",
+source, target, relation, origin, sources, confidence,
+observation_count, first_seen_at, last_seen_at, details}`. At most 2,000
+edges. Expanding a node is another read; no request is ever sent.
+
+## MCP
+
+| Tool | Does |
+|---|---|
+| `asset_list`, `asset_search`, `asset_get` | Read the inventory (redacted) |
+| `asset_graph` | Graph view (labels and details redacted) |
+| `asset_create` | Propose an asset: `discovered`, actor and source `agent`; an existing asset keeps its review |
+| `asset_sync` | Incremental sync from stored data |
+| `asset_import_preview` | Dry run only |
+| `annotation_set` kind `asset` | Note, bookmark, tags |
+
+Review decisions, custom fields, applying imports, rebuild, export and
+deletion are user-only: no tool exposes them and the services refuse
+them in agent calls. Values, keys, attributes, custom fields,
+observation details and peer labels go through the MCP redaction policy.
+
+## Notes
+
+`[[asset:id]]` resolves to the asset's value in the note's vault, reads
+as missing from another vault or after deletion, and counts in the
+asset's `links.notes`.
+
+## Not yet
+
+- Interface (inventory table, review queue, detail panel, graph canvas).
+- Passive providers, DNS resolution, certificate collection, monitoring
+  (M3 MONITOR), GraphQL schema import, saved graph views.
+- Crawler endpoints are not persisted by the scanner, so scans add only
+  their base URL.
+- Registrable domains use a built-in suffix list, not the full PSL.

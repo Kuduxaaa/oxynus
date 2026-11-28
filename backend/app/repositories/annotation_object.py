@@ -11,7 +11,7 @@ from typing import Iterable, Set
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AnnotationKind, Finding, ProxyFlow, Target
+from app.models import AnnotationKind, Finding, ProxyFlow, ResearchAsset, Target
 
 
 def owned(kind: AnnotationKind, vault_id: int) -> Select:
@@ -31,6 +31,9 @@ def owned(kind: AnnotationKind, vault_id: int) -> Select:
 
     if kind == AnnotationKind.TARGET:
         return select(Target.id).where(Target.vault_id == vault_id)
+
+    if kind == AnnotationKind.ASSET:
+        return select(ResearchAsset.id).where(ResearchAsset.vault_id == vault_id)
 
     return select(Finding.id).join(Target, Finding.target_id == Target.id).where(Target.vault_id == vault_id)
 

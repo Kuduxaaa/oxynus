@@ -614,7 +614,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('gui', 'create from the tag popover; rename, recolour and delete in the tag manager'),),
     ),
     Capability(
-        name   = 'Annotations (bookmarks, notes, tags on flows, targets, findings)',
+        name   = 'Annotations (bookmarks, notes, tags on flows, targets, findings, assets)',
         rest   = (
             'GET /vaults/{vault_id}/annotations',
             'GET /vaults/{vault_id}/annotations/{kind}/{object_id}',
@@ -735,9 +735,57 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
-        name   = 'Asset inventory',
-        policy = 'Schema only',
-        status = 'schema only',
+        name   = 'Asset inventory (typed assets, review, custom fields, notes)',
+        rest   = (
+            'GET /vaults/{vault_id}/assets',
+            'GET /vaults/{vault_id}/assets/counts',
+            'POST /vaults/{vault_id}/assets',
+            'POST /vaults/{vault_id}/assets/review',
+            'GET /vaults/{vault_id}/assets/{asset_id}',
+            'GET /vaults/{vault_id}/assets/{asset_id}/observations',
+            'PATCH /vaults/{vault_id}/assets/{asset_id}',
+            'DELETE /vaults/{vault_id}/assets/{asset_id}',
+        ),
+        mcp    = ('asset_list', 'asset_search', 'asset_get', 'asset_create'),
+        tests  = ('test_assets_api.py', 'test_assets_keys.py', 'test_assets_isolation.py', 'test_mcp_assets.py'),
+        policy = 'Vault-isolated; discovery never implies permission: review is user-only, scope computed from the vault; deletion user-only',
+        notes  = (
+            ('mcp', 'redacted values, keys, attributes and details; agents propose (discovered, actor agent) and annotate; review, fields and delete refused'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Asset sync from research data (flows, targets, scans, findings)',
+        rest   = ('POST /vaults/{vault_id}/assets/sync', 'POST /vaults/{vault_id}/assets/rebuild'),
+        mcp    = ('asset_sync',),
+        tests  = ('test_assets_sync.py', 'test_assets_fingerprints.py', 'test_mcp_assets.py'),
+        policy = 'Stored data only, no network discovery; incremental watermark per vault; idempotent; off the proxy hot path',
+        notes  = (
+            ('mcp', 'incremental sync only; rebuild is a user action'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Asset import and export (CSV, JSON, OpenAPI)',
+        rest   = ('POST /vaults/{vault_id}/assets/import', 'GET /vaults/{vault_id}/assets/export'),
+        mcp    = ('asset_import_preview',),
+        tests  = ('test_assets_imports.py', 'test_assets_export.py', 'test_mcp_assets.py'),
+        policy = 'Dry run first; bounded size and rows; YAML aliases refused; export redaction policy',
+        notes  = (
+            ('mcp', 'dry run only (redacted preview); applying and exports are user actions'),
+            ('gui', 'interface in progress'),
+        ),
+    ),
+    Capability(
+        name   = 'Attack surface graph',
+        rest   = ('GET /vaults/{vault_id}/assets/graph',),
+        mcp    = ('asset_graph',),
+        tests  = ('test_assets_graph.py', 'test_mcp_assets.py'),
+        policy = 'Read-only and bounded (500 nodes, 2,000 edges, depth 3); expanding never sends traffic',
+        notes  = (
+            ('mcp', 'labels and edge details redacted'),
+            ('gui', 'interface in progress'),
+        ),
     ),
     Capability(
         name   = 'Bounty program read sync',

@@ -78,13 +78,13 @@ def register(toolkit: Toolkit) -> None:
     async def annotation_set(
         vault_id:   VaultId,
         kind:       Kind,
-        object_id:  Annotated[int, Field(description='Id of the flow, target or finding.')],
+        object_id:  Annotated[int, Field(description='Id of the flow, target, finding or asset.')],
         bookmarked: Annotated[Optional[bool], Field(description='Bookmark (true) or clear it (false); omit to keep.')] = None,
         note:       Optional[NoteText] = None,
         tag_ids:    Annotated[Optional[TagIdList], Field(description='Replaces the tags as a whole ([] removes them); omit to keep.')] = None,
     ) -> Dict[str, Any]:
         """
-        Set the bookmark, note and tags of one flow, target or finding; omitted arguments keep their value.
+        Set the bookmark, note and tags of one flow, target, finding or asset; omitted arguments keep their value.
 
         An annotation left with nothing is deleted. Recorded with actor "agent".
 

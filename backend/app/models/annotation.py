@@ -29,6 +29,7 @@ class AnnotationKind(str, enum.Enum):
     FLOW    = 'flow'
     TARGET  = 'target'
     FINDING = 'finding'
+    ASSET   = 'asset'
 
 
 class AnnotationActor(str, enum.Enum):
@@ -59,7 +60,7 @@ class Annotation(BaseModel):
     and tags.
 
     There is at most one annotation per object. `object_id` is a
-    polymorphic reference (a flow, target or finding id) that SQL cannot
+    polymorphic reference (a flow, target, finding or asset id) that SQL cannot
     enforce, so the service checks that the object exists in the same
     vault and deletes the annotation in the same transaction as the
     object. An annotation with no bookmark, note or tag is deleted.

@@ -1,10 +1,10 @@
 """
 Regression tests for schema-only model defects: Finding.mark_reported,
-Asset.create_hash, the SystemConfig encryption key and the unreachable
-Scan.PAUSED status.
+the SystemConfig encryption key and the unreachable Scan.PAUSED status.
+(The retired target-scoped `Asset` model and its hash are superseded by
+`ResearchAsset`, docs/assets.md.)
 """
 
-import hashlib
 import os
 import stat
 
@@ -20,7 +20,7 @@ from app.config import Settings
 from app.core.config_key import ConfigKeyError, config_fernet, load_key
 from app.core.exceptions import InvalidStateError
 from app.database import build_engine
-from app.models import Asset, AssetType, Finding, FindingStatus, Scan, ScanStatus, Target, Vault
+from app.models import Finding, FindingStatus, Scan, ScanStatus, Target, Vault
 from app.models.scan import TRANSITIONS
 from app.models.system_config import SystemConfig
 from tests.conftest import _create_schema
@@ -46,20 +46,9 @@ def test_mark_reported_records_aware_utc_once() -> None:
     assert finding.reported_at == first
 
 
-def test_create_hash_is_sha256_of_identity() -> None:
+async def test_reported_at_round_trips(tmp_path: Path) -> None:
     """
-    The dedup hash is the SHA-256 of `target:type:value`.
-    """
-
-    expected = hashlib.sha256(b'7:subdomain:a.example.com').hexdigest()
-
-    assert Asset.create_hash(7, 'subdomain', 'a.example.com') == expected
-
-
-async def test_asset_insert_fills_hash_and_reported_at_round_trips(tmp_path: Path) -> None:
-    """
-    An Asset without `asset_hash` can be inserted (the listener computes
-    it), and a reported finding stores its time zone.
+    A reported finding stores its time zone.
     """
 
     url = f'sqlite+aiosqlite:///{(tmp_path / "models.db").as_posix()}'
@@ -72,14 +61,11 @@ async def test_asset_insert_fills_hash_and_reported_at_round_trips(tmp_path: Pat
         async with factory() as session:
             vault = Vault(name='v', target_domain='example.com')
             target = Target(identifier='example.com', vault=vault)
-            asset = Asset(target=target, asset_type=AssetType.SUBDOMAIN, value='a.example.com')
             finding = Finding(title='t', target=target)
             finding.mark_reported()
 
-            session.add_all([vault, target, asset, finding])
+            session.add_all([vault, target, finding])
             await session.commit()
-
-            assert asset.asset_hash == Asset.create_hash(target.id, 'subdomain', 'a.example.com')
 
         async with factory() as session:
             stored = await session.get(Finding, finding.id)

@@ -12,7 +12,7 @@ from app.mcp.restore import PLACEHOLDER
 from app.models import AnnotationKind, TagColor
 
 
-Kind = Annotated[AnnotationKind, Field(description='Object kind: "flow", "target" or "finding".')]
+Kind = Annotated[AnnotationKind, Field(description='Object kind: "flow", "target", "finding" or "asset".')]
 
 TagId = Annotated[int, Field(description='Tag id within the vault (from tag_list).')]
 

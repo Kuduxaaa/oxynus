@@ -34,6 +34,7 @@ OBJECT_NAMES: Dict[AnnotationKind, str] = {
     AnnotationKind.FLOW:    'Flow',
     AnnotationKind.TARGET:  'Target',
     AnnotationKind.FINDING: 'Finding',
+    AnnotationKind.ASSET:   'Asset',
 }
 
 

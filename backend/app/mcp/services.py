@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
+from app.services.assets import AssetServices
 from app.services.capture import RetentionService
 from app.services.comparer import ComparerService
 from app.services.finding_service import FindingService
@@ -201,3 +202,11 @@ class Services:
         """
 
         return ComparerService(self.session, self.container.bus)
+
+    @property
+    def assets(self) -> AssetServices:
+        """
+        Asset inventory, sync, imports and graph.
+        """
+
+        return AssetServices(self.session, self.container.bus)

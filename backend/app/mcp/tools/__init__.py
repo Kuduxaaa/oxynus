@@ -8,6 +8,8 @@ operation of the REST API.
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools import (
     annotations,
+    assets,
+    assets_graph,
     capture,
     comparisons,
     findings,
@@ -65,6 +67,8 @@ GROUPS = (
     note_links,
     reports,
     report_drafting,
+    assets,
+    assets_graph,
 )
 
 

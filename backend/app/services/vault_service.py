@@ -8,7 +8,7 @@ from typing import List
 
 from app.core.exceptions import NotFoundError
 from app.models import Vault
-from app.repositories import ProxyFlowRepository, VaultRepository
+from app.repositories import ProxyFlowRepository, VaultRepository, rescope_assets
 from app.schemas.vault import VaultCreate, VaultRead, VaultStats, VaultUpdate
 from app.services.base import BaseService
 
@@ -147,6 +147,7 @@ class VaultService(BaseService):
         await self.vaults.update(vault, changes)
 
         rescoped = await self.rescope_history(vault) if 'scope_rules' in changes else 0
+        assets = await rescope_assets(self.session, vault.id, vault.scope) if 'scope_rules' in changes else []
 
         await self.commit()
 
@@ -155,6 +156,9 @@ class VaultService(BaseService):
 
         if rescoped:
             await self.announce('proxy.rescoped', {'vault_id': vault_id, 'changed': rescoped}, vault_id=vault_id)
+
+        if assets:
+            await self.announce('asset.updated', {'action': 'scoped', 'vault_id': vault_id, 'count': len(assets), 'ids': [asset_id for asset_id, _old, _new in assets[:100]]}, vault_id=vault_id)
 
         return result
 

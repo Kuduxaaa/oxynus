@@ -393,52 +393,31 @@ Keys in use:
 
 ---
 
-## Asset
+## ResearchAsset, AssetObservation, AssetRelation, AssetEvent, AssetSyncState
 
-**File:** `asset.py` · **Table:** `assets` · **Exposure:** schema only, not
-exposed yet
+**Files:** `research_asset.py`, `asset_graph.py` · **Tables:**
+`research_assets`, `asset_observations`, `asset_relations`,
+`asset_events`, `asset_sync_states` · **Exposure:** REST
+`/vaults/{id}/assets` and MCP `asset_*` (interface in progress) ·
+**Migration:** `b7e5c3a9d2f8` (additive). Full contract in
+[assets.md](assets.md).
 
-Intended as universal storage for discovered intelligence, deduplicated
-by a SHA-256 hash. Self-referential.
+| Model | Key fields |
+|---|---|
+| `ResearchAsset` | `vault_id` (FK, cascade), `asset_type`, `key` (unique per vault and type), `value`, `host`, `review` (`discovered` / `accepted` / `ignored`), `scope` (`in` / `out` / `unknown`, computed), `active`, `first_seen_at`, `last_seen_at`, `reviewed_at`, `observation_count`, `confidence`, `sources` JSON, `attributes` JSON, `custom_fields` JSON, `origin`, `actor` |
+| `AssetObservation` | `asset_id` (cascade), `vault_id`, `source_kind`, `source_ref` (unique per asset and kind), `source_id`, `observed_at`, `confidence`, `details` |
+| `AssetRelation` | `source_asset_id` / `target_asset_id` (cascade), `relation`, `peer_kind` (`asset` / `finding` / `target`), `peer_id` (unique per source, relation, peer), `origin`, `sources`, `confidence`, `observation_count`, first / last seen, `details` |
+| `AssetEvent` | `asset_id` (cascade), `kind`, `actor`, `details`; newest 100 per asset kept |
+| `AssetSyncState` | `vault_id` (unique), `flow_watermark`, `synced_at`, `rebuilt_at`, `stats` |
 
-| Field | Type | Notes |
-|---|---|---|
-| `target_id` | FK → `targets.id` | Not null, indexed, `ON DELETE CASCADE` |
-| `asset_type` | Enum `AssetType` | Not null, indexed |
-| `status` | Enum `AssetStatus` | Not null, default `NEW` |
-| `value` | Text | Not null |
-| `asset_metadata` | JSON | Default `{}` |
-| `asset_source` | String(100) | Nullable, for example the scanner module name |
-| `asset_confidence` | Integer | Default `100` |
-| `asset_hash` | String(64) | Unique, indexed, SHA-256 for deduplication |
-| `is_active` | Boolean | Default `True` |
-| `is_sensitive` | Boolean | Default `False` |
-| `first_seen_at` | DateTime | Not null, default `datetime.utcnow` |
-| `last_seen_at` | DateTime | Not null, default `datetime.utcnow` |
-| `last_verified_at` | DateTime | Nullable |
-| `parent_asset_id` | FK → `assets.id` | Nullable, `ON DELETE SET NULL` |
+Types, states, sources and relations are plain strings (enums in
+`app/core/assets/types.py`), so no database enum type exists.
 
-**Indexes:** `ix_asset_target_type (target_id, asset_type)`,
-`ix_asset_status (status, is_active)`.
-
-**Relationships:** `target` (backref `Target.assets`), `parent` / `children`
-(self).
-
-**Methods:** `mark_seen()`, `mark_verified()` (also sets status
-`VERIFIED`), `mark_changed()`, `create_hash(target_id, asset_type, value)`
-(classmethod). A `before_insert` listener fills `asset_hash` when it is
-empty. `create_hash` returns the SHA-256 hex digest of
-`"{target_id}:{asset_type}:{value}"` (UTF-8), so an Asset can be inserted
-without an explicit `asset_hash`.
-
-### `AssetType`
-`SUBDOMAIN`, `IP_ADDRESS`, `PORT`, `SERVICE`, `URL`, `ENDPOINT`, `PARAMETER`,
-`HEADER`, `COOKIE`, `JAVASCRIPT`, `TECHNOLOGY`, `SSL_CERT`, `DNS_RECORD`,
-`EMAIL`, `CREDENTIAL`, `API_KEY`, `FORM`, `WEBSOCKET`, `GRAPHQL_SCHEMA`,
-`S3_BUCKET`, `CLOUD_RESOURCE`
-
-### `AssetStatus`
-`NEW`, `VERIFIED`, `CHANGED`, `REMOVED`, `MONITORED`
+**Retired `assets` table.** The earlier target-scoped `Asset` model
+(`AssetType`, `AssetStatus`, global SHA-256 `asset_hash`) was schema
+only and never written. Its table stays in existing databases, unmapped
+and ignored by `alembic check` (`RETIRED_TABLES`); the migration copied
+its rows of known types into `research_assets`.
 
 ---
 
@@ -590,11 +569,14 @@ Back up the key file (or keep the variable) together with the database.
 ## Relationship map
 
 ```
-Vault ──┬── Target ──┬── Asset ── (self: parent / children)
-        │            ├── Scan ──── Finding
+Vault ──┬── Target ──┬── Scan ──── Finding
         │            ├── Finding
         │            └── (self: parent / children)
         ├── ProxyFlow
+        ├── ResearchAsset ──┬── AssetObservation (source by id, no FK)
+        │                   ├── AssetRelation (to asset FK; finding / target by id)
+        │                   └── AssetEvent
+        ├── AssetSyncState
         ├── Workflow
         ├── NoteFolder ── (self: parent)
         └── Note ──┬── NoteRevision
@@ -609,7 +591,9 @@ SystemConfig (standalone, not migrated)
 ```
 
 Delete behaviour: deleting a Vault removes its Targets, ProxyFlows,
-Workflows, Notes and note folders (database `CASCADE`). Deleting a Target
-removes its Assets, Scans and Findings; notes that reference them keep the
+Workflows, Notes and note folders (database `CASCADE`). Deleting a Vault also removes its
+assets with their observations, relations, history and sync state.
+Deleting a Target removes its Scans and Findings (asset edges to them are
+dropped at the next sync); notes that reference them keep the
 reference, which reads as missing. Deleting a Scan keeps its Findings and
 sets their `scan_id` to null.

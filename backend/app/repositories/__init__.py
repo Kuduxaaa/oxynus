@@ -6,6 +6,13 @@ from app.repositories.annotation import AnnotationFilter, AnnotationRepository
 from app.repositories.annotation_mark import AnnotationMark, AnnotationMarkRepository
 from app.repositories.annotation_object import AnnotationObjectRepository, findings_of_target
 from app.repositories.app_setting import AppSettingRepository
+from app.repositories.asset import AssetRepository
+from app.repositories.asset_event import AssetEventRepository
+from app.repositories.asset_observation import AssetObservationRepository
+from app.repositories.asset_query import AssetFilter
+from app.repositories.asset_relation import AssetRelationRepository
+from app.repositories.asset_scope import rescope_assets
+from app.repositories.asset_sources import AssetSourceRepository
 from app.repositories.attack import AttackRepository
 from app.repositories.attack_result import AttackResultRepository, ResultFilter
 from app.repositories.comparison import ComparisonRepository
@@ -44,6 +51,12 @@ __all__ = [
     'AnnotationObjectRepository',
     'AnnotationRepository',
     'AppSettingRepository',
+    'AssetEventRepository',
+    'AssetFilter',
+    'AssetObservationRepository',
+    'AssetRelationRepository',
+    'AssetRepository',
+    'AssetSourceRepository',
     'AttackRepository',
     'AttackResultRepository',
     'CollectionFilter',
@@ -83,4 +96,5 @@ __all__ = [
     'WsFrameRepository',
     'WsSessionRepository',
     'findings_of_target',
+    'rescope_assets',
 ]

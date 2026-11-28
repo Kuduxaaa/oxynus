@@ -13,7 +13,7 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.notes.links import LinkKind
-from app.models import Asset, Attack, Comparison, Finding, Note, PayloadCollection, ProxyFlow, RepeaterTab, Scan, Target
+from app.models import Attack, Comparison, Finding, Note, PayloadCollection, ProxyFlow, RepeaterTab, ResearchAsset, Scan, Target
 
 
 LABEL_CHARS = 200
@@ -50,7 +50,7 @@ def label_query(kind: LinkKind, vault_id: int) -> Tuple[Select, Any]:
         return query, Scan.id
 
     if kind == LinkKind.ASSET:
-        return select(Asset.id, Asset.value).join(Target, Asset.target_id == Target.id).where(Target.vault_id == vault_id), Asset.id
+        return select(ResearchAsset.id, ResearchAsset.value).where(ResearchAsset.vault_id == vault_id), ResearchAsset.id
 
     if kind == LinkKind.NOTE:
         return select(Note.id, Note.title).where(Note.vault_id == vault_id), Note.id

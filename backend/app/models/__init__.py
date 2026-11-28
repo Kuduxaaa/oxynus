@@ -1,7 +1,6 @@
 from app.models.base import BaseModel
 from app.models.vault import Vault, PlatformType
 from app.models.target import Target, TargetType, TargetStatus
-from app.models.asset import Asset, AssetType, AssetStatus
 from app.models.scan import Scan, ScanType, ScanStatus, ACTIVE_STATUSES, TERMINAL_STATUSES
 from app.models.finding import Finding, Severity, FindingStatus
 from app.models.module import Module, ModuleType, ModuleStatus
@@ -20,6 +19,8 @@ from app.models.attack import Attack, AttackResult, AttackStatus
 from app.models.repeater import RepeaterSend, RepeaterTab, SendStatus
 from app.models.report import Report, ReportComment, ReportSection, ReportSnapshot
 from app.models.comparison import Comparison
+from app.models.research_asset import AssetObservation, ResearchAsset
+from app.models.asset_graph import AssetEvent, AssetRelation, AssetSyncState
 
 __all__ = [
     'BaseModel',
@@ -28,9 +29,6 @@ __all__ = [
     'Target',
     'TargetType',
     'TargetStatus',
-    'Asset',
-    'AssetType',
-    'AssetStatus',
     'Scan',
     'ScanType',
     'ScanStatus',
@@ -83,4 +81,9 @@ __all__ = [
     'ReportComment',
     'ReportSection',
     'ReportSnapshot',
+    'ResearchAsset',
+    'AssetObservation',
+    'AssetRelation',
+    'AssetEvent',
+    'AssetSyncState',
 ]

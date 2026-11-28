@@ -3,12 +3,14 @@ Note reference tests: the `[[kind:id]]` syntax, resolution without
 copying data, objects that are gone, backlinks and the graph.
 """
 
+from datetime import datetime, timezone
 from typing import Tuple
 
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app.core.notes import LinkKind, distinct_links, find_links
-from app.models import Asset, AssetType, Scan, ScanType
+from app.models import ResearchAsset, Scan, ScanType
 from tests.annotations_support import finding, seed_flows, target
 from tests.notes_support import create, notes_url, patch, read
 
@@ -25,7 +27,21 @@ def seed_scan_and_asset(client: TestClient, target_id: int) -> Tuple[int, int]:
 
         async with client.app.state.container.session_factory() as session:
             scan = Scan(target_id=target_id, scan_type=ScanType.DNS_RESOLUTION)
-            asset = Asset(target_id=target_id, asset_type=AssetType.SUBDOMAIN, value='api.a.test')
+            vault_id = (await session.execute(text('SELECT vault_id FROM targets WHERE id = :id'), {'id': target_id})).scalar_one()
+            now = datetime.now(timezone.utc)
+            asset = ResearchAsset(
+                vault_id      = vault_id,
+                asset_type    = 'subdomain',
+                key           = 'api.a.test',
+                value         = 'api.a.test',
+                host          = 'api.a.test',
+                first_seen_at = now,
+                last_seen_at  = now,
+                origin        = 'manual',
+                sources       = {},
+                attributes    = {},
+                custom_fields = {},
+            )
 
             session.add_all([scan, asset])
             await session.commit()

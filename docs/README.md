@@ -9,6 +9,7 @@
 | [comparer.md](comparer.md) | Comparer: working and saved comparisons per vault, flows by reference (missing when deleted), Split / Unified / Bytes views, masking, limits, REST, events, MCP tools and note references |
 | [repeater.md](repeater.md) | Persistent Repeater: tabs per vault, drafts and targets, sending through the replay path, revision history, cancellation, limits, REST, events and MCP tools |
 | [notes.md](notes.md) | Research notebook: Markdown notes per vault, folders, tags, `[[kind:id]]` references and backlinks, autosaved revisions, templates, search, portable Markdown export, events and MCP tools |
+| [assets.md](assets.md) | Asset Intelligence: typed assets per vault with canonical keys, observations and provenance, review separate from computed scope, relations, history, sync from flows / targets / scans / findings, CSV / JSON / OpenAPI imports, exports, the bounded graph contract, events and MCP tools |
 | [reports.md](reports.md) | Report Studio: templates, reports built from chosen findings and evidence by reference, sections, Markdown and printable HTML (PDF via print), executive and technical views, validation, review, snapshots, export redaction, events and MCP tools |
 | [decoder.md](decoder.md) | The offline Decoder (encodings, compression, hashes, step chain) and Token Inspector (JWT claims and expiry, signatures never verified) |
 | [accessibility.md](accessibility.md) | What the interface does for keyboard, screen reader, contrast and motion, how to test it, known gaps. |

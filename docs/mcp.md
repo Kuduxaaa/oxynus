@@ -150,6 +150,14 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
   comparisons of two flows ([comparer.md](comparer.md)). They hold flow
   ids and options, never bodies; read the flows with `flow_get`. Titles,
   notes and paths are redacted; changing and deleting are user actions.
+- `asset_list`, `asset_search`, `asset_get`, `asset_graph`,
+  `asset_create`, `asset_sync`, `asset_import_preview`: the asset
+  inventory and attack-surface graph ([assets.md](assets.md)). Agents
+  read (redacted), propose assets (`discovered`, actor `agent`), sync
+  from stored research data and preview imports; review decisions,
+  custom fields, applying imports, rebuild, export and deletion are user
+  actions. Graph reads never send traffic. Notes and tags on assets go
+  through `annotation_set` with kind `asset`.
 - `flow_clear`: delete the vault's history. Refused for agents
   (`permission_denied`); clearing history is a user decision.
 - `flow_delete`: delete chosen flows. Listed so agents know it exists;
@@ -280,7 +288,8 @@ Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
 `repeater_tab_list`, `repeater_tab_get`, `repeater_tab_create`,
 `repeater_tab_update`, `repeater_send`, `repeater_sends_list`,
 `repeater_send_get`, `comparison_list`, `comparison_get`,
-`comparison_create`, `ws_frames_list`, `ws_frame_get`,
+`comparison_create`, `asset_list`, `asset_search`, `asset_get`,
+`asset_graph`, `asset_create`, `asset_import_preview`, `ws_frames_list`, `ws_frame_get`,
 `intercept_get`, `intercept_update`, `intercept_rules_set`,
 `intercept_list`, `intercept_get_item`, `finding_list`, `finding_get`,
 `finding_create`, `finding_update`, `scan_list`, `scan_start`, `scan_get`,

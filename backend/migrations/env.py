@@ -29,12 +29,13 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-RETIRED_TABLES = frozenset({'notes'})
+RETIRED_TABLES = frozenset({'notes', 'assets'})
 """
 Tables an earlier migration created that no model maps any more. They are
 kept in existing databases (migrations are additive) and ignored when
 comparing the models with the database. `notes` was an early draft that
-`research_notes` replaced (docs/notes.md).
+`research_notes` replaced (docs/notes.md); `assets` was a target-scoped
+draft that `research_assets` superseded (docs/assets.md).
 """
 
 
