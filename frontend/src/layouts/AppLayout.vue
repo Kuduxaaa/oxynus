@@ -7,7 +7,7 @@
  * context, carries out what agents ask this window to show
  * (`useAgentUiActions`) and loads the workspace on start. When the backend cannot be
  * reached it says so instead of showing an empty app. Ctrl/Cmd+K toggles
- * the palette, Ctrl/Cmd+B the sidebar, Ctrl/Cmd+J the agent panel (on
+ * the palette, Ctrl/Cmd+B the sidebar, Ctrl/Cmd+. the agent panel (Ctrl+J would open the browser's downloads) (on
  * every page but the Agent page, which shows the same conversation);
  * Escape closes the palette or the finding inspector.
  */
@@ -52,7 +52,7 @@ useWorkspaceContextPublisher()
 useAgentUiActions()
 
 useKeybinding(
-  'j',
+  '.',
   (event) => {
     event.preventDefault()
 

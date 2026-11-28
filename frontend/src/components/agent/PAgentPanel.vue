@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The agent panel on the right of every page (Ctrl+J, the rail, the
+ * The agent panel on the right of every page (Ctrl+., the rail, the
  * palette, any "Attach to conversation"): the same conversation, stream
  * and draft as the Agent page, in a narrower measure. A calm header
  * holds the conversation switcher and three quiet actions; under it one
@@ -87,7 +87,7 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
       <button type="button" class="p-agent-panel__icon" title="Open in the Agent page (G A)" aria-label="Open in the Agent page" @click="openPage">
         <PIcon name="external" :size="14" />
       </button>
-      <button type="button" class="p-agent-panel__icon" title="Close (Ctrl+J)" aria-label="Close agent panel" @click="panel.toggle()">
+      <button type="button" class="p-agent-panel__icon" title="Close (Ctrl+.)" aria-label="Close agent panel" @click="panel.toggle()">
         <PIcon name="close" :size="14" />
       </button>
     </header>

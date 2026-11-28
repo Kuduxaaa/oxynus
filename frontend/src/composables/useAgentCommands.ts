@@ -22,7 +22,7 @@ export function useAgentCommands(): ComputedRef<Command[]> {
   const context = useWorkspaceContextStore()
   const agent = useAttachToAgent()
 
-  const panelKey = /mac/i.test(navigator.platform) ? '⌘ J' : 'Ctrl J'
+  const panelKey = /mac/i.test(navigator.platform) ? '⌘ .' : 'Ctrl .'
 
   function reveal(): void {
     if (route.path !== '/agent' && panel.collapsed.value) {

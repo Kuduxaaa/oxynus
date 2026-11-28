@@ -32,7 +32,7 @@ const agentPanel = useAgentPanel()
 const isMac = /mac/i.test(navigator.platform)
 const paletteKey = isMac ? '⌘ K' : 'Ctrl K'
 const sidebarKey = isMac ? '⌘ B' : 'Ctrl B'
-const agentKey = isMac ? '⌘ J' : 'Ctrl J'
+const agentKey = isMac ? '⌘ .' : 'Ctrl .'
 
 const activeId = computed<string>(() => {
   const segment = route.path.split('/')[1] ?? ''

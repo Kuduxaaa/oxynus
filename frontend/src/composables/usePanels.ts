@@ -1,7 +1,7 @@
 /**
  * Shared panels whose state several components read and change: the
  * sidebar is resized from its own edge and toggled from the rail and the
- * Ctrl+B shortcut, and the agent panel from its edge, the rail, Ctrl+J
+ * Ctrl+B shortcut, and the agent panel from its edge, the rail, Ctrl+.
  * and every "Attach to conversation" action, so all of them must use the
  * same instance.
  *

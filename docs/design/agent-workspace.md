@@ -46,7 +46,7 @@ message completes, nothing jumps.
 
 ## Global panel
 
-A collapsible right panel available on every page (Ctrl+J, a rail button,
+A collapsible right panel available on every page (Ctrl+., a rail button,
 the palette). It holds one conversation at a time with the same message
 list and composer in a narrower measure, and is resizable and remembered
 like other panels.
@@ -83,7 +83,7 @@ and progress are mono and quiet. Motion: messages fade up 6 px on arrival
 
 ## Keyboard
 
-Ctrl+J toggle panel; G A open the page; Enter send; Shift+Enter newline;
+Ctrl+. toggle panel; G A open the page; Enter send; Shift+Enter newline;
 Escape stop; Ctrl+K palette commands for "New conversation", "Attach
 selection", "Share this view".
 
@@ -163,7 +163,7 @@ the stores `agentConversations`, `agentMessages`, `agentWork`,
   sidebar states each agent's protocol limit ("MCP only: checks for
   messages", "Bridge: live messages, streamed replies"); an archived
   conversation offers Restore instead of a composer.
-- **Keyboard and access**: Ctrl+J, G A, palette entries (Go to Agent,
+- **Keyboard and access**: Ctrl+., G A, palette entries (Go to Agent,
   Show / Hide agent panel, New conversation, Attach what is open or
   selected, Pause / resume sharing); the thread is a `log`, a polite live
   region announces completed replies, task rows are `status`, the panel
