@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.services.skills.seed import BUILTIN_DIR, BuiltinSkillSeeder
-from tests.skills_support import create, skill_md, skills_path
+from tests.skills_support import BUILTINS, create, skill_md, skills_path
 
 
 def test_validate_reports_without_saving(client: TestClient) -> None:
@@ -26,7 +26,7 @@ def test_validate_reports_without_saving(client: TestClient) -> None:
     assert not bad['valid'] and bad['flags'][0]['rule'] == 'ignore-instructions' and bad['document']['id'] == 'login-review'
     assert good['valid'] and good['checks']['ok'] and good['document']['checklist'] == [{'id': 'cookie', 'check': 'Is cookie confirmed?'}]
     assert both.status_code == 422
-    assert client.get(skills_path()).json()['total'] == 3
+    assert client.get(skills_path()).json()['total'] == len(BUILTINS)
 
 
 def test_import_refuses_unsafe_or_incomplete_files(client: TestClient) -> None:
@@ -42,7 +42,7 @@ def test_import_refuses_unsafe_or_incomplete_files(client: TestClient) -> None:
     assert flagged.status_code == 422 and flagged.json()['error']['details']['flags'][0]['category'] == 'exfiltrate'
     assert active.status_code == 422 and active.json()['error']['details']['errors'][0]['code'] == 'forbidden_content'
     assert anonymous.status_code == 422 and anonymous.json()['error']['details']['errors'][0]['field'] == 'provenance'
-    assert client.get(skills_path()).json()['total'] == 3
+    assert client.get(skills_path()).json()['total'] == len(BUILTINS)
 
 
 def test_export_and_import_round_trip(client: TestClient, vault: dict) -> None:
@@ -135,6 +135,6 @@ def test_seed_adds_versions_keeps_switches_and_removes(client: TestClient, tmp_p
     result = client.portal.call(sync)
     detail = client.get(f'{skills_path()}/finding-validation').json()
 
-    assert result.updated == ['finding-validation'] and result.unchanged == ['authorization-and-scope-validation']
+    assert result.updated == ['finding-validation'] and set(result.unchanged) == BUILTINS - {'finding-validation', 'severity-assessment'}
     assert result.removed == ['severity-assessment'] and result.failed[0].startswith('broken.md')
     assert detail['version'] == '1.0.1' and detail['number'] == 2 and detail['enabled'] is False

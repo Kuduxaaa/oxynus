@@ -22,7 +22,7 @@ def test_builtin_skills_are_seeded_read_only(client: TestClient) -> None:
     categories = {item['id']: item['count'] for item in client.get('/api/v1/skills/categories').json()}
     detail = client.get('/api/v1/skills/finding-validation').json()
 
-    assert {item['id'] for item in page['items']} == BUILTINS and page['total'] == 3
+    assert {item['id'] for item in page['items']} == BUILTINS and page['total'] == len(BUILTINS)
     assert all(item['read_only'] and item['scope'] == 'builtin' and item['origin'] == 'builtin' for item in page['items'])
     assert categories['finding-validation'] == 1 and categories['custom'] == 0
     assert detail['checklist'][0]['id'] == 'baseline' and detail['section_bodies'][0]['tokens'] > 0
@@ -189,4 +189,4 @@ def test_changes_through_an_agent_transport_are_refused(client: TestClient) -> N
 
     assert all(item.status_code == 403 for item in refused), [item.status_code for item in refused]
     assert client.get(skills_path(), headers=headers).status_code == 200
-    assert client.get(skills_path()).json()['total'] == 3
+    assert client.get(skills_path()).json()['total'] == len(BUILTINS)

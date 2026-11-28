@@ -1,7 +1,7 @@
 # Design: Skills Engine
 
 Status: **phase 1 in place** (backend registry, data, REST, read-only
-MCP, the built-in seed and three built-in skills) and **the Skills page**
+MCP, the built-in seed and its skills) and **the Skills page**
 the composer picker and the loaded-skills chip of phase 2. See
 [Phase 1 as built](#phase-1-as-built) and [The Skills page](#the-skills-page).
 
@@ -220,12 +220,9 @@ and MCP contracts, and the GUI, REST and MCP parity.
   preset. Changes are user actions: refused inside agent calls and on
   requests that carry agent transport headers.
 
-Remaining built-in skills (follow-ups): research methodology and
-engagement types, defensive application security, threat modeling,
-secure code review, asset classification and ownership confidence,
-evidence collection and integrity, duplicate review, remediation
-guidance, regression verification, research documentation and memory,
-professional reporting.
+The collection covers every category above (fourteen skills, one per
+category, `custom` aside); the API and MCP tests read the expected set
+from the folder, so a new file needs no test change.
 
 ## The Skills page
 

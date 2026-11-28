@@ -124,9 +124,9 @@ def test_conversation_budget_and_usage(client: TestClient, vault: dict) -> None:
 
 def test_suggestions_from_context(client: TestClient, vault: dict) -> None:
     """
-    A finding in triaging preselects finding validation, also when only
-    its id is given; a module alone ranks below; nothing binds, nothing
-    is suggested.
+    A finding in triaging preselects finding validation (state matches
+    rank first), also when only its id is given; severity assessment is
+    not preselected; nothing binds, nothing is suggested.
     """
 
     owner = target(client, vault['id'], '127.0.0.1')
@@ -135,13 +135,17 @@ def test_suggestions_from_context(client: TestClient, vault: dict) -> None:
     by_state = tool(client, 'skill_suggest', module='findings', objects=[{'kind': 'finding', 'status': 'triaging'}])
     by_id = tool(client, 'skill_suggest', vault_id=vault['id'], objects=[{'kind': 'finding', 'id': triaged['id']}])
     nothing = tool(client, 'skill_suggest', module='intercept', topic='severity')
-    rest = client.post(f'{skills_path()}/suggest', json={'module': 'reports'}).json()
+    rest = client.post(f'{skills_path()}/suggest', json={'module': 'reports', 'limit': 10}).json()
 
-    assert by_state['items'][0]['id'] == 'finding-validation' and by_state['items'][0]['preselect']
-    assert by_state['items'][1]['id'] == 'severity-assessment' and not by_state['items'][1]['preselect']
-    assert by_id['items'][0]['id'] == 'finding-validation' and by_id['items'][0]['reasons'] == ['finding is triaging']
+    ranked = {item['id']: item for item in by_state['items']}
+    preselected = [item['id'] for item in by_state['items'] if item['preselect']]
+    matched = {item['id']: item for item in by_id['items']}
+
+    assert 'finding-validation' in preselected and preselected == [item['id'] for item in by_state['items'][:len(preselected)]]
+    assert 'severity-assessment' not in ranked or not ranked['severity-assessment']['preselect']
+    assert matched['finding-validation']['reasons'] == ['finding is triaging'] and matched['finding-validation']['preselect']
     assert nothing['items'] == [] and set(by_state['items'][0]) >= {'name', 'summary', 'missing_grants'} and 'text' not in by_state['items'][0]
-    assert [item['id'] for item in rest['items']] == ['severity-assessment']
+    assert 'severity-assessment' in [item['id'] for item in rest['items']] and 'finding-validation' not in [item['id'] for item in rest['items']]
 
 
 def test_skills_need_their_grant_and_never_widen_access(client: TestClient, vault: dict) -> None:
@@ -207,7 +211,7 @@ def test_agents_cannot_change_skills(client: TestClient) -> None:
 
     assert tool_error(client, 'skill_get', skill_id='severity-assessment')['code'] == 'invalid_state'
     assert 'severity-assessment' not in {item['id'] for item in tool(client, 'skill_list')['items']}
-    assert client.get(skills_path()).json()['total'] == 3
+    assert client.get(skills_path()).json()['total'] == len(BUILTINS)
 
 
 def test_skill_resources(client: TestClient) -> None:
@@ -228,6 +232,6 @@ def test_skill_resources(client: TestClient) -> None:
     library = read('phantom://skills')
     skill = read('phantom://skills/severity-assessment')
 
-    assert library['total'] == 3 and 'instructions' not in library['items'][0]
+    assert library['total'] == len(BUILTINS) and 'instructions' not in library['items'][0]
     assert skill['part'] == 'core' and skill['text'].startswith('<<<phantom-skill-reference skill=severity-assessment')
     assert 'not_found' in str(read('phantom://skills/absent'))

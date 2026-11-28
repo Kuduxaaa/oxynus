@@ -334,8 +334,8 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 - [ ] Research Object Model: provenance-linked assets, traffic, tests,
       evidence and findings (`docs/architecture.md`)
 - [ ] Notes interface (backend available: `docs/guides/notes.md`)
-- [ ] Skills page, composer skill picker and in-use chips (backend
-      available: `docs/skills/index.md`); the remaining built-in skills
+- [x] Skills page, composer skill picker, loaded-skills chip and the
+      full built-in collection (`docs/skills/index.md`)
 - [ ] Workflows: chain engines and modules into reusable pipelines
 - [ ] Reporting interface (backend available: `docs/guides/reports.md`); platform formats and DOCX
 - [ ] Bug bounty platform integration (scope import, report submission)

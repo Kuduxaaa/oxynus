@@ -1,6 +1,6 @@
 # Skills
 
-Status: **available in the interface** (registry, REST, read-only MCP, three
+Status: **available in the interface** (registry, REST, read-only MCP, fourteen
 built-in skills, the Skills page, the composer picker, the loaded-skills
 chip in conversations) ([Skills Engine](../design/skills-engine.md)).
 
@@ -78,10 +78,17 @@ permissions.
 | Authorization and scope validation | Checking the authorization, the vault scope, ownership and the rules of engagement before you test |
 | Finding validation | Proving a suspected issue with a baseline, a marker and reproducible evidence; common false positives |
 | Severity assessment | Rating a validated finding from what was demonstrated, its preconditions and its reach, with a written rationale |
-
-More are planned: methodology, threat modeling, code review, asset
-classification, evidence integrity, duplicate review, remediation,
-regression, research memory and reporting.
+| Research methodology | Planning and running an engagement: its type, the recon to record loop, time boxes, coverage and when to stop |
+| Threat modeling | Mapping assets, trust boundaries, data flows and entry points to decide what to test first |
+| Asset classification | Judging who owns an asset, its environment and sensitivity, with a recorded confidence |
+| Defensive application security | What each common control is meant to do, so a missing or misapplied one is recognised and the right defence named |
+| Secure code review | Tracing untrusted data from entry points to sinks in vault files and confirming suspicions against the target |
+| Evidence integrity | Collecting the minimum, redacting, keeping provenance and never altering captured evidence |
+| Duplicate review | Telling a new root cause from a variant of a known one before reporting, and linking duplicates |
+| Remediation guidance | Concrete, testable fixes for the root cause, with interim mitigations and how to verify them |
+| Regression verification | Replaying the proving requests after a fix, testing variants and recording the result on the finding |
+| Research memory | Notes that keep hypotheses, attempts and negative results so work can be resumed by anyone |
+| Professional reporting | A report for its audience: summary, impact, reproducible steps, evidence, remediation, redaction |
 
 ## For integrations
 

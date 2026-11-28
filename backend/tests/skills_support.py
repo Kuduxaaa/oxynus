@@ -7,8 +7,10 @@ from typing import Any, Dict, List, Optional
 
 from fastapi.testclient import TestClient
 
+from app.services.skills.seed import BUILTIN_DIR
 
-BUILTINS = {'authorization-and-scope-validation', 'finding-validation', 'severity-assessment'}
+
+BUILTINS = {path.stem for path in BUILTIN_DIR.glob('*.md')}
 
 
 def skill_md(
