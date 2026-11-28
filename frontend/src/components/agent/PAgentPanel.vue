@@ -2,12 +2,13 @@
 /**
  * The agent panel on the right of every page (Ctrl+J, the rail, the
  * palette, any "Attach to conversation"): the same conversation, stream
- * and draft as the Agent page, in a narrower measure, under a header
- * that says what the agent sees of this window with the switch that
- * pauses sharing, and the "Let agents navigate" switch of the open
- * conversation (its label hidden in this narrow header, kept as title). Resized from its left edge and remembered; in a
- * compact window it slides over the page instead of narrowing it; the
- * conversation keeps going while it is closed or while you navigate.
+ * and draft as the Agent page, in a narrower measure. A calm header
+ * holds the conversation switcher and three quiet actions; under it one
+ * line says what the agent sees of this window, with labelled Sharing
+ * and Navigate chips for the open conversation. Resized from its left
+ * edge and remembered; in a compact window it slides over the page
+ * instead of narrowing it; the conversation keeps going while it is
+ * closed or while you navigate.
  */
 
 import { computed, ref, watch } from 'vue'
@@ -63,7 +64,7 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
         <DropdownMenuTrigger as-child>
           <button type="button" class="p-agent-panel__title" aria-label="Switch conversation">
             <span>{{ title }}</span>
-            <PIcon name="more" :size="12" />
+            <PIcon name="chevrons-up-down" :size="12" />
           </button>
         </DropdownMenuTrigger>
 
@@ -80,8 +81,6 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
 
       <span class="p-agent-panel__spacer" />
 
-      <PAgentNavigateSwitch v-if="conversations.active" class="p-agent-panel__navigate" :conversation-id="conversations.active.id" />
-
       <button type="button" class="p-agent-panel__icon" title="New conversation" aria-label="New conversation" @click="startNew">
         <PIcon name="plus" :size="14" />
       </button>
@@ -93,7 +92,9 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
       </button>
     </header>
 
-    <PAgentSees />
+    <PAgentSees>
+      <PAgentNavigateSwitch v-if="conversations.active" :conversation-id="conversations.active.id" chip />
+    </PAgentSees>
 
     <PAgentWorkspace ref="workspace" compact />
   </aside>

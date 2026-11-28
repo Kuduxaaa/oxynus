@@ -1,17 +1,19 @@
 <script setup lang="ts">
 /**
- * What the agent sees of this window, in one line ("Sees: History ·
- * request #812 · 3 selected · filter host=…"), from the published
- * workspace context, with the switch that pauses sharing for the open
+ * What the agent sees of this window, in one line ("Sees History ·
+ * request #812 · 3 selected"), from the published workspace context,
+ * with a labelled Sharing chip that pauses sharing for the open
  * conversation (agents read the context only through a conversation
- * that shares it).
+ * that shares it). The `default` slot holds further access chips, such
+ * as Navigate in the agent panel; in a narrow panel the chips drop
+ * their icons so the line keeps room to say what is shared.
  */
 
 import { computed } from 'vue'
-import PToggle from '@/components/atoms/PToggle.vue'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useWorkspaceContextStore } from '@/stores/workspaceContext'
 import { contextPieces } from '@/utils/agent/contextSummary'
+import PAgentAccessChip from './PAgentAccessChip.vue'
 
 const context = useWorkspaceContextStore()
 const conversations = useAgentConversationsStore()
@@ -19,6 +21,16 @@ const conversations = useAgentConversationsStore()
 const sharing = computed<boolean>(() => conversations.active?.share_context ?? true)
 const pieces = computed<string[]>(() => contextPieces(context.context))
 const line = computed<string>(() => pieces.value.join(' · '))
+
+const hint = computed<string>(() => {
+  if (!conversations.active) {
+    return 'New conversations share the view; pause it once the conversation exists'
+  }
+
+  return sharing.value
+    ? 'The agent reads what this window shows, by reference. Click to pause.'
+    : 'Sharing is paused: the agent cannot read this window. Click to share.'
+})
 
 function setSharing(value: boolean): void {
   if (conversations.active) {
@@ -29,19 +41,28 @@ function setSharing(value: boolean): void {
 
 <template>
   <div class="p-sees" :class="{ 'is-paused': !sharing }">
-    <span class="p-sees__label">{{ sharing ? 'Sees' : 'Paused' }}</span>
-    <span class="p-sees__line" :title="sharing ? line : 'The agent cannot read this window while sharing is paused'">
-      <template v-if="sharing">{{ line }}</template>
-      <template v-else>Nothing from this window</template>
-    </span>
+    <p class="p-sees__line" :title="sharing ? line : 'The agent cannot read this window while sharing is paused'">
+      <template v-if="sharing">
+        <span class="p-sees__label">Sees</span>
+        <span class="p-sees__what">{{ line }}</span>
+      </template>
+      <span v-else class="p-sees__label">Not shared with the agent</span>
+    </p>
+
     <span v-if="context.status === 'error'" class="p-sees__error" :title="context.error ?? ''">not updated</span>
-    <PToggle
-      :model-value="sharing"
-      :disabled="!conversations.active"
-      :aria-label="sharing ? 'Pause context sharing for this conversation' : 'Share this window with the agent'"
-      :title="conversations.active ? '' : 'New conversations share the view; pause it once the conversation exists'"
-      @update:model-value="setSharing"
-    />
+
+    <span class="p-sees__chips">
+      <PAgentAccessChip
+        :on="sharing"
+        :label="sharing ? 'Sharing' : 'Paused'"
+        :icon="sharing ? 'eye' : 'lock'"
+        :hint="hint"
+        :disabled="!conversations.active"
+        warn
+        @toggle="setSharing"
+      />
+      <slot />
+    </span>
   </div>
 </template>
 
@@ -49,40 +70,61 @@ function setSharing(value: boolean): void {
 .p-sees {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  padding: 0 12px 0 14px;
-  font-size: 11.5px;
-  color: var(--fg-subtle);
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px 0 16px;
+  container-type: inline-size;
   box-shadow: inset 0 -1px 0 var(--line-soft);
+}
+
+.p-sees__line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
 }
 
 .p-sees__label {
   flex-shrink: 0;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 11.5px;
   color: var(--fg-faint);
 }
 
-.p-sees__line {
-  flex: 1;
+.p-sees__what {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 11.5px;
+  color: var(--fg-muted);
 }
 
-.p-sees.is-paused .p-sees__label,
-.p-sees.is-paused .p-sees__line {
+.p-sees.is-paused .p-sees__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
   color: var(--warn);
 }
 
 .p-sees__error {
   flex-shrink: 0;
+  font-size: 11px;
   color: var(--err);
+}
+
+.p-sees__chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+@container (max-width: 380px) {
+  .p-sees__chips :deep(.p-icon) {
+    display: none;
+  }
 }
 </style>

@@ -1,7 +1,7 @@
 /*
  * The conversation column of the Agent page and panel: a calm measure
  * and one spacing rhythm. Turns (a speaker's consecutive rows) are
- * 28px apart (20px in the panel); rows inside a turn 10px. The agent's
+ * 28px apart (24px in the panel); rows inside a turn 10px (8px). The agent's
  * header appears once per turn; times stay faint until the turn is
  * hovered or focused. Turns fade up 6px on arrival; nothing moves with
  * reduced motion. Messages: `agent-turn.css`; tools and reasoning:
@@ -27,8 +27,8 @@
 }
 
 .p-thread.is-compact .p-thread__column {
-  gap: 20px;
-  padding: 18px 14px 16px;
+  gap: 24px;
+  padding: 20px 16px 20px;
 }
 
 .p-tturn {

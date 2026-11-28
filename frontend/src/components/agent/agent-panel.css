@@ -1,7 +1,9 @@
 /*
  * The agent panel: a second sheet on the right of the workspace, the
  * same surface and edge as the main sheet, sliding in like the side
- * panels.
+ * panels. The header and the "Sees" line read as one band with a
+ * single hairline under it; the title is the conversation in the body
+ * face, the actions faint until hovered.
  */
 
 .p-agent-panel {
@@ -54,9 +56,8 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 44px;
-  padding: 0 8px 0 10px;
-  box-shadow: inset 0 -1px 0 var(--line-soft);
+  height: 42px;
+  padding: 0 8px;
 }
 
 .p-agent-panel__title {
@@ -66,12 +67,21 @@
   min-width: 0;
   height: 30px;
   padding: 0 8px;
-  border-radius: 7px;
-  font-family: var(--font-display);
+  border-radius: var(--r-1);
   font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   color: var(--fg);
+}
+
+.p-agent-panel__title .p-icon {
+  color: var(--fg-faint);
+}
+
+.p-agent-panel__title:focus-visible,
+.p-agent-panel__icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .p-agent-panel__title span {
@@ -94,8 +104,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
-  color: var(--fg-subtle);
+  border-radius: var(--r-1);
+  color: var(--fg-faint);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
 
 .p-agent-panel__icon:hover {
@@ -111,19 +122,5 @@
 .p-agent-panel__item {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.p-agent-panel__navigate {
-  margin-right: 4px;
-  padding: 0 4px;
-}
-
-.p-agent-panel__navigate .p-navigate__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
   white-space: nowrap;
 }

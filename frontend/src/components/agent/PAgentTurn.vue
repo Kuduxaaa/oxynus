@@ -46,7 +46,7 @@ const time = computed<string>(() => {
 </script>
 
 <template>
-  <article v-if="shape === 'user'" class="p-turn p-turn--user" :aria-label="`You, ${time}`">
+  <article v-if="shape === 'user'" class="p-turn p-turn--user" :class="{ 'is-failed': message.delivery === 'failed' }" :aria-label="`You, ${time}`">
     <div class="p-turn__body">{{ maskText(message.content) }}</div>
 
     <div v-if="refs.length" class="p-turn__refs">

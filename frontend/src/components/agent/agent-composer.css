@@ -1,6 +1,8 @@
 /*
  * The agent composer: one raised surface holding chips, the writer and
- * a quiet bar; vermillion only for Send.
+ * a quiet bar; vermillion only for Send. In the panel it sits on the
+ * sheet's bottom edge with the same 12px inset as the column, a lighter
+ * shadow, and a focus edge that says where typing goes.
  */
 
 .p-composer {
@@ -26,8 +28,26 @@
 }
 
 .p-composer.is-compact {
+  gap: 6px;
   width: calc(100% - 24px);
   margin-bottom: 12px;
+  padding: 11px 10px 6px 12px;
+  border-radius: var(--r-3);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 6px 18px -10px rgba(0, 0, 0, 0.7);
+}
+
+.p-composer.is-compact:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 6px 18px -10px rgba(0, 0, 0, 0.7);
+}
+
+.p-composer.is-compact .p-composer__send {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-1);
 }
 
 .p-composer__chips {

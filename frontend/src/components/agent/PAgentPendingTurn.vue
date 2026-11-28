@@ -20,7 +20,7 @@ const emit = defineEmits<{ retry: []; discard: [] }>()
 </script>
 
 <template>
-  <article class="p-turn p-turn--user" aria-label="Your message, not stored yet">
+  <article class="p-turn p-turn--user" :class="{ 'is-failed': pending.state !== 'sending', 'is-sending': pending.state === 'sending' }" aria-label="Your message, not stored yet">
     <div class="p-turn__body">{{ maskText(pending.input.content) }}</div>
 
     <div v-if="pending.input.refs?.length" class="p-turn__refs">

@@ -24,6 +24,24 @@
   overflow-wrap: anywhere;
 }
 
+.p-thread.is-compact .p-turn--user {
+  max-width: 86%;
+}
+
+.p-thread.is-compact .p-turn--user .p-turn__body {
+  padding: 8px 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.p-turn--user.is-failed .p-turn__body {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--err) 40%, transparent);
+}
+
+.p-turn--user.is-sending .p-turn__body {
+  opacity: 0.7;
+}
+
 .p-turn--user .p-turn__refs {
   justify-content: flex-end;
 }
@@ -125,13 +143,29 @@
 .p-turn__meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
   font-size: 11.5px;
+  line-height: 1.4;
+  text-align: right;
   color: var(--fg-faint);
 }
 
 .p-turn__meta.is-failed {
   color: var(--err);
+}
+
+.p-turn__meta.is-failed > span::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: var(--r-full);
+  background: var(--err);
 }
 
 .p-turn__link {

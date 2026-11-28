@@ -2,9 +2,11 @@
 /**
  * The composer under a conversation: attached references as chips, the
  * writing surface (`[[` mentions), the agent, whether the view is shared
- * with it, and Send (Enter) or Stop (Escape) while work runs. The draft
- * lives in the composer store, so it follows the conversation between
- * the Agent page and the panel.
+ * with it, and Send (Enter) or Stop (Escape) while work runs. In the
+ * panel (`compact`) the sharing state lives in the line under the
+ * header, so the bar keeps only the agent and Send, and the placeholder
+ * is short enough to read whole. The draft lives in the composer store,
+ * so it follows the conversation between the Agent page and the panel.
  */
 
 import { computed, nextTick, ref, watch } from 'vue'
@@ -48,7 +50,7 @@ const sharing = computed<boolean>(() => conversations.active?.share_context ?? t
 const agent = computed(() => roster.byId(conversations.agentId))
 const provider = computed<boolean>(() => isProviderAgent(agent.value))
 const empty = computed<boolean>(() => !text.value.trim() && !composer.draft.refs.length)
-const placeholder = computed<string>(() => `Message ${props.agentName}…  [[ to mention a request, finding or note`)
+const placeholder = computed<string>(() => (props.compact ? `Message ${props.agentName}…  [[ to mention` : `Message ${props.agentName}…  [[ to mention a request, finding or note`))
 
 function submit(): void {
   if (!empty.value) {
@@ -93,7 +95,7 @@ defineExpose({ focus: () => editor.value?.focus() })
       <PAgentPicker />
       <PAgentModelPick v-if="provider && agent" :agent="agent" />
 
-      <span class="p-composer__share" :class="{ 'is-paused': !sharing }" :title="sharing ? (provider ? 'The model receives a redacted view of this window; you confirm it before the first message' : 'The agent can read what this window shows, by reference') : 'Context sharing is paused for this conversation'">
+      <span v-if="!compact" class="p-composer__share" :class="{ 'is-paused': !sharing }" :title="sharing ? (provider ? 'The model receives a redacted view of this window; you confirm it before the first message' : 'The agent can read what this window shows, by reference') : 'Context sharing is paused for this conversation'">
         <PIcon :name="sharing ? 'eye' : 'lock'" :size="12" />
         {{ sharing ? 'Sharing view' : 'Sharing paused' }}
       </span>
