@@ -1,6 +1,6 @@
 # Agent permissions
 
-Status: **implemented for MCP** (Phase A, uncommitted). The Bridge API and
+Status: **implemented for MCP** (Phase A, `25b7c50`). The Bridge API and
 provider function calling (Phases B and D) will dispatch through the same
 wrapper. Approvals ("allowed without asking") arrive with them.
 

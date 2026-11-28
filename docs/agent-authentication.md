@@ -1,6 +1,6 @@
 # Agent authentication
 
-Status: **implemented** (Phase A of the Agent Bridge, uncommitted). The
+Status: **implemented** (Phase A of the Agent Bridge, `25b7c50`). The
 Bridge API, cloud providers and Remote Access (Phases B to D) are still
 design; they reuse what is described here.
 

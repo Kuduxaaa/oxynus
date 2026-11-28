@@ -140,7 +140,7 @@
   run; JSON / CSV export under the export policy; bounded read-only graph
   endpoint; `[[asset:id]]` notes; 7 MCP tools (review and deletion stay
   with the user). Interface not built. See `docs/assets.md`.
-- **Agent Bridge Phase A** (uncommitted): MCP requires a local personal
+- **Agent Bridge Phase A** (`25b7c50`): MCP requires a local personal
   access token (`phm_pat_…`, HMAC-SHA256 with a pepper derived from the
   configuration key, constant-time checks, shown once, rotate, revoke with
   open listen streams closed); a backend-assigned agent registry (declared

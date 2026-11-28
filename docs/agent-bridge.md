@@ -1,7 +1,7 @@
 # Agent Bridge
 
 Status: Phase A (identity, tokens, permissions, audit, Settings →
-Connections) is **implemented** (uncommitted); Phases B (protocol,
+Connections) is **implemented** (`25b7c50`); Phases B (protocol,
 conversations, tasks, events), C (workspace and side panel) and D (cloud
 providers and function calling) are **design**.
 
