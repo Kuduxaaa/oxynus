@@ -1,0 +1,235 @@
+"""
+One provider turn (`docs/agents/model-providers.md`): the user's queued
+messages in a provider conversation are answered.
+
+1. The messages are taken (delivered). Nothing is sent unless the
+   provider is enabled and the user confirmed what the conversation
+   shares; otherwise the messages fail with the reason.
+2. A Bridge task tracks the turn (`reply`, sensitive: never resumed
+   silently after a restart); Stop cancels it and the stream at once.
+3. Each round checks the token budgets, streams the answer, records the
+   usage and runs the function calls; up to `MAX_ROUNDS` rounds.
+4. A failure ends the turn with an error message naming the code; the
+   task fails with it.
+"""
+
+import asyncio
+
+from dataclasses import dataclass
+from typing import Any, List, Optional
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.agents.providers.types import ChatMessage, ChatRequest
+from app.core.bridge.protocol import MessageType
+from app.core.events import EventBus
+from app.core.exceptions import InvalidStateError
+from app.models import AgentMessage
+from app.repositories import AgentTokenRepository, AiProviderRepository, ConversationRepository
+from app.runtime.agents import AgentRuntime
+from app.runtime.provider_state import ProviderState, TurnHandle
+from app.services.agents.status import token_status, utc_now
+from app.services.providers.turns.bridge_ops import TurnBridge
+from app.services.providers.turns.calls import CallContext, TurnStopped, offered_map, run_call
+from app.services.providers.turns.framing import framed, provider_principal
+from app.services.providers.turns.rounds import RoundStream, run_round
+from app.services.providers.usage_service import UsageService
+
+
+MAX_ROUNDS = 8
+
+FAILURE_TEXT = {
+    'auth':             'The provider refused the credential. Check it in Settings → Connections → AI providers.',
+    'rate_limit':       'The provider is rate limiting requests. Try again shortly.',
+    'unavailable':      'The provider could not be reached or is down.',
+    'invalid_model':    'The provider does not know this model. Pick another one.',
+    'context_exceeded': 'The conversation no longer fits the model context. Start a new conversation.',
+    'interrupted':      'The answer was interrupted.',
+    'bad_request':      'The provider refused the request.',
+}
+
+
+@dataclass
+class TurnDeps:
+    """
+    What a turn uses.
+    """
+
+    session_factory: async_sessionmaker[AsyncSession]
+    bus:             EventBus
+    agents:          AgentRuntime
+    state:           ProviderState
+    bridge:          TurnBridge
+
+
+class Turn:
+    """
+    Runs one turn of one conversation.
+    """
+
+    def __init__(self, deps: TurnDeps, handle: TurnHandle):
+        self.deps = deps
+        self.handle = handle
+        self.bridge = deps.bridge
+        self.task: Optional[tuple] = None
+        self.principal = None
+        self.stream: Optional[RoundStream] = None
+
+    def usage(self, session: AsyncSession) -> UsageService:
+        """
+        The usage service of a unit of work.
+        """
+
+        return UsageService(session, self.deps.bus, self.deps.agents, self.deps.state)
+
+    async def run(self) -> None:
+        """
+        Take the pending messages and answer them.
+        """
+
+        conversation_id = self.handle.conversation_id
+        pending = await self.bridge.take_pending(conversation_id)
+
+        if not pending:
+            return
+
+        async with self.deps.session_factory() as session:
+            conversation = await ConversationRepository(session).get(conversation_id)
+            provider = await AiProviderRepository(session).get(self.handle.provider_id)
+            token = await AgentTokenRepository(session).get(provider.token_id) if provider is not None and provider.token_id else None
+            vaults = None if token is None or token.all_vaults else (await AgentTokenRepository(session).vaults_of([token.id]))[token.id]
+            adapter = await self.usage(session).adapter(provider) if provider is not None else None
+
+        refusal = self.refusal(conversation, provider, token)
+
+        if refusal is not None:
+            await self.refuse(pending, *refusal)
+
+            return
+
+        self.principal = provider_principal(provider, token, conversation.vault_id, vaults)
+
+        if not self.principal.vault_ids:
+            await self.refuse(pending, 'no_vault_access', f'{provider.display_name} may not use this vault.')
+
+            return
+
+        refs = [ref for message in pending for ref in (message.refs or [])]
+        task_id, lease_id = await self.bridge.start_task(self.principal, conversation.vault_id, conversation.id, refs)
+        self.task = (task_id, lease_id)
+        self.handle.task_id = task_id
+
+        try:
+            await self.answer(conversation, provider, token, adapter, task_id, lease_id)
+
+        except TurnStopped as stopped:
+            await self.bridge.post(conversation.id, MessageType.ERROR, stopped.message, task_id)
+
+        except asyncio.CancelledError:
+            if self.stream is not None:
+                await asyncio.shield(self.stream.close())
+
+            raise
+
+    def refusal(self, conversation: Any, provider: Any, token: Any) -> Optional[tuple]:
+        """
+        Why the turn may not start, if it may not.
+        """
+
+        if conversation is None or conversation.archived_at is not None:
+            return ('conversation_closed', 'The conversation is archived.')
+
+        if provider is None or not provider.enabled or token is None or token_status(token, utc_now()) != 'active':
+            return ('provider_unavailable', 'This provider is disabled or removed.')
+
+        if conversation.sharing_confirmed_at is None:
+            return ('sharing_not_confirmed', 'Confirm what this conversation shares with the provider before sending.')
+
+        if not provider.model and not conversation.model:
+            return ('no_model', 'Choose a model for this provider first.')
+
+        return None
+
+    async def refuse(self, pending: List[AgentMessage], code: str, text: str) -> None:
+        """
+        Fail the messages and say why.
+        """
+
+        await self.bridge.fail_messages(pending, code)
+        await self.bridge.post(self.handle.conversation_id, MessageType.ERROR, text)
+
+    async def answer(self, conversation, provider, token, adapter, task_id: int, lease_id: str) -> None:
+        """
+        The rounds of the turn.
+        """
+
+        rows = await self.bridge.history(conversation.id)
+        context, notice = (None, '')
+
+        if conversation.share_context:
+            context, notice = await self.bridge.context(self.principal, conversation.id)
+
+        shaped = framed(rows, self.principal, context, notice)
+        tools = self.deps.state.tools
+        capabilities = await tools.allowed(self.principal, conversation.vault_id, conversation.allowed_tools) if tools is not None and adapter.capabilities.function_calling else []
+        messages: List[ChatMessage] = list(shaped.messages)
+        model = conversation.model or provider.model
+
+        calls = CallContext(
+            bridge       = self.bridge,
+            tools        = tools,
+            principal    = self.principal,
+            handle       = self.handle,
+            conversation = conversation.id,
+            vault_id     = conversation.vault_id,
+            task_id      = task_id,
+            lease_id     = lease_id,
+            provider     = provider.display_name,
+            auto_approve = list(token.auto_approve or []),
+            offered      = offered_map(capabilities),
+        )
+
+        for round_number in range(MAX_ROUNDS):
+            try:
+                async with self.deps.session_factory() as session:
+                    await self.usage(session).check_budget(provider, conversation, provider.max_output_tokens or 2048)
+
+            except InvalidStateError as error:
+                await self.bridge.post(conversation.id, MessageType.ERROR, error.message, task_id)
+                await self.bridge.fail(self.principal, task_id, lease_id, 'budget_exceeded', error.message)
+
+                return
+
+            request = ChatRequest(model, shaped.system, tuple(messages), tuple(item.spec for item in capabilities), provider.max_output_tokens or 2048)
+            self.stream = RoundStream(self.bridge, conversation.id, task_id)
+            got = await run_round(adapter, request, self.stream)
+            self.stream = None
+
+            if got.input_tokens or got.output_tokens:
+                async with self.deps.session_factory() as session:
+                    await self.usage(session).record(provider, conversation, model, got.input_tokens, got.output_tokens)
+
+            if got.error is not None:
+                text = FAILURE_TEXT.get(got.error.code, 'The provider failed.')
+                detail = f'{text}\n\n{got.error.code}: {got.error.message}' + (f' (retry after {int(got.error.retry_after)} s)' if got.error.retry_after else '')
+
+                await self.bridge.post(conversation.id, MessageType.ERROR, detail, task_id)
+                await self.bridge.fail(self.principal, task_id, lease_id, got.error.code, got.error.message)
+
+                return
+
+            if not got.calls:
+                await self.bridge.complete(self.principal, task_id, lease_id, None)
+
+                return
+
+            messages.append(ChatMessage('assistant', got.text, tuple(got.calls)))
+
+            for call in got.calls:
+                content = await run_call(calls, call)
+                messages.append(ChatMessage('tool', content, tool_call_id=call.id, name=call.name))
+
+            await self.bridge.progress(self.principal, task_id, lease_id, f'Round {round_number + 2}')
+
+        await self.bridge.post(conversation.id, MessageType.ERROR, f'Stopped after {MAX_ROUNDS} rounds of function calls.', task_id)
+        await self.bridge.complete(self.principal, task_id, lease_id, 'Stopped after the round limit')

@@ -11,8 +11,11 @@ import { computed, nextTick, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
+import { useAgentRosterStore } from '@/stores/agentRoster'
 import { useUiStore } from '@/stores/ui'
+import { isProviderAgent } from '@/utils/agent/sharing'
 import PAgentComposerEditor from './PAgentComposerEditor.vue'
+import PAgentModelPick from './PAgentModelPick.vue'
 import PAgentPicker from './PAgentPicker.vue'
 import PAgentRefChip from './PAgentRefChip.vue'
 import './agent-composer.css'
@@ -31,6 +34,7 @@ const emit = defineEmits<{ submit: [text: string]; stop: [] }>()
 
 const composer = useAgentComposerStore()
 const conversations = useAgentConversationsStore()
+const roster = useAgentRosterStore()
 const ui = useUiStore()
 
 const editor = ref<InstanceType<typeof PAgentComposerEditor> | null>(null)
@@ -41,6 +45,8 @@ const text = computed<string>({
 })
 
 const sharing = computed<boolean>(() => conversations.active?.share_context ?? true)
+const agent = computed(() => roster.byId(conversations.agentId))
+const provider = computed<boolean>(() => isProviderAgent(agent.value))
 const empty = computed<boolean>(() => !text.value.trim() && !composer.draft.refs.length)
 const placeholder = computed<string>(() => `Message ${props.agentName}…  [[ to mention a request, finding or note`)
 
@@ -85,8 +91,9 @@ defineExpose({ focus: () => editor.value?.focus() })
 
     <div class="p-composer__bar">
       <PAgentPicker />
+      <PAgentModelPick v-if="provider && agent" :agent="agent" />
 
-      <span class="p-composer__share" :class="{ 'is-paused': !sharing }" :title="sharing ? 'The agent can read what this window shows, by reference' : 'Context sharing is paused for this conversation'">
+      <span class="p-composer__share" :class="{ 'is-paused': !sharing }" :title="sharing ? (provider ? 'The model receives a redacted view of this window; you confirm it before the first message' : 'The agent can read what this window shows, by reference') : 'Context sharing is paused for this conversation'">
         <PIcon :name="sharing ? 'eye' : 'lock'" :size="12" />
         {{ sharing ? 'Sharing view' : 'Sharing paused' }}
       </span>

@@ -24,20 +24,23 @@ export interface BridgeRef {
 }
 
 export interface Conversation {
-  id:              number
-  vault_id:        number
-  title:           string
-  agent_id:        string | null
-  provider_id:     string | null
-  pinned:          boolean
-  archived_at:     string | null
-  share_context:   boolean
-  created_by:      Participant
-  created_at:      string | null
-  updated_at:      string | null
-  last_seq:        number
-  last_event_id:   number | null
-  last_message_at: string | null
+  id:                    number
+  vault_id:              number
+  title:                 string
+  agent_id:              string | null
+  provider_id:           string | null
+  pinned:                boolean
+  archived_at:           string | null
+  share_context:         boolean
+  model?:                string | null
+  sharing_confirmed_at?: string | null
+  allowed_tools?:        string[] | null
+  created_by:            Participant
+  created_at:            string | null
+  updated_at:            string | null
+  last_seq:              number
+  last_event_id:         number | null
+  last_message_at:       string | null
 }
 
 export interface ConversationPage {
@@ -55,17 +58,22 @@ export interface ConversationQuery {
 }
 
 export interface ConversationCreate {
-  vault_id:       number
-  title?:         string
-  agent_id?:      string | null
-  share_context?: boolean
+  vault_id:         number
+  title?:           string
+  agent_id?:        string | null
+  share_context?:   boolean
+  model?:           string | null
+  confirm_sharing?: boolean
 }
 
 export interface ConversationUpdate {
-  title?:         string
-  pinned?:        boolean
-  archived?:      boolean
-  share_context?: boolean
+  title?:           string
+  pinned?:          boolean
+  archived?:        boolean
+  share_context?:   boolean
+  model?:           string | null
+  confirm_sharing?: boolean
+  allowed_tools?:   string[] | null
 }
 
 export type Delivery = 'queued' | 'delivered' | 'failed'
@@ -73,23 +81,24 @@ export type Delivery = 'queued' | 'delivered' | 'failed'
 export type MessageType = 'text' | 'attachment' | 'tool_call' | 'tool_result' | 'progress' | 'error' | 'approval_request' | 'approval_response'
 
 export interface Message {
-  id:              number
-  conversation_id: number
-  vault_id:        number
-  seq:             number
-  sender:          Participant
-  type:            MessageType
-  content:         string
-  refs:            BridgeRef[]
-  task_id:         number | null
-  delivery:        Delivery
-  failed_reason:   string | null
-  streaming:       boolean
-  attempts:        number
-  created_at:      string | null
-  delivered_at:    string | null
-  failed_at:       string | null
-  completed_at:    string | null
+  id:               number
+  conversation_id:  number
+  vault_id:         number
+  seq:              number
+  sender:           Participant
+  type:             MessageType
+  content:          string
+  refs:             BridgeRef[]
+  task_id:          number | null
+  delivery:         Delivery
+  failed_reason:    string | null
+  streaming:        boolean
+  share_sensitive?: boolean
+  attempts:         number
+  created_at:       string | null
+  delivered_at:     string | null
+  failed_at:        string | null
+  completed_at:     string | null
 }
 
 export interface MessagePage {
@@ -98,10 +107,11 @@ export interface MessagePage {
 }
 
 export interface MessageCreate {
-  type?:    'text' | 'attachment'
-  content:  string
-  refs?:    BridgeRef[]
-  task_id?: number | null
+  type?:            'text' | 'attachment'
+  content:          string
+  refs?:            BridgeRef[]
+  task_id?:         number | null
+  share_sensitive?: boolean
 }
 
 export type TaskState = 'queued' | 'delivered' | 'running' | 'awaiting_approval' | 'paused' | 'completed' | 'failed' | 'cancelled' | 'expired'

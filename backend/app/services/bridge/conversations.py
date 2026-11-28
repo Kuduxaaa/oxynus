@@ -4,7 +4,9 @@ changes (rename, pin, archive, context sharing).
 
 An agent opens conversations with itself only, in vaults it may reach
 with `bridge.create`; it lists only its own. Renaming, pinning, archiving
-and pausing context sharing are the user's.
+and pausing context sharing are the user's, and so are a provider
+conversation's model, its confirmation of what is shared and its tool
+allowlist.
 """
 
 from typing import Optional
@@ -22,6 +24,17 @@ from app.services.bridge.views import conversation_read
 
 
 DEFAULT_TITLE = 'New conversation'
+
+
+def provider_key(agent) -> Optional[str]:
+    """
+    The provider id of a provider agent (its client key), else None.
+    """
+
+    if agent.connection_type != 'provider':
+        return None
+
+    return agent.client_key.removeprefix('provider:') or None
 
 
 class ConversationService(BridgeAccess):
@@ -54,8 +67,9 @@ class ConversationService(BridgeAccess):
             raise InvalidValueError('A conversation is with an agent or a provider, not both', details={'field': 'provider_id'})
 
         if is_user(principal):
-            agent_id = (await self.agent_by_public_id(payload.agent_id)).id if payload.agent_id else None
-            provider_id = payload.provider_id
+            agent = await self.agent_by_public_id(payload.agent_id) if payload.agent_id else None
+            agent_id = agent.id if agent is not None else None
+            provider_id = provider_key(agent) if agent is not None else payload.provider_id
             share = True if payload.share_context is None else payload.share_context
         else:
             agent_id = self.agent_id_of(principal)
@@ -63,13 +77,15 @@ class ConversationService(BridgeAccess):
             share = bool(payload.share_context)
 
         conversation = await self.conversations.add(AgentConversation(
-            vault_id            = payload.vault_id,
-            title               = (payload.title or '').strip() or DEFAULT_TITLE,
-            agent_id            = agent_id,
-            provider_id         = provider_id,
-            share_context       = share,
-            created_by_kind     = 'user' if is_user(principal) else 'agent',
-            created_by_agent_id = None if is_user(principal) else agent_id,
+            vault_id             = payload.vault_id,
+            title                = (payload.title or '').strip() or DEFAULT_TITLE,
+            agent_id             = agent_id,
+            provider_id          = provider_id,
+            share_context        = share,
+            model                = payload.model if is_user(principal) else None,
+            sharing_confirmed_at = utc_now() if is_user(principal) and payload.confirm_sharing else None,
+            created_by_kind      = 'user' if is_user(principal) else 'agent',
+            created_by_agent_id  = None if is_user(principal) else agent_id,
         ))
 
         return await self.changed(conversation, EventType.CONVERSATION_CREATED, 'created')
@@ -164,6 +180,15 @@ class ConversationService(BridgeAccess):
 
         if 'share_context' in fields and payload.share_context is not None:
             changes['share_context'] = payload.share_context
+
+        if 'model' in fields:
+            changes['model'] = payload.model
+
+        if payload.confirm_sharing and conversation.sharing_confirmed_at is None:
+            changes['sharing_confirmed_at'] = utc_now()
+
+        if 'allowed_tools' in fields:
+            changes['allowed_tools'] = sorted(set(payload.allowed_tools)) if payload.allowed_tools is not None else None
 
         if not changes:
             return await self.read(conversation)

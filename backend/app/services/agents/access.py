@@ -14,9 +14,9 @@ from app.core.events import EventBus
 from app.core.exceptions import NotFoundError, PermissionDeniedError
 from app.core.redaction import in_agent_call
 from app.models import Agent, AgentToken
-from app.repositories import AgentAuditRepository, AgentRepository, AgentTokenRepository
+from app.repositories import AgentAuditRepository, AgentRepository, AgentTokenRepository, AiProviderRepository
 from app.runtime.agents import AgentRuntime
-from app.schemas.connections import AgentRead, TokenRead
+from app.schemas.connections import AgentRead, ProviderBrief, TokenRead
 from app.services.agents.status import agent_status, token_status, utc_now
 from app.services.base import BaseService
 
@@ -83,7 +83,8 @@ class AgentAccess(BaseService):
 
     async def token(self, token_id: int) -> AgentToken:
         """
-        A token by id.
+        A personal access token by id (a provider's internal token is
+        managed with its provider, never here).
 
         Raises:
             NotFoundError: It does not exist.
@@ -91,7 +92,7 @@ class AgentAccess(BaseService):
 
         token = await self.tokens.get(token_id)
 
-        if token is None:
+        if token is None or token.purpose != 'pat':
             raise NotFoundError('Token', token_id)
 
         return token
@@ -159,11 +160,12 @@ class AgentAccess(BaseService):
         API representations of agents with their effective status.
         """
 
-        tokens = tokens or {token.id: token for token in await self.tokens.newest_first()}
+        tokens = tokens or {token.id: token for token in await self.tokens.newest_first(None)}
         vaults = await self.tokens.vaults_of(tokens)
         now = utc_now()
         inactive = self.runtime.settings.AGENT_INACTIVE_SECONDS
         streams = self.runtime.streams
+        providers = await self.providers_of(agents)
 
         return [
             AgentRead(
@@ -186,7 +188,22 @@ class AgentAccess(BaseService):
                 last_seen_at           = agent.last_seen_at,
                 last_ip                = agent.last_ip,
                 open_streams           = streams.count_of(agent_id=agent.id),
+                provider               = providers.get(agent.id),
             )
             for agent in agents
             if agent.token_id in tokens
         ]
+
+    async def providers_of(self, agents: List[Agent]) -> Dict[int, ProviderBrief]:
+        """
+        The provider behind each provider agent.
+        """
+
+        if not any(agent.connection_type == 'provider' for agent in agents):
+            return {}
+
+        return {
+            row.agent_id: ProviderBrief(id=row.id, kind=row.kind, model=row.model, mode=row.mode)
+            for row in await AiProviderRepository(self.session).ordered()
+            if row.agent_id is not None
+        }

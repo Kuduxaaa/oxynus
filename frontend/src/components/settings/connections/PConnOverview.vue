@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
- * Connections overview: the development-mode banner, counts from the
- * backend and, while no token exists, the call to action that MCP now
- * requires a token.
+ * Connections overview: the MCP server switch, the development-mode
+ * banner, counts from the backend, the call to action while no token
+ * exists, and the Connect Claude Code steps.
  */
 
 import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useConnectionsStore } from '@/stores/connections'
+import PConnClaudeCode from './PConnClaudeCode.vue'
+import PConnMcpSwitch from './PConnMcpSwitch.vue'
 import './connections.css'
 
 const emit = defineEmits<{ go: [section: string, create?: boolean] }>()
@@ -38,6 +40,8 @@ const stats = computed(() => {
       </div>
     </header>
 
+    <PConnMcpSwitch />
+
     <div v-if="connections.status?.dev_mode" class="p-overview__dev" role="alert">
       <PIcon name="eye" :size="16" />
       <div>
@@ -49,7 +53,7 @@ const stats = computed(() => {
     <div v-if="connections.status && connections.status.tokens_total === 0 && !connections.status.dev_mode" class="p-overview__cta">
       <div>
         <strong>MCP now requires a token</strong>
-        <span>MCP clients you connected before (Claude Code, Codex, the stdio bridge) now get <code class="p-conn-mono">401</code>. Create a token and paste its configuration into each client; the stdio bridge reads <code class="p-conn-mono">PHANTOM_MCP_TOKEN</code>.</span>
+        <span>MCP clients you connected before (Claude Code, Codex, the stdio bridge) now get <code class="p-conn-mono">401</code>. Create a token: its result shows the command or configuration for each client, filled in.</span>
       </div>
       <PButton variant="accent" size="md" @click="emit('go', 'tokens', true)">Create a token</PButton>
     </div>
@@ -69,6 +73,8 @@ const stats = computed(() => {
         <span>Metadata <b class="p-conn-mono">/.well-known/oauth-protected-resource</b></span>
       </div>
     </div>
+
+    <PConnClaudeCode @create="emit('go', 'tokens', true)" />
   </div>
 </template>
 

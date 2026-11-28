@@ -23,6 +23,10 @@ import type {
   Approval, Conversation, ConversationCreate, ConversationPage, ConversationQuery, ConversationUpdate, Message,
   MessageCreate, MessagePage, Task,
 } from './bridgeTypes'
+import type {
+  ModelInfo, PreviewRequest, Provider, ProviderCatalog, ProviderCreate, ProviderGrantsUpdate, ProviderSettings,
+  SharingPreview, TestResult, UsageSummary,
+} from './providerTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
@@ -38,7 +42,7 @@ import type {
 import type {
   EngineInfo, Finding, FindingInput, FindingPatch, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
-  ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus,
+  ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
   SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
 } from './types'
@@ -96,6 +100,8 @@ export const signaturesApi = {
 export const settingsApi = {
   redaction: () => http.get<RedactionSettings>('/settings/redaction'),
   saveRedaction: (input: RedactionSettingsInput) => http.put<RedactionSettings>('/settings/redaction', input),
+  mcp: () => http.get<McpSwitch>('/settings/mcp'),
+  saveMcp: (enabled: boolean) => http.put<McpSwitch>('/settings/mcp', { enabled }),
 }
 
 export const proxyApi = {
@@ -322,6 +328,22 @@ export const connectionsApi = {
   renameAgent: (id: string, displayName: string) => http.patch<AgentRead>(`/connections/agents/${id}`, { display_name: displayName }),
   disconnectAgent: (id: string) => http.post<AgentRead>(`/connections/agents/${id}/disconnect`),
   activity: (query: AuditQuery = {}) => http.get<AuditPage>('/connections/activity', { ...query }),
+}
+
+export const providersApi = {
+  list: () => http.get<Provider[]>('/connections/providers'),
+  catalog: () => http.get<ProviderCatalog>('/connections/providers/catalog'),
+  get: (id: number) => http.get<Provider>(`/connections/providers/${id}`),
+  create: (input: ProviderCreate) => http.post<Provider>('/connections/providers', input),
+  update: (id: number, input: ProviderSettings) => http.patch<Provider>(`/connections/providers/${id}`, input),
+  remove: (id: number) => http.delete(`/connections/providers/${id}`),
+  setSecret: (id: number, value: string) => http.put<Provider>(`/connections/providers/${id}/secret`, { value }),
+  clearSecret: (id: number) => http.delete<Provider>(`/connections/providers/${id}/secret`),
+  grants: (id: number, input: ProviderGrantsUpdate) => http.put<Provider>(`/connections/providers/${id}/grants`, input),
+  test: (id: number) => http.post<TestResult>(`/connections/providers/${id}/test`),
+  models: (id: number) => http.get<ModelInfo[]>(`/connections/providers/${id}/models`),
+  preview: (id: number, input: PreviewRequest) => http.post<SharingPreview>(`/connections/providers/${id}/preview`, input),
+  usage: (days = 30, providerId?: number) => http.get<UsageSummary>('/connections/providers/usage', { days, provider_id: providerId }),
 }
 
 export const bridgeApi = {

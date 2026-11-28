@@ -13,7 +13,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { bridgeApi } from '@/api/resources'
 import { realtime } from '@/api/realtime'
-import type { Conversation, ConversationUpdate } from '@/api/bridgeTypes'
+import type { Conversation, ConversationCreate, ConversationUpdate } from '@/api/bridgeTypes'
 import { useAgentRosterStore } from './agentRoster'
 import { useUiStore } from './ui'
 import { useVaultsStore } from './vaults'
@@ -63,6 +63,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   let wanted = false
   const activeId = ref<number | null>(null)
   const draftAgentId = ref<string | null>(null)
+  const draftModel = ref<string | null>(null)
 
   const vaults = useVaultsStore()
   const roster = useAgentRosterStore()
@@ -147,8 +148,8 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
    * Create a conversation with an agent; the user's conversations share
    * the workspace context unless paused.
    */
-  async function create(agent: string | null, title: string): Promise<Conversation> {
-    const conversation = await bridgeApi.createConversation({ vault_id: vaults.activeId!, agent_id: agent, title: title.slice(0, 200) || undefined })
+  async function create(agent: string | null, title: string, extra: Pick<ConversationCreate, 'model' | 'confirm_sharing'> = {}): Promise<Conversation> {
+    const conversation = await bridgeApi.createConversation({ vault_id: vaults.activeId!, agent_id: agent, title: title.slice(0, 200) || undefined, ...extra })
 
     upsert(conversation)
     activeId.value = conversation.id
@@ -219,7 +220,7 @@ export const useAgentConversationsStore = defineStore('agentConversations', () =
   })
 
   return {
-    items, archived, search, loading, loaded, activeId, draftAgentId, active, pinned, recent, agentId,
+    items, archived, search, loading, loaded, activeId, draftAgentId, draftModel, active, pinned, recent, agentId,
     load, loadArchived, create, update, select, startNew, touch, upsert,
   }
 })

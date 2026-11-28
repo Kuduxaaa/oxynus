@@ -12,7 +12,9 @@ request gets `401` with the error body and
 The principal is stored in the ASGI scope for `app.mcp.principal`, which
 sets it for each MCP handler. In development mode (`PHANTOM_MCP_AUTH=dev`)
 no token is needed and every request acts with every grant; hard
-user-only rules still apply.
+user-only rules still apply. While the user has turned MCP off
+(`mcp.enabled`), every request gets `503 mcp_disabled` before its token
+is looked at, in either mode.
 """
 
 import ipaddress
@@ -27,6 +29,7 @@ from fastapi.responses import JSONResponse
 from app.api.errors import error_body
 from app.config import Settings
 from app.core.agents.principal import DEV
+from app.core.agents.switch import McpDisabledError
 from app.core.config_key import ConfigKeyError
 from app.core.exceptions import AuthenticationError
 from app.mcp.principal import SCOPE_KEY
@@ -92,6 +95,12 @@ class McpAuthentication:
             await self.app(scope, receive, send)
             return
 
+        if not await self.enabled():
+            error = McpDisabledError()
+            response = JSONResponse(status_code=503, content=error_body(error.code, error.message, error.details))
+            await response(scope, receive, send)
+            return
+
         if self.container.agents.dev_mode:
             scope[SCOPE_KEY] = DEV
             await self.app(scope, receive, send)
@@ -116,6 +125,14 @@ class McpAuthentication:
             return
 
         await self.app(scope, receive, send)
+
+    async def enabled(self) -> bool:
+        """
+        Whether the user lets agents in (`mcp.enabled`).
+        """
+
+        async with self.container.session_factory() as session:
+            return await AgentServices(session, self.container.bus, self.container.agents).switch.enabled()
 
     @staticmethod
     async def refuse(scope: Scope, receive: Receive, send: Send, headers: Dict[str, str], error: AuthenticationError) -> None:

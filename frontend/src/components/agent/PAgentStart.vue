@@ -31,7 +31,11 @@ const reachable = computed<boolean>(() => isOnline(props.agent))
   <section class="p-start" :class="{ 'is-compact': compact }">
     <PAgentMonogram v-if="agent" :name="agent.display_name" :status="agent.status" :size="compact ? 28 : 36" />
     <h2>{{ agent ? `Ask ${agent.display_name}` : 'New conversation' }}</h2>
-    <p v-if="agent">
+    <p v-if="agent && agent.provider">
+      Phantom calls {{ agent.provider.model ?? 'the model' }} {{ agent.provider.mode === 'local' ? 'on your machine or network' : 'over the internet' }}.
+      Before the first message you see exactly what it receives; anything beyond reading waits for your approval.
+    </p>
+    <p v-else-if="agent">
       {{ reachable ? 'Connected now.' : 'Not connected: your messages wait in the queue and send when it connects.' }}
       {{ protocolLimits(agent) }}.
     </p>

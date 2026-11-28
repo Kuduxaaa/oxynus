@@ -70,6 +70,17 @@ export interface AgentRead {
   last_seen_at:           string | null
   last_ip:                string | null
   open_streams:           number
+  provider?:              ProviderBrief | null
+}
+
+/**
+ * The model provider behind a provider agent.
+ */
+export interface ProviderBrief {
+  id:    number
+  kind:  string
+  model: string | null
+  mode:  'remote' | 'local'
 }
 
 export interface AuditRead {

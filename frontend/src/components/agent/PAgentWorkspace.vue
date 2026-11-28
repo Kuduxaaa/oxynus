@@ -4,13 +4,15 @@
  * and the panel (`compact` there): the start of a new conversation, the
  * honest empty state when no agent works in the vault, the rows, and the
  * composer that sends, stops and keeps the draft (an archived
- * conversation offers Restore instead).
+ * conversation offers Restore instead). Before a provider conversation
+ * shares anything, the confirmation card shows what it will receive.
  */
 
 import { computed, ref } from 'vue'
 import { useAgentSession } from '@/composables/useAgentSession'
 import PAgentComposer from './PAgentComposer.vue'
 import PAgentEmpty from './PAgentEmpty.vue'
+import PAgentShareConfirm from './PAgentShareConfirm.vue'
 import PAgentStart from './PAgentStart.vue'
 import PAgentThread from './PAgentThread.vue'
 
@@ -62,15 +64,18 @@ defineExpose({ focus: () => composer.value?.focus() })
         <button type="button" @click="session.conversations.update(session.active.value.id, { archived: false })">Restore</button>
       </p>
 
-      <PAgentComposer
-        v-else
-        ref="composer"
-        :running="session.running.value"
-        :agent-name="agentName"
-        :compact="compact"
-        @submit="submit"
-        @stop="session.stop"
-      />
+      <template v-else>
+        <PAgentShareConfirm :class="{ 'is-compact': compact }" />
+
+        <PAgentComposer
+          ref="composer"
+          :running="session.running.value"
+          :agent-name="agentName"
+          :compact="compact"
+          @submit="submit"
+          @stop="session.stop"
+        />
+      </template>
     </template>
   </div>
 </template>

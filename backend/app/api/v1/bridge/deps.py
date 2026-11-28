@@ -8,7 +8,9 @@ the request is attributed to the agent named by `X-Phantom-Agent` (the
 the token's agent seen most recently. A request without `Authorization`
 is the user of the interface, under the same trust boundary as the rest
 of the loopback REST API (`docs/agents/authentication.md`). Identity is
-never read from a request body.
+never read from a request body. While the user has turned MCP off, every
+agent request is refused with `503 mcp_disabled` before its token is
+looked at; the user's own requests keep working.
 """
 
 import dataclasses
@@ -45,12 +47,16 @@ async def bridge_principal(request: Request, container: ContainerDep) -> Optiona
             token, or an `Authorization` header that is not Bearer.
         PermissionDeniedError: `X-Phantom-Agent` names an agent of
             another token.
+        McpDisabledError: The user turned MCP off.
     """
 
     headers = headers_of(request.scope)
 
     if 'authorization' not in headers:
         return None
+
+    async with container.session_factory() as session:
+        await AgentServices(session, container.bus, container.agents).switch.require_enabled()
 
     credential = bearer(headers)
 

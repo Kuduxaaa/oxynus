@@ -2,8 +2,9 @@
 /**
  * The issued token, shown once: the plaintext with a copy button, the
  * MCP URL (editable, since the backend may also be reached directly) and
- * ready-to-copy client configurations. Nothing here is stored; closing
- * the composer drops the plaintext for good.
+ * ready-to-copy client configurations, starting with the Connect Claude
+ * Code steps holding this token. Nothing here is stored; closing the
+ * composer drops the plaintext for good.
  */
 
 import { computed, ref } from 'vue'
@@ -11,8 +12,10 @@ import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PInput from '@/components/atoms/PInput.vue'
 import type { TokenIssued } from '@/api/connectionsTypes'
+import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import { useUiStore } from '@/stores/ui'
 import { mcpUrl, snippets } from '@/utils/connections/snippets'
+import PConnClaudeCode from './PConnClaudeCode.vue'
 import './connections.css'
 
 interface Props {
@@ -23,10 +26,11 @@ interface Props {
 const props = defineProps<Props>()
 
 const ui = useUiStore()
+const mcp = useMcpSwitchStore()
 
 const url = ref<string>(mcpUrl(window.location.origin))
 
-const configs = computed(() => snippets(url.value.trim(), props.issued.plaintext))
+const configs = computed(() => snippets(url.value.trim(), props.issued.plaintext, mcp.state?.launcher))
 
 /**
  * Copy text to the clipboard and say so.
@@ -62,8 +66,12 @@ async function copy(text: string, what: string): Promise<void> {
   </section>
 
   <section class="p-composer-section">
+    <PConnClaudeCode :token="issued.plaintext" :rotated="rotated" />
+  </section>
+
+  <section class="p-composer-section">
     <header class="p-composer-section__head">
-      <h3 class="p-composer-section__title">Connect a client</h3>
+      <h3 class="p-composer-section__title">Other clients</h3>
       <p class="p-composer-section__hint">Uses the address this interface reaches the API on. The backend also serves <code class="p-conn-mono">/mcp</code> directly on its own port.</p>
     </header>
 

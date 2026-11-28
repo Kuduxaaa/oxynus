@@ -10,6 +10,11 @@ incremented in the transaction that stores the message, and
 A message's sender is set by the server from the principal, never from
 the request. `sender_key` (`user`, `agent:<id>`, `provider:<id>`,
 `system`) makes the idempotency key unique per conversation and sender.
+
+With a model provider (Phase D) the conversation also keeps the model
+chosen for it and when the user confirmed what is shared with the
+provider; a message's `share_sensitive` records that the user approved
+sending its sensitive references.
 """
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, false, true
@@ -33,6 +38,9 @@ class AgentConversation(BaseModel):
     pinned = Column(Boolean, nullable=False, default=False, server_default=false())
     archived_at = Column(DateTime(timezone=True), nullable=True)
     share_context = Column(Boolean, nullable=False, default=True, server_default=true())
+    model = Column(String(128), nullable=True)
+    sharing_confirmed_at = Column(DateTime(timezone=True), nullable=True)
+    allowed_tools = Column(JSON, nullable=True)
 
     created_by_kind = Column(String(8), nullable=False, default='user', server_default='user')
     created_by_agent_id = Column(Integer, ForeignKey('agents.id', ondelete='SET NULL'), nullable=True)
@@ -74,6 +82,7 @@ class AgentMessage(BaseModel):
     attempts = Column(Integer, nullable=False, default=0, server_default='0')
 
     streaming = Column(Boolean, nullable=False, default=False, server_default=false())
+    share_sensitive = Column(Boolean, nullable=False, default=False, server_default=false())
     completed_at = Column(DateTime(timezone=True), nullable=True)
 
     idempotency_key = Column(String(128), nullable=True)

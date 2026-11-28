@@ -78,13 +78,19 @@ describe('client snippets', () => {
 
   it('puts the token in every configuration', () => {
     const token = 'phm_pat_abcdefghijkl_secret'
-    const all = snippets('http://127.0.0.1:8000/mcp', token)
+    const launcher = { python: '/usr/bin/python3', script: '/srv/phantom/backend/mcp_server.py', base_url: 'http://127.0.0.1:8000', platform: 'linux', container: false }
+    const all = snippets('http://127.0.0.1:8000/mcp', token, launcher)
 
     expect(all.map((item) => item.key)).toEqual(['claude', 'codex', 'json', 'stdio'])
     expect(all[0].text).toBe(`claude mcp add --transport http phantom http://127.0.0.1:8000/mcp --header "Authorization: Bearer ${token}"`)
     expect(all[1].text).toContain(`http_headers = { Authorization = "Bearer ${token}" }`)
     expect(JSON.parse(all[2].text).mcpServers.phantom).toEqual({ type: 'http', url: 'http://127.0.0.1:8000/mcp', headers: { Authorization: `Bearer ${token}` } })
-    expect(all[3].text).toContain(`PHANTOM_MCP_TOKEN=${token}`)
+    expect(JSON.parse(all[3].text).mcpServers.phantom).toEqual({
+      command: '/usr/bin/python3',
+      args:    ['/srv/phantom/backend/mcp_server.py'],
+      env:     { PHANTOM_URL: 'http://127.0.0.1:8000', PHANTOM_MCP_TOKEN: token },
+    })
+    expect(snippets('http://127.0.0.1:8000/mcp', token).map((item) => item.key)).toEqual(['claude', 'codex', 'json'])
   })
 })
 

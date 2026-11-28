@@ -148,6 +148,7 @@ class MessageService(BridgeAccess):
             delivery        = Delivery.DELIVERED.value if delivered else Delivery.QUEUED.value,
             delivered_at    = now if delivered else None,
             streaming       = payload.streaming,
+            share_sensitive = payload.share_sensitive and is_user(principal),
             completed_at    = None if payload.streaming else now,
             idempotency_key = idempotency_key,
         ))

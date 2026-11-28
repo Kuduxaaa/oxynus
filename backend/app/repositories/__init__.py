@@ -5,6 +5,7 @@ Data access layer.
 from app.repositories.agent import AgentRepository
 from app.repositories.agent_audit import AgentAuditRepository, AuditFilter
 from app.repositories.agent_token import AgentTokenRepository
+from app.repositories.ai_provider import AiProviderRepository, AiUsageRepository, SystemConfigRepository
 from app.repositories.annotation import AnnotationFilter, AnnotationRepository
 from app.repositories.annotation_mark import AnnotationMark, AnnotationMarkRepository
 from app.repositories.annotation_object import AnnotationObjectRepository, findings_of_target
@@ -55,6 +56,8 @@ __all__ = [
     'AgentAuditRepository',
     'AgentRepository',
     'AgentTokenRepository',
+    'AiProviderRepository',
+    'AiUsageRepository',
     'ApprovalRepository',
     'ConversationFilter',
     'ConversationRepository',
@@ -116,4 +119,5 @@ __all__ = [
     'WsSessionRepository',
     'findings_of_target',
     'rescope_assets',
+    'SystemConfigRepository',
 ]

@@ -104,10 +104,15 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
   }
 
   /**
-   * Send a message.
+   * Send a message (`shareSensitive`: the user approved sending its
+   * sensitive references to a model provider).
    */
-  async function send(conversationId: number, content: string, refs: BridgeRef[]): Promise<void> {
+  async function send(conversationId: number, content: string, refs: BridgeRef[], shareSensitive = false): Promise<void> {
     const item = createPending(conversationId, content, refs)
+
+    if (shareSensitive) {
+      item.input = { ...item.input, share_sensitive: true }
+    }
 
     pending.value[conversationId] = [...(pending.value[conversationId] ?? []), item]
 

@@ -15,6 +15,7 @@ import PConnLater from './PConnLater.vue'
 import PConnOverview from './PConnOverview.vue'
 import PConnPermissions from './PConnPermissions.vue'
 import PConnTokens from './PConnTokens.vue'
+import PConnProviders from './providers/PConnProviders.vue'
 import './connections.css'
 
 interface Props {
@@ -34,11 +35,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PConnLater
-    v-if="section === 'providers'"
-    title="AI providers"
-    text="Phantom will call model providers itself (OpenAI, Anthropic, DeepSeek, Gemini, OpenAI-compatible endpoints, Ollama, LM Studio), with keys kept in a backend secret store and never exposed over MCP."
-  />
+  <PConnProviders v-if="section === 'providers'" :create="create" @created="emit('created')" />
 
   <PConnLater
     v-else-if="section === 'remote'"

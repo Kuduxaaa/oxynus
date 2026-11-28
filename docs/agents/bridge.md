@@ -47,6 +47,14 @@ through tools (`bridge_inbox`, `bridge_reply`, `task_claim`,
 `phantom://bridge/inbox` resource subscription. The interface states the
 limitation plainly: "MCP only: checks for messages, no push".
 
+Claude Code gets push as well, through Phantom's channel
+(`backend/mcp_server.py --channel`): the user's messages arrive in the
+running session as they are written, Claude replies with `phantom_reply`,
+and the same registration relays every Phantom tool. Setup, the opt-in
+permission relay and troubleshooting: [Claude Code](claude-code.md).
+Every agent connection, this one included, stops while the user has turned
+the MCP server off in Settings → Connections (`503 mcp_disabled`).
+
 **B. Cloud or local model provider.** Phantom calls the provider itself,
 streams the answer into the conversation and runs approved function calls
 through the capability registry. Providers: OpenAI, Anthropic, DeepSeek,

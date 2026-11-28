@@ -9,7 +9,9 @@ implements no tools of its own; when the backend is not running it exits
 with an error instead of offering a disconnected copy.
 
 The endpoint requires a personal access token: the bridge sends
-`$PHANTOM_MCP_TOKEN` as `Authorization: Bearer`, and never logs it.
+`$PHANTOM_MCP_TOKEN` as `Authorization: Bearer`, and never logs it. The
+endpoint is `$PHANTOM_MCP_URL`, else `$PHANTOM_URL/mcp` (one base URL
+serves the bridge and the channel, `app.mcp.channel`).
 """
 
 import os
@@ -28,6 +30,8 @@ DEFAULT_URL = 'http://127.0.0.1:8000/mcp'
 
 URL_VARIABLE = 'PHANTOM_MCP_URL'
 
+BASE_VARIABLE = 'PHANTOM_URL'
+
 TOKEN_VARIABLE = 'PHANTOM_MCP_TOKEN'
 
 
@@ -39,10 +43,13 @@ def endpoint_url(argument: Optional[str] = None) -> str:
         argument: URL given on the command line, if any.
 
     Returns:
-        The argument, else $PHANTOM_MCP_URL, else the local default.
+        The argument, else $PHANTOM_MCP_URL, else $PHANTOM_URL/mcp, else
+        the local default.
     """
 
-    return argument or os.environ.get(URL_VARIABLE) or DEFAULT_URL
+    base = (os.environ.get(BASE_VARIABLE) or '').strip().rstrip('/')
+
+    return argument or os.environ.get(URL_VARIABLE) or (f'{base}/mcp' if base else DEFAULT_URL)
 
 
 def auth_headers(token: Optional[str] = None) -> Dict[str, str]:
@@ -56,7 +63,7 @@ def auth_headers(token: Optional[str] = None) -> Dict[str, str]:
         The header, or nothing when no token is configured.
     """
 
-    value = (token or os.environ.get(TOKEN_VARIABLE) or '').strip()
+    value = (token or os.environ.get(TOKEN_VARIABLE) or os.environ.get('PHANTOM_TOKEN') or '').strip()
 
     return {'Authorization': f'Bearer {value}'} if value else {}
 

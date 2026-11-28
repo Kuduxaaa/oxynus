@@ -26,6 +26,10 @@ export function isOnline(agent: AgentRead | undefined): boolean {
  * What the agent's protocol lets it do with a conversation, in words.
  */
 export function protocolLimits(agent: AgentRead): string {
+  if (agent.connection_type === 'provider') {
+    return `Model provider (${agent.provider?.mode ?? 'remote'}): streamed replies, functions you approve`
+  }
+
   if (agent.connection_type !== 'bridge') {
     return 'MCP only: checks for messages'
   }

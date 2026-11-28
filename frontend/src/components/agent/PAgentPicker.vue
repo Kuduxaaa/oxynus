@@ -2,8 +2,8 @@
 /**
  * Who the conversation is with. A new conversation picks among the
  * vault's connected agents (status from real activity, protocol limits
- * stated); an existing one shows its agent. Model providers arrive in a
- * later phase and are not offered.
+ * stated), including the model providers configured in Settings, which
+ * Phantom calls itself; an existing one shows its agent.
  */
 
 import { computed } from 'vue'

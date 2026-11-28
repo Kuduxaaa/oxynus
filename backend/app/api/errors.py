@@ -20,6 +20,7 @@ from app.core.exceptions import (
     InvalidValueError,
     NotFoundError,
     PermissionDeniedError,
+    ProviderFailedError,
     PhantomError,
     ScopeViolationError,
     ServiceUnavailableError,
@@ -41,6 +42,7 @@ STATUS_BY_ERROR: Dict[Type[PhantomError], int] = {
     UnknownEngineError:       status.HTTP_422_UNPROCESSABLE_CONTENT,
     ServiceUnavailableError:  status.HTTP_503_SERVICE_UNAVAILABLE,
     UnsupportedProtocolError: status.HTTP_426_UPGRADE_REQUIRED,
+    ProviderFailedError:      status.HTTP_502_BAD_GATEWAY,
 }
 
 

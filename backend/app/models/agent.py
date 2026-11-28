@@ -5,7 +5,10 @@ audit trail of what they did (`docs/agents/authentication.md`).
 A token stores only its lookup and the keyed digest of its secret. Its
 permitted vaults live in `agent_token_vaults` (both sides cascade), unless
 `all_vaults` is set. Tokens are revoked, never deleted, so audit rows keep
-pointing at them.
+pointing at them. A token's `purpose` is `pat` (a personal access token
+the user hands to a client) or `provider` (the internal token holding a
+model provider's grants; it is never issued, cannot authenticate and
+carries the provider's "allowed without asking" grants in `auto_approve`).
 
 An agent is one client using one token, keyed by the client name it gave
 in `initialize` (or by the token alone when it gave none). What the client
@@ -53,6 +56,9 @@ class AgentToken(BaseModel):
     revoked_at = Column(DateTime(timezone=True), nullable=True)
     revoked_reason = Column(String(32), nullable=True)
     rotated_from_id = Column(Integer, ForeignKey('agent_tokens.id', ondelete='SET NULL'), nullable=True)
+
+    purpose = Column(String(12), nullable=False, default='pat', server_default='pat')
+    auto_approve = Column(JSON, nullable=False, default=lambda: [], server_default='[]')
 
 
 class Agent(BaseModel):

@@ -57,6 +57,8 @@ export const sidebar: DefaultTheme.Sidebar = [
     collapsed : false,
     items     : [
       { text: 'MCP server',               link: '/agents/mcp' },
+      { text: 'Claude Code',              link: '/agents/claude-code' },
+      { text: 'Claude Code: troubleshooting', link: '/agents/claude-code-troubleshooting' },
       { text: 'MCP resources and events', link: '/agents/mcp-realtime' },
       { text: 'Agent authentication',     link: '/agents/authentication' },
       { text: 'Agent permissions',        link: '/agents/permissions' },

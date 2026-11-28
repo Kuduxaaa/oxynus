@@ -25,6 +25,8 @@ from app.models.agent import Agent, AgentAudit, AgentToken, agent_token_vaults
 from app.models.bridge import AgentConversation, AgentMessage
 from app.models.bridge_work import AgentApproval, AgentTask
 from app.models.bridge_events import AgentEvent, WorkspaceContextRecord
+from app.models.ai_provider import AiProvider, AiUsage
+from app.models.system_config import SystemConfig
 
 __all__ = [
     'BaseModel',
@@ -99,5 +101,8 @@ __all__ = [
     'AgentTask',
     'AgentApproval',
     'AgentEvent',
+    'AiProvider',
+    'AiUsage',
+    'SystemConfig',
     'WorkspaceContextRecord',
 ]

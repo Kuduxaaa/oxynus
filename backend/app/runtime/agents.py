@@ -105,6 +105,23 @@ class AgentStreams:
 
         return closed
 
+    def close_all(self, reason: str) -> int:
+        """
+        Close every open agent stream (the user turned MCP off).
+
+        Returns:
+            Number of streams closed.
+        """
+
+        for stream in list(self._open.values()):
+            stream.reason = reason
+            stream.scope.cancel()
+
+            if stream.wake is not None:
+                stream.wake()
+
+        return len(self._open)
+
     def count(self) -> int:
         """
         Number of open streams.

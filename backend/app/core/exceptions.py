@@ -109,6 +109,30 @@ class PermissionDeniedError(PhantomError):
     code = 'permission_denied'
 
 
+class EgressRefusedError(PermissionDeniedError):
+    """
+    Raised when a provider request would go somewhere the egress guard
+    does not allow (`app.core.agents.egress`).
+    """
+
+    code = 'egress_refused'
+
+
+class ProviderFailedError(PhantomError):
+    """
+    Raised when a model provider refuses or fails a request. `code` is
+    one of `auth`, `rate_limit`, `unavailable`, `invalid_model`,
+    `context_exceeded`, `interrupted`, `bad_request`.
+    """
+
+    code = 'provider_error'
+
+    def __init__(self, message: str, code: str = 'unavailable', details: Optional[Any] = None):
+        super().__init__(message, details)
+
+        self.code = code
+
+
 class UnsupportedProtocolError(PhantomError):
     """
     Raised when a client asks for a protocol version the server does not

@@ -2,9 +2,9 @@
 
 Status: **implemented for MCP** (Phase A, `25b7c50`) and **for the Bridge
 API** (Phase B, `590b515`: `bridge` grants checked per route and vault,
-[Agent Bridge protocol](bridge-protocol.md)). Provider function calling (Phase D) will dispatch
-through the same wrapper; approvals are recorded and decided by the user
-in Phase B and gate function calls in Phase D.
+[Agent Bridge protocol](bridge-protocol.md)) and **for model providers**
+(Phase D, uncommitted: function calls run through the same wrapper under
+a provider principal, gated by approvals, see "Provider agents").
 
 One permission system for every way an agent reaches Phantom. Tool
 annotations (`read_only`, `destructive`, …) stay descriptive metadata;
@@ -125,11 +125,37 @@ need `payloads_global`) or turn content into authority: grants are read
 only from the database, never from tool arguments, captured traffic,
 notes or messages.
 
+## Provider agents
+
+A model provider ([Model providers](model-providers.md)) is a registry
+agent (`connection_type = provider`) whose grants live on an internal
+token (`purpose = provider`, never issued, refused by authentication).
+
+- Grants are chosen in Settings → AI providers like a token's (preset or
+  matrix); **Read only** by default. A provider reaches every vault, but
+  each turn acts only in its conversation's vault (`vault_ids = {vault}`,
+  transport `provider`), and `vault_id` is forced on every call.
+- Phantom runs the provider's own Bridge plumbing, so its principal
+  always holds `bridge` read, create and update; Bridge tools are never
+  offered to the model.
+- Offered: tools whose vault is their `vault_id` argument and reads of
+  workstation information (`none` source). Never `all` (workstation-wide
+  changes) or `proxy` (the live proxy's vault) tools.
+- **Allowed without asking** (`agent_tokens.auto_approve`, stored with
+  the grants): a list of granted `resource.action` keys other than
+  `read`. Everything else beyond reading, and every open-world tool,
+  waits for an approval in the conversation; destructive tools always
+  ask. Narrowing the grants drops lost keys; changing them stops the
+  provider's work like a token edit.
+- Hard rules apply unchanged: a fully granted provider with
+  `vault_meta.update` allowed without asking still gets
+  `permission_denied` for a scope change.
+
 ## Audit
 
 Every tool call and resource read writes one `agent_audit` row: actor
 (`agent`, `dev`, or `user` for connection management), agent, token,
-vault, transport, operation (tool name or resource URI template),
+vault, transport (`mcp`, `rest`, `provider`), operation (tool name or resource URI template),
 resource and action actually checked, outcome (`ok`, `denied`, `error`),
 error code, and object ids (`*_id` / `*_ids` arguments only). Never other
 arguments, content or credentials. `initialize`, refused authentications

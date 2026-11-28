@@ -179,8 +179,20 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   "Attach to conversation" from History, the request panel, text
   selections, notes, findings and Report Studio; the interface publishes
   the Workspace Context of each window and shows what the agent sees with
-  a pause switch. Model providers are a later phase (Phase D). See
-  `docs/design/agent-workspace.md`.
+  a pause switch. See `docs/design/agent-workspace.md`.
+- Model providers (Agent Bridge Phase D, uncommitted, migration
+  `e2a7c9f4b6d1`): Settings → AI providers (OpenAI, Anthropic, DeepSeek,
+  Gemini, OpenAI-compatible, Ollama, LM Studio; local host:port
+  confirmation; encrypted credential, never returned; model discovery;
+  test; grants and allowed-without-asking; usage with actual tokens and
+  estimated cost apart; budgets); `httpx` adapters with SSE parsing; egress
+  guard (remote public https only, local bound to one host:port, metadata
+  and own ports refused, per-connection resolution, no redirects or env
+  proxies); provider turns streamed into the Bridge with Stop, one
+  transient retry, "what will be shared" confirmation, sensitive
+  references approved per message; function calling over the MCP registry
+  under the provider principal with approvals. See
+  `docs/agents/model-providers.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---

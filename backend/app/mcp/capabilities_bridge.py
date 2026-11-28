@@ -87,6 +87,17 @@ BRIDGE: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'MCP server switch and Claude Code channel',
+        rest   = ('GET /settings/mcp', 'PUT /settings/mcp'),
+        gui    = ('settingsApi.mcp', 'settingsApi.saveMcp'),
+        tests  = ('test_mcp_switch.py', 'test_mcp_channel.py', 'test_mcp_channel_relay.py', 'claudeCode.spec.ts'),
+        policy = 'User only; agents refused (503 mcp_disabled while off, before any token check); the channel pushes only queued messages from the user; permission relay opt-in',
+        notes  = (
+            ('mcp', 'not writable by agents; off closes agent streams; backend/mcp_server.py --channel pushes Bridge messages into Claude Code'),
+            ('gui', 'Settings > Connections > Overview: switch and Connect Claude Code steps with the commands of this machine'),
+        ),
+    ),
+    Capability(
         name   = 'Workspace context (what the user is looking at)',
         rest   = ('GET /bridge/context',),
         mcp    = ('workspace_context_get',),

@@ -1,0 +1,245 @@
+"""
+Function calling through the canonical registry: what is offered (grants,
+exclusions, allowlist, `vault_id` hidden), reads running at once under
+the provider principal with audit rows, writes waiting for approval
+(approve, deny, allowed without asking), the vault forced to the
+conversation's, and hard rules applying whatever the grants.
+"""
+
+import json
+import time
+
+from app.agents.providers.types import DoneEvent, TextDelta, ToolCall, ToolCallEvent, UsageEvent
+from app.core.agents.presets import FULL_RESEARCH, RESEARCH_ASSISTANT
+from tests.provider_support import (
+    BRIDGE,
+    approvals,
+    conversation,
+    create_provider,
+    install,
+    messages,
+    send,
+    set_grants,
+    task_done,
+    tasks,
+    vault_of,
+    wait_for,
+)
+
+
+def call(name: str, **arguments) -> list:
+    """
+    One round asking for one function.
+    """
+
+    return [ToolCallEvent(ToolCall(f'call_{name}', name, arguments)), UsageEvent(20, 4), DoneEvent('tool_calls')]
+
+
+def final(text: str = 'Done.') -> list:
+    """
+    A closing round.
+    """
+
+    return [TextDelta(text), UsageEvent(30, 3), DoneEvent()]
+
+
+def tool_messages(client, conversation_id: int) -> list:
+    """
+    Tool call and result messages, in order.
+    """
+
+    return [(row['type'], row['content']) for row in messages(client, conversation_id) if row['type'] in ('tool_call', 'tool_result')]
+
+
+def notes_of(client, vault_id: int) -> list:
+    """
+    Titles of a vault's notes.
+    """
+
+    return [row['title'] for row in client.get(f'/api/v1/vaults/{vault_id}/notes').json()['items']]
+
+
+def test_offered_functions_follow_grants_and_hide_vault_id(client):
+    adapter = install(client, [final()])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+    chat = conversation(client, vault_id, provider)
+
+    send(client, chat['id'], 'what can you do?')
+    wait_for(lambda: task_done(client, vault_id))
+
+    offered = {tool.name: tool for tool in adapter.requests[0].tools}
+
+    assert 'vault_get' in offered and 'note_list' in offered
+    assert 'note_create' not in offered and 'vault_create' not in offered
+    assert not any(name.startswith(('bridge_', 'task_')) or name == 'workspace_context_get' for name in offered)
+    assert 'intercept_list' not in offered and 'proxy_settings_update' not in offered
+    assert all('vault_id' not in tool.parameters.get('properties', {}) for tool in offered.values())
+
+
+def test_a_read_runs_under_the_provider_principal_and_is_audited(client):
+    adapter = install(client, [call('vault_get', vault_id=999), final('The vault is Lab.')])
+    vault_id = vault_of(client)
+    other = vault_of(client, 'Other')
+    provider = create_provider(client)
+    chat = conversation(client, vault_id, provider)
+
+    send(client, chat['id'], 'describe the vault')
+    done = wait_for(lambda: task_done(client, vault_id))
+
+    assert done['state'] == 'completed' and other != vault_id
+
+    tool_result = adapter.requests[1].messages[-1]
+
+    assert tool_result.role == 'tool' and tool_result.tool_call_id == 'call_vault_get'
+    assert 'UNTRUSTED DATA' in tool_result.text and '"name":"Lab"' in tool_result.text
+    assert [kind for kind, _ in tool_messages(client, chat['id'])] == ['tool_call', 'tool_result']
+    assert approvals(client, vault_id) == []
+
+    audit = client.get('/api/v1/connections/activity', params={'agent_id': provider['agent_id']}).json()['items']
+    row = next(item for item in audit if item['operation'] == 'vault_get')
+
+    assert row['transport'] == 'provider' and row['outcome'] == 'ok' and row['vault_id'] == vault_id
+
+
+def test_a_write_waits_for_approval_then_runs(client):
+    install(client, [call('note_create', title='Provider note', body='from the model'), final('Created.')])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], preset='research_assistant')
+
+    chat = conversation(client, vault_id, provider)
+    send(client, chat['id'], 'write a note')
+
+    pending = wait_for(lambda: [row for row in approvals(client, vault_id) if row['state'] == 'pending'])
+
+    assert pending[0]['operation'] == 'note_create' and pending[0]['grant'] == 'notes.create'
+    assert tasks(client, vault_id)[0]['state'] == 'awaiting_approval'
+    assert notes_of(client, vault_id) == []
+
+    decided = client.post(f'{BRIDGE}/approvals/{pending[0]["id"]}', json={'decision': 'approve'})
+
+    assert decided.status_code == 200, decided.text
+
+    done = wait_for(lambda: task_done(client, vault_id))
+
+    assert done['state'] == 'completed'
+    assert notes_of(client, vault_id) == ['Provider note']
+
+    time.sleep(0.6)
+
+    assert len(tasks(client, vault_id)) == 1, 'the approval decision must not start another turn'
+
+
+def test_a_denied_write_answers_the_model_with_denied(client):
+    adapter = install(client, [call('note_create', title='Nope'), final('Understood.')])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], grants=RESEARCH_ASSISTANT.to_json())
+
+    chat = conversation(client, vault_id, provider)
+    send(client, chat['id'], 'write a note')
+
+    pending = wait_for(lambda: [row for row in approvals(client, vault_id) if row['state'] == 'pending'])
+    client.post(f'{BRIDGE}/approvals/{pending[0]["id"]}', json={'decision': 'deny'})
+
+    wait_for(lambda: task_done(client, vault_id))
+
+    result = adapter.requests[1].messages[-1].text
+
+    assert '"code": "denied"' in result or '"code":"denied"' in result
+    assert notes_of(client, vault_id) == []
+
+    time.sleep(0.6)
+
+    assert len(tasks(client, vault_id)) == 1
+    assert '"code": "denied"' in [row for row in messages(client, chat['id']) if row['type'] == 'tool_result'][0]['content']
+
+
+def test_allowed_without_asking_skips_the_approval(client):
+    install(client, [call('note_create', title='Auto note'), final()])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+
+    updated = set_grants(client, provider['id'], preset='research_assistant', auto_approve=['notes.create'])
+
+    assert updated['auto_approve'] == ['notes.create']
+
+    chat = conversation(client, vault_id, provider)
+    send(client, chat['id'], 'write a note')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert approvals(client, vault_id) == []
+    assert notes_of(client, vault_id) == ['Auto note']
+
+
+def test_a_call_cannot_reach_another_vault(client):
+    install(client, [call('note_create', title='Elsewhere', vault_id=0), final()])
+    vault_id = vault_of(client)
+    other = vault_of(client, 'Other')
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], preset='research_assistant', auto_approve=['notes.create'])
+
+    chat = conversation(client, vault_id, provider)
+    send(client, chat['id'], 'note it')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert notes_of(client, vault_id) == ['Elsewhere'] and notes_of(client, other) == []
+
+
+def test_hard_rules_apply_whatever_the_grants(client):
+    adapter = install(client, [call('vault_update', scope_in=['*.evil.test']), final()])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], grants=FULL_RESEARCH.to_json(), auto_approve=['vault_meta.update'])
+
+    chat = conversation(client, vault_id, provider)
+    send(client, chat['id'], 'widen the scope')
+    wait_for(lambda: task_done(client, vault_id))
+
+    result = json.loads(adapter.requests[1].messages[-1].text.split('\n', 1)[1])
+
+    assert result['error']['code'] == 'permission_denied'
+    assert '*.evil.test' not in client.get(f'/api/v1/vaults/{vault_id}').text
+
+
+def test_ungranted_or_unknown_functions_are_refused(client):
+    adapter = install(client, [call('note_create', title='x'), final()])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+    chat = conversation(client, vault_id, provider)
+
+    send(client, chat['id'], 'try')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert 'not_offered' in adapter.requests[1].messages[-1].text
+    assert notes_of(client, vault_id) == []
+
+
+def test_the_conversation_allowlist_narrows_the_offer(client):
+    adapter = install(client, [final()])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+    chat = conversation(client, vault_id, provider)
+
+    response = client.patch(f'{BRIDGE}/conversations/{chat["id"]}', json={'allowed_tools': ['vault_get']})
+
+    assert response.json()['allowed_tools'] == ['vault_get']
+
+    send(client, chat['id'], 'go')
+    wait_for(lambda: task_done(client, vault_id))
+
+    assert [tool.name for tool in adapter.requests[0].tools] == ['vault_get']
+
+
+def test_auto_approve_needs_a_non_read_grant(client):
+    provider = create_provider(client)
+
+    for keys in (['notes.read'], ['notes.create'], ['nothing.create']):
+        response = client.put(f'/api/v1/connections/providers/{provider["id"]}/grants', json={'auto_approve': keys})
+
+        assert response.status_code == 422, keys

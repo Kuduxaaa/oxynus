@@ -53,6 +53,8 @@ class Settings(BaseSettings):
         API_HOST: Address the API is served on (the launcher's bind
             address; Docker sets 0.0.0.0). The development MCP mode is
             refused unless it is a loopback address.
+        API_PORT: Port the API is served on (set by the launcher);
+            provider requests are never sent to it.
         MCP_AUTH: `token` (default): MCP requires a personal access
             token. `dev` (env PHANTOM_MCP_AUTH): every MCP request acts
             with every grant, for local experiments only.
@@ -111,6 +113,7 @@ class Settings(BaseSettings):
     CONFIG_KEY_FILE: Path = Path.home() / '.phantom' / 'config.key'
 
     API_HOST: str = '127.0.0.1'
+    API_PORT: int = Field(default=8000, ge=1, le=65535)
     MCP_AUTH: Literal['token', 'dev'] = Field(default='token', validation_alias=AliasChoices('PHANTOM_MCP_AUTH', 'MCP_AUTH'))
     AGENT_INACTIVE_SECONDS: int = Field(default=300, ge=10, le=86_400)
 

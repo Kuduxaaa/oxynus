@@ -3,7 +3,7 @@ Runtime container.
 
 Holds the long-lived components of a running workstation (event bus, scan
 runner, proxy runtime, Intruder executor, Repeater sends in flight,
-engine registry, agent runtime, Agent Bridge) and manages their lifecycle. One container is created
+engine registry, agent runtime, Agent Bridge, model provider turns) and manages their lifecycle. One container is created
 per application instance, which keeps tests isolated and avoids
 module-level singletons.
 """
@@ -20,6 +20,7 @@ from app.engines.registry import EngineRegistry
 from app.runtime.agents import AgentRuntime
 from app.runtime.bridge import BridgeRuntime
 from app.runtime.intruder import IntruderRuntime
+from app.runtime.providers import ProviderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
 from app.runtime.scan_runner import ScanRunner
@@ -43,6 +44,7 @@ class Container:
         repeater: Repeater sends in flight.
         agents: Token pepper, MCP authentication mode, open agent streams.
         bridge: Agent Bridge recovery, sweeps and in-memory state.
+        providers: Model provider turns, egress ports, the tool registry.
     """
 
     settings:        Settings
@@ -55,6 +57,7 @@ class Container:
     repeater:        RepeaterRuntime
     agents:          AgentRuntime
     bridge:          BridgeRuntime
+    providers:       ProviderRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -101,6 +104,7 @@ class Container:
         )
 
         agents = AgentRuntime(settings)
+        bridge = BridgeRuntime(session_factory, bus, agents)
 
         return cls(
             settings        = settings,
@@ -112,7 +116,8 @@ class Container:
             intruder        = intruder,
             repeater        = RepeaterRuntime(settings.API_V1_PREFIX),
             agents          = agents,
-            bridge          = BridgeRuntime(session_factory, bus, agents),
+            bridge          = bridge,
+            providers       = ProviderRuntime(session_factory, bus, agents, bridge, settings),
         )
 
     async def start(self) -> None:
@@ -130,12 +135,14 @@ class Container:
         await self.proxy.open()
         await self.intruder.recover()
         await self.bridge.start()
+        await self.providers.start()
 
     async def stop(self) -> None:
         """
         Stop background components.
         """
 
+        await self.providers.stop()
         await self.bridge.stop()
         await self.repeater.close()
         await self.intruder.close()

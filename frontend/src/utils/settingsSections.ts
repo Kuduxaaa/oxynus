@@ -19,7 +19,7 @@ export const SECTIONS: SectionEntry[] = [
   { key: 'tokens',      label: 'MCP tokens',      sub: 'Create, rotate, revoke',       group: 'Connections' },
   { key: 'permissions', label: 'Permissions',     sub: 'Grants per token',             group: 'Connections' },
   { key: 'activity',    label: 'Activity',        sub: 'Audit trail',                  group: 'Connections' },
-  { key: 'providers',   label: 'AI providers',    sub: 'Later phase',                  group: 'Connections' },
+  { key: 'providers',   label: 'AI providers',    sub: 'Models Phantom calls',         group: 'Connections' },
   { key: 'remote',      label: 'Remote access',   sub: 'Later phase',                  group: 'Connections' },
 ]
 

@@ -10,7 +10,11 @@ with the same scope enforcement and the same error codes.
 
 ## Connect
 
-Start the backend first (`python run.py`, or `docker compose up`).
+Start the backend first (`python run.py`, or `docker compose up`). For
+Claude Code, the live channel is the primary way to connect: see
+[Claude Code](claude-code.md). The MCP server switch in Settings →
+Connections turns every agent connection off at once; while it is off
+every request answers `503 mcp_disabled`.
 
 | Setup | URL |
 |---|---|
@@ -70,7 +74,9 @@ bearer token and has no tools of its own:
 ```
 
 The URL argument is optional. Without it the bridge reads `$PHANTOM_MCP_URL`,
-then falls back to `http://127.0.0.1:8000/mcp`. If the backend is not running
+then `$PHANTOM_URL/mcp`, then falls back to `http://127.0.0.1:8000/mcp`. With
+a token, the result view in Settings shows this entry with the machine's
+Python and path filled in. If the backend is not running
 or the token is refused, the bridge exits with an error.
 
 Token authentication has been verified with curl and with the Python MCP

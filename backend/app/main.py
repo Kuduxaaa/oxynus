@@ -49,6 +49,8 @@ def create_app(
     container = Container.build(settings, session_factory or SessionFactory)
     mcp_server, requirements = build_mcp_server(container)
 
+    container.providers.bind(mcp_server, requirements, lambda: container.proxy.status().bind_port)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         """

@@ -116,15 +116,47 @@ of a vault (`vault_id` unique, `CASCADE`), `window`, `version`,
 
 ---
 
+## AiProvider, AiUsage
+
+**File:** `ai_provider.py` · **Tables:** `ai_providers`, `ai_usage` ·
+**Migration:** `e2a7c9f4b6d1` · **Exposure:** REST
+`/api/v1/connections/providers` (user only; [Model providers](../../agents/model-providers.md))
+
+`AiProvider`: `kind` (`openai`, `anthropic`, `deepseek`, `gemini`,
+`openai_compatible`, `ollama`, `lmstudio`), `display_name`, `base_url`,
+`mode` (`remote` | `local`), `local_host` / `local_port` (the authorised
+destination of a local provider), `model`, `context_limit`,
+`max_output_tokens` (2048), `timeout_seconds` (60),
+`price_input_per_mtok` / `price_output_per_mtok` (nullable),
+`budget_conversation_tokens` / `budget_daily_tokens` (nullable),
+`enabled`, `secret_hint` (last four characters, never the credential),
+`agent_id` (FK `agents`, `SET NULL`), `token_id` (FK `agent_tokens`,
+`SET NULL`), `last_test_at` / `last_test_ok` / `last_test_code` /
+`last_test_error`.
+
+`AiUsage`: `provider_id`, `conversation_id`, `vault_id` (plain ids, so
+usage survives deletion), `model`, `input_tokens`, `output_tokens` (as
+reported), `estimated_cost` (from the pricing at the time; null without
+pricing). Indexes `(provider_id, created_at)`, `(conversation_id)`.
+
+Phase D also added `agent_tokens.purpose` (`pat` | `provider`, default
+`pat`) and `auto_approve` (JSON list of `resource.action`),
+`agent_conversations.model`, `sharing_confirmed_at`, `allowed_tools`, and
+`agent_messages.share_sensitive`. The downgrade revokes provider tokens
+before dropping `purpose`.
+
+---
+
 ## SystemConfig
 
-**File:** `system_config.py` · **Table:** `system_configs` · **Exposure:**
-not in the schema
+**File:** `system_config.py` · **Table:** `system_configs` · **Migration:**
+`e2a7c9f4b6d1` · **Exposure:** none (no route, tool or resource reads it)
 
-A key/value configuration store with optional Fernet encryption. It is not
-exported from `app/models/__init__.py` and nothing imports it, so Alembic
-does not see it and no migration creates `system_configs`. Settings the
-workstation actually persists use [AppSetting](traffic.md#appsetting).
+A key/value configuration store with optional Fernet encryption, used for
+model provider credentials (`ai_provider.<id>.credential`, group
+`ai_provider_credential`, always encrypted with the configuration key by
+`app/services/providers/secrets.py`). Other settings the workstation
+persists use [AppSetting](traffic.md#appsetting).
 
 | Field | Type | Notes |
 |---|---|---|

@@ -107,6 +107,18 @@ launch a command, `backend/mcp_server.py` is a stdio bridge to the same
 endpoint. The [MCP server](./agents/mcp.md) page lists the tools and the
 safety model; [Agent permissions](./agents/permissions.md) explains grants.
 
+## Connect a model
+
+Phantom can call a model itself. In **Settings → Connections → AI
+providers**, choose **Add provider**: a cloud preset (OpenAI, Anthropic,
+DeepSeek, Gemini, any OpenAI-compatible endpoint) with its API key, or a
+model on your machine (Ollama at `http://127.0.0.1:11434/v1`, LM Studio
+at `http://127.0.0.1:1234/v1`), where you allow the exact host and port.
+**Test** lists its models. The provider then appears in the Agent
+picker; before its first message Phantom shows what it will receive.
+It starts read only; anything beyond reading waits for your approval.
+See [Model providers](./agents/model-providers.md).
+
 ## Run the tests
 
 Backend, from `backend/`:

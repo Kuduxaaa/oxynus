@@ -1,0 +1,223 @@
+"""
+Function calling through the canonical capability registry
+(`docs/agents/model-providers.md`, "Function calling").
+
+The functions offered to a model are the MCP tools themselves: their
+names, descriptions and input schemas, filtered to what the provider
+principal is granted, what may be offered at all (`policy.offered`) and
+the conversation's allowlist. `vault_id` is removed from every schema
+and set by Phantom to the conversation's vault, so a model cannot reach
+another vault.
+
+A call runs the MCP tool in-process under the provider principal, so it
+passes through exactly the same wrapper as an MCP client: vault check,
+grant check, the services' own `require()` and hard rules, redaction
+(`Disclosure`) and one audit row (transport `provider`).
+"""
+
+import copy
+import json
+
+from dataclasses import dataclass
+from typing import Any, Dict, Iterable, List, Mapping, Optional
+
+from app.agents.providers.types import ToolSpec
+from app.core.agents.context import acting_as
+from app.core.agents.principal import Principal
+from app.services.providers.policy import needs_approval, offered
+
+
+DESCRIPTION_LIMIT = 600
+
+RESULT_LIMIT = 24_000
+
+BINARY_KEYS = ('body_base64', 'content_base64', 'raw_base64')
+
+
+@dataclass(frozen=True)
+class Capability:
+    """
+    One tool a model may call.
+
+    Attributes:
+        name: Tool name.
+        need: Its requirement.
+        spec: The function schema offered.
+        destructive: Annotated as destructive.
+        open_world: Annotated as sending traffic outside.
+        has_vault: Takes a `vault_id`.
+    """
+
+    name:        str
+    need:        Any
+    spec:        ToolSpec
+    destructive: bool
+    open_world:  bool
+    has_vault:   bool
+
+    @property
+    def grant(self) -> str:
+        """
+        `resource.action` of the requirement.
+        """
+
+        return f'{self.need.resource.value}.{self.need.action.value}'
+
+    def asks(self, auto_approve: Iterable[str]) -> bool:
+        """
+        Whether a call waits for the user's approval.
+        """
+
+        return needs_approval(self.need, self.destructive, self.open_world, auto_approve)
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """
+    The result of one call.
+
+    Attributes:
+        ok: The tool succeeded.
+        text: Its JSON result (bounded, binary removed).
+        code: Error code when not ok.
+    """
+
+    ok:   bool
+    text: str
+    code: Optional[str] = None
+
+
+def function_schema(schema: Mapping[str, Any]) -> Dict[str, Any]:
+    """
+    A tool's input schema without `vault_id`.
+    """
+
+    shaped = copy.deepcopy(dict(schema or {'type': 'object', 'properties': {}}))
+    shaped.setdefault('type', 'object')
+    shaped.setdefault('properties', {})
+    shaped['properties'].pop('vault_id', None)
+    shaped['required'] = [name for name in shaped.get('required') or [] if name != 'vault_id']
+    shaped.pop('title', None)
+
+    return shaped
+
+
+def stripped(value: Any) -> Any:
+    """
+    A result with binary fields replaced: binary content is never sent.
+    """
+
+    if isinstance(value, dict):
+        return {key: ('[binary content not sent]' if key in BINARY_KEYS else stripped(item)) for key, item in value.items()}
+
+    if isinstance(value, list):
+        return [stripped(item) for item in value]
+
+    return value
+
+
+def bounded(text: str) -> str:
+    """
+    A result text without binary fields, cut to the result limit.
+    """
+
+    try:
+        text = json.dumps(stripped(json.loads(text)), separators=(',', ':'), default=str)
+
+    except ValueError:
+        pass
+
+    return text if len(text) <= RESULT_LIMIT else text[:RESULT_LIMIT] + '…[truncated]'
+
+
+class ProviderTools:
+    """
+    The tool registry as seen by providers.
+
+    Attributes:
+        server: The MCP server holding the registry.
+        requirements: Requirement of every tool by name.
+    """
+
+    def __init__(self, server: Any, requirements: Mapping[str, Any]):
+        self.server = server
+        self.requirements = requirements
+        self._catalog: Optional[Dict[str, Capability]] = None
+
+    async def catalog(self) -> Dict[str, Capability]:
+        """
+        Every tool that may be offered, built once.
+        """
+
+        if self._catalog is None:
+            found = {}
+
+            for tool in await self.server.list_tools():
+                need = self.requirements.get(tool.name)
+
+                if need is None or not offered(need):
+                    continue
+
+                notes = tool.annotations
+                schema = tool.input_schema or {}
+
+                found[tool.name] = Capability(
+                    name        = tool.name,
+                    need        = need,
+                    spec        = ToolSpec(tool.name, (tool.description or tool.name)[:DESCRIPTION_LIMIT], function_schema(schema)),
+                    destructive = bool(notes and notes.destructive_hint),
+                    open_world  = bool(notes and notes.open_world_hint),
+                    has_vault   = 'vault_id' in (schema.get('properties') or {}),
+                )
+
+            self._catalog = found
+
+        return self._catalog
+
+    async def allowed(self, principal: Principal, vault_id: int, allowlist: Optional[Iterable[str]] = None) -> List[Capability]:
+        """
+        The tools offered to a principal in a conversation.
+        """
+
+        names = set(allowlist) if allowlist is not None else None
+        found = []
+
+        for capability in (await self.catalog()).values():
+            resource, action = capability.need.effective(vault_id if capability.has_vault else None)
+
+            if principal.allows(resource, action) and (names is None or capability.name in names):
+                found.append(capability)
+
+        return sorted(found, key=lambda item: item.name)
+
+    async def call(self, principal: Principal, capability: Capability, arguments: Mapping[str, Any], vault_id: int) -> Outcome:
+        """
+        Run one tool under the principal through the MCP wrapper.
+        """
+
+        values = {key: value for key, value in dict(arguments or {}).items() if key != 'vault_id'}
+
+        if capability.has_vault:
+            values['vault_id'] = vault_id
+
+        with acting_as(principal):
+            try:
+                result = await self.server.call_tool(capability.name, values)
+
+            except Exception as error:
+                message = str(error).split('\n', 1)[0][:300] or type(error).__name__
+
+                return Outcome(False, json.dumps({'error': {'code': 'invalid_value', 'message': message}}), 'invalid_value')
+
+        text = ''.join(getattr(item, 'text', '') for item in getattr(result, 'content', None) or [])
+
+        if getattr(result, 'is_error', False):
+            try:
+                code = json.loads(text)['error']['code']
+
+            except (ValueError, KeyError, TypeError):
+                code = 'error'
+
+            return Outcome(False, bounded(text), code)
+
+        return Outcome(True, bounded(text))

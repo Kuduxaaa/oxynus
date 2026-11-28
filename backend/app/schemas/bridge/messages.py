@@ -15,14 +15,17 @@ from app.schemas.connections import Instant
 class MessageCreate(BridgeBody):
     """
     A new message. `streaming: true` stores it empty and open for
-    deltas (`/messages/{id}/deltas`) until it is finalized.
+    deltas (`/messages/{id}/deltas`) until it is finalized. In a
+    provider conversation, `share_sensitive` records that the user
+    approved sending its sensitive references (user messages only).
     """
 
-    type:      MessageType = MessageType.TEXT
-    content:   str = Field(default='', max_length=MAX_CONTENT)
-    refs:      List[Ref] = Field(default_factory=list, max_length=MAX_REFS)
-    task_id:   Optional[int] = Field(default=None, ge=1)
-    streaming: bool = False
+    type:            MessageType = MessageType.TEXT
+    content:         str = Field(default='', max_length=MAX_CONTENT)
+    refs:            List[Ref] = Field(default_factory=list, max_length=MAX_REFS)
+    task_id:         Optional[int] = Field(default=None, ge=1)
+    streaming:       bool = False
+    share_sensitive: bool = False
 
 
 class MessageRead(BaseModel):
@@ -42,6 +45,7 @@ class MessageRead(BaseModel):
     delivery:        Delivery
     failed_reason:   Optional[str]
     streaming:       bool
+    share_sensitive: bool = False
     attempts:        int
     created_at:      Instant
     delivered_at:    Instant

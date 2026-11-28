@@ -25,6 +25,7 @@ from app.services.intruder import IntruderServices
 from app.services.notes import NoteServices
 from app.services.reports import ReportServices
 from app.services.payloads import PayloadServices
+from app.services.providers import ProviderServices
 from app.services.proxy_service import ProxyService
 from app.services.repeater import RepeaterServices
 from app.services.scan_service import ScanService
@@ -255,6 +256,14 @@ def agent_services(session: SessionDep, container: ContainerDep) -> AgentService
     return AgentServices(session, container.bus, container.agents)
 
 
+def provider_services(session: SessionDep, container: ContainerDep) -> ProviderServices:
+    """
+    Provide the model provider services.
+    """
+
+    return ProviderServices(session, container.bus, container.agents, container.providers.state)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -278,3 +287,4 @@ Reports = Annotated[ReportServices, Depends(report_services)]
 Comparisons = Annotated[ComparerService, Depends(comparer_service)]
 Assets = Annotated[AssetServices, Depends(asset_services)]
 Connections = Annotated[AgentServices, Depends(agent_services)]
+Providers = Annotated[ProviderServices, Depends(provider_services)]

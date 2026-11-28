@@ -19,19 +19,26 @@ class AgentTokenRepository(BaseRepository[AgentToken]):
 
     async def by_lookup(self, lookup: str) -> Optional[AgentToken]:
         """
-        The token with a lookup, revoked or not.
+        The personal access token with a lookup, revoked or not (a
+        provider's internal token never authenticates).
         """
 
-        return (await self.session.execute(select(AgentToken).where(AgentToken.lookup == lookup))).scalar_one_or_none()
+        query = select(AgentToken).where(AgentToken.lookup == lookup, AgentToken.purpose == 'pat')
 
-    async def newest_first(self) -> List[AgentToken]:
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def newest_first(self, purpose: Optional[str] = 'pat') -> List[AgentToken]:
         """
-        Every token, active ones first, newest first.
+        Every token of a purpose (`pat` by default, None for all),
+        active ones first, newest first.
         """
 
-        return await self.all(
-            select(AgentToken).order_by(AgentToken.revoked_at.is_not(None), AgentToken.id.desc())
-        )
+        query = select(AgentToken).order_by(AgentToken.revoked_at.is_not(None), AgentToken.id.desc())
+
+        if purpose is not None:
+            query = query.where(AgentToken.purpose == purpose)
+
+        return await self.all(query)
 
     async def vaults_of(self, token_ids: Iterable[int]) -> Dict[int, List[int]]:
         """

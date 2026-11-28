@@ -7,14 +7,16 @@ change them. MCP tools have no way to write them, the
 service refuses writes made on an agent's behalf, and this router refuses
 requests that arrive with MCP transport headers or a bearer token (a
 client that tunnels MCP traffic, or an agent replaying its own session
-against the API).
+against the API). The MCP switch is user-only the same way.
 """
 
 from fastapi import APIRouter, Request
 
-from app.api.deps import AppSettings, Intruder
+from app.api.deps import AppSettings, Connections, ContainerDep, Intruder
+from app.core.agents.launcher import launcher
 from app.core.exceptions import PermissionDeniedError
 from app.schemas.intruder import IntruderSettings
+from app.schemas.mcp_switch import LauncherRead, McpSwitchRead, McpSwitchUpdate
 from app.schemas.settings import RedactionSettings, RedactionSettingsUpdate
 
 
@@ -89,3 +91,36 @@ async def update_intruder(payload: IntruderSettings, request: Request, intruder:
     refuse_agent_transport(request, 'intruder.agents', 'The Intruder agent policy')
 
     return await intruder.policy.set(payload)
+
+
+def switch_read(enabled: bool, request: Request, container: ContainerDep) -> McpSwitchRead:
+    """
+    The switch with this machine's launch facts.
+    """
+
+    facts = launcher(request.scope.get('server'), container.settings.API_HOST)
+
+    return McpSwitchRead(enabled=enabled, launcher=LauncherRead(**facts.__dict__))
+
+
+@router.get('/mcp', response_model=McpSwitchRead)
+async def get_mcp(request: Request, container: ContainerDep, connections: Connections) -> McpSwitchRead:
+    """
+    Whether agents may reach Phantom over MCP and the Bridge, and how a
+    local agent launches `backend/mcp_server.py` on this machine.
+    """
+
+    return switch_read(await connections.switch.enabled(), request, container)
+
+
+@router.put('/mcp', response_model=McpSwitchRead)
+async def update_mcp(payload: McpSwitchUpdate, request: Request, container: ContainerDep, connections: Connections) -> McpSwitchRead:
+    """
+    Turn MCP on or off (user only). Off closes every open agent stream
+    and refuses agents with `503 mcp_disabled`. Announces
+    `settings.updated` with key `mcp.enabled`.
+    """
+
+    refuse_agent_transport(request, 'mcp.enabled', 'The MCP switch')
+
+    return switch_read(await connections.switch.set(payload.enabled), request, container)

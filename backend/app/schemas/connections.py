@@ -103,6 +103,17 @@ class TokenIssued(BaseModel):
     plaintext: str
 
 
+class ProviderBrief(BaseModel):
+    """
+    The model provider behind a provider agent.
+    """
+
+    id:    int
+    kind:  str
+    model: Optional[str]
+    mode:  str
+
+
 class AgentRead(BaseModel):
     """
     One agent: what it declared about itself next to what its token
@@ -128,6 +139,7 @@ class AgentRead(BaseModel):
     last_seen_at:           Instant
     last_ip:                Optional[str]
     open_streams:           int
+    provider:               Optional[ProviderBrief] = None
 
 
 class AgentRename(BaseModel):

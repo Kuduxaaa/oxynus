@@ -135,8 +135,46 @@ class MessageStreamService(MessageService):
 
     async def begin_provider(self, conversation_id: int, type: MessageType = MessageType.TEXT, task_id: Optional[int] = None) -> AgentMessage:
         """
-        Open a streamed message from the conversation's provider (for the
-        Phase D provider runtime; never reachable from a request).
+        Open a streamed message from the conversation's provider (the
+        provider runtime; never reachable from a request).
+
+        Raises:
+            InvalidStateError: The conversation has no provider.
+        """
+
+        message = await self.provider_message(conversation_id, type, '', task_id, streaming=True)
+
+        self.state.streams[message.id] = ''
+
+        await self.record(EventType.MESSAGE_CREATED, message, await self.conversations.get(conversation_id))
+        await self.commit_and_publish()
+
+        return message
+
+    async def post_provider(self, conversation_id: int, type: MessageType, content: str, task_id: Optional[int] = None, refs: Optional[list] = None) -> AgentMessage:
+        """
+        Store a complete message from the conversation's provider (tool
+        calls, tool results, errors), delivered to the user at once.
+        """
+
+        message = await self.provider_message(conversation_id, type, content[:MAX_CONTENT], task_id, refs=refs)
+
+        await self.record(EventType.MESSAGE_CREATED, message, await self.conversations.get(conversation_id))
+        await self.commit_and_publish()
+
+        return message
+
+    async def provider_message(
+        self,
+        conversation_id: int,
+        type:            MessageType,
+        content:         str,
+        task_id:         Optional[int],
+        streaming:       bool = False,
+        refs:            Optional[list] = None,
+    ) -> AgentMessage:
+        """
+        Number and store a provider message in the current transaction.
 
         Raises:
             InvalidStateError: The conversation has no provider.
@@ -155,20 +193,18 @@ class MessageStreamService(MessageService):
             vault_id        = conversation.vault_id,
             seq             = seq,
             sender_kind     = 'provider',
+            sender_agent_id = conversation.agent_id,
             sender_key      = f'provider:{conversation.provider_id}',
             type            = type.value,
-            content         = '',
-            refs            = [],
+            content         = content,
+            refs            = refs or [],
             task_id         = task_id,
-            delivery        = Delivery.QUEUED.value,
-            streaming       = True,
+            delivery        = Delivery.QUEUED.value if streaming else Delivery.DELIVERED.value,
+            delivered_at    = None if streaming else now,
+            streaming       = streaming,
+            completed_at    = None if streaming else now,
         ))
 
         await self.conversations.update(conversation, {'last_seq': seq, 'last_message_at': now})
-
-        self.state.streams[message.id] = ''
-
-        await self.record(EventType.MESSAGE_CREATED, message, conversation)
-        await self.commit_and_publish()
 
         return message

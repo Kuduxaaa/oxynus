@@ -5,6 +5,7 @@
  */
 
 import { API_BASE } from '@/api/http'
+import type { McpLauncher } from '@/api/settingsTypes'
 
 export interface Snippet {
   key:   string
@@ -27,16 +28,18 @@ export function mcpUrl(origin: string, apiBase: string = API_BASE): string {
 }
 
 /**
- * Client configurations for one URL and token.
+ * Client configurations for one URL and token. Claude Code's live
+ * channel has its own steps (`claudeCode.ts`); with the launch facts the
+ * list also holds an `mcpServers` entry for clients that only launch a
+ * command, with this machine's interpreter and path filled in.
  */
-export function snippets(url: string, token: string): Snippet[] {
+export function snippets(url: string, token: string, launcher?: McpLauncher | null): Snippet[] {
   const header = `Bearer ${token}`
-
-  return [
+  const list: Snippet[] = [
     {
       key:   'claude',
-      label: 'Claude Code',
-      hint:  'Run once in a terminal.',
+      label: 'Claude Code (tools only)',
+      hint:  'Run once in a terminal. For the live channel, use Connect Claude Code below.',
       text:  `claude mcp add --transport http phantom ${url} --header "Authorization: ${header}"`,
     },
     {
@@ -51,11 +54,31 @@ export function snippets(url: string, token: string): Snippet[] {
       hint:  'For clients configured with an mcpServers object.',
       text:  JSON.stringify({ mcpServers: { phantom: { type: 'http', url, headers: { Authorization: header } } } }, null, 2),
     },
-    {
-      key:   'stdio',
-      label: 'stdio bridge',
-      hint:  'For clients that can only launch a command; run from the repository root.',
-      text:  `PHANTOM_MCP_TOKEN=${token} PHANTOM_MCP_URL=${url} python backend/mcp_server.py`,
-    },
   ]
+
+  if (launcher) {
+    list.push({
+      key:   'stdio',
+      label: 'stdio bridge (JSON)',
+      hint:  'For clients that can only launch a command. The client starts it; nothing to run by hand.',
+      text:  JSON.stringify(stdioServer(launcher, token), null, 2),
+    })
+  }
+
+  return list
+}
+
+/**
+ * An `mcpServers` entry that launches the plain stdio bridge.
+ */
+export function stdioServer(launcher: McpLauncher, token: string): Record<string, unknown> {
+  return {
+    mcpServers: {
+      phantom: {
+        command: launcher.python,
+        args:    [launcher.script],
+        env:     { PHANTOM_URL: launcher.base_url, PHANTOM_MCP_TOKEN: token },
+      },
+    },
+  }
 }

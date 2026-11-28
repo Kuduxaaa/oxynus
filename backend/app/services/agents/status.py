@@ -65,13 +65,17 @@ def agent_status(agent: Agent, token: AgentToken, now: datetime, inactive_second
 
     Returns:
         One of disconnected, connecting, connected, degraded, expired,
-        revoked.
+        revoked. A provider agent is connected while its provider is
+        enabled (Phantom reaches it; nothing connects in).
     """
 
     state = token_status(token, now)
 
     if state != 'active':
         return state
+
+    if agent.connection_type == 'provider':
+        return 'connected' if agent.status == 'connected' else 'disconnected'
 
     seen = aware(agent.last_seen_at)
 
