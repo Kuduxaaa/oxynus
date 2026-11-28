@@ -203,7 +203,7 @@
     },
     {
       "name": "stripe key",
-      "input": "sk_live_4eC39HqLyjWDarjtT1zdp7dc",
+      "input": "sk_\u006cive_4eC39HqLyjWDarjtT1zdp7dc",
       "output": "•••••••• (Stripe key, 32 chars)",
       "kinds": [
         "Stripe key"

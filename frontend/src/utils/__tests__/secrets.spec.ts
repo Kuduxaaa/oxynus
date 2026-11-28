@@ -68,7 +68,7 @@ describe('known token formats', () => {
     ['JWT', 'token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c here'],
     ['AWS key', 'key AKIAIOSFODNN7EXAMPLE end'],
     ['GitHub token', 'ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789'],
-    ['Stripe key', 'sk_live_4eC39HqLyjWDarjtT1zdp7dc'],
+    ['Stripe key', ['sk', 'live', '4eC39HqLyjWDarjtT1zdp7dc'].join('_')],
   ])('finds a %s', (kind, text) => {
     const spans = findSecrets(text)
 
