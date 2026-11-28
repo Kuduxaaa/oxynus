@@ -3,6 +3,9 @@ Proxy server lifecycle.
 
 `ProxyServer` starts and stops the listener inside a running event loop, so
 the API can embed it. `run()` is the blocking entry point of the standalone proxy (`make proxy`).
+Stopping waits at most `SHUTDOWN_TIMEOUT` seconds for requests still in
+flight (a slow upstream, an open tunnel) before cancelling them, so
+stopping the proxy or the API never waits on a client.
 """
 
 import asyncio
@@ -22,6 +25,8 @@ from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy
 
 
 logger = logging.getLogger('ph-proxy.server')
+
+SHUTDOWN_TIMEOUT = 1.0
 
 
 class ProxyServer:
@@ -82,7 +87,7 @@ class ProxyServer:
 
         await self._handler.start()
 
-        runner = web.ServerRunner(web.Server(self._handler.handle), handle_signals=False)
+        runner = web.ServerRunner(web.Server(self._handler.handle), handle_signals=False, shutdown_timeout=SHUTDOWN_TIMEOUT)
         await runner.setup()
 
         try:

@@ -4,16 +4,20 @@
  *
  * `paused` mirrors the real proxy state (not capturing into this vault means
  * paused). Intercept (hold, edit, forward, drop) is not built yet, so
- * `intercepted` is always empty.
+ * `intercepted` is always empty. Live captures are merged in batches
+ * (`api/realtimeBatch`), so a burst of traffic updates the history a few
+ * times a second instead of once per request.
  */
 
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import { toProxyEntry } from '@/api/adapters'
 import { realtime } from '@/api/realtime'
+import { onBatched } from '@/api/realtimeBatch'
 import { proxyApi } from '@/api/resources'
 import type { FlowDetail, FlowSummary, HostSummary, ProxyStatus, ReplayInput } from '@/api/types'
 import type { ProxyEntry } from '@/types'
+import { countHosts, prependFlows } from '@/utils/flowMerge'
 import { useVaultsStore } from './vaults'
 
 const PAGE_SIZE = 200
@@ -176,33 +180,28 @@ export const useProxyStore = defineStore('proxy', () => {
     status.value = m.data as ProxyStatus
   })
 
-  realtime.on('proxy.flow', (m) => {
-    if (m.vault_id === null || m.vault_id !== vaults.activeId) {
+  const captures = onBatched<FlowSummary>(realtime, 'proxy.flow', (messages) => {
+    const incoming = messages
+      .filter((m) => m.vault_id !== null && m.vault_id === vaults.activeId)
+      .map((m) => toProxyEntry(m.data))
+
+    if (!incoming.length) {
       return
     }
 
-    const entry = toProxyEntry(m.data as FlowSummary)
+    const { rows, added } = prependFlows(toRaw(items.value), incoming, MAX_ROWS)
 
-    if (items.value.some((item) => item.id === entry.id)) {
+    if (!added.length) {
       return
     }
 
-    items.value.unshift(entry)
-
-    if (items.value.length > MAX_ROWS) {
-      items.value.length = MAX_ROWS
-    }
-
-    const host = hosts.value.find((item) => item.host === entry.host)
-
-    if (host) {
-      host.count += 1
-    } else {
-      hosts.value.push({ host: entry.host, in_scope: entry.in_scope, count: 1 })
-    }
+    items.value = rows
+    countHosts(hosts.value, added.slice().reverse())
   })
 
   realtime.on('proxy.cleared', (m) => {
+    captures.flush()
+
     if (m.vault_id === vaults.activeId) {
       items.value = []
       hosts.value = []

@@ -4,9 +4,20 @@
  * Every request goes through `request`, which serialises JSON, decodes the
  * backend's uniform error body and throws `ApiError`. Components never call
  * `fetch` directly.
+ *
+ * Reads (GET) give up after `READ_TIMEOUT_MS` with an `ApiError` of code
+ * `timeout`. A backend that accepts connections but does not answer (a
+ * worker stuck in a reload) would otherwise keep requests open forever;
+ * the browser allows only six connections per host, shared with the
+ * interface's own scripts, so a few stuck reads were enough to stop the
+ * whole interface from loading anything. Writes keep no deadline unless
+ * the caller sets `timeout`, since some (a send, an export) legitimately
+ * take long.
  */
 
 export const API_BASE = '/api/v1'
+
+export const READ_TIMEOUT_MS = 30_000
 
 /**
  * Error returned by the API (or by the network).
@@ -33,6 +44,63 @@ interface RequestOptions {
   body?:    unknown
   signal?:  AbortSignal
   headers?: Record<string, string>
+  timeout?: number
+}
+
+interface Deadline {
+  signal:   AbortSignal
+  expired:  () => boolean
+  release:  () => void
+}
+
+/**
+ * A signal that aborts when the caller's signal does or when `timeout`
+ * milliseconds pass (0: never).
+ */
+function deadline(timeout: number, outer?: AbortSignal): Deadline {
+  const controller = new AbortController()
+  const relay = (): void => controller.abort(outer?.reason)
+
+  let expired = false
+
+  const timer = timeout > 0
+    ? setTimeout(() => {
+      expired = true
+      controller.abort()
+    }, timeout)
+    : undefined
+
+  if (outer?.aborted) {
+    controller.abort(outer.reason)
+  } else {
+    outer?.addEventListener('abort', relay, { once: true })
+  }
+
+  return {
+    signal:  controller.signal,
+    expired: () => expired,
+    release: () => {
+      clearTimeout(timer)
+      outer?.removeEventListener('abort', relay)
+    },
+  }
+}
+
+/**
+ * The error of a request that did not finish: a timeout, the caller's
+ * abort, a network failure while connecting, or (once answered) the
+ * error as raised.
+ */
+function failure(error: unknown, limit: Deadline, answered: boolean): unknown {
+  if (limit.expired()) {
+    return new ApiError(0, 'timeout', 'The Phantom backend did not answer in time')
+  }
+
+  if (answered || error instanceof ApiError || (error as Error).name === 'AbortError') {
+    return error
+  }
+
+  return new ApiError(0, 'network', 'Cannot reach the Phantom backend')
 }
 
 /**
@@ -91,34 +159,35 @@ async function toError(response: Response): Promise<ApiError> {
  * Perform a JSON request against the API.
  */
 export async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
-  let response: Response
-
   const json: Record<string, string> = options.body === undefined || options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
+  const limit = deadline(options.timeout ?? (method === 'GET' ? READ_TIMEOUT_MS : 0), options.signal)
+
+  let answered = false
 
   try {
-    response = await fetch(`${API_BASE}${path}${buildQuery(options.query)}`, {
+    const response = await fetch(`${API_BASE}${path}${buildQuery(options.query)}`, {
       method,
-      signal: options.signal,
+      signal: limit.signal,
       headers: { ...json, ...options.headers },
       body: options.body === undefined ? undefined : options.body instanceof FormData ? options.body : JSON.stringify(options.body),
     })
-  } catch (error) {
-    if ((error as Error).name === 'AbortError') {
-      throw error
+
+    answered = true
+
+    if (!response.ok) {
+      throw await toError(response)
     }
 
-    throw new ApiError(0, 'network', 'Cannot reach the Phantom backend')
-  }
+    if (response.status === 204) {
+      return undefined as T
+    }
 
-  if (!response.ok) {
-    throw await toError(response)
+    return (await response.json()) as T
+  } catch (error) {
+    throw failure(error, limit, answered)
+  } finally {
+    limit.release()
   }
-
-  if (response.status === 204) {
-    return undefined as T
-  }
-
-  return (await response.json()) as T
 }
 
 /**
@@ -166,7 +235,7 @@ export async function fetchText(url: string): Promise<{ text: string; headers: H
 }
 
 export const http = {
-  get: <T>(path: string, query?: Query, signal?: AbortSignal) => request<T>('GET', path, { query, signal }),
+  get: <T>(path: string, query?: Query, signal?: AbortSignal, timeout?: number) => request<T>('GET', path, { query, signal, timeout }),
   post: <T>(path: string, body?: unknown, query?: Query, headers?: Record<string, string>) =>
     request<T>('POST', path, { body: body ?? {}, query, headers }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body: body ?? {} }),

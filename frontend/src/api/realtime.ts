@@ -2,6 +2,8 @@
  * Realtime client.
  *
  * Keeps one WebSocket to `/api/v1/ws`, reconnects with exponential backoff,
+ * gives up on a connection attempt that is not open within
+ * `CONNECT_TIMEOUT_MS` (a backend that accepts but never answers),
  * re-subscribes to the current vault after every reconnect, and dispatches
  * events to handlers registered by type. Stores subscribe here; components
  * never touch the socket.
@@ -16,6 +18,7 @@ export type ConnectionState = 'connecting' | 'open' | 'closed'
 type Handler = (message: RealtimeMessage<any>) => void
 
 const MAX_BACKOFF_MS = 10_000
+const CONNECT_TIMEOUT_MS = 10_000
 const PING_INTERVAL_MS = 20_000
 const SILENCE_LIMIT_MS = PING_INTERVAL_MS * 2 + 5_000
 
@@ -30,6 +33,7 @@ export class RealtimeClient {
   private vaultId: number | null = null
   private attempts = 0
   private reconnectTimer: number | undefined
+  private connectTimer: number | undefined
   private pingTimer: number | undefined
   private lastMessageAt = 0
   private everOpened = false
@@ -56,6 +60,7 @@ export class RealtimeClient {
     this.stopped = true
 
     window.clearTimeout(this.reconnectTimer)
+    window.clearTimeout(this.connectTimer)
     window.clearInterval(this.pingTimer)
 
     this.socket?.close()
@@ -104,10 +109,19 @@ export class RealtimeClient {
     const socket = new WebSocket(this.url)
     this.socket = socket
 
+    window.clearTimeout(this.connectTimer)
+    this.connectTimer = window.setTimeout(() => {
+      if (socket.readyState === WebSocket.CONNECTING) {
+        socket.close()
+      }
+    }, CONNECT_TIMEOUT_MS)
+
     socket.onopen = () => {
       if (this.socket !== socket) {
         return
       }
+
+      window.clearTimeout(this.connectTimer)
 
       this.attempts = 0
       this.lastMessageAt = Date.now()
@@ -148,6 +162,7 @@ export class RealtimeClient {
         return
       }
 
+      window.clearTimeout(this.connectTimer)
       window.clearInterval(this.pingTimer)
       this.socket = null
 

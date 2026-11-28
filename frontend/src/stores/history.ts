@@ -7,18 +7,21 @@
  * those among loaded rows. New captures join a filtered list when they
  * match it. When a scope change re-flags stored history
  * (`proxy.rescoped`), or flows are imported (`proxy.imported`) or pruned
- * (`proxy.pruned`), the rows reload with the current filters.
+ * (`proxy.pruned`), the rows reload with the current filters. Captures
+ * join in batches, like the unfiltered history.
  */
 
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import type { WsClosedEvent } from '@/api/websocketTypes'
 import { toProxyEntry } from '@/api/adapters'
 import { realtime } from '@/api/realtime'
+import { onBatched } from '@/api/realtimeBatch'
 import { proxyApi, type FlowQuery } from '@/api/resources'
 import type { FlowSummary } from '@/api/types'
 import type { ProxyEntry } from '@/types'
 import { withoutIds } from '@/utils/flowDelete'
+import { prependFlows } from '@/utils/flowMerge'
 import { isFiltered, queryKey } from '@/utils/historyQuery'
 import { useProxyStore } from './proxy'
 import { useVaultsStore } from './vaults'
@@ -149,19 +152,26 @@ export const useHistoryStore = defineStore('history', () => {
     own.value = withoutIds(own.value, removed)
   }
 
-  realtime.on('proxy.flow', (message) => {
-    if (!filtered.value || message.vault_id !== vaults.activeId) {
+  const captures = onBatched<FlowSummary>(realtime, 'proxy.flow', (messages) => {
+    if (!filtered.value) {
       return
     }
 
-    const entry = toProxyEntry(message.data as FlowSummary)
+    const incoming = messages
+      .filter((message) => message.vault_id === vaults.activeId)
+      .map((message) => toProxyEntry(message.data))
+      .filter((entry) => accepts(entry))
 
-    if (accepts(entry) && !own.value.some((row) => row.id === entry.id)) {
-      own.value.unshift(entry)
+    const { rows, added } = prependFlows(toRaw(own.value), incoming)
+
+    if (added.length) {
+      own.value = rows
     }
   })
 
   realtime.on('proxy.cleared', (message) => {
+    captures.flush()
+
     if (message.vault_id === vaults.activeId) {
       own.value = []
     }
