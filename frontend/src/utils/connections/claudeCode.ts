@@ -51,6 +51,8 @@ export function quote(argument: string, platform: string): string {
 /**
  * The command that registers the channel in Claude Code (user scope):
  * the stdio server with `--channel`, its base URL and token embedded.
+ * The server name comes right after `add`: `--env` takes several
+ * values, so a name placed after it would be read as one more variable.
  */
 export function registerCommand(launcher: McpLauncher, token: string, permissions = false): string {
   const env = [`PHANTOM_URL=${launcher.base_url}`, `PHANTOM_MCP_TOKEN=${token}`]
@@ -62,7 +64,7 @@ export function registerCommand(launcher: McpLauncher, token: string, permission
   const flags = env.map((pair) => `--env ${quote(pair, launcher.platform)}`).join(' ')
   const program = [launcher.python, launcher.script].map((part) => quote(part, launcher.platform)).join(' ')
 
-  return `claude mcp add --scope user --transport stdio ${flags} ${SERVER_NAME} -- ${program} --channel`
+  return `claude mcp add ${SERVER_NAME} --scope user --transport stdio ${flags} -- ${program} --channel`
 }
 
 /**
@@ -77,7 +79,7 @@ export function registerCommandViaWsl(launcher: McpLauncher, token: string, perm
   const distro = launcher.wsl_distro && launcher.wsl_distro !== 'default' ? `-d ${quote(launcher.wsl_distro, 'win32')} ` : ''
   const program = [launcher.python, launcher.script].map((part) => quote(part, 'win32')).join(' ')
 
-  return `claude mcp add --scope user --transport stdio ${flags} ${SERVER_NAME} -- wsl.exe ${distro}-e ${program} --channel`
+  return `claude mcp add ${SERVER_NAME} --scope user --transport stdio ${flags} -- wsl.exe ${distro}-e ${program} --channel`
 }
 
 /**

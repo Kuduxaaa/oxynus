@@ -25,22 +25,29 @@ const TOKEN = 'phm_pat_abcdefghijkl_secret'
 describe('Claude Code channel commands', () => {
   it('registers the channel with everything embedded, quoted for the shell', () => {
     expect(registerCommand(LINUX, TOKEN)).toBe(
-      'claude mcp add --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 '
-      + `--env PHANTOM_MCP_TOKEN=${TOKEN} phantom -- /home/me/venv/bin/python3 '/home/me/phantom framework/backend/mcp_server.py' --channel`,
+      'claude mcp add phantom --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 '
+      + `--env PHANTOM_MCP_TOKEN=${TOKEN} -- /home/me/venv/bin/python3 '/home/me/phantom framework/backend/mcp_server.py' --channel`,
     )
     expect(registerCommand(WINDOWS, TOKEN)).toContain(
-      String.raw`phantom -- C:\Users\Me\AppData\Local\Programs\Python\Python312\python.exe "C:\Users\Me\Projects\phantom framework\backend\mcp_server.py" --channel`,
+      String.raw`-- C:\Users\Me\AppData\Local\Programs\Python\Python312\python.exe "C:\Users\Me\Projects\phantom framework\backend\mcp_server.py" --channel`,
     )
-    expect(registerCommand(LINUX, TOKEN, true)).toContain('--env PHANTOM_CHANNEL_PERMISSIONS=1 phantom --')
+    expect(registerCommand(LINUX, TOKEN, true)).toContain('--env PHANTOM_CHANNEL_PERMISSIONS=1 --')
     expect(registerCommand(LINUX, TOKEN)).not.toContain('PHANTOM_CHANNEL_PERMISSIONS')
+  })
+
+  it('names the server before the variadic --env options', () => {
+    for (const command of [registerCommand(LINUX, TOKEN), registerCommandViaWsl({ ...LINUX, wsl_distro: 'Ubuntu' }, TOKEN)]) {
+      expect(command.startsWith('claude mcp add phantom ')).toBe(true)
+      expect(command.slice(command.indexOf('--env'), command.indexOf(' -- '))).not.toMatch(/ phantom\b/)
+    }
   })
 
   it('offers the wsl.exe variant when the backend runs in WSL', () => {
     const wsl = { ...LINUX, wsl_distro: 'Ubuntu-24.04' }
 
     expect(registerCommandViaWsl(wsl, TOKEN)).toBe(
-      'claude mcp add --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 '
-      + `--env PHANTOM_MCP_TOKEN=${TOKEN} --env WSLENV=PHANTOM_URL:PHANTOM_MCP_TOKEN phantom -- wsl.exe -d Ubuntu-24.04 -e `
+      'claude mcp add phantom --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 '
+      + `--env PHANTOM_MCP_TOKEN=${TOKEN} --env WSLENV=PHANTOM_URL:PHANTOM_MCP_TOKEN -- wsl.exe -d Ubuntu-24.04 -e `
       + '/home/me/venv/bin/python3 "/home/me/phantom framework/backend/mcp_server.py" --channel',
     )
     expect(registerCommandViaWsl(wsl, TOKEN, true)).toContain('WSLENV=PHANTOM_URL:PHANTOM_MCP_TOKEN:PHANTOM_CHANNEL_PERMISSIONS')

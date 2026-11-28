@@ -41,7 +41,7 @@ backend:
   `WSLENV`, for example:
 
   ```powershell
-  claude mcp add --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=phm_pat_… --env WSLENV=PHANTOM_URL:PHANTOM_MCP_TOKEN phantom -- wsl.exe -d Ubuntu -e /home/you/venv/bin/python3 /mnt/c/Users/you/phantom-framework/backend/mcp_server.py --channel
+  claude mcp add phantom --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=<token> --env WSLENV=PHANTOM_URL:PHANTOM_MCP_TOKEN -- wsl.exe -d <distribution> -e <python> <checkout>/backend/mcp_server.py --channel
   ```
 
   Windows reaches a backend in WSL at `http://127.0.0.1:8000`.

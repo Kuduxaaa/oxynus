@@ -83,7 +83,7 @@ Run the registration command from Settings once. On Linux and macOS it looks
 like this (the values are this machine's):
 
 ```bash
-claude mcp add --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=phm_pat_… phantom -- /home/you/venv/bin/python3 /home/you/phantom-framework/backend/mcp_server.py --channel
+claude mcp add phantom --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=<token> -- <python> <checkout>/backend/mcp_server.py --channel
 ```
 
 On Windows the paths are Windows paths, quoted where they hold spaces. When
@@ -162,7 +162,7 @@ claude mcp remove phantom --scope user
 ```
 
 ```bash
-claude mcp add --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=phm_pat_… --env PHANTOM_CHANNEL_PERMISSIONS=1 phantom -- /home/you/venv/bin/python3 /home/you/phantom-framework/backend/mcp_server.py --channel
+claude mcp add phantom --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=<token> --env PHANTOM_CHANNEL_PERMISSIONS=1 -- <python> <checkout>/backend/mcp_server.py --channel
 ```
 
 A relayed prompt waits ten minutes in Phantom; after that the card expires
