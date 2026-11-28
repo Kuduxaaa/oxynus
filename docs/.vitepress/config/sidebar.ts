@@ -67,6 +67,15 @@ export const sidebar: DefaultTheme.Sidebar = [
     ],
   },
   {
+    text      : 'Skills',
+    collapsed : true,
+    items     : [
+      { text: 'Skills',         link: '/skills/' },
+      { text: 'Skill format',   link: '/skills/format' },
+      { text: 'Writing skills', link: '/skills/development' },
+    ],
+  },
+  {
     text      : 'Files',
     collapsed : true,
     items     : [
@@ -105,6 +114,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       },
       { text: 'Accessibility', link: '/reference/accessibility' },
       { text: 'License',       link: '/reference/license' },
+      { text: 'Third-party attributions', link: '/reference/third-party-attributions' },
       { text: 'Support',       link: '/support' },
     ],
   },
@@ -114,6 +124,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     items     : [
       { text: 'Agent workspace',       link: '/design/agent-workspace' },
       { text: 'Workspace context',     link: '/design/workspace-context' },
+      { text: 'Skills Engine',         link: '/design/skills-engine' },
       { text: 'Intruder',              link: '/design/intruder' },
       { text: 'Intruder payloads',     link: '/design/intruder-payloads' },
       { text: 'Annotations and views', link: '/design/research-annotations' },
