@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * AI & Agents overview: what the module is (two kinds of connection,
- * said once and plainly), the state at a glance (MCP server, external
+ * AI & Agents overview: the state at a glance (MCP server, external
  * agents online, model providers, approvals waiting, agent calls today)
  * and what to do next: the set-up steps with their state, then anything
- * that needs attention now. Every number comes from the backend.
+ * that needs attention now. Choosing between Standard AI and Bridge
+ * happens in the Add connection panel. Every number comes from the
+ * backend.
  */
 
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useAiComposer } from '@/composables/useAiComposer'
 import { useConnectionsStore } from '@/stores/connections'
@@ -18,8 +18,8 @@ import { useProvidersStore } from '@/stores/providers'
 import { useUiStore } from '@/stores/ui'
 import { type NextStep, attentionSteps, setupSteps } from '@/utils/connections/nextSteps'
 import type { AiTab } from '@/utils/settingsSections'
-import PAiKinds from './PAiKinds.vue'
 import PAiStats from './PAiStats.vue'
+import PAiSteps from './PAiSteps.vue'
 import './ai.css'
 
 const emit = defineEmits<{ tab: [tab: AiTab] }>()
@@ -45,6 +45,7 @@ const state = computed(() => ({
 
 const setup = computed<NextStep[]>(() => setupSteps(state.value))
 const attention = computed<NextStep[]>(() => attentionSteps(state.value))
+const doneCount = computed<number>(() => setup.value.filter((step) => step.done).length)
 
 /**
  * Do what a step offers.
@@ -74,8 +75,6 @@ onMounted(() => void connections.refresh())
 
 <template>
   <div class="p-ai-overview">
-    <PAiKinds @add="(kind) => composer.add(kind)" />
-
     <div v-if="connections.status?.dev_mode" class="p-ai-banner is-warn" role="alert">
       <PIcon name="eye" :size="16" />
       <div>
@@ -86,24 +85,21 @@ onMounted(() => void connections.refresh())
 
     <PAiStats :state="state" @tab="(next) => emit('tab', next)" @approvals="router.push('/agent')" />
 
-    <section class="p-ai-steps" aria-labelledby="p-ai-next">
-      <h2 id="p-ai-next" class="p-ai-label">Next steps</h2>
+    <section v-if="attention.length" class="p-ai-block" aria-labelledby="p-ai-attention">
+      <header class="p-ai-block__head">
+        <h2 id="p-ai-attention" class="p-ai-label">Needs you</h2>
+      </header>
 
-      <ol class="p-ai-steps__list">
-        <li v-for="(step, index) in [...attention, ...setup]" :key="step.key" class="p-ai-step" :class="{ 'is-done': step.done, 'is-urgent': !step.done && index < attention.length }">
-          <span class="p-ai-step__mark" aria-hidden="true">
-            <PIcon v-if="step.done" name="check" :size="13" />
-            <template v-else>{{ index + 1 }}</template>
-          </span>
+      <PAiSteps :steps="attention" urgent @run="run" />
+    </section>
 
-          <div class="p-ai-step__text">
-            <strong>{{ step.title }}<span v-if="step.done" class="p-ai-visually-hidden"> (done)</span></strong>
-            <span>{{ step.text }}</span>
-          </div>
+    <section class="p-ai-block" aria-labelledby="p-ai-next">
+      <header class="p-ai-block__head">
+        <h2 id="p-ai-next" class="p-ai-label">Next steps</h2>
+        <small>{{ doneCount }} of {{ setup.length }} set up</small>
+      </header>
 
-          <PButton :variant="step.done ? 'ghost' : 'secondary'" size="sm" :disabled="step.action === 'mcp' && mcp.saving" @click="run(step)">{{ step.label }}</PButton>
-        </li>
-      </ol>
+      <PAiSteps :steps="setup" :busy-key="mcp.saving ? 'mcp' : null" @run="run" />
     </section>
 
     <p class="p-ai-foot">

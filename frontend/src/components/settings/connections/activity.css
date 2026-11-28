@@ -1,0 +1,115 @@
+/*
+ * Settings → AI & Agents → Activity: one toolbar of filters over a dense
+ * audit list, one line per call (outcome, operation, agent, resource
+ * and action, vault, time). Values come from tokens.css only.
+ */
+
+.p-activity__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.p-activity__toolbar label {
+  display: inline-flex;
+}
+
+.p-activity__refresh {
+  margin-left: auto;
+}
+
+.p-activity__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.p-activity__list {
+  container-type: inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-activity__row {
+  display: grid;
+  grid-template-columns: 64px minmax(120px, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr) 64px;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  font-size: 12px;
+  color: var(--fg-faint);
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.p-activity__row:hover {
+  background: var(--hover);
+}
+
+.p-activity__row > * {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.p-activity__outcome {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: var(--r-full);
+  background: var(--sev-low-bg);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ok);
+}
+
+.p-activity__outcome.is-denied {
+  background: var(--sev-medium-bg);
+  color: var(--warn);
+}
+
+.p-activity__outcome.is-error {
+  background: var(--sev-critical-bg);
+  color: var(--err);
+}
+
+.p-activity__op {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-activity__agent {
+  color: var(--fg-subtle);
+}
+
+.p-activity__grant {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.p-activity__row time {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.p-activity__more {
+  align-self: center;
+}
+
+@container (max-width: 600px) {
+  .p-activity__row {
+    grid-template-columns: 64px minmax(0, 1.3fr) minmax(0, 1fr) 56px;
+  }
+
+  .p-activity__grant,
+  .p-activity__vault {
+    display: none;
+  }
+}

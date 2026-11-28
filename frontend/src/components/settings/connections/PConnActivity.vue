@@ -1,12 +1,15 @@
 <script setup lang="ts">
 /**
  * Activity: the audit trail, newest first, filtered by agent, vault and
- * outcome and paged with "Load older". Rows name the operation, grant,
- * vault and outcome; arguments and content are never recorded.
+ * outcome from one toolbar and paged with "Load older". Each row is one
+ * line: outcome, operation, agent, resource and action, vault and time;
+ * the error code and object references sit in its tooltip. Arguments
+ * and content are never recorded.
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PIcon from '@/components/atoms/PIcon.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import { connectionsApi } from '@/api/resources'
 import type { AuditOutcome, AuditQuery, AuditRead } from '@/api/connectionsTypes'
@@ -14,6 +17,7 @@ import { useConnectionsStore } from '@/stores/connections'
 import { useVaultsStore } from '@/stores/vaults'
 import { relative } from '@/utils/connections/expiry'
 import './connections.css'
+import './activity.css'
 
 const connections = useConnectionsStore()
 const vaults = useVaultsStore()
@@ -63,6 +67,24 @@ async function load(more = false): Promise<void> {
 }
 
 /**
+ * Who acted in a row.
+ */
+function actor(row: AuditRead): string {
+  return row.agent_name ?? (row.actor === 'user' ? 'You' : row.actor === 'dev' ? 'Development mode' : 'Unknown agent')
+}
+
+/**
+ * The details of a row that do not fit its line.
+ */
+function details(row: AuditRead): string {
+  return [
+    row.error_code ? `Error: ${row.error_code}` : '',
+    row.object_refs ? Object.entries(row.object_refs).map(([key, value]) => `${key}=${value}`).join(' ') : '',
+    row.at ? new Date(row.at).toLocaleString() : '',
+  ].filter(Boolean).join('\n')
+}
+
+/**
  * The vault name of a row.
  */
 function vaultName(id: number | null): string {
@@ -76,30 +98,25 @@ onMounted(() => void load())
 
 <template>
   <div class="p-conn-page">
-    <p class="p-conn-meta">Every agent tool call, resource read, connection and refusal, and your token changes. Kept for 90 days, at most 20,000 rows.</p>
-
-    <div class="p-activity__filters">
-      <label class="p-conn-field"><span>Agent</span><PSelect v-model="agent" :options="agentOptions" size="sm" /></label>
-      <label class="p-conn-field"><span>Vault</span><PSelect v-model="vault" :options="vaultOptions" size="sm" /></label>
-      <label class="p-conn-field"><span>Outcome</span><PSelect v-model="outcome" :options="outcomeOptions" size="sm" /></label>
-      <PButton variant="ghost" size="sm" :disabled="loading" @click="load()">Refresh</PButton>
+    <div class="p-activity__toolbar" role="toolbar" aria-label="Filter activity">
+      <label><span class="p-activity__sr">Agent</span><PSelect v-model="agent" :options="agentOptions" size="sm" /></label>
+      <label><span class="p-activity__sr">Vault</span><PSelect v-model="vault" :options="vaultOptions" size="sm" /></label>
+      <label><span class="p-activity__sr">Outcome</span><PSelect v-model="outcome" :options="outcomeOptions" size="sm" /></label>
+      <PButton class="p-activity__refresh" variant="ghost" size="sm" :disabled="loading" @click="load()">
+        <template #icon><PIcon name="refresh" :size="13" /></template>
+        Refresh
+      </PButton>
     </div>
 
     <p v-if="error" class="p-conn-error" role="alert">{{ error }} <PButton variant="ghost" size="sm" @click="load()">Retry</PButton></p>
 
     <ol v-else-if="rows.length" class="p-conn-list p-activity__list" aria-label="Audit trail">
-      <li v-for="row in rows" :key="row.id" class="p-activity__row">
+      <li v-for="row in rows" :key="row.id" class="p-activity__row" :title="details(row) || undefined">
         <span class="p-activity__outcome" :class="`is-${row.outcome}`">{{ row.outcome === 'ok' ? 'allowed' : row.outcome }}</span>
-        <div class="p-activity__main">
-          <strong class="p-conn-mono">{{ row.operation }}</strong>
-          <div class="p-conn-meta">
-            <span><b>{{ row.agent_name ?? (row.actor === 'user' ? 'You' : row.actor === 'dev' ? 'Development mode' : 'Unknown agent') }}</b></span>
-            <span v-if="row.resource">{{ row.resource }}{{ row.action ? `.${row.action}` : '' }}</span>
-            <span v-if="row.vault_id !== null">{{ vaultName(row.vault_id) }}</span>
-            <span v-if="row.error_code" class="p-conn-mono">{{ row.error_code }}</span>
-            <span v-if="row.object_refs" class="p-conn-mono">{{ Object.entries(row.object_refs).map(([key, value]) => `${key}=${value}`).join(' ') }}</span>
-          </div>
-        </div>
+        <strong class="p-activity__op">{{ row.operation }}</strong>
+        <span class="p-activity__agent">{{ actor(row) }}</span>
+        <span class="p-activity__grant">{{ row.resource ? `${row.resource}${row.action ? `.${row.action}` : ''}` : '' }}</span>
+        <span class="p-activity__vault">{{ row.vault_id !== null ? vaultName(row.vault_id) : '' }}</span>
         <time :datetime="row.at ?? undefined">{{ relative(row.at) }}</time>
       </li>
     </ol>
@@ -111,62 +128,8 @@ onMounted(() => void load())
       <span>Agent calls appear here as soon as a client uses a token.</span>
     </div>
 
-    <PButton v-if="next !== null && !error" variant="secondary" size="md" :disabled="loading" @click="load(true)">{{ loading ? 'Loading…' : 'Load older' }}</PButton>
+    <p class="p-conn-meta">Every agent tool call, resource read, connection and refusal, and your token changes. Kept for 90 days, at most 20,000 rows.</p>
+
+    <PButton v-if="next !== null && !error" class="p-activity__more" variant="secondary" size="md" :disabled="loading" @click="load(true)">{{ loading ? 'Loading…' : 'Load older' }}</PButton>
   </div>
 </template>
-
-<style scoped>
-.p-activity__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.p-activity__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.p-activity__row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-}
-
-.p-activity__outcome {
-  width: 58px;
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ok);
-}
-
-.p-activity__outcome.is-denied {
-  color: var(--warn);
-}
-
-.p-activity__outcome.is-error {
-  color: var(--err);
-}
-
-.p-activity__main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.p-activity__main strong {
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.p-activity__row time {
-  flex-shrink: 0;
-  font-size: 11.5px;
-  color: var(--fg-faint);
-}
-</style>

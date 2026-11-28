@@ -106,20 +106,30 @@ watch(() => route.query, (query) => {
 .p-settings-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .p-settings-nav__group {
-  margin: 14px 8px 4px;
-  font-size: 10.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 10px 8px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--fg-faint);
+  color: color-mix(in srgb, var(--fg-faint) 80%, transparent);
+}
+
+.p-settings-nav__group::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line-soft);
 }
 
 .p-settings-nav__group:first-child {
-  margin-top: 2px;
+  margin-top: 14px;
 }
 
 .p-settings-page {

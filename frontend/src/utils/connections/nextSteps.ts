@@ -1,10 +1,11 @@
 /**
  * What the AI & Agents overview asks the user to do next, from the real
- * state: the three set-up steps (the MCP server on, a model provider, an
- * external agent), each marked done or not, then anything that needs
- * attention now (approvals waiting, a provider whose last test failed, a
- * Bridge token nobody connected with yet). Pure, so the order and
- * wording are tested.
+ * state: the three set-up steps (the MCP server on, a model provider
+ * enabled, an external agent connected), each done only when the state
+ * says so, then anything that needs attention now (approvals waiting, a
+ * provider whose last test failed, a Bridge token nobody connected with
+ * yet). An open step offers the action that completes it; a done step
+ * offers a quiet follow-up. Pure, so the order and wording are tested.
  */
 
 import type { TokenRead } from '@/api/connectionsTypes'
@@ -13,12 +14,12 @@ import type { Provider } from '@/api/providerTypes'
 export type StepAction = 'mcp' | 'standard' | 'bridge' | 'approvals' | 'test' | 'connections'
 
 export interface NextStep {
-  key:      string
-  title:    string
-  text:     string
-  done:     boolean
-  action:   StepAction
-  label:    string
+  key:       string
+  title:     string
+  text:      string
+  done:      boolean
+  action:    StepAction
+  label:     string
   targetId?: number
 }
 
@@ -32,37 +33,98 @@ export interface OverviewState {
 }
 
 /**
+ * A count with its noun, singular or plural.
+ */
+function count(value: number, one: string, many: string): string {
+  return `${value} ${value === 1 ? one : many}`
+}
+
+/**
+ * The MCP server step: done while it is on.
+ */
+function mcpStep(state: OverviewState): NextStep {
+  return {
+    key:    'mcp',
+    title:  state.mcpOn ? 'MCP server is on' : 'Turn the MCP server on',
+    text:   state.mcpOn ? 'Agents with a token can reach Phantom. Turn it off to cut every agent at once.' : 'While it is off every external agent is refused and its open streams are closed.',
+    done:   state.mcpOn,
+    action: 'mcp',
+    label:  state.mcpOn ? 'Turn off' : 'Turn on',
+  }
+}
+
+/**
+ * The Standard AI step: done once a provider is enabled. Providers that
+ * are all disabled leave it open and point at the list to enable one.
+ */
+function standardStep(state: OverviewState): NextStep {
+  const enabled = state.providers.filter((provider) => provider.enabled).length
+
+  if (enabled) {
+    return {
+      key:    'standard',
+      title:  `${count(enabled, 'model provider', 'model providers')} ready`,
+      text:   'Chat with them from the Agent page. Add OpenAI, Anthropic, DeepSeek, Gemini, Ollama or any compatible endpoint.',
+      done:   true,
+      action: 'standard',
+      label:  'Add another',
+    }
+  }
+
+  if (state.providers.length) {
+    return {
+      key:    'standard',
+      title:  'Enable a model provider',
+      text:   `${count(state.providers.length, 'provider is', 'providers are')} set up but disabled. Enable one to chat from the Agent page.`,
+      done:   false,
+      action: 'connections',
+      label:  'Show connections',
+    }
+  }
+
+  return {
+    key:    'standard',
+    title:  'Add a model to chat with',
+    text:   'Standard AI: Phantom calls OpenAI, Anthropic, DeepSeek, Gemini, Ollama, LM Studio or any compatible endpoint.',
+    done:   false,
+    action: 'standard',
+    label:  'Add model',
+  }
+}
+
+/**
+ * The Bridge step: done only while an external agent is connected. A
+ * token without a connected agent leaves it open.
+ */
+function bridgeStep(state: OverviewState): NextStep {
+  const live = state.tokens.filter((token) => token.status === 'active').length
+
+  if (state.bridgeOnline) {
+    return {
+      key:    'bridge',
+      title:  `${count(state.bridgeOnline, 'external agent', 'external agents')} connected`,
+      text:   'Claude Code, Codex or any MCP client works with Phantom through its token and grants.',
+      done:   true,
+      action: 'bridge',
+      label:  'Add another',
+    }
+  }
+
+  return {
+    key:    'bridge',
+    title:  'Connect an external agent',
+    text:   live ? `No agent is connected right now. Start the client that holds ${live === 1 ? 'your token' : `one of your ${live} tokens`}, or connect a new one.` : 'Bridge: Claude Code, Codex or any MCP client connects with a token and works with Phantom.',
+    done:   false,
+    action: 'bridge',
+    label:  'Connect',
+  }
+}
+
+/**
  * The set-up steps, in order.
  */
 export function setupSteps(state: OverviewState): NextStep[] {
-  const live = state.tokens.filter((token) => token.status === 'active')
-
-  return [
-    {
-      key:    'mcp',
-      title:  state.mcpOn ? 'MCP server is on' : 'Turn the MCP server on',
-      text:   state.mcpOn ? 'External agents with a token can reach Phantom over MCP and the Bridge. Turn it off to cut every agent at once.' : 'While it is off every external agent is refused and its open streams are closed.',
-      done:   state.mcpOn,
-      action: 'mcp',
-      label:  state.mcpOn ? 'Turn off' : 'Turn on',
-    },
-    {
-      key:    'standard',
-      title:  state.providers.length ? `${state.providers.length} model ${state.providers.length === 1 ? 'provider' : 'providers'} ready` : 'Add a model to chat with',
-      text:   'Standard AI: Phantom calls a model (OpenAI, Anthropic, DeepSeek, Gemini, any OpenAI-compatible endpoint, Ollama or LM Studio) from the Agent page.',
-      done:   state.providers.some((provider) => provider.enabled),
-      action: 'standard',
-      label:  state.providers.length ? 'Add another' : 'Add Standard AI',
-    },
-    {
-      key:    'bridge',
-      title:  state.bridgeOnline ? `${state.bridgeOnline} external ${state.bridgeOnline === 1 ? 'agent' : 'agents'} connected` : live.length ? 'No external agent connected right now' : 'Connect an external agent',
-      text:   'Bridge: Claude Code, Codex or any MCP client connects to Phantom with a token and works with its tools.',
-      done:   live.length > 0,
-      action: 'bridge',
-      label:  live.length ? 'Add another' : 'Connect Claude Code',
-    },
-  ]
+  return [mcpStep(state), standardStep(state), bridgeStep(state)]
 }
 
 /**
@@ -78,7 +140,7 @@ export function attentionSteps(state: OverviewState): NextStep[] {
       text:   'An agent asked to do something beyond reading. Approve or deny it in the conversation.',
       done:   false,
       action: 'approvals',
-      label:  'Open Agent',
+      label:  'Review',
     })
   }
 

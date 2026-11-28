@@ -112,8 +112,15 @@ async function makeGlobal(): Promise<void> {
       </div>
     </header>
 
-    <PConnPresetPick v-model="grants" :presets="model.presets" />
-    <PConnGrantMatrix v-model="grants" :applicable="applicable" />
+    <div class="p-ai-editor__part">
+      <h4 class="p-ai-label">Preset</h4>
+      <PConnPresetPick v-model="grants" :presets="model.presets" />
+    </div>
+
+    <div class="p-ai-editor__part">
+      <h4 class="p-ai-label">Permissions</h4>
+      <PConnGrantMatrix v-model="grants" :applicable="applicable" />
+    </div>
     <PAiAutoApprove v-if="row.provider" v-model="autoApprove" :grants="grants" />
   </section>
 </template>

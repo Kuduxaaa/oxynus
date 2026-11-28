@@ -1,6 +1,6 @@
 /*
- * AI & Agents: the module head, the overview's kinds, state tiles and
- * banner. Values come from tokens.css only.
+ * AI & Agents: the module head, section rhythm and labels, the two kinds
+ * of connection and the banner. Values come from tokens.css only.
  */
 
 .p-ai {
@@ -17,14 +17,19 @@
 .p-ai__title h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--t-2xl);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tighter);
+}
+
+.p-ai__title > :last-child {
+  flex-shrink: 0;
 }
 
 .p-ai__title p {
-  margin: 6px 0 0;
-  max-width: 600px;
+  margin: 8px 0 0;
+  max-width: 560px;
   font-size: 13px;
   line-height: 1.55;
   color: var(--fg-subtle);
@@ -34,12 +39,38 @@
 .p-ai-overview {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 24px;
+}
+
+.p-ai-section {
+  container: ai-section / inline-size;
+}
+
+.p-ai-views {
+  align-self: flex-start;
+}
+
+.p-ai-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.p-ai-block__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.p-ai-block__head small {
+  font-size: 12px;
+  color: var(--fg-faint);
 }
 
 .p-ai-label {
-  margin: 0 0 10px;
-  font-size: 10.5px;
+  margin: 0;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -64,6 +95,12 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.p-ai-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .p-ai-kinds__grid {
@@ -138,77 +175,6 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--fg);
-}
-
-.p-ai-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 8px;
-}
-
-.p-ai-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 12px 14px;
-  border-radius: var(--r-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-  text-align: left;
-  transition: box-shadow var(--dur-fast) var(--ease);
-}
-
-.p-ai-stat:hover {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.p-ai-stat__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-ai-stat__label i,
-.p-ai-status i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--fg-faint);
-}
-
-.p-ai-stat.is-ok i,
-.p-ai-status.is-ok i {
-  background: var(--ok);
-}
-
-.p-ai-stat.is-warn i,
-.p-ai-status.is-warn i {
-  background: var(--accent);
-}
-
-.p-ai-stat.is-off i,
-.p-ai-status.is-fail i {
-  background: var(--err);
-}
-
-.p-ai-stat strong {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: var(--tracking-tighter);
-}
-
-.p-ai-stat.is-warn strong {
-  color: var(--accent-text);
-}
-
-.p-ai-stat small {
-  font-size: 11.5px;
-  color: var(--fg-faint);
 }
 
 .p-ai-banner {

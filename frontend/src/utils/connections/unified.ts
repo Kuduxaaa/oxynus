@@ -3,12 +3,14 @@
  * provider Phantom talks to (Standard AI) and each Bridge token an
  * external agent connects with (Bridge), with a status taken from real
  * activity or the last test, the client or model, the permission preset
- * and the last activity. Pure: built from what the stores hold.
+ * (short, for the row) and the full access summary (for its tooltip and
+ * the Access list), and the last activity. Pure: built from what the
+ * stores hold.
  */
 
-import type { AgentRead, Preset, TokenRead } from '@/api/connectionsTypes'
+import type { AgentRead, Grants, Preset, TokenRead } from '@/api/connectionsTypes'
 import type { Provider } from '@/api/providerTypes'
-import { summarize } from './grants'
+import { matchPreset, normalize, summarize } from './grants'
 import { testLine } from './providers'
 
 export type ConnectionKind = 'standard' | 'bridge'
@@ -22,6 +24,7 @@ export interface ConnectionRow {
   client:       string
   detail:       string
   status:       { text: string; tone: ConnectionTone }
+  preset:       string
   access:       string
   lastActivity: string | null
   provider:     Provider | null
@@ -44,6 +47,18 @@ function latest(...values: (string | null | undefined)[]): string | null {
 }
 
 /**
+ * The preset name of a grant set, "Custom" when edited by hand and "No
+ * access" when nothing is granted.
+ */
+export function presetName(grants: Grants, presets: Preset[]): string {
+  if (!Object.keys(normalize(grants)).length) {
+    return 'No access'
+  }
+
+  return matchPreset(grants, presets)?.label ?? 'Custom'
+}
+
+/**
  * A provider as a row.
  */
 export function providerRow(provider: Provider, agents: AgentRead[], presets: Preset[]): ConnectionRow {
@@ -57,6 +72,7 @@ export function providerRow(provider: Provider, agents: AgentRead[], presets: Pr
     client:       provider.model ?? 'No default model',
     detail:       provider.mode === 'local' ? `${provider.local_host}:${provider.local_port}` : hostOf(provider.base_url),
     status:       provider.enabled ? { text: tested.text, tone: tested.tone } : { text: 'Disabled', tone: 'off' },
+    preset:       presetName(provider.grants, presets),
     access:       summarize(provider.grants, presets) + (provider.auto_approve.length ? ` · ${provider.auto_approve.length} without asking` : ''),
     lastActivity: latest(agent?.last_seen_at, provider.last_test.at),
     provider,
@@ -81,6 +97,7 @@ export function tokenRow(token: TokenRead, agents: AgentRead[], presets: Preset[
     client:       named?.implementation ? `${named.implementation}${named.implementation_version ? ` ${named.implementation_version}` : ''}` : 'No client yet',
     detail:       token.prefix,
     status:       tokenStatus(token, Boolean(online), Boolean(degraded), own.length > 0),
+    preset:       presetName(token.grants, presets),
     access:       summarize(token.grants, presets) + (token.all_vaults ? '' : ' · limited vaults'),
     lastActivity: latest(token.last_used_at, ...own.map((agent) => agent.last_seen_at)),
     provider:     null,

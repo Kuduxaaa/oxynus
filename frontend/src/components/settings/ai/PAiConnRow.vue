@@ -1,20 +1,25 @@
 <script setup lang="ts">
 /**
  * One connection: a model provider (Standard AI) or a Bridge token with
- * the agent that connected with it. Name, type badge, status from real
- * activity or the last test, model or client, permission preset and
- * last activity; a menu to edit, test, enable, rotate, disconnect,
- * revoke or delete. Deleting and revoking ask again in the row.
+ * the agent that connected with it. The first line names it, with its
+ * type and status; the second says the model or client, the permission
+ * preset and the last activity, the full access summary and endpoint in
+ * its tooltip. The endpoint (host or token prefix) sits on the right as
+ * a mono chip. The ⋯ menu and a right click (or Shift+F10 / the menu key
+ * on the focused row) offer the same actions; deleting and revoking ask
+ * again in the row.
  */
 
-import { computed, ref } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { useAiComposer } from '@/composables/useAiComposer'
-import { useConnectionActions } from '@/composables/useConnectionActions'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useConnectionRow } from '@/composables/useConnectionRow'
 import { relative } from '@/utils/connections/expiry'
 import { type ConnectionRow, KIND_LABELS } from '@/utils/connections/unified'
+import PAiRowMenu from './PAiRowMenu.vue'
+import { openContextMenu } from './rowKeys'
 import './ai.css'
 
 interface Props {
@@ -23,83 +28,66 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const composer = useAiComposer()
-const actions = useConnectionActions()
+const { items, dead, busy, confirming, question, verb, edit, run, finish } = useConnectionRow(toRef(props, 'row'))
 
-const confirming = ref<boolean>(false)
+const element = ref<HTMLElement | null>(null)
 
-const dead = computed<boolean>(() => props.row.token !== null && props.row.token.status !== 'active')
-const online = computed<boolean>(() => props.row.agents.some((agent) => ['connected', 'connecting', 'degraded'].includes(agent.status)))
-const busy = computed<boolean>(() => actions.busy.value === props.row.key)
-
-/**
- * Open the composer on this connection.
- */
-function edit(): void {
-  if (props.row.provider) {
-    composer.editProvider(props.row.provider)
-  } else if (props.row.token) {
-    composer.editToken(props.row.token)
-  }
-}
-
-/**
- * Delete the provider or revoke the token, once confirmed.
- */
-function finish(): void {
-  confirming.value = false
-  void (props.row.provider ? actions.remove(props.row) : actions.revoke(props.row))
-}
+const active = computed<string>(() => props.row.lastActivity ? `Active ${relative(props.row.lastActivity)}` : 'No activity yet')
+const tooltip = computed<string>(() => [props.row.client, props.row.detail, props.row.access, active.value].join('\n'))
 </script>
 
 <template>
-  <article class="p-ai-row" :class="{ 'is-dead': dead, 'is-off': row.status.tone === 'off' }" :data-kind="row.kind">
-    <span class="p-ai-row__icon" aria-hidden="true"><PIcon :name="row.kind === 'standard' ? 'cpu' : 'plug'" :size="16" /></span>
+  <ContextMenu :modal="false" :disabled="dead || confirming">
+    <ContextMenuTrigger as-child>
+      <article ref="element" role="listitem" class="p-ai-row" :class="{ 'is-dead': dead, 'is-off': row.status.tone === 'off' }" :data-kind="row.kind">
+        <span class="p-ai-row__icon" aria-hidden="true"><PIcon :name="row.kind === 'standard' ? 'cpu' : 'plug'" :size="15" /></span>
 
-    <button type="button" class="p-ai-row__main" :disabled="dead" :aria-label="`Edit ${row.name}`" @click="edit">
-      <span class="p-ai-row__title">
-        <strong>{{ row.name }}</strong>
-        <span class="p-ai-kind-badge" :data-kind="row.kind">{{ KIND_LABELS[row.kind] }}</span>
-        <span class="p-ai-status" :class="`is-${row.status.tone}`"><i aria-hidden="true" />{{ row.status.text }}</span>
-      </span>
+        <button
+          type="button"
+          class="p-ai-row__main"
+          :disabled="dead"
+          :title="tooltip"
+          :aria-label="`Edit ${row.name}`"
+          @click="edit"
+          @keydown="openContextMenu($event, element)"
+        >
+          <span class="p-ai-row__title">
+            <strong>{{ row.name }}</strong>
+            <span class="p-ai-kind-badge" :data-kind="row.kind">{{ KIND_LABELS[row.kind] }}</span>
+            <span class="p-ai-status" :class="`is-${row.status.tone}`"><i aria-hidden="true" />{{ row.status.text }}</span>
+          </span>
 
-      <span class="p-ai-row__meta">
-        <span class="p-conn-mono">{{ row.client }}</span>
-        <span class="p-conn-mono">{{ row.detail }}</span>
-        <span><b>{{ row.access }}</b></span>
-        <span>{{ row.lastActivity ? `Active ${relative(row.lastActivity)}` : 'No activity yet' }}</span>
-      </span>
-    </button>
-
-    <div v-if="confirming" class="p-ai-row__confirm" role="alert">
-      <span>{{ row.provider ? 'Delete it? Its key goes, conversations stay.' : 'Revoke it? Its next request is refused.' }}</span>
-      <PButton variant="ghost" size="sm" @click="confirming = false">Keep</PButton>
-      <PButton variant="secondary" size="sm" class="p-conn-danger" :disabled="busy" @click="finish">{{ row.provider ? 'Delete' : 'Revoke' }}</PButton>
-    </div>
-
-    <DropdownMenu v-else-if="!dead">
-      <DropdownMenuTrigger as-child>
-        <button type="button" class="p-ai-row__more" :aria-label="`Actions for ${row.name}`" :disabled="busy">
-          <PIcon name="more" :size="16" />
+          <span class="p-ai-row__meta">
+            <span :class="{ 'p-conn-mono': row.kind === 'standard' }">{{ row.client }}</span>
+            <span>{{ row.preset }}</span>
+            <span>{{ active }}</span>
+          </span>
         </button>
-      </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" class="w-52">
-        <DropdownMenuItem @select="edit">{{ row.provider ? 'Edit' : 'Edit permissions' }}</DropdownMenuItem>
-
-        <template v-if="row.provider">
-          <DropdownMenuItem @select="actions.test(row)">Test connection</DropdownMenuItem>
-          <DropdownMenuItem @select="actions.enable(row, !row.provider.enabled)">{{ row.provider.enabled ? 'Disable' : 'Enable' }}</DropdownMenuItem>
-        </template>
+        <div v-if="confirming" class="p-ai-row__confirm" role="alert">
+          <span>{{ question }}</span>
+          <PButton variant="ghost" size="sm" @click="confirming = false">Keep</PButton>
+          <PButton variant="secondary" size="sm" class="p-conn-danger" :disabled="busy" @click="finish">{{ verb }}</PButton>
+        </div>
 
         <template v-else>
-          <DropdownMenuItem @select="actions.rotate(row)">Rotate token and show setup</DropdownMenuItem>
-          <DropdownMenuItem v-if="online" @select="actions.disconnect(row)">Disconnect now</DropdownMenuItem>
-        </template>
+          <code class="p-ai-chip" :title="row.kind === 'bridge' ? 'Token prefix' : 'Endpoint'">{{ row.detail }}</code>
 
-        <DropdownMenuSeparator />
-        <DropdownMenuItem class="p-conn-danger" @select="confirming = true">{{ row.provider ? 'Delete…' : 'Revoke…' }}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </article>
+          <DropdownMenu v-if="!dead">
+            <DropdownMenuTrigger as-child>
+              <button type="button" class="p-ai-row__more" :aria-label="`Actions for ${row.name}`" :disabled="busy">
+                <PIcon name="more" :size="16" />
+              </button>
+            </DropdownMenuTrigger>
+
+            <PAiRowMenu :name="row.name" :items="items" variant="dropdown" @pick="run" />
+          </DropdownMenu>
+
+          <span v-else class="p-ai-row__more" aria-hidden="true" />
+        </template>
+      </article>
+    </ContextMenuTrigger>
+
+    <PAiRowMenu :name="row.name" :items="items" variant="context" @pick="run" />
+  </ContextMenu>
 </template>

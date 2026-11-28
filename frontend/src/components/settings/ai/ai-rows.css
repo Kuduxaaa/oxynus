@@ -1,7 +1,7 @@
 /*
- * AI & Agents: the connection list toolbar and rows, the Standard AI /
- * Bridge type badge and the status dot. Values come from tokens.css
- * only.
+ * AI & Agents: the connection list toolbar and rows, the endpoint chip,
+ * the row menu label, the Standard AI / Bridge type badge and the status
+ * dot. Values come from tokens.css only.
  */
 
 .p-ai-toolbar {
@@ -10,23 +10,30 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  min-height: 32px;
+}
+
+.p-ai-list {
+  container-type: inline-size;
 }
 
 .p-ai-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 10px 10px 14px;
+  min-height: 64px;
+  padding: 0 8px 0 16px;
   transition: background var(--dur-fast) var(--ease);
 }
 
-.p-ai-row:hover {
+.p-ai-row:hover,
+.p-ai-row[data-state='open'] {
   background: var(--hover);
 }
 
 .p-ai-row.is-dead,
 .p-ai-row.is-off {
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
 .p-ai-row__icon {
@@ -41,17 +48,13 @@
   color: var(--fg-muted);
 }
 
-.p-ai-row[data-kind='bridge'] .p-ai-row__icon {
-  color: var(--accent-text);
-}
-
 .p-ai-row__main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 2px 0;
+  padding: 12px 0;
   border-radius: var(--r-1);
   text-align: left;
 }
@@ -65,27 +68,43 @@
 .p-ai-row__title {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .p-ai-row__title strong {
+  min-width: 0;
+  overflow: hidden;
   font-size: 13.5px;
   font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--fg);
 }
 
 .p-ai-row__meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  font-size: 11.5px;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
   color: var(--fg-faint);
 }
 
-.p-ai-row__meta b {
-  font-weight: 500;
+.p-ai-row__meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-ai-row__meta > span:first-child {
   color: var(--fg-subtle);
+}
+
+.p-ai-row__meta > span + span::before {
+  content: '·';
+  margin: 0 8px;
+  color: var(--line-strong);
 }
 
 .p-ai-row__confirm {
@@ -96,14 +115,36 @@
   color: var(--fg-muted);
 }
 
+.p-ai-chip {
+  flex-shrink: 0;
+  max-width: 180px;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: var(--r-1);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-faint);
+}
+
+@container (max-width: 560px) {
+  .p-ai-chip {
+    display: none;
+  }
+}
+
 .p-ai-row__more {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--r-2);
-  color: var(--fg-subtle);
+  color: var(--fg-faint);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .p-ai-row__more:hover,
@@ -112,30 +153,41 @@
   color: var(--fg);
 }
 
+.p-ai-menu__label {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-faint);
+}
+
 .p-ai-kind-badge {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  height: 19px;
+  height: 18px;
   padding: 0 7px;
   border-radius: var(--r-full);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
+  white-space: nowrap;
   color: var(--fg-subtle);
   box-shadow: inset 0 0 0 1px var(--line-strong);
-  white-space: nowrap;
-}
-
-.p-ai-kind-badge[data-kind='bridge'] {
-  color: var(--accent-text);
-  box-shadow: inset 0 0 0 1px var(--accent-strong);
 }
 
 .p-ai-status {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 11.5px;
+  white-space: nowrap;
+  color: var(--fg-faint);
+}
+
+.p-ai-status.is-ok {
   color: var(--fg-subtle);
 }
 

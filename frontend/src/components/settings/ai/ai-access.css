@@ -1,0 +1,139 @@
+/*
+ * AI & Agents: the Access tab, a list of connections on the left (name,
+ * type, the access summary on up to two lines) and the permissions of
+ * the chosen one on the right. Values come from tokens.css only.
+ */
+
+.p-ai-access {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.p-ai-access__list {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.p-ai-access__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--r-2);
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.p-ai-access__item:hover,
+.p-ai-access__item[data-state='open'] {
+  background: var(--hover);
+}
+
+.p-ai-access__item.is-on {
+  background: var(--selected);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.p-ai-access__item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.p-ai-access__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.p-ai-access__name strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+
+.p-ai-access__summary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: var(--lh-snug);
+  color: var(--fg-faint);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.p-ai-access__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.p-ai-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--r-3);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-ai-editor__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.p-ai-editor__head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.p-ai-editor__head p {
+  margin: 0;
+  font-size: 12px;
+  line-height: var(--lh-normal);
+  color: var(--fg-faint);
+}
+
+.p-ai-editor__part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@container ai-section (max-width: 680px) {
+  .p-ai-access {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .p-ai-access__list {
+    position: static;
+  }
+}

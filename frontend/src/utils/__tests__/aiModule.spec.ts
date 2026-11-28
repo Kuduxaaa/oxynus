@@ -4,6 +4,7 @@ import type { ModelInfo, Provider } from '@/api/providerTypes'
 import { discoveryBody, preferredModel } from '../connections/discovery'
 import { attentionSteps, setupSteps } from '../connections/nextSteps'
 import { draftFrom } from '../connections/providers'
+import { rowMenu } from '../connections/rowMenu'
 import { connectionRows } from '../connections/unified'
 
 const PRESETS: Preset[] = [
@@ -59,12 +60,56 @@ describe('unified connections', () => {
   })
 })
 
+describe('connection row menu', () => {
+  it('builds one list of actions per kind, reused by the ⋯ and right-click menus', () => {
+    const [provided] = connectionRows([provider({ enabled: false })], [], [], PRESETS)
+    const [online] = connectionRows([], [token()], [agent()], PRESETS)
+    const [idle] = connectionRows([], [token()], [], PRESETS)
+
+    expect(rowMenu(provided!).map((item) => item.action)).toEqual(['edit', 'test', 'enable', 'confirm'])
+    expect(rowMenu(online!).map((item) => item.action)).toEqual(['edit', 'rotate', 'disconnect', 'confirm'])
+    expect(rowMenu(idle!).map((item) => item.label)).toEqual(['Edit permissions', 'Rotate token and show setup', 'Revoke…'])
+    expect(rowMenu(connectionRows([], [token({ status: 'revoked' })], [], PRESETS, true)[0]!)).toEqual([])
+  })
+
+  it('names the preset shortly and keeps the full summary for the tooltip', () => {
+    const [row] = connectionRows([], [token({ grants: { notes: ['read'], testing: ['read', 'execute'] } })], [], PRESETS)
+
+    expect(row!.preset).toBe('Custom')
+    expect(row!.access).toBe('Custom · 3 grants · testing')
+    expect(connectionRows([], [token({ grants: {} })], [], PRESETS)[0]!.preset).toBe('No access')
+  })
+})
+
 describe('overview steps', () => {
   const base = { mcpOn: true, providers: [], tokens: [], bridgeOnline: 0, approvals: 0, waiting: [] }
 
   it('marks the set-up steps from the real state', () => {
     expect(setupSteps(base).map((step) => step.done)).toEqual([true, false, false])
-    expect(setupSteps({ ...base, mcpOn: false, providers: [provider()], tokens: [token()] }).map((step) => step.done)).toEqual([false, true, true])
+    expect(setupSteps({ ...base, mcpOn: false, providers: [provider()], tokens: [token()], bridgeOnline: 1 }).map((step) => step.done)).toEqual([false, true, true])
+  })
+
+  it('keeps the Bridge step open while no agent is connected, even with a token', () => {
+    const [, , bridge] = setupSteps({ ...base, tokens: [token()] })
+
+    expect(bridge).toMatchObject({ done: false, title: 'Connect an external agent', action: 'bridge', label: 'Connect' })
+    expect(bridge!.text).toContain('your token')
+    expect(setupSteps({ ...base, bridgeOnline: 2 })[2]).toMatchObject({ done: true, title: '2 external agents connected', label: 'Add another' })
+  })
+
+  it('counts only enabled providers and sends disabled ones to the list', () => {
+    const [, none] = setupSteps(base)
+    const [, disabled] = setupSteps({ ...base, providers: [provider({ enabled: false })] })
+    const [, ready] = setupSteps({ ...base, providers: [provider(), provider({ id: 2, enabled: false })] })
+
+    expect(none).toMatchObject({ done: false, action: 'standard', label: 'Add model' })
+    expect(disabled).toMatchObject({ done: false, title: 'Enable a model provider', action: 'connections', label: 'Show connections' })
+    expect(ready).toMatchObject({ done: true, title: '1 model provider ready', label: 'Add another' })
+  })
+
+  it('offers the switch that matches the MCP server state', () => {
+    expect(setupSteps(base)[0]).toMatchObject({ done: true, label: 'Turn off' })
+    expect(setupSteps({ ...base, mcpOn: false })[0]).toMatchObject({ done: false, title: 'Turn the MCP server on', label: 'Turn on' })
   })
 
   it('puts approvals, failing providers and unused tokens first', () => {

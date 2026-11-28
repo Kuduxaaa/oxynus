@@ -24,7 +24,7 @@ const VIEWS = [
 
 <template>
   <div class="p-ai-section">
-    <PSegmented v-model="view" :options="VIEWS" label="Activity" />
+    <PSegmented v-model="view" class="p-ai-views" :options="VIEWS" label="Activity" />
 
     <PConnActivity v-if="view === 'calls'" />
     <PConnProviderUsage v-else-if="providers.items.length" />

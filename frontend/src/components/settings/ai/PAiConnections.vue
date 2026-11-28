@@ -42,7 +42,7 @@ const FILTERS = computed(() => [
   <div class="p-ai-section">
     <PConnMcpSwitch />
 
-    <template v-if="all.length || revoked">
+    <div v-if="all.length || revoked" class="p-ai-block">
       <div class="p-ai-toolbar">
         <PSegmented v-model="filter" :options="FILTERS" label="Show" />
 
@@ -52,12 +52,12 @@ const FILTERS = computed(() => [
         </label>
       </div>
 
-      <div v-if="rows.length" class="p-conn-list" aria-label="Connections">
+      <div v-if="rows.length" class="p-conn-list p-ai-list" role="list" aria-label="Connections">
         <PAiConnRow v-for="row in rows" :key="row.key" :row="row" />
       </div>
 
       <p v-else class="p-conn-empty">Nothing of this type yet.</p>
-    </template>
+    </div>
 
     <PAiKinds v-else heading="Nothing connected yet" @add="(kind) => composer.add(kind)" />
   </div>
