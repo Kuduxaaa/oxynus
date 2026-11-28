@@ -16,12 +16,14 @@ import PFindingsTable from '@/components/findings/PFindingsTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import { useContextPart } from '@/composables/useWorkspaceContext'
 import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import type { Finding, Severity } from '@/types'
 import { searchFindings } from '@/utils/findingView'
+import { titledItem } from '@/utils/agent/contextParts'
 
 const SEV_OPTIONS = ['all', 'critical', 'high', 'medium', 'low', 'info'] as const
 
@@ -53,6 +55,17 @@ function countBy(field: 'severity' | 'status', keys: readonly string[]): Record<
 }
 
 const sevCounts = computed(() => countBy('severity', SEV_OPTIONS))
+
+useContextPart('findings', () => {
+  const inspected = findings.inspected
+
+  return {
+    open:    inspected ? [{ kind: 'finding', id: inspected.id }] : [],
+    visible: { items: filtered.value.slice(0, 50).map((item) => titledItem('finding', item.id, item.title, { severity: item.severity, status: item.status })), total: filtered.value.length },
+    filters: { severity: sev.value === 'all' ? null : sev.value, status: status.value === 'all' ? null : status.value, search: query.value.trim() || null },
+    state:   inspected ? { severity: inspected.severity, status: inspected.status } : {},
+  }
+})
 const statusCounts = computed(() => countBy('status', STATUS_OPTIONS))
 
 function record(): void {

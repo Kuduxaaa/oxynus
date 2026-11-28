@@ -19,6 +19,10 @@ import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } fr
 import type {
   AgentRead, AuditPage, AuditQuery, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate,
 } from './connectionsTypes'
+import type {
+  Approval, Conversation, ConversationCreate, ConversationPage, ConversationQuery, ConversationUpdate, Message,
+  MessageCreate, MessagePage, Task,
+} from './bridgeTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
@@ -318,4 +322,22 @@ export const connectionsApi = {
   renameAgent: (id: string, displayName: string) => http.patch<AgentRead>(`/connections/agents/${id}`, { display_name: displayName }),
   disconnectAgent: (id: string) => http.post<AgentRead>(`/connections/agents/${id}/disconnect`),
   activity: (query: AuditQuery = {}) => http.get<AuditPage>('/connections/activity', { ...query }),
+}
+
+export const bridgeApi = {
+  conversations: (query: ConversationQuery) => http.get<ConversationPage>('/bridge/conversations', { ...query }),
+  createConversation: (input: ConversationCreate) => http.post<Conversation>('/bridge/conversations', input),
+  conversation: (id: number) => http.get<Conversation>(`/bridge/conversations/${id}`),
+  updateConversation: (id: number, input: ConversationUpdate) => http.patch<Conversation>(`/bridge/conversations/${id}`, input),
+  messages: (id: number, afterSeq: number, limit: number) =>
+    http.get<MessagePage>(`/bridge/conversations/${id}/messages`, { after_seq: afterSeq, limit }),
+  send: (id: number, input: MessageCreate, key: string) =>
+    http.post<Message>(`/bridge/conversations/${id}/messages`, input, undefined, { 'Idempotency-Key': key }),
+  retry: (id: number) => http.post<Message>(`/bridge/messages/${id}/retry`),
+  tasks: (vaultId: number, conversationId?: number) => http.get<Task[]>('/bridge/tasks', { vault_id: vaultId, conversation_id: conversationId, limit: 200 }),
+  cancelTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/cancel`),
+  pauseTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/pause`),
+  resumeTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/resume`),
+  approvals: (vaultId: number) => http.get<Approval[]>('/bridge/approvals', { vault_id: vaultId, limit: 200 }),
+  decide: (id: number, decision: 'approve' | 'deny', note?: string) => http.post<Approval>(`/bridge/approvals/${id}`, { decision, note }),
 }

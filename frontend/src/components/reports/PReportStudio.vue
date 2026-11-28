@@ -10,6 +10,7 @@
 import { computed, ref, watch } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import type { Report, ReportView, SectionKind } from '@/api/reportTypes'
+import { useContextPart } from '@/composables/useWorkspaceContext'
 import { useReportReviewStore } from '@/stores/reportReview'
 import { useReportsStore } from '@/stores/reports'
 import { useUiStore } from '@/stores/ui'
@@ -45,6 +46,10 @@ const tab = useLocalStorage<PanelTab>('phantom.reports.tab', 'validation')
 
 const section = computed(() => props.report.sections.find((item) => item.id === selectedId.value) ?? null)
 const issues = computed(() => issuesBySection(review.validation))
+
+useContextPart('reports.section', () => (section.value
+  ? { open: [{ kind: 'report_section', id: section.value.id }], state: { section: section.value.kind, mode: mode.value } }
+  : { state: { mode: mode.value } }))
 
 watch(() => props.report.sections.map((item) => item.id).join(','), () => {
   if (!section.value) {

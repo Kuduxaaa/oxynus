@@ -1,7 +1,7 @@
 # Design: Agent workspace and side panel
 
-Status: **design** (Phase C). Interface for the Agent Bridge
-(`../agent-bridge.md`).
+Status: **implemented** (Phase C, uncommitted; see [What shipped](#what-shipped-phase-c)).
+Interface for the Agent Bridge (`../agents/bridge.md`).
 
 The goal is an assistant that feels part of Phantom the way Copilot feels
 part of GitHub: one place to hold longer conversations, and a panel that is
@@ -112,3 +112,65 @@ What the interface builds on ([Agent Bridge protocol](../agents/bridge-protocol.
 - Workspace context: publish with the WebSocket `context` op
   ([Design: Workspace Context Service](workspace-context.md)); the header reads the
   user's own view from `GET /bridge/context?window=`.
+
+## What shipped (Phase C)
+
+Interface code lives in `frontend/src/components/agent/`, `views/AgentView.vue`,
+the stores `agentConversations`, `agentMessages`, `agentWork`,
+`agentComposer`, `agentRoster` and `workspaceContext`, the composables
+`useAgentSession`, `useAttachToAgent`, `useOpenRef`, `useAgentCommands`,
+`useProxyContext` and `useWorkspaceContext`, and the pure helpers in
+`utils/agent/` (tested in `agentStream.spec.ts`, `agentRefs.spec.ts`,
+`agentContext.spec.ts`). Calls are `bridgeApi.*` in `api/resources.ts`.
+
+- **One store, two views.** Page and panel render the same
+  `PAgentWorkspace` from the shared stores; nothing is owned by a view, so
+  navigation and switching never interrupt a stream, a task or a draft.
+  The open conversation (per vault) and drafts are kept for the tab's life
+  (sessionStorage); the panel's width and open state are remembered.
+- **New conversations are drafts** until their first message, which
+  creates the conversation (title from the message) and moves the draft.
+  The agent is chosen in the composer's picker or by clicking an agent in
+  the sidebar; an existing conversation shows its agent.
+- **Messages**: history by `seq` (`after_seq`), merged by id where the more
+  advanced copy wins; a live `seq` past the next expected one, or a
+  reconnect, fetches what was missed. Streams are assembled from
+  `bridge.delta` by offset (repeats ignored, overlaps trimmed, a gap noted)
+  and replaced by the stored text on `message.completed`. Each send has one
+  `Idempotency-Key`; a send that never reached Phantom is retried with the
+  same key, a message Phantom marked failed through the retry route.
+- **Rows**: user text as a quiet surface with a delivery note (waiting,
+  queued while the agent is away, not delivered with Retry); agent text as
+  Markdown via `PNoteMarkdown` (secrets masked, code highlighted with
+  Copy); `tool_call`, `tool_result`, `progress`, `attachment` and approval
+  decisions as one collapsed mono line; tasks as a line with a progress bar
+  and pause, resume, cancel; approval cards with operation, what it
+  touches, the grant in words, the reason, Approve (vermillion) and Deny,
+  kept afterwards as a record. Stop (and Escape in the composer) cancels
+  the conversation's open tasks: a stream itself can only be ended by its
+  agent.
+- **Composer**: the note editor (`createNoteEditor`, source mode, with
+  extra keys and a compact theme through its new `extensions` option);
+  `[[` suggestions open above the caret; attached references are chips;
+  dropping files says Vault Files is still to come instead of pretending.
+- **Attach to conversation**: History row menu (the row or the selection),
+  request panel ("Ask agent"), the text selection menu ("Ask the agent
+  about this": a quote plus its source, also shared as the selected text of
+  the context), note row menu, finding inspector ("Ask agent"), Report
+  Studio outline rows. Each opens the panel unless the Agent page is shown.
+- **Honest states**: no agent for the vault explains connecting an
+  external agent (Create a token) and that model providers come later; the
+  sidebar states each agent's protocol limit ("MCP only: checks for
+  messages", "Bridge: live messages, streamed replies"); an archived
+  conversation offers Restore instead of a composer.
+- **Keyboard and access**: Ctrl+J, G A, palette entries (Go to Agent,
+  Show / Hide agent panel, New conversation, Attach what is open or
+  selected, Pause / resume sharing); the thread is a `log`, a polite live
+  region announces completed replies, task rows are `status`, the panel
+  edge is a keyboard-resizable separator; motion is a 6 px fade-up and
+  respects reduced motion.
+
+Deferred: drag-and-drop files (Vault Files), model providers and the
+"what will be shared" preview (Phase D), slash commands in the composer,
+per-row tool arguments as structured views (agents send Markdown today),
+unread counts.

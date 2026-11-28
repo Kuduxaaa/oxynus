@@ -125,7 +125,7 @@ function onKey(event: KeyboardEvent): void {
 
     <div v-if="isEmpty" class="p-message__empty">{{ emptyText }}</div>
 
-    <PSelectionMenu v-else>
+    <PSelectionMenu v-else :source="flowId ? { kind: 'flow', id: flowId } : null">
       <PMessageLocked v-if="locked" :secrets="secrets" :code="view.code" :wrap="wrap" :numbers="view.numbers.value" @reveal="reveal = true" />
 
       <PMessageEditor v-else-if="editable" v-model="model" :tokens="tokens" :label="label" :wrap="wrap" />

@@ -8,7 +8,9 @@
  * filter come from the proxy sidebar; the other filters are local to this
  * pane. The backend evaluates every filter, and scrolling near the end
  * loads older matching pages. Several rows can be selected for batch
- * bookmarking, tagging and deleting (always confirmed in place).
+ * bookmarking, tagging and deleting (always confirmed in place). The
+ * open request, the selection, the first rows and the filters are
+ * published to the workspace context, so an agent knows what is shown.
  */
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -22,6 +24,7 @@ import PHistoryToolbar from './PHistoryToolbar.vue'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 import { useHistoryFilters } from '@/composables/useHistoryFilters'
 import { useHistoryRowActions } from '@/composables/useHistoryRowActions'
+import { useContextPart } from '@/composables/useWorkspaceContext'
 import { isTyping, useHistorySelection } from '@/composables/useHistorySelection'
 import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useHistoryStore } from '@/stores/history'
@@ -29,6 +32,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
 import { tagIdsFromQuery } from '@/utils/annotationObjects'
+import { flowItem, historyFilters } from '@/utils/agent/contextParts'
 import type { HistoryScope } from '@/utils/historyQuery'
 
 interface Props {
@@ -78,6 +82,13 @@ const openRow = computed<ProxyEntry | undefined>(() => history.rows.find((row) =
 const total = computed<number>(() => proxy.hosts.reduce((sum, host) => sum + host.count, 0))
 
 const narrowed = computed<boolean>(() => history.filtered || statuses.value.size > 0)
+
+useContextPart('proxy.history', () => ({
+  open:      openRow.value && !selection.multi.value ? [{ kind: 'flow', id: openRow.value.id }] : [],
+  selection: { refs: selection.multi.value ? [...selection.ids.value].map((id) => ({ kind: 'flow' as const, id })) : [] },
+  visible:   { items: filtered.value.slice(0, 50).map(flowItem), total: narrowed.value ? filtered.value.length : total.value },
+  filters:   historyFilters(filters.value),
+}))
 
 function writeNote(row: ProxyEntry): void {
   proxy.select(row.id).catch(ui.fail)

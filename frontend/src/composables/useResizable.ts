@@ -18,6 +18,7 @@ export interface ResizableOptions {
   min:          number
   max:          number
   collapsible?: boolean
+  collapsed?:   boolean
 }
 
 export interface Resizable {
@@ -55,7 +56,7 @@ const COLLAPSE_AT = 0.7
 export function useResizable(key: string, options: ResizableOptions): Resizable {
   const stored = useLocalStorage<PanelPreference>(
     `phantom.panel.${key}`,
-    { size: options.initial, collapsed: false },
+    { size: options.initial, collapsed: Boolean(options.collapsed) },
     { mergeDefaults: true },
   )
 

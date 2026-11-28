@@ -29,9 +29,10 @@ export class ApiError extends Error {
 type Query = Record<string, string | number | boolean | null | undefined | Array<string | number>>
 
 interface RequestOptions {
-  query?: Query
-  body?: unknown
-  signal?: AbortSignal
+  query?:   Query
+  body?:    unknown
+  signal?:  AbortSignal
+  headers?: Record<string, string>
 }
 
 /**
@@ -92,11 +93,13 @@ async function toError(response: Response): Promise<ApiError> {
 export async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
   let response: Response
 
+  const json: Record<string, string> = options.body === undefined || options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
+
   try {
     response = await fetch(`${API_BASE}${path}${buildQuery(options.query)}`, {
       method,
       signal: options.signal,
-      headers: options.body === undefined || options.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
+      headers: { ...json, ...options.headers },
       body: options.body === undefined ? undefined : options.body instanceof FormData ? options.body : JSON.stringify(options.body),
     })
   } catch (error) {
@@ -164,7 +167,8 @@ export async function fetchText(url: string): Promise<{ text: string; headers: H
 
 export const http = {
   get: <T>(path: string, query?: Query, signal?: AbortSignal) => request<T>('GET', path, { query, signal }),
-  post: <T>(path: string, body?: unknown, query?: Query) => request<T>('POST', path, { body: body ?? {}, query }),
+  post: <T>(path: string, body?: unknown, query?: Query, headers?: Record<string, string>) =>
+    request<T>('POST', path, { body: body ?? {}, query, headers }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body: body ?? {} }),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, { body }),
   delete: <T = void>(path: string) => request<T>('DELETE', path),

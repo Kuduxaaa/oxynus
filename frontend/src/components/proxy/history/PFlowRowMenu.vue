@@ -4,7 +4,7 @@
  * repeater, Intruder, replay, compare, scan the host, bookmark, tag or annotate
  * (for every selected row when several are selected), copy as URL or
  * cURL, export as HAR (the row, or the selection), change or filter by
- * the host's scope, and delete (the row, or the selection; confirmed in
+ * the host's scope, attach to the agent conversation, and delete (the row, or the selection; confirmed in
  * place). Must sit inside the table's `ContextMenu`.
  */
 
@@ -17,6 +17,7 @@ import {
   ContextMenuSeparator,
   ContextMenuShortcut,
 } from '@/components/ui/context-menu'
+import { useAttachToAgent } from '@/composables/useAttachToAgent'
 import { useFlowActions } from '@/composables/useFlowActions'
 import { useHarExport } from '@/composables/useHarExport'
 import { useFlowDeleteStore } from '@/stores/flowDelete'
@@ -39,6 +40,14 @@ const emit = defineEmits<{
 }>()
 
 const actions = useFlowActions()
+const agent = useAttachToAgent()
+
+/**
+ * Attach the row (or the selected rows) to the open conversation.
+ */
+function attach(): void {
+  agent.attach(props.targets.map((entry) => ({ kind: 'flow', id: entry.id, label: `${entry.method} ${entry.host}${entry.path}`.slice(0, 120) })))
+}
 
 const intruder = useIntruderStore()
 const flowDelete = useFlowDeleteStore()
@@ -91,6 +100,11 @@ function settleFocus(event: Event): void {
     <ContextMenuItem @select="emit('compare', row)">
       <PIcon name="layers" :size="14" />
       Compare
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="attach">
+      <PIcon name="agent" :size="14" />
+      {{ targets.length > 1 ? `Attach ${targets.length} to conversation` : 'Attach to conversation' }}
     </ContextMenuItem>
 
     <ContextMenuItem @select="actions.scanHost(row)">

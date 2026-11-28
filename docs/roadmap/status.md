@@ -170,8 +170,17 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   Service backend (WebSocket `context` op, per-agent view filtered by
   grants and vaults, redacted, untrusted); 5 MCP tools and
   `phantom://bridge/inbox` (136 tools, 8 resources); reference client.
-  Agent page and panel are Phase C. See `docs/agents/bridge-protocol.md`,
-  `docs/agents/bridge-routes.md`, `docs/design/workspace-context.md`.
+  See `docs/agents/bridge-protocol.md`, `docs/agents/bridge-routes.md`,
+  `docs/design/workspace-context.md`.
+- Agent workspace (Agent Bridge Phase C, uncommitted): the Agent page
+  (`/agent`, `G A`) and the agent panel on every page (Ctrl+J), two views
+  of one conversation store; streamed Markdown replies, tool and task
+  rows, approval cards, delivery states with Retry, `[[` mentions and
+  "Attach to conversation" from History, the request panel, text
+  selections, notes, findings and Report Studio; the interface publishes
+  the Workspace Context of each window and shows what the agent sees with
+  a pause switch. Model providers are a later phase (Phase D). See
+  `docs/design/agent-workspace.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---

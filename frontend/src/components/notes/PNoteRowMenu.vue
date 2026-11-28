@@ -19,6 +19,7 @@ import {
   ContextMenuSubTrigger,
 } from '@/components/ui/context-menu'
 import type { NoteSummary } from '@/api/notesTypes'
+import { useAttachToAgent } from '@/composables/useAttachToAgent'
 import { useNoteExport } from '@/composables/useNoteExport'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useNotesStore } from '@/stores/notes'
@@ -40,6 +41,7 @@ const notes = useNotesStore()
 const folders = useNoteFoldersStore()
 const ui = useUiStore()
 const exporter = useNoteExport()
+const agent = useAttachToAgent()
 
 const folderName = ref<string>('')
 
@@ -90,6 +92,9 @@ async function copyLink(): Promise<void> {
     <ContextMenuItem @select="emit('rename')">
       <PIcon name="decoder" :size="14" /> Rename
       <ContextMenuShortcut>F2</ContextMenuShortcut>
+    </ContextMenuItem>
+    <ContextMenuItem @select="agent.attach([{ kind: 'note', id: note.id, label: note.title }])">
+      <PIcon name="agent" :size="14" /> Attach to conversation
     </ContextMenuItem>
     <ContextMenuItem @select="notes.change(note.id, { pinned: !note.pinned }, note.pinned ? 'Unpinned' : 'Pinned')">
       <PIcon name="star" :size="14" /> {{ note.pinned ? 'Unpin' : 'Pin' }}

@@ -1,0 +1,103 @@
+/*
+ * The agent panel: a second sheet on the right of the workspace, the
+ * same surface and edge as the main sheet, sliding in like the side
+ * panels.
+ */
+
+.p-agent-panel {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 10px 10px 10px 0;
+  border-radius: var(--r-4);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 24px 60px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  animation: p-agent-panel-in var(--dur-slow) var(--ease-out);
+}
+
+.p-agent-panel.is-dragging {
+  transition: none;
+}
+
+@keyframes p-agent-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-agent-panel {
+    animation: none;
+  }
+}
+
+.p-agent-panel__head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 0 8px 0 10px;
+  box-shadow: inset 0 -1px 0 var(--line-soft);
+}
+
+.p-agent-panel__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.p-agent-panel__title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-agent-panel__title:hover {
+  background: var(--hover);
+}
+
+.p-agent-panel__spacer {
+  flex: 1;
+}
+
+.p-agent-panel__icon {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--fg-subtle);
+}
+
+.p-agent-panel__icon:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-agent-panel__label {
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-agent-panel__item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

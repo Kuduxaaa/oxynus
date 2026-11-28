@@ -5,12 +5,16 @@
  *
  * Every selection can be copied. A URL, host, wildcard domain or IP gets
  * scope actions for the active vault, applied by the backend. Any
- * selection can be sent to the offline Decoder. Further
+ * selection can be sent to the offline Decoder, or quoted to the agent
+ * (attached to the open conversation and shared as the selected text of
+ * the workspace context, with its `source`, exactly as shown). Further
  * actions (payload collections) plug in through the `actions` slot,
  * which receives the classified selection.
  */
 
 import { ref } from 'vue'
+import type { BridgeRef } from '@/api/bridgeTypes'
+import { useAttachToAgent } from '@/composables/useAttachToAgent'
 import PIcon from '../atoms/PIcon.vue'
 import {
   ContextMenu,
@@ -28,7 +32,16 @@ import { useVaultsStore } from '@/stores/vaults'
 import { hasMaskedSecret } from '@/utils/payloads'
 import { classifySelection, selectedText, type SelectionInfo } from '@/utils/selection'
 
+interface Props {
+  source?: BridgeRef | null
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  source: null,
+})
+
 const root = ref<HTMLElement | null>(null)
+const agent = useAttachToAgent()
 const selection = ref<SelectionInfo | null>(null)
 
 const actions = useFlowActions()
@@ -96,6 +109,15 @@ function toDecoder(): void {
   }
 }
 
+/**
+ * Quote the selection, exactly as shown, to the agent.
+ */
+function toAgent(): void {
+  if (selection.value) {
+    agent.attachText(selection.value.text, props.source)
+  }
+}
+
 function inScope(host: string): boolean {
   return Boolean(vaults.active?.scope_rules.in.includes(host))
 }
@@ -120,6 +142,11 @@ function inScope(host: string): boolean {
       <ContextMenuItem @select="toDecoder">
         <PIcon name="decoder" :size="14" />
         Send to Decoder
+      </ContextMenuItem>
+
+      <ContextMenuItem @select="toAgent">
+        <PIcon name="agent" :size="14" />
+        Ask the agent about this
       </ContextMenuItem>
 
       <template v-if="selection.host">

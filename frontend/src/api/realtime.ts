@@ -84,6 +84,20 @@ export class RealtimeClient {
     return () => this.handlers.get(type)?.delete(handler)
   }
 
+  /**
+   * Send a client operation (the workspace context); false when the
+   * socket is not open, so the caller can send again after reconnecting.
+   */
+  publish(payload: Record<string, unknown>): boolean {
+    if (this.socket?.readyState !== WebSocket.OPEN) {
+      return false
+    }
+
+    this.socket.send(JSON.stringify(payload))
+
+    return true
+  }
+
   private open(): void {
     this.state.value = 'connecting'
 

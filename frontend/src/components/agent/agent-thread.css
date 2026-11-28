@@ -1,0 +1,188 @@
+/*
+ * The conversation column of the Agent page and panel: a calm measure,
+ * user messages as quiet surfaces, agent text as reading prose, tool
+ * activity and progress as mono one-liners, approval cards. Messages
+ * fade up 6px on arrival; nothing moves with reduced motion.
+ */
+
+.p-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.p-thread__column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 28px 24px;
+}
+
+.p-thread.is-compact .p-thread__column {
+  gap: 14px;
+  padding: 18px 16px 16px;
+}
+
+.p-turn {
+  animation: p-turn-in var(--dur-slow) var(--ease-out);
+}
+
+@keyframes p-turn-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-turn {
+    animation: none;
+  }
+}
+
+.p-turn__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--fg-subtle);
+}
+
+.p-turn__head strong {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-turn__time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-turn--user .p-turn__body {
+  padding: 10px 14px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.p-turn__md {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.p-turn__md :where(ol) {
+  list-style: decimal;
+}
+
+.p-turn__md :where(ul) {
+  list-style: disc;
+}
+
+.p-turn__md :where(li)::marker {
+  color: var(--fg-faint);
+}
+
+.p-turn__md > :first-child {
+  margin-top: 0;
+}
+
+.p-turn__md > :last-child {
+  margin-bottom: 0;
+}
+
+.p-turn__md.is-streaming > :last-child:not(ol, ul)::after,
+.p-turn__md.is-streaming > :is(ol, ul):last-child > li:last-child::after,
+.p-turn__caret {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: p-caret 1s steps(2, start) infinite;
+}
+
+@keyframes p-caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-turn__md.is-streaming > :last-child:not(ol, ul)::after,
+  .p-turn__md.is-streaming > :is(ol, ul):last-child > li:last-child::after,
+  .p-turn__caret {
+    animation: none;
+  }
+}
+
+.p-turn__refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.p-turn__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-turn__meta.is-failed {
+  color: var(--err);
+}
+
+.p-turn__link {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.p-turn__link:hover {
+  text-decoration-color: var(--fg);
+}
+
+.p-turn__gap {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-turn--error .p-turn__body {
+  padding: 10px 14px;
+  border-radius: var(--r-3);
+  box-shadow: inset 2px 0 0 var(--err);
+  background: color-mix(in srgb, var(--err) 7%, transparent);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--fg);
+  white-space: pre-wrap;
+}
+
+.p-turn--system {
+  font-size: 12px;
+  color: var(--fg-faint);
+  text-align: center;
+}

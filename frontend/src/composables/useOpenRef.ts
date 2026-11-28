@@ -1,0 +1,42 @@
+/**
+ * Open a research reference from a conversation in its own module: the
+ * kinds a note link opens go through `useOpenObject`, reports through
+ * Report Studio; anything Phantom cannot show yet says so.
+ */
+
+import { useRouter } from 'vue-router'
+import type { BridgeRef } from '@/api/bridgeTypes'
+import { useOpenObject } from '@/composables/useOpenObject'
+import { useUiStore } from '@/stores/ui'
+import { kindName, noteKind } from '@/utils/agent/refs'
+
+export function useOpenRef() {
+  const router = useRouter()
+  const openObject = useOpenObject()
+  const ui = useUiStore()
+
+  return function open(ref: BridgeRef): void {
+    const kind = noteKind(ref)
+    const id = Number(ref.id)
+
+    if (kind && Number.isInteger(id)) {
+      openObject(kind, id)
+
+      return
+    }
+
+    if (ref.kind === 'report' && Number.isInteger(id)) {
+      void router.push({ path: '/reports', query: { report: String(id) } })
+
+      return
+    }
+
+    if (ref.kind === 'report_section') {
+      void router.push('/reports')
+
+      return
+    }
+
+    ui.notify(`${kindName(ref.kind)} #${ref.id} cannot be opened from a conversation yet`)
+  }
+}

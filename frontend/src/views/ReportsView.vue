@@ -14,6 +14,9 @@ import PReportsEmpty from '@/components/reports/PReportsEmpty.vue'
 import PReportsSidebar from '@/components/reports/PReportsSidebar.vue'
 import type { ReportTemplateName } from '@/api/reportTypes'
 import { useFindingsStore } from '@/stores/findings'
+import { useContextPart } from '@/composables/useWorkspaceContext'
+import { titledItem } from '@/utils/agent/contextParts'
+import { maskText } from '@/utils/secrets'
 import { useReportsStore } from '@/stores/reports'
 
 const route = useRoute()
@@ -22,6 +25,10 @@ const reports = useReportsStore()
 const findings = useFindingsStore()
 
 const creating = ref<boolean>(false)
+
+useContextPart('reports', () => (reports.active
+  ? { page: 'reports/editor', open: [{ kind: 'report', id: reports.active.id }], state: { title: maskText(reports.active.title), status: reports.active.status, audience: reports.active.audience } }
+  : { visible: { items: reports.reports.slice(0, 50).map((item) => titledItem('report', item.id, item.title, { status: item.status })), total: reports.reports.length } }))
 const startTemplate = ref<ReportTemplateName | null>(null)
 
 function openFromRoute(): void {

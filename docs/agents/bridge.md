@@ -71,8 +71,9 @@ the page never bypasses permissions.
 
 ## Phase B: deferred
 
-- The Agent page and panel (Phase C) and the interface composable that
-  publishes the workspace context.
+- The Agent page and panel and the interface composable that publishes
+  the workspace context: built in Phase C
+  ([Design: Agent workspace](../design/agent-workspace.md)).
 - Providers (Phase D): conversations with `provider_id` exist and the
   streaming service API is ready; nothing calls a provider yet. Approvals
   are recorded and decided but do not yet gate MCP tools or function

@@ -3,14 +3,16 @@
  * Top-level application chrome: navigation rail, routed page (sidebar and
  * workspace sheet), global command palette, dialogs and toasts.
  *
- * Connects the realtime channel and loads the workspace on start. When the
- * backend cannot be reached it says so instead of showing an empty app.
- * Ctrl/Cmd+K toggles the palette, Ctrl/Cmd+B the sidebar; Escape closes
- * the palette or the finding inspector.
+ * Connects the realtime channel, publishes this window's workspace
+ * context and loads the workspace on start. When the backend cannot be
+ * reached it says so instead of showing an empty app. Ctrl/Cmd+K toggles
+ * the palette, Ctrl/Cmd+B the sidebar, Ctrl/Cmd+J the agent panel (on
+ * every page but the Agent page, which shows the same conversation);
+ * Escape closes the palette or the finding inspector.
  */
-import { onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { MotionConfig } from 'motion-v'
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import { realtime } from '@/api/realtime'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
@@ -24,18 +26,39 @@ import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
 import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
 import PNewSignatureModal from '@/components/organisms/PNewSignatureModal.vue'
 import PTagManager from '@/components/annotations/PTagManager.vue'
+import PAgentPanel from '@/components/agent/PAgentPanel.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
-import { useSidebarPanel } from '@/composables/usePanels'
+import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
+import { useWorkspaceContextPublisher } from '@/composables/useWorkspaceContext'
 
 const ui = useUiStore()
 const vaults = useVaultsStore()
 const findings = useFindingsStore()
 const proxy = useProxyStore()
 const sidebar = useSidebarPanel()
+const agentPanel = useAgentPanel()
+const route = useRoute()
+
+const onAgentPage = computed<boolean>(() => route.path === '/agent')
+const routed = computed<boolean>(() => route.matched.length > 0)
+
+useWorkspaceContextPublisher()
+
+useKeybinding(
+  'j',
+  (event) => {
+    event.preventDefault()
+
+    if (!onAgentPage.value) {
+      agentPanel.toggle()
+    }
+  },
+  { metaOrCtrl: true },
+)
 
 useKeybinding(
   'k',
@@ -110,6 +133,7 @@ function closeDialog(open: boolean): void {
             <RouterView v-slot="{ Component }">
               <component :is="Component" :key="vaults.activeId ?? 0" />
             </RouterView>
+            <PAgentPanel v-if="routed && !onAgentPage" />
           </template>
         </div>
 

@@ -2,13 +2,15 @@
 /**
  * Summary on top of the exchange detail: method and URL, status, timing,
  * size and how the request was made, with the actions that reuse it
- * (Repeater, Intruder, Replay, copy as cURL with secrets redacted), and
+ * (Repeater, Intruder, Replay, copy as cURL with secrets redacted, attach
+ * to the agent conversation), and
  * delete, confirmed in place like every delete in the history.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PButton from '@/components/atoms/PButton.vue'
+import { useAttachToAgent } from '@/composables/useAttachToAgent'
 import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useIntruderStore } from '@/stores/intruder'
 import { useUiStore } from '@/stores/ui'
@@ -30,6 +32,7 @@ const emit = defineEmits<{ repeat: [send: boolean] }>()
 const ui = useUiStore()
 const intruder = useIntruderStore()
 const flowDelete = useFlowDeleteStore()
+const agent = useAttachToAgent()
 
 const statusClass = computed<string>(() => `tok-status-${String(props.request.status)[0] ?? '0'}`)
 
@@ -82,6 +85,9 @@ async function copyCurl(): Promise<void> {
       </PButton>
       <PButton size="sm" variant="ghost" :disabled="!flow" @click="copyCurl">
         <template #icon><PIcon name="copy" :size="12" /></template>cURL
+      </PButton>
+      <PButton size="sm" variant="ghost" title="Attach this request to the agent conversation" @click="agent.attach([{ kind: 'flow', id: request.id, label: `${request.method} ${request.host}${request.path}`.slice(0, 120) }])">
+        <template #icon><PIcon name="agent" :size="12" /></template>Ask agent
       </PButton>
       <button type="button" class="p-detail__delete" title="Delete this request" aria-label="Delete this request" @click="flowDelete.ask([request.id])">
         <PIcon name="trash" :size="13" />

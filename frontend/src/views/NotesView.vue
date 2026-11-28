@@ -13,6 +13,9 @@ import PNoteEditor from '@/components/notes/PNoteEditor.vue'
 import PNoteGraph from '@/components/notes/PNoteGraph.vue'
 import PNotesSidebar from '@/components/notes/PNotesSidebar.vue'
 import type { NoteTemplate } from '@/api/notesTypes'
+import { useContextPart } from '@/composables/useWorkspaceContext'
+import { outline, titledItem } from '@/utils/agent/contextParts'
+import { maskText } from '@/utils/secrets'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useNotesStore } from '@/stores/notes'
@@ -32,6 +35,17 @@ function openFromRoute(): void {
 }
 
 const graph = computed<boolean>(() => route.query.view === 'graph')
+
+useContextPart('notes', () => {
+  const note = notes.active
+
+  return {
+    page:    graph.value ? 'notes/graph' : 'notes',
+    open:    note ? [{ kind: 'note', id: note.id }] : [],
+    visible: { items: notes.notes.slice(0, 50).map((item) => titledItem('note', item.id, item.title)), total: notes.notes.length },
+    state:   note ? { title: maskText(note.title), outline: outline(note.body) } : {},
+  }
+})
 
 function closeGraph(): void {
   const { view: _view, ...query } = route.query

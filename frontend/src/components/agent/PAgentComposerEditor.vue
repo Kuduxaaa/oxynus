@@ -1,0 +1,152 @@
+<script setup lang="ts">
+/**
+ * The composer's writing surface: the notes' CodeMirror editor in source
+ * mode, so `[[` mentions of requests, findings, notes and targets work
+ * as in a note (suggestions open above the caret). Enter sends,
+ * Shift+Enter starts a new line, Escape stops running work.
+ */
+
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { insertNewlineAndIndent } from '@codemirror/commands'
+import { Prec } from '@codemirror/state'
+import { EditorView, keymap } from '@codemirror/view'
+import { useLinkSuggestions, type LinkSuggestion } from '@/composables/useLinkSuggestions'
+import { createNoteEditor, type NoteEditor } from '@/utils/notes/live/editor'
+import { formatRef, linkQueryAt, type LinkQuery } from '@/utils/notes/links'
+import PNoteSuggest from '@/components/notes/PNoteSuggest.vue'
+
+interface Props {
+  placeholder: string
+}
+
+const props = defineProps<Props>()
+
+const text = defineModel<string>({ required: true })
+
+const emit = defineEmits<{ submit: []; escape: [] }>()
+
+const host = ref<HTMLElement | null>(null)
+const view = shallowRef<EditorView | null>(null)
+const context = ref<LinkQuery | null>(null)
+const highlighted = ref<number>(0)
+const dismissed = ref<boolean>(false)
+const caret = ref<{ left: number; bottom: number }>({ left: 0, bottom: 0 })
+
+const { items, loading } = useLinkSuggestions(context, ref(null))
+
+let editor: NoteEditor | null = null
+
+const compact = Prec.highest(EditorView.theme({
+  '&':            { fontSize: '14px', color: 'var(--fg)' },
+  '.cm-scroller': { fontFamily: 'var(--font-sans)', lineHeight: '1.6', maxHeight: '220px', overflow: 'auto' },
+  '.cm-content':  { padding: '0', minHeight: '22px', fontFamily: 'var(--font-sans)' },
+}))
+
+const keys = Prec.highest(keymap.of([
+  { key: 'Enter', run: () => (emit('submit'), true) },
+  { key: 'Shift-Enter', run: insertNewlineAndIndent },
+  { key: 'Escape', run: () => (emit('escape'), true) },
+]))
+
+function track(target: EditorView): void {
+  const main = target.state.selection.main
+  const next = target.hasFocus && main.empty ? linkQueryAt(target.state.doc.toString(), main.head) : null
+
+  if (JSON.stringify(next) !== JSON.stringify(context.value)) {
+    context.value = next
+    highlighted.value = 0
+    dismissed.value = false
+  }
+
+  const coords = target.coordsAtPos(main.head)
+  const frame = host.value?.getBoundingClientRect()
+
+  if (coords && frame) {
+    caret.value = { left: Math.max(0, coords.left - frame.left - 12), bottom: frame.bottom - coords.top + 8 }
+  }
+}
+
+function choose(item: LinkSuggestion): void {
+  const target = view.value
+  const current = context.value
+
+  if (!target || !current || !item.kind) {
+    return
+  }
+
+  const head = target.state.selection.main.head
+  const insert = item.id === null ? `[[${item.kind}:` : formatRef(item.kind, item.id)
+  const rest = target.state.sliceDoc(head, head + 220).match(/^[^\s\]]*\]\]/)?.[0].length ?? 0
+
+  target.dispatch({ changes: { from: current.start, to: head + rest, insert }, selection: { anchor: current.start + insert.length } })
+  target.focus()
+}
+
+/**
+ * Suggestion keys, caught before the editor's own Enter and Escape.
+ */
+function onKey(event: KeyboardEvent): void {
+  if (!context.value || dismissed.value || !items.value.length || !['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) {
+    return
+  }
+
+  event.preventDefault()
+  event.stopPropagation()
+
+  if (event.key === 'Escape') {
+    dismissed.value = true
+  } else if (event.key === 'Enter' || event.key === 'Tab') {
+    choose(items.value[highlighted.value]!)
+  } else {
+    highlighted.value = (highlighted.value + (event.key === 'ArrowDown' ? 1 : -1) + items.value.length) % items.value.length
+  }
+}
+
+onMounted(() => {
+  editor = createNoteEditor(host.value!, {
+    doc:         text.value,
+    mode:        'source',
+    placeholder: props.placeholder,
+    label:       'Message to the agent',
+    extensions:  [keys, compact],
+    onChange:    (value) => (text.value = value),
+    onCaret:     track,
+    onOpenRef:   () => undefined,
+  })
+
+  view.value = editor.view
+})
+
+watch(text, (value) => editor?.setDoc(value))
+
+onBeforeUnmount(() => editor?.destroy())
+
+defineExpose({ focus: () => editor?.view.focus() })
+</script>
+
+<template>
+  <div class="p-cedit" @keydown.capture="onKey" @focusout="dismissed = true">
+    <div ref="host" class="p-cedit__host" />
+
+    <PNoteSuggest
+      v-if="context && !dismissed"
+      class="p-cedit__suggest"
+      :style="{ left: `${caret.left}px`, bottom: `${caret.bottom}px`, top: 'auto' }"
+      :items="items"
+      :loading="loading"
+      :highlighted="highlighted"
+      @choose="choose"
+      @hover="(index) => (highlighted = index)"
+    />
+  </div>
+</template>
+
+<style scoped>
+.p-cedit {
+  position: relative;
+}
+
+.p-cedit__host {
+  min-height: 22px;
+}
+</style>

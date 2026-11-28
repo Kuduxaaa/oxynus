@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * One section in the outline: drag handle, kind icon, title with its
- * kind (or `F-01` for a finding), the validation dot, open comments, the
- * include toggle and delete (asked in the row: Enter deletes, Escape
+ * kind (or `F-01` for a finding), the validation dot, open comments,
+ * attach to the agent conversation, the include toggle and delete (asked in the row: Enter deletes, Escape
  * keeps). Keys on the row: Up/Down move between sections, Alt+Up/Down
  * move this section, Delete asks to delete it.
  */
@@ -10,6 +10,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { ReportSection } from '@/api/reportTypes'
+import { useAttachToAgent } from '@/composables/useAttachToAgent'
 import { SECTION_KINDS } from '@/utils/reports/kinds'
 import { sectionLevel, type SectionIssues } from '@/utils/reports/validation'
 
@@ -24,6 +25,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const agent = useAttachToAgent()
 
 const emit = defineEmits<{
   select:  []
@@ -95,11 +98,14 @@ function onKey(event: KeyboardEvent): void {
       </span>
     </template>
 
-    <span v-else-if="!locked" class="p-outline-row__tools">
-      <button type="button" :aria-pressed="section.included" :aria-label="section.included ? 'Exclude from the report' : 'Include in the report'" :title="section.included ? 'Exclude' : 'Include'" @click="emit('include')">
+    <span v-else class="p-outline-row__tools">
+      <button type="button" aria-label="Attach section to the agent conversation" title="Attach to conversation" @click="agent.attach([{ kind: 'report_section', id: section.id, label: section.title }])">
+        <PIcon name="agent" :size="12" />
+      </button>
+      <button v-if="!locked" type="button" :aria-pressed="section.included" :aria-label="section.included ? 'Exclude from the report' : 'Include in the report'" :title="section.included ? 'Exclude' : 'Include'" @click="emit('include')">
         <PIcon :name="section.included ? 'eye' : 'plus'" :size="12" />
       </button>
-      <button type="button" aria-label="Delete section" title="Delete" @click="emit('confirm', true)">
+      <button v-if="!locked" type="button" aria-label="Delete section" title="Delete" @click="emit('confirm', true)">
         <PIcon name="trash" :size="12" />
       </button>
     </span>

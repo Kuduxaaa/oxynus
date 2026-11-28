@@ -3,7 +3,7 @@
  * Navigation rail on the left edge of the window.
  *
  * Holds the torii logo, one button per workspace page, and at the bottom
- * the sidebar toggle, the command palette opener and the proxy switch,
+ * the sidebar and agent panel toggles, the command palette opener and the proxy switch,
  * whose light shows whether traffic is captured into this vault and which
  * starts or stops capture when clicked. Pages are also
  * reachable with "G then letter" chords, shown in each tooltip.
@@ -15,7 +15,7 @@ import PIcon from '../atoms/PIcon.vue'
 import PToriiMark from '../atoms/PToriiMark.vue'
 import PRailButton from '../molecules/PRailButton.vue'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
-import { useSidebarPanel } from '@/composables/usePanels'
+import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { PLANNED, PRIMARY, SETTINGS, type NavItem } from '@/utils/navItems'
@@ -27,10 +27,12 @@ const router = useRouter()
 const proxy = useProxyStore()
 const ui = useUiStore()
 const sidebar = useSidebarPanel()
+const agentPanel = useAgentPanel()
 
 const isMac = /mac/i.test(navigator.platform)
 const paletteKey = isMac ? '⌘ K' : 'Ctrl K'
 const sidebarKey = isMac ? '⌘ B' : 'Ctrl B'
+const agentKey = isMac ? '⌘ J' : 'Ctrl J'
 
 const activeId = computed<string>(() => {
   const segment = route.path.split('/')[1] ?? ''
@@ -149,6 +151,16 @@ useArrowNavigation(railRoot, 'a, button')
 
     <PRailButton :label="sidebar.collapsed.value ? 'Show sidebar' : 'Hide sidebar'" :shortcut="sidebarKey" @click="sidebar.toggle()">
       <PIcon name="sidebar" :size="18" />
+    </PRailButton>
+
+    <PRailButton
+      v-if="activeId !== 'agent'"
+      :label="agentPanel.collapsed.value ? 'Show agent panel' : 'Hide agent panel'"
+      :shortcut="agentKey"
+      :active="!agentPanel.collapsed.value"
+      @click="agentPanel.toggle()"
+    >
+      <PIcon name="inspector" :size="18" />
     </PRailButton>
 
     <PRailButton label="Search and commands" :shortcut="paletteKey" @click="ui.openPalette()">

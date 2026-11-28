@@ -2,7 +2,7 @@
 
 Status: **implemented** (Phase B, backend; `590b515`). Version `1`.
 Every route, body and answer: [Agent Bridge routes](bridge-routes.md).
-The interface (Agent page and panel) is Phase C.
+The interface (Agent page and panel): Phase C, [Design: Agent workspace](../design/agent-workspace.md).
 
 All routes live under `/api/v1/bridge`. JSON everywhere; times are ISO
 8601 UTC. Request bodies ignore unknown fields, including any `sender`,

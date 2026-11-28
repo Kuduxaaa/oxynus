@@ -24,6 +24,7 @@ import PProxyIntruderPane from '@/components/proxy/intruder/PProxyIntruderPane.v
 import PProxyRepeaterPane from '@/components/proxy/repeater/PProxyRepeaterPane.vue'
 import PProxySettings from '@/components/proxy/settings/PProxySettings.vue'
 import PProxyTimelinePane from '@/components/proxy/timeline/PProxyTimelinePane.vue'
+import { useProxyContext } from '@/composables/useProxyContext'
 import { useProxyTools, type ProxyScope, type ProxyTool } from '@/composables/useProxyTools'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useDecoderStore } from '@/stores/decoder'
@@ -50,6 +51,8 @@ const route = useRoute()
 
 const requested = String(route.query.tool ?? '') as ProxyTool
 const tool = ref<ProxyTool>(TOOLS.includes(requested) ? requested : 'history')
+
+useProxyContext(() => tool.value)
 const scope = ref<ProxyScope>('all')
 const hostFilter = ref<string | null>(typeof route.query.host === 'string' ? route.query.host : null)
 const repeater = ref<InstanceType<typeof PProxyRepeaterPane> | null>(null)

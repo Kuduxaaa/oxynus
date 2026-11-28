@@ -1,8 +1,9 @@
 """
 Capability manifest entries of the Agent Bridge (`docs/agents/bridge-protocol.md`).
 
-Part of `app.mcp.capabilities`, kept apart by concern. The Agent page and
-panel (Phase C) will add their interface calls here.
+Part of `app.mcp.capabilities`, kept apart by concern. The `gui` fields
+name the calls of the Agent page and panel (Phase C, `bridgeApi` in
+`frontend/src/api/resources.ts`).
 """
 
 from typing import Tuple
@@ -20,11 +21,12 @@ BRIDGE: Tuple[Capability, ...] = (
             'GET /bridge/conversations/{conversation_id}',
             'PATCH /bridge/conversations/{conversation_id}',
         ),
-        tests  = ('test_bridge_protocol.py', 'test_bridge_client.py'),
+        gui    = ('bridgeApi.conversations', 'bridgeApi.createConversation', 'bridgeApi.conversation', 'bridgeApi.updateConversation'),
+        tests  = ('test_bridge_protocol.py', 'test_bridge_client.py', 'agentRefs.spec.ts'),
         policy = 'bridge grants and permitted vaults; agents see only their own conversations; pin, archive, rename and context sharing are user-only',
         notes  = (
             ('mcp', 'MCP-only agents use the inbox tools below; hello is the Bridge API handshake'),
-            ('gui', 'Agent page and panel are Phase C'),
+            ('gui', 'Agent page and panel: list, search, pinned, archived, rename, pin, archive, context sharing; hello is for agents'),
         ),
     ),
     Capability(
@@ -39,11 +41,12 @@ BRIDGE: Tuple[Capability, ...] = (
             'POST /bridge/messages/{message_id}/finalize',
         ),
         mcp    = ('bridge_inbox', 'bridge_reply', 'phantom://bridge/inbox'),
-        tests  = ('test_bridge_messages.py', 'test_bridge_streaming.py', 'test_mcp_bridge.py', 'test_bridge_client.py'),
+        gui    = ('bridgeApi.messages', 'bridgeApi.send', 'bridgeApi.retry'),
+        tests  = ('test_bridge_messages.py', 'test_bridge_streaming.py', 'test_mcp_bridge.py', 'test_bridge_client.py', 'agentStream.spec.ts', 'agentRefs.spec.ts'),
         policy = 'Sender from the principal only; Idempotency-Key per sender; gapless seq; queued until fetched or acknowledged',
         notes  = (
             ('mcp', 'MCP only: checks for messages, no push (inbox resource updates for 2026-07-28 clients)'),
-            ('gui', 'Phase C; the WebSocket already carries bridge.message and bridge.delta'),
+            ('gui', 'read, idempotent send and retry; ack, fail, deltas and finalize are for agents; live bridge.message and bridge.delta over WS /ws'),
         ),
     ),
     Capability(
@@ -65,11 +68,12 @@ BRIDGE: Tuple[Capability, ...] = (
             'POST /bridge/approvals/{approval_id}',
         ),
         mcp    = ('task_claim', 'task_update'),
-        tests  = ('test_bridge_tasks.py', 'test_bridge_approvals.py', 'test_mcp_bridge.py', 'test_bridge_client.py'),
+        gui    = ('bridgeApi.tasks', 'bridgeApi.cancelTask', 'bridgeApi.pauseTask', 'bridgeApi.resumeTask', 'bridgeApi.approvals', 'bridgeApi.decide'),
+        tests  = ('test_bridge_tasks.py', 'test_bridge_approvals.py', 'test_mcp_bridge.py', 'test_bridge_client.py', 'agentRefs.spec.ts'),
         policy = 'Leases by conditional update (409 on duplicate claim or stale lease); bounded retries; sensitive tasks paused on restart; approvals decided by the user only; authorization changes cancel open work',
         notes  = (
             ('mcp', 'claim and update under the lease; approvals over the Bridge API'),
-            ('gui', 'Phase C; the WebSocket already carries bridge.task and bridge.approval'),
+            ('gui', 'progress rows, cancel (Stop), pause, resume, approval cards decided by the user; claim and leases are for agents'),
         ),
     ),
     Capability(
@@ -86,11 +90,11 @@ BRIDGE: Tuple[Capability, ...] = (
         name   = 'Workspace context (what the user is looking at)',
         rest   = ('GET /bridge/context',),
         mcp    = ('workspace_context_get',),
-        tests  = ('test_bridge_context.py', 'test_mcp_bridge.py'),
+        tests  = ('test_bridge_context.py', 'test_mcp_bridge.py', 'agentContext.spec.ts'),
         policy = 'References and light summaries only; filtered by grants and vaults; MCP redaction policy; untrusted data; per-conversation sharing switch',
         notes  = (
             ('mcp', 'redacted, untrusted, only with a sharing conversation'),
-            ('gui', 'the interface publishes over WS /ws ({"op": "context"}); the composable arrives in Phase C'),
+            ('gui', 'published over WS /ws ({"op": "context"}) by useWorkspaceContext; the panel header shows it with the pause switch'),
         ),
     ),
 )

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * Footer actions of the finding inspector: validate, re-test, report, and
- * delete confirmed in place.
+ * Footer actions of the finding inspector: validate, re-test, report,
+ * attach to the agent conversation, and delete confirmed in place.
  */
 
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { useAttachToAgent } from '@/composables/useAttachToAgent'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 
@@ -15,6 +16,8 @@ interface Props {
 }
 
 defineProps<Props>()
+
+const agent = useAttachToAgent()
 </script>
 
 <template>
@@ -39,6 +42,11 @@ defineProps<Props>()
         <PButton variant="ghost" @click="state.retest">
           <template #icon><PIcon name="refresh" :size="12" /></template>
           Re-test
+        </PButton>
+
+        <PButton variant="ghost" title="Attach to the agent conversation" @click="agent.attach([{ kind: 'finding', id: finding.id, label: finding.title }])">
+          <template #icon><PIcon name="agent" :size="12" /></template>
+          Ask agent
         </PButton>
 
         <PButton variant="ghost" @click="state.confirmingDelete.value = true">Delete</PButton>

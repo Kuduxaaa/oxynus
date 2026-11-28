@@ -1,0 +1,121 @@
+/*
+ * The Agent sidebar: conversation groups and the connected agents.
+ */
+
+.p-agent-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p-agent-side section {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.p-agent-side__new {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--fg-subtle);
+}
+
+.p-agent-side__new:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-agent-side__title {
+  margin: 6px 8px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-agent-side__none {
+  margin: 2px 8px;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-agent-side__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 2px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-agent-side__toggle:hover {
+  color: var(--fg-subtle);
+}
+
+.p-agent-side__toggle .p-icon {
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.p-agent-side__toggle .is-open {
+  transform: rotate(90deg);
+}
+
+.p-agent-side__agents {
+  margin-top: 8px;
+  padding-top: 8px;
+  box-shadow: inset 0 1px 0 var(--line-soft);
+}
+
+.p-agent-side__agent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: var(--r-2);
+  text-align: left;
+}
+
+.p-agent-side__agent:hover {
+  background: var(--hover);
+}
+
+.p-agent-side__agent-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.p-agent-side__agent-body strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-agent-side__agent-body span {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--fg-faint);
+}
+
+.p-agent-side__connect {
+  margin: 2px 8px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}

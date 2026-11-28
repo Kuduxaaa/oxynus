@@ -201,4 +201,5 @@ export type ViewKey =
   | 'workflows'
   | 'notes'
   | 'reports'
+  | 'agent'
   | 'settings'

@@ -3,7 +3,8 @@
  * history, the live preview (or plain source), and the note's keys:
  * Ctrl/Cmd+B and Ctrl/Cmd+I wrap the selection in bold or italic marks.
  * Saving (Ctrl/Cmd+S) is handled by the page, so it works outside the
- * editor too.
+ * editor too. Other writers (the agent composer) add their own keys and
+ * look through `extensions`, which come before the note's keys.
  */
 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
@@ -24,6 +25,8 @@ export interface NoteEditorOptions {
   onChange:    (text: string) => void
   onCaret:     (view: EditorView) => void
   onOpenRef:   (kind: string, id: number) => void
+  label?:      string
+  extensions?: Extension[]
 }
 
 export interface NoteEditor {
@@ -104,6 +107,7 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
       doc:        options.doc,
       extensions: [
         history(),
+        ...(options.extensions ?? []),
         Prec.highest(keymap.of([{ key: 'Enter', run: endEmptyMarkup }])),
         markdown({ base: markdownLanguage, codeLanguages: languages }),
         liveCodeHighlight,
@@ -111,7 +115,7 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
         modes.of(modeExtension(options.mode)),
         noteTheme,
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ 'aria-label': 'Note text', spellcheck: 'true', autocapitalize: 'sentences' }),
+        EditorView.contentAttributes.of({ 'aria-label': options.label ?? 'Note text', spellcheck: 'true', autocapitalize: 'sentences' }),
         placeholderText(options.placeholder),
         keymap.of([
           { key: 'Mod-b', run: (target) => wrapSelection(target, '**') },

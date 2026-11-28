@@ -1,0 +1,86 @@
+/**
+ * The agent's entries in the command palette: open the Agent page,
+ * toggle the panel, start a conversation, attach what is open on screen,
+ * and pause or resume sharing this view with the open conversation.
+ */
+
+import { computed, type ComputedRef } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAttachToAgent } from '@/composables/useAttachToAgent'
+import { useAgentPanel } from '@/composables/usePanels'
+import type { Command } from '@/composables/usePaletteCommands'
+import { useAgentComposerStore } from '@/stores/agentComposer'
+import { useAgentConversationsStore } from '@/stores/agentConversations'
+import { useWorkspaceContextStore } from '@/stores/workspaceContext'
+
+export function useAgentCommands(): ComputedRef<Command[]> {
+  const router = useRouter()
+  const route = useRoute()
+  const panel = useAgentPanel()
+  const conversations = useAgentConversationsStore()
+  const composer = useAgentComposerStore()
+  const context = useWorkspaceContextStore()
+  const agent = useAttachToAgent()
+
+  const panelKey = /mac/i.test(navigator.platform) ? '⌘ J' : 'Ctrl J'
+
+  function reveal(): void {
+    if (route.path !== '/agent' && panel.collapsed.value) {
+      panel.toggle()
+    }
+  }
+
+  return computed<Command[]>(() => {
+    const list: Command[] = [
+      { id: 'go-agent', group: 'Navigate', label: 'Go to Agent', kbd: 'G A', icon: 'agent', run: () => void router.push('/agent') },
+      {
+        id:    'agent-panel',
+        group: 'Actions',
+        label: panel.collapsed.value ? 'Show agent panel' : 'Hide agent panel',
+        kbd:   panelKey,
+        icon:  'inspector',
+        run:   () => panel.toggle(),
+      },
+      {
+        id:    'agent-new',
+        group: 'Actions',
+        label: 'New conversation',
+        sub:   'With the agent working in this vault',
+        icon:  'agent',
+        run:   () => {
+          conversations.startNew()
+          reveal()
+          composer.focusTick += 1
+        },
+      },
+    ]
+
+    const open = context.context.open ?? []
+    const selected = context.context.selection?.refs ?? []
+
+    if (open.length || selected.length) {
+      list.push({
+        id:    'agent-attach',
+        group: 'Actions',
+        label: selected.length ? `Attach ${selected.length} selected to conversation` : 'Attach what is open to conversation',
+        icon:  'agent',
+        run:   () => agent.attach(selected.length ? selected : open),
+      })
+    }
+
+    if (conversations.active) {
+      const active = conversations.active
+
+      list.push({
+        id:    'agent-share',
+        group: 'Actions',
+        label: active.share_context ? 'Pause sharing this view with the agent' : 'Share this view with the agent',
+        sub:   active.title,
+        icon:  active.share_context ? 'lock' : 'eye',
+        run:   () => conversations.update(active.id, { share_context: !active.share_context }),
+      })
+    }
+
+    return list
+  })
+}

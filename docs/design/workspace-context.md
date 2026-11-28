@@ -3,7 +3,8 @@
 Status: backend **implemented** (Phase B, `590b515`:
 `app/core/bridge/context_schema.py`, `context_view.py`,
 `app/runtime/workspace_context.py`, `app/services/bridge/context.py`);
-the interface composable and the panel header are Phase C. A core part
+interface implemented in Phase C (uncommitted, see
+[The interface](#the-interface-phase-c)). A core part
 of the Agent Bridge, not an add-on: the assistant always knows what the
 user is looking at, so the user never has to explain it.
 
@@ -123,3 +124,35 @@ one store backed by the Bridge. The Agent page and the side panel are two
 views of the same conversation: switching between them, or navigating
 while the panel is open, never interrupts a stream or a task, and the
 composer draft follows the conversation.
+
+## The interface (Phase C)
+
+`frontend/src/composables/useWorkspaceContext.ts` publishes, the store
+`stores/workspaceContext.ts` assembles, `utils/agent/context.ts` builds and
+bounds, `utils/agent/contextPublisher.ts` sends (tests in
+`agentContext.spec.ts`).
+
+- **Parts.** The page itself (from the route) plus parts that modules add
+  with `useContextPart(id, getter)` while mounted: Proxy (tool as module and
+  page; the open Repeater tab, Intruder attack, comparison and its two
+  requests), History (open request, selected rows, the first 50 rows with
+  method, host, path and status, total, filters), Notes (open note, title
+  and outline of headings, the list), Findings (selected finding with
+  severity and status, the visible list, filters), Reports (open report,
+  status, the open section), and the selected text the user handed over
+  from the selection menu (forgotten on page change). Text goes through the
+  same masking as the screen; bodies and note text are never sent.
+- **Bounds.** Counts, key and value lengths and the module / page alphabet
+  of the schema, then at most 24 000 bytes (headroom for the server's
+  `previous`): visible rows go first, then selected references, then the
+  selected text.
+- **Sending.** One window id per tab (sessionStorage, with its last
+  version, so a reload continues the sequence); a `replace` after every
+  (re)connect (`hello`), page or vault change, `context.resync`, refused
+  message or `stale` answer (the version moves past the server's); other
+  changes are a debounced (300 ms) `patch` of the parts that changed
+  (empty parts as `[]`, `{}` or `null`, as the schema expects).
+- **Transparency.** The panel header and the Agent page's right column
+  show the "Sees" line from the context; the switch pauses sharing for the
+  open conversation (`PATCH share_context`), and a refused update shows as
+  "not updated".

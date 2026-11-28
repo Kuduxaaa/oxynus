@@ -1,6 +1,6 @@
 /**
  * The command palette's catalogue and search: navigation, creation
- * actions, proxy control, vault switching and jumps to targets,
+ * actions, the agent's commands, proxy control, vault switching and jumps to targets,
  * findings, signatures and tags of the active vault, filtered by the
  * query and grouped in display order.
  */
@@ -8,6 +8,7 @@
 import { computed, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { IconName } from '@/components/icons/icon-paths'
+import { useAgentCommands } from '@/composables/useAgentCommands'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useDecoderStore } from '@/stores/decoder'
 import { useFindingsStore } from '@/stores/findings'
@@ -38,6 +39,7 @@ export function usePaletteCommands(query: Ref<string>) {
   const templates = useTemplatesStore()
   const proxy = useProxyStore()
   const annotations = useAnnotationsStore()
+  const agentCommands = useAgentCommands()
 
   function openDecoder(): void {
     decoder.focus()
@@ -65,6 +67,7 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-reports', group: 'Navigate', label: 'Go to Reports', kbd: 'G R', icon: 'report', run: nav('/reports') },
       { id: 'go-settings', group: 'Navigate', label: 'Go to Settings', kbd: 'G ,', icon: 'settings', run: nav('/settings') },
       { id: 'go-proxy', group: 'Navigate', label: 'Go to Proxy', kbd: 'G P', icon: 'proxy', run: nav('/proxy') },
+      ...agentCommands.value,
       { id: 'new-vault', group: 'Actions', label: 'Create vault…', icon: 'vault', run: () => ui.open('vault') },
       { id: 'new-sig', group: 'Actions', label: 'Create new signature…', icon: 'plus', run: () => ui.open('signature') },
     ]
