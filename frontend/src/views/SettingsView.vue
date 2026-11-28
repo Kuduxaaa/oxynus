@@ -64,16 +64,17 @@ function created(): void {
   </PSecondaryNav>
 
   <PMainPanel>
-    <div class="p-settings-view">
-      <header class="p-settings-view__head">
+    <header class="p-settings-head">
+      <div class="p-settings-head__inner">
         <h1>{{ entry.group === 'Connections' ? 'Connections' : 'Settings' }}</h1>
         <p v-if="entry.group === 'General'">Phantom masks captured credentials on screen. Here you decide what leaves the screen.</p>
         <p v-else>How external AI agents reach this workstation, what each may do, and what they did.</p>
-      </header>
+      </div>
+    </header>
 
+    <div class="p-settings-view">
       <section class="p-settings-view__section">
-        <h2 v-if="section === 'privacy'">{{ entry.label }}</h2>
-
+        <h2 v-if="section === 'privacy'" class="p-settings-view__label">{{ entry.label }}</h2>
         <PSettingsPrivacy v-if="section === 'privacy'" />
         <PConnSection v-else :section="section" :create="create" @go="go" @created="created" />
       </section>
@@ -101,51 +102,54 @@ function created(): void {
   margin-top: 2px;
 }
 
-.p-settings-view {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+.p-settings-head {
+  flex-shrink: 0;
+  box-shadow: inset 0 -1px 0 var(--line-soft);
 }
 
-.p-settings-view__head,
-.p-settings-view__section {
+.p-settings-head__inner {
   max-width: 880px;
   margin: 0 auto;
-  padding: 0 28px;
+  padding: 26px 28px 20px;
 }
 
-.p-settings-view__head {
-  padding-top: 36px;
-  padding-bottom: 8px;
-}
-
-.p-settings-view__head h1 {
+.p-settings-head h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: var(--fg);
 }
 
-.p-settings-view__head p {
+.p-settings-head p {
   margin: 6px 0 0;
   font-size: 13.5px;
   color: var(--fg-subtle);
+}
+
+.p-settings-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .p-settings-view__section {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-top: 24px;
-  padding-bottom: 120px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 28px 96px;
 }
 
-.p-settings-view__section > h2 {
+.p-settings-view__label {
   margin: 0;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--fg-faint);
 }
