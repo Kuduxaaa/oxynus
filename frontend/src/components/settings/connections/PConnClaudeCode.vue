@@ -3,15 +3,20 @@
  * Connect Claude Code: numbered steps with this machine's real commands
  * (interpreter, script path, backend address) and copy buttons. With a
  * just-issued token the commands hold it; otherwise they show a
- * placeholder and point at creating a token. Nothing is stored.
+ * placeholder and point at creating a token. When the backend runs in
+ * WSL the user first says where Claude Code runs (Windows or WSL), and
+ * only that side's commands are shown; the choice is remembered as an
+ * interface preference. Nothing else is stored.
  */
 
+import { useLocalStorage } from '@vueuse/core'
 import { computed, onMounted } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PSegmented from '@/components/atoms/PSegmented.vue'
 import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import { useUiStore } from '@/stores/ui'
-import { browserOnWindows, claudeCodeSteps } from '@/utils/connections/claudeCode'
+import { browserOnWindows, claudeCodeSteps, needsSide } from '@/utils/connections/claudeCode'
 import './connections.css'
 
 interface Props {
@@ -26,10 +31,19 @@ const emit = defineEmits<{ create: [] }>()
 const mcp = useMcpSwitchStore()
 const ui = useUiStore()
 
+type Side = 'windows' | 'wsl'
+
+const SIDES: { value: Side; label: string }[] = [
+  { value: 'windows', label: 'Windows (PowerShell, cmd)' },
+  { value: 'wsl',     label: 'WSL (Linux shell)' },
+]
+
 const launcher = computed(() => mcp.state?.launcher ?? null)
+const side = useLocalStorage<Side>('phantom.claudeCode.side', browserOnWindows() ? 'windows' : 'wsl')
+const choose = computed<boolean>(() => needsSide(launcher.value))
 
 const steps = computed(() => launcher.value
-  ? claudeCodeSteps(launcher.value, { token: props.token, enabled: mcp.state?.enabled, windows: browserOnWindows() })
+  ? claudeCodeSteps(launcher.value, { token: props.token, enabled: mcp.state?.enabled, windows: side.value === 'windows' })
   : [])
 
 /**
@@ -61,8 +75,16 @@ onMounted(() => {
       <PButton v-if="!token" variant="secondary" size="sm" @click="emit('create')">Create a token</PButton>
     </header>
 
-    <p v-if="rotated" class="p-claude__note" role="status">The token was rotated: remove the old registration (step 9), then run step 3 again.</p>
+    <p v-if="rotated" class="p-claude__note" role="status">The token was rotated: run steps 3 and 4 again, then restart Claude Code with the channel.</p>
     <p v-if="launcher?.container" class="p-claude__note" role="status">The backend runs in a container, so the paths below are the container's. Run the channel from a checkout on this machine with its own Python, or use the tools-only command.</p>
+
+    <div v-if="choose" class="p-claude__side">
+      <div>
+        <strong>Where do you run Claude Code?</strong>
+        <span>Phantom runs in WSL ({{ launcher?.wsl_distro }}). Claude Code starts the registered command on its own side, so the commands below are for the side you pick.</span>
+      </div>
+      <PSegmented v-model="side" :options="SIDES" label="Where Claude Code runs" />
+    </div>
 
     <ol class="p-claude__steps">
       <li v-for="(step, index) in steps" :key="step.key" :class="{ 'is-optional': step.optional }">
@@ -72,21 +94,11 @@ onMounted(() => {
           <span>{{ step.text }}</span>
           <div v-if="step.command" class="p-claude__command">
             <pre class="p-conn-mono">{{ step.command }}</pre>
-            <PButton variant="secondary" size="sm" :aria-label="`Copy: ${step.title}`" @click="copy(step.command, step.title.toLowerCase())">
+            <PButton variant="secondary" size="sm" :aria-label="`Copy: ${step.title}`" @click="copy(step.command ?? '', step.title.toLowerCase())">
               <template #icon><PIcon name="copy" :size="13" /></template>
               Copy
             </PButton>
           </div>
-          <template v-if="step.alternate">
-            <span class="p-claude__alt">{{ step.alternate.label }}</span>
-            <div class="p-claude__command">
-              <pre class="p-conn-mono">{{ step.alternate.command }}</pre>
-              <PButton variant="secondary" size="sm" :aria-label="`Copy: ${step.alternate.label}`" @click="copy(step.alternate.command, 'the command')">
-                <template #icon><PIcon name="copy" :size="13" /></template>
-                Copy
-              </PButton>
-            </div>
-          </template>
         </div>
       </li>
     </ol>
@@ -182,10 +194,35 @@ onMounted(() => {
   color: var(--fg-muted);
 }
 
-.p-claude__alt {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--fg-faint);
+.p-claude__side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 14px;
+  border-radius: var(--r-3);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-claude__side > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.p-claude__side strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.p-claude__side span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
 }
 
 .p-claude__command {

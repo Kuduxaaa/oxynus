@@ -35,11 +35,10 @@ backend:
 
 - Phantom and Claude Code both on Windows, or both in WSL: the command is
   right as shown.
-- Phantom in WSL, Claude Code on Windows: opened from a browser on
-  Windows, Settings shows the `wsl.exe` command first (the Linux command
-  stays below it for a Claude Code inside WSL). It starts the script
-  through `wsl.exe` in Phantom's distribution and passes the variables
-  across with `WSLENV`, for example:
+- Phantom in WSL, Claude Code on Windows: pick **Windows** under "Where do
+  you run Claude Code?" in Settings (picked by default from a browser on
+  Windows). The command starts the script through `wsl.exe` in Phantom's
+  distribution and passes the variables across with `WSLENV`, for example:
 
   ```powershell
   claude mcp add phantom --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=<token> --env WSLENV=PHANTOM_URL:PHANTOM_MCP_TOKEN -- wsl.exe -d <distribution> -e <python> <checkout>/backend/mcp_server.py --channel

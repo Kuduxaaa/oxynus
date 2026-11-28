@@ -79,17 +79,28 @@ next steps with it filled in.
 
 ## 3. Register Phantom in Claude Code
 
-Run the registration command from Settings once. On Linux and macOS it looks
-like this (the values are this machine's):
+Remove an earlier registration first; Claude Code refuses a second
+`phantom` entry ("already exists"), and on a first setup this only reports
+that none was found:
+
+```bash
+claude mcp remove phantom --scope user
+```
+
+Then run the registration command from Settings once. On Linux and macOS it
+looks like this (the values are this machine's):
 
 ```bash
 claude mcp add phantom --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=<token> -- <python> <checkout>/backend/mcp_server.py --channel
 ```
 
 On Windows the paths are Windows paths, quoted where they hold spaces. When
-Phantom runs in WSL and Claude Code on Windows, Settings shows a second
-command that starts the script through `wsl.exe`
-([Windows and WSL](claude-code-troubleshooting.md#windows-and-wsl)). The
+Phantom runs in WSL, Settings first asks where Claude Code runs, Windows or
+WSL, and shows only that side's commands: on Windows the script starts
+through `wsl.exe`
+([Windows and WSL](claude-code-troubleshooting.md#windows-and-wsl)).
+Check the result with `claude mcp get phantom`: Status should read
+Connected. The
 command stores the server, with its token, in Claude Code's user
 configuration (`~/.claude.json`, readable by your user only). Treat that
 file like a password: never commit it, and never paste the token into chats

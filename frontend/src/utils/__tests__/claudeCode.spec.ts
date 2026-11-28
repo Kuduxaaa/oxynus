@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { McpLauncher } from '@/api/settingsTypes'
 import {
-  claudeCodeSteps, launchCommand, quote, registerCommand, registerCommandViaWsl, registration, removeCommand, toolsOnlyCommand, TOKEN_PLACEHOLDER,
+  claudeCodeSteps, launchCommand, quote, registerCommand, needsSide, registerCommandViaWsl, registration, removeCommand, toolsOnlyCommand, TOKEN_PLACEHOLDER,
 } from '../connections/claudeCode'
 
 const LINUX: McpLauncher = {
@@ -42,15 +42,17 @@ describe('Claude Code channel commands', () => {
     }
   })
 
-  it('leads with wsl.exe when the backend is in WSL and the browser on Windows', () => {
+  it('shows only the command for the chosen side when the backend is in WSL', () => {
     const wsl = { ...LINUX, wsl_distro: 'Ubuntu' }
-    const steps = claudeCodeSteps(wsl, { token: TOKEN, windows: true })
-    const register = steps.find((step) => step.key === 'register')!
+    const key = (steps: ReturnType<typeof claudeCodeSteps>, name: string) => steps.find((step) => step.key === name)!.command
 
-    expect(register.command).toBe(registerCommandViaWsl(wsl, TOKEN))
-    expect(register.alternate?.command).toBe(registerCommand(wsl, TOKEN))
-    expect(steps.find((step) => step.key === 'relay')!.command).toBe(registerCommandViaWsl(wsl, TOKEN, true))
+    expect(key(claudeCodeSteps(wsl, { token: TOKEN, windows: true }), 'register')).toBe(registerCommandViaWsl(wsl, TOKEN))
+    expect(key(claudeCodeSteps(wsl, { token: TOKEN, windows: true }), 'relay')).toBe(registerCommandViaWsl(wsl, TOKEN, true))
+    expect(key(claudeCodeSteps(wsl, { token: TOKEN, windows: false }), 'register')).toBe(registerCommand(wsl, TOKEN))
     expect(registration(LINUX, TOKEN, false, true)).toEqual({ command: registerCommand(LINUX, TOKEN) })
+    expect(needsSide(wsl)).toBe(true)
+    expect(needsSide(LINUX)).toBe(false)
+    expect(needsSide(null)).toBe(false)
   })
 
   it('offers the wsl.exe variant when the backend runs in WSL', () => {
@@ -63,8 +65,6 @@ describe('Claude Code channel commands', () => {
     )
     expect(registerCommandViaWsl(wsl, TOKEN, true)).toContain('WSLENV=PHANTOM_URL:PHANTOM_MCP_TOKEN:PHANTOM_CHANNEL_PERMISSIONS')
     expect(registerCommandViaWsl({ ...LINUX, wsl_distro: 'default' }, TOKEN)).toContain('-- wsl.exe -e ')
-    expect(claudeCodeSteps(wsl, { token: TOKEN })[2].alternate?.command).toBe(registerCommandViaWsl(wsl, TOKEN))
-    expect(claudeCodeSteps(LINUX, { token: TOKEN })[2].alternate).toBeUndefined()
   })
 
   it('quotes only what needs it', () => {
@@ -82,14 +82,16 @@ describe('Claude Code channel commands', () => {
   it('numbers the steps and fills in the token when there is one', () => {
     const steps = claudeCodeSteps(LINUX, { token: TOKEN, enabled: true })
 
-    expect(steps.map((step) => step.key)).toEqual(['switch', 'token', 'register', 'launch', 'write', 'reply', 'relay', 'verify', 'rotate', 'tools'])
-    expect(steps[2].command).toContain(TOKEN)
-    expect(steps[3].command).toBe(launchCommand())
+    expect(steps.map((step) => step.key)).toEqual(['switch', 'token', 'remove', 'register', 'verify', 'launch', 'write', 'relay', 'rotate', 'tools'])
+    expect(steps[2].command).toBe(removeCommand())
+    expect(steps[3].command).toContain(TOKEN)
+    expect(steps[4].command).toBe('claude mcp get phantom')
+    expect(steps[5].command).toBe(launchCommand())
     expect(steps.filter((step) => step.optional).map((step) => step.key)).toEqual(['relay', 'tools'])
 
     const empty = claudeCodeSteps(LINUX, { enabled: false })
 
     expect(empty[0].text).toContain('mcp_disabled')
-    expect(empty[2].command).toContain(TOKEN_PLACEHOLDER)
+    expect(empty[3].command).toContain(TOKEN_PLACEHOLDER)
   })
 })

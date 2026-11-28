@@ -12,18 +12,12 @@ export const SERVER_NAME = 'phantom'
 
 export const TOKEN_PLACEHOLDER = '<token>'
 
-export interface Alternate {
-  label:   string
-  command: string
-}
-
 export interface Step {
-  key:        string
-  title:      string
-  text:       string
-  command?:   string
-  alternate?: Alternate
-  optional?:  boolean
+  key:       string
+  title:     string
+  text:      string
+  command?:  string
+  optional?: boolean
 }
 
 export interface StepOptions {
@@ -34,8 +28,7 @@ export interface StepOptions {
 }
 
 export interface Registration {
-  command:    string
-  alternate?: Alternate
+  command: string
 }
 
 /**
@@ -89,24 +82,24 @@ export function registerCommandViaWsl(launcher: McpLauncher, token: string, perm
 }
 
 /**
- * Which registration to show first. Claude Code launches the command on
- * its own side, so with the backend in WSL and this browser on Windows
- * the `wsl.exe` command leads (a Linux path cannot start from Windows)
- * and the plain one is offered for a Claude Code inside WSL; otherwise
- * the plain command leads and the `wsl.exe` one is the Windows variant.
+ * The one registration for where Claude Code runs. Claude Code launches
+ * the command on its own side: with the backend in WSL, a Claude Code on
+ * Windows needs the `wsl.exe` command (a Linux path cannot start from
+ * Windows) and one inside WSL the plain command. Without WSL there is
+ * only the plain command.
  */
 export function registration(launcher: McpLauncher, token: string, permissions = false, windows = false): Registration {
-  const plain = registerCommand(launcher, token, permissions)
+  return launcher.wsl_distro && windows
+    ? { command: registerCommandViaWsl(launcher, token, permissions) }
+    : { command: registerCommand(launcher, token, permissions) }
+}
 
-  if (!launcher.wsl_distro) {
-    return { command: plain }
-  }
-
-  const wsl = registerCommandViaWsl(launcher, token, permissions)
-
-  return windows
-    ? { command: wsl, alternate: { label: 'Claude Code inside WSL instead:', command: plain } }
-    : { command: plain, alternate: { label: 'Claude Code on Windows (Phantom runs in WSL):', command: wsl } }
+/**
+ * Whether the user must say where Claude Code runs: only when the
+ * backend runs in WSL, where both sides are possible.
+ */
+export function needsSide(launcher: McpLauncher | null): boolean {
+  return Boolean(launcher?.wsl_distro)
 }
 
 /**
@@ -163,52 +156,50 @@ export function claudeCodeSteps(launcher: McpLauncher, options: StepOptions = {}
         : 'Add connection → Bridge → Claude Code: Research assistant to reply and work tasks, Full access only if Claude may replay and scan. The commands then show the token filled in.',
     },
     {
+      key:     'remove',
+      title:   'Remove an earlier registration',
+      text:    'Claude Code refuses a second phantom entry ("already exists"). On a first setup this only says that none was found; that is fine.',
+      command: removeCommand(),
+    },
+    {
       key:     'register',
       title:   'Register Phantom in Claude Code',
-      text:    'Run once in the terminal you start Claude Code from. If a phantom entry already exists, remove it first (step 9). The token is stored in Claude Code\'s user configuration (~/.claude.json); never paste it into chats or issues.',
-      command:   register.command,
-      alternate: register.alternate,
+      text:    'Run once in the terminal you start Claude Code from. The token is stored in Claude Code’s user configuration (~/.claude.json); never paste it into chats or issues.',
+      command: register.command,
+    },
+    {
+      key:     'verify',
+      title:   'Check the registration',
+      text:    'Status should read Connected and Command should be the one above. "Connection closed" means the command cannot start on this side: check where Claude Code runs (the choice above).',
+      command: `claude mcp get ${SERVER_NAME}`,
     },
     {
       key:     'launch',
       title:   'Start Claude Code with the channel',
-      text:    'Choose "I am using this for local development" in the warning: channels are a research preview and Phantom\'s is not on Anthropic\'s allowlist yet.',
+      text:    'Choose "I am using this for local development" in the warning: channels are a research preview and Phantom’s is not on Anthropic’s allowlist yet.',
       command: launchCommand(),
     },
     {
       key:   'write',
       title: 'Write from Phantom',
-      text:  'Open the Agent page, start a conversation with the claude-code agent and write. The message arrives in the session as a channel event.',
-    },
-    {
-      key:   'reply',
-      title: 'Claude replies in Phantom',
-      text:  'Claude answers with phantom_reply; the reply appears in the same conversation. All Phantom tools are available in the session too.',
+      text:  'Open the Agent page or panel, pick this connection and write. The message arrives in the session as a channel event; Claude answers with phantom_reply in the same conversation and has every Phantom tool.',
     },
     {
       key:      'relay',
       title:    'Approve tool prompts from Phantom',
-      text:     'Optional. Claude Code\'s local tool prompts (Bash, Write, ...) also appear as approval cards in the conversation. Whoever can use this Phantom can then approve commands on this machine. Remove the registration first, then run:',
-      command:   relay.command,
-      alternate: relay.alternate,
-      optional:  true,
+      text:     'Optional. Claude Code’s local tool prompts (Bash, Write, ...) also appear as approval cards in the conversation. Whoever can use this Phantom can then approve commands on this machine. Run step 3, then this instead of step 4:',
+      command:  relay.command,
+      optional: true,
     },
     {
-      key:     'verify',
-      title:   'Check the connection',
-      text:    'phantom should be listed as Connected; its row under Connections here then shows it online.',
-      command: 'claude mcp list',
-    },
-    {
-      key:     'rotate',
-      title:   'After rotating or revoking the token',
-      text:    'Remove the registration, then run the registration command again with the new token.',
-      command: removeCommand(),
+      key:   'rotate',
+      title: 'After rotating or revoking the token',
+      text:  'Run steps 3 and 4 again with the new token, then restart Claude Code with the channel.',
     },
     {
       key:      'tools',
       title:    'Tools only, without the channel',
-      text:     'For clients or sessions without channels: the same tools over HTTP, no live messages.',
+      text:     'For clients or sessions without channels: the same tools over HTTP, no live messages. Run step 3 first.',
       command:  toolsOnlyCommand(launcher, token),
       optional: true,
     },
