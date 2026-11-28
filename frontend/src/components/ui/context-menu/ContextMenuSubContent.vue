@@ -4,6 +4,7 @@ import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "@/lib/utils"
 import {
+  ContextMenuPortal,
   ContextMenuSubContent,
   useForwardPropsEmits,
 } from "reka-ui"
@@ -17,6 +18,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
 
 <template>
+  <ContextMenuPortal>
   <ContextMenuSubContent
     data-slot="context-menu-sub-content"
     v-bind="forwarded"
@@ -29,4 +31,5 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
   >
     <slot />
   </ContextMenuSubContent>
+  </ContextMenuPortal>
 </template>

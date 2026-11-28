@@ -45,10 +45,30 @@ const flowDelete = useFlowDeleteStore()
 const har = useHarExport(() => ({ query: {}, ids: props.targets.map((entry) => entry.id) }))
 
 void har.loadPolicy()
+
+let handoff = false
+
+/**
+ * Open another surface (tag picker, note) from the menu. The menu then
+ * leaves focus alone when it closes, so the surface keeps its input
+ * focused instead of the history row taking it back.
+ */
+function handOff(open: () => void): void {
+  handoff = true
+  open()
+}
+
+function settleFocus(event: Event): void {
+  if (handoff) {
+    event.preventDefault()
+  }
+
+  handoff = false
+}
 </script>
 
 <template>
-  <ContextMenuContent class="w-64">
+  <ContextMenuContent class="w-64" @close-auto-focus="settleFocus">
     <ContextMenuLabel class="p-flows__menu-label">{{ row.method }} {{ row.host }}</ContextMenuLabel>
 
     <ContextMenuItem @select="emit('repeat', row, false)">
@@ -80,7 +100,7 @@ void har.loadPolicy()
 
     <ContextMenuSeparator class="bg-hair" />
 
-    <PFlowAnnotateMenu :targets="targets" @note="(entry: ProxyEntry) => emit('note', entry)" @tags="emit('tags')" />
+    <PFlowAnnotateMenu :targets="targets" @note="(entry: ProxyEntry) => handOff(() => emit('note', entry))" @tags="handOff(() => emit('tags'))" />
 
     <ContextMenuSeparator class="bg-hair" />
 

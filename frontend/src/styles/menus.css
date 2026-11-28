@@ -4,6 +4,9 @@
  * Targets the `data-slot` attributes of the shared menu primitives
  * (components/ui/context-menu and dropdown-menu). Unlayered on purpose, so
  * it settles over the Tailwind utilities those components carry.
+ *
+ * No backdrop-filter or transform on the surface: either would make it the
+ * containing block of a submenu positioned inside it.
  */
 
 :is([data-slot='context-menu-content'], [data-slot='dropdown-menu-content'], [data-slot='context-menu-sub-content'], [data-slot='dropdown-menu-sub-content']) {
@@ -11,9 +14,7 @@
   max-width: min(360px, calc(100vw - 24px));
   padding: 6px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--floating) 94%, transparent);
-  backdrop-filter: blur(14px) saturate(1.1);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  background: var(--floating);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.09),
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
