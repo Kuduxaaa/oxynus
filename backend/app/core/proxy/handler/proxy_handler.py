@@ -23,14 +23,18 @@ connection.
 
 Upstream TLS certificates are checked under the policy returned by `tls`
 (verified by default, see `app.core.tls`).
+
+A request aimed at the proxy itself is answered locally and never
+forwarded (`own_page`), so it cannot loop back into the proxy.
 """
 
 import asyncio
 
 from aiohttp import web, ClientSession, TCPConnector
 
-from app.core.proxy.handler.connect import ConnectMixin
-from app.core.proxy.handler.plain import PlainHTTPMixin
+from app.core.proxy.handler.connect import ConnectMixin, parse_connect_target
+from app.core.proxy.handler.own_page import is_own_target, own_response, own_url_target
+from app.core.proxy.handler.plain import PlainHTTPMixin, target_url
 from app.core.proxy.handler.tunnel import TunnelMixin
 from app.core.proxy.handler.websocket import WebSocketMixin
 from app.core.proxy.transport import is_websocket_upgrade
@@ -89,7 +93,17 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin):
         """
 
         if request.method == 'CONNECT':
+            host, port = parse_connect_target(request)
+
+            if is_own_target(host, port, self._settings):
+                return web.Response(status=400, text='Phantom\'s proxy does not tunnel to itself. Open http://phantom/ for the CA certificate.\n')
+
             return await self._handle_connect(request)
+
+        own = own_url_target(target_url(request), self._settings)
+
+        if own is not None:
+            return own_response(own, self._settings, self._certs)
 
         if is_websocket_upgrade(request):
             return await self._handle_websocket(request)

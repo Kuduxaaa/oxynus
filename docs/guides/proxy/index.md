@@ -22,9 +22,14 @@ on its own.
    `127.0.0.1:8080` by default and captures into the active vault.
 2. Download the CA certificate with **Download phantom-ca.pem** in the
    proxy settings, or from `http://127.0.0.1:8000/api/v1/proxy/ca.pem`
-   (Docker: `http://127.0.0.1:3000/api/v1/proxy/ca.pem`). The CA is
-   created on first use and also lives as `ca.pem` in the CA directory
-   (`~/.ph-proxy` by default).
+   (Docker: `http://127.0.0.1:3000/api/v1/proxy/ca.pem`). With the
+   browser already going through the proxy, `http://phantom/` shows the
+   same download. The CA is created on first use and also lives as
+   `ca.pem` in the CA directory (`~/.ph-proxy` by default).
+
+   The proxy's own address (`127.0.0.1:8080`) is not a website: opened in
+   a browser it answers with that page and never forwards the request, so
+   it cannot loop back into itself.
 3. Trust it in the browser you test with:
    - **Firefox:** Settings > Privacy & Security > Certificates > View
      Certificates > Authorities > Import, then check "Trust this CA to
