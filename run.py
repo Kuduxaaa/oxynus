@@ -431,6 +431,47 @@ def ensure_frontend_packages(npm: str) -> None:
         sys.exit(1)
 
 
+def on_windows_drive(path: Path) -> bool:
+    """
+    Whether a path is on a Windows drive seen from WSL (/mnt/...), where
+    file changes do not raise inotify events and watchers must poll.
+
+    Args:
+        path: Directory being watched.
+
+    Returns:
+        True under WSL for paths below /mnt/.
+    """
+
+    on_wsl = sys.platform.startswith('linux') and 'microsoft' in platform.release().lower()
+
+    return on_wsl and str(path).startswith('/mnt/')
+
+
+def backend_env(args: argparse.Namespace) -> Dict[str, str]:
+    """
+    Environment for the API server.
+
+    Under WSL on a Windows drive the reloader polls for changes; without it
+    a worker that crashed on a half-written file is never restarted and
+    the API stops answering until Phantom is started again.
+
+    Args:
+        args: Parsed command line.
+
+    Returns:
+        Extra environment variables.
+    """
+
+    origins = [f'http://{host}:{args.frontend_port}' for host in ('127.0.0.1', 'localhost')]
+    env     = {'CORS_ORIGINS': json.dumps(origins), 'API_PORT': str(args.backend_port)}
+
+    if on_windows_drive(BACKEND):
+        env['WATCHFILES_FORCE_POLLING'] = 'true'
+
+    return env
+
+
 def frontend_env(args: argparse.Namespace) -> Dict[str, str]:
     """
     Environment for the vite dev server.
@@ -447,9 +488,7 @@ def frontend_env(args: argparse.Namespace) -> Dict[str, str]:
 
     env = {'PHANTOM_API_URL': f'http://127.0.0.1:{args.backend_port}'}
 
-    on_wsl = sys.platform.startswith('linux') and 'microsoft' in platform.release().lower()
-
-    if on_wsl and str(FRONTEND).startswith('/mnt/'):
+    if on_windows_drive(FRONTEND):
         env['CHOKIDAR_USEPOLLING'] = 'true'
         env['CHOKIDAR_INTERVAL'] = '300'
 
@@ -468,7 +507,6 @@ def build_services(args: argparse.Namespace) -> List[Service]:
     """
 
     services: List[Service] = []
-    origins = [f'http://{host}:{args.frontend_port}' for host in ('127.0.0.1', 'localhost')]
 
     if not args.no_backend:
         require_backend_packages()
@@ -483,7 +521,7 @@ def build_services(args: argparse.Namespace) -> List[Service]:
         if not args.no_reload:
             command += ['--reload', '--reload-dir', 'app']
 
-        services.append(Service('api', command, BACKEND, {'CORS_ORIGINS': json.dumps(origins), 'API_PORT': str(args.backend_port)}))
+        services.append(Service('api', command, BACKEND, backend_env(args)))
 
     if not args.no_frontend:
         npm = find_npm()
