@@ -1,7 +1,7 @@
 # Agent authentication
 
 Status: **implemented** (Phase A of the Agent Bridge, `25b7c50`). The
-Bridge API (Phase B, uncommitted) authenticates the same tokens on every
+Bridge API (Phase B, `590b515`) authenticates the same tokens on every
 request (`api/v1/bridge/deps.py`, `agent-protocol.md`); cloud providers
 and Remote Access (Phase D and later) are still design and reuse what is
 described here.

@@ -1,6 +1,6 @@
 # Agent Bridge protocol
 
-Status: **implemented** (Phase B, backend; uncommitted). Version `1`.
+Status: **implemented** (Phase B, backend; `590b515`). Version `1`.
 Every route, body and answer: [agent-protocol-routes.md](agent-protocol-routes.md).
 The interface (Agent page and panel) is Phase C.
 

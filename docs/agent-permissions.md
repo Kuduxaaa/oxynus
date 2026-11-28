@@ -1,7 +1,7 @@
 # Agent permissions
 
 Status: **implemented for MCP** (Phase A, `25b7c50`) and **for the Bridge
-API** (Phase B, uncommitted: `bridge` grants checked per route and vault,
+API** (Phase B, `590b515`: `bridge` grants checked per route and vault,
 `agent-protocol.md`). Provider function calling (Phase D) will dispatch
 through the same wrapper; approvals are recorded and decided by the user
 in Phase B and gate function calls in Phase D.

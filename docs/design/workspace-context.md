@@ -1,6 +1,6 @@
 # Design: Workspace Context Service
 
-Status: backend **implemented** (Phase B, uncommitted:
+Status: backend **implemented** (Phase B, `590b515`:
 `app/core/bridge/context_schema.py`, `context_view.py`,
 `app/runtime/workspace_context.py`, `app/services/bridge/context.py`);
 the interface composable and the panel header are Phase C. A core part

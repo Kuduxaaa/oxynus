@@ -4,7 +4,7 @@ Status: Phase A (identity, tokens, permissions, audit, Settings →
 Connections) is **implemented** (`25b7c50`). Phase B (protocol,
 conversations, messages, tasks, approvals, durable events with SSE and
 polling, MCP inbox tools, the Workspace Context Service backend and a
-reference client) is **implemented, backend only** (uncommitted). Phases
+reference client) is **implemented, backend only** (`590b515`). Phases
 C (Agent page and side panel) and D (cloud providers and function
 calling) are **design**.
 

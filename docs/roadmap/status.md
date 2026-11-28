@@ -153,7 +153,7 @@
   (`PHANTOM_MCP_AUTH=dev`, loopback only); Settings → Connections
   (Overview, External agents, MCP tokens, Permissions, Activity). See
   `docs/agent-authentication.md`, `docs/agent-permissions.md`.
-- **Agent Bridge Phase B, backend** (uncommitted): `/api/v1/bridge` with
+- **Agent Bridge Phase B, backend** (`590b515`): `/api/v1/bridge` with
   protocol version 1 (hello, 426 on unknown versions); vault-scoped
   conversations (agent or provider, pin, archive, context sharing);
   messages with gapless `seq`, sender from the principal, idempotency per
