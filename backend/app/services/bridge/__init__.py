@@ -22,6 +22,7 @@ API, the MCP tools, the WebSocket and the runtime.
 | `event_reads` | Reading the event log for one reader |
 | `inbox` | The inbox of an MCP-only agent |
 | `context` | The Workspace Context Service |
+| `ui_control`, `ui_refs` | Agent interface control: plan an action, resolve its object |
 """
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,6 +43,7 @@ from app.services.bridge.streaming import MessageStreamService
 from app.services.bridge.sweeps import SweepService
 from app.services.bridge.task_work import TaskWorkService
 from app.services.bridge.tasks import TaskService
+from app.services.bridge.ui_control import UiControlService
 
 
 class BridgeServices:
@@ -61,6 +63,7 @@ class BridgeServices:
         context: Workspace context.
         sweeps: Time-driven rules and recovery.
         inbox: The MCP inbox.
+        ui: Agent interface control.
     """
 
     def __init__(self, session: AsyncSession, bus: EventBus, runtime: AgentRuntime, state: BridgeState):
@@ -76,6 +79,7 @@ class BridgeServices:
         self.context = ContextService(session, bus, runtime, state)
         self.sweeps = SweepService(session, bus, runtime, state)
         self.inbox = InboxService(session, bus, runtime, state)
+        self.ui = UiControlService(session, bus, runtime, state)
 
 
 __all__ = ['BridgeServices', 'BridgeWithdrawal', 'REASON', 'sees']

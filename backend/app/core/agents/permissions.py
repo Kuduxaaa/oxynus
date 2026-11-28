@@ -62,7 +62,7 @@ APPLICABLE: Dict[Resource, Tuple[Action, ...]] = {
     Resource.WORKSPACE:       CRUD,
     Resource.SENSITIVE:       (Action.READ,),
     Resource.TESTING:         (*CRUD, Action.EXECUTE),
-    Resource.BRIDGE:          CRUD,
+    Resource.BRIDGE:          (*CRUD, Action.EXECUTE),
 }
 
 

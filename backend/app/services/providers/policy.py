@@ -5,13 +5,22 @@ What a provider agent may do and when it must ask
 - Its grants are the user's choice (a preset or the matrix), read only by
   default. Phantom itself runs the provider's conversation plumbing, so a
   provider principal always holds `bridge` read, create and update on
-  top; the Bridge tools are never offered to the model.
+  top. Of the Bridge tools only the interface control ones
+  (`bridge.execute`: `ui_open`, `ui_highlight`, `ui_select`,
+  `ui_navigate`) are offered, and only when the user granted
+  `bridge.execute`; they ask like any other change unless
+  `bridge.execute` is allowed without asking. The plumbing (inbox,
+  replies, tasks, workspace context) is never offered.
 - Anything other than reading waits for the user's approval, unless the
   user allowed that grant (`resource.action`) without asking. Tools
-  annotated destructive always ask.
+  annotated destructive ask too, unless their grant is allowed without
+  asking as well: "allowed without asking" is the user's explicit choice.
 - Only tools whose vault comes from their `vault_id` argument (forced to
   the conversation's vault) or that read workstation information are
-  offered: never workstation-wide changes or the live proxy's vault.
+  offered: never workstation-wide changes (creating a vault included,
+  since a provider acts in its conversation's vault only) or the live
+  proxy's vault. Within that vault the model may change its scope or
+  delete it when granted.
 """
 
 from typing import TYPE_CHECKING, Iterable, List
@@ -27,6 +36,8 @@ if TYPE_CHECKING:
 PROVIDER_BRIDGE = grants((Resource.BRIDGE, (Action.READ, Action.CREATE, Action.UPDATE)))
 
 EXCLUDED_RESOURCES = frozenset({Resource.BRIDGE})
+
+OFFERED_BRIDGE_ACTIONS = frozenset({Action.EXECUTE})
 
 SENSITIVE_KINDS = frozenset({'flow', 'ws_session', 'ws_frame', 'repeater_send', 'file'})
 
@@ -84,7 +95,7 @@ def offered(need: 'Requirement') -> bool:
     """
 
     if need.resource in EXCLUDED_RESOURCES:
-        return False
+        return need.resource == Resource.BRIDGE and need.action in OFFERED_BRIDGE_ACTIONS and need.vault == 'argument'
 
     if need.vault == 'argument':
         return True
@@ -97,10 +108,7 @@ def needs_approval(need: 'Requirement', destructive: bool, open_world: bool, aut
     Whether a call waits for the user.
     """
 
-    if destructive:
-        return True
-
-    if need.action == Action.READ and not open_world:
+    if need.action == Action.READ and not open_world and not destructive:
         return False
 
     return f'{need.resource.value}.{need.action.value}' not in set(auto_approve)

@@ -1,8 +1,9 @@
 """
 Agent permissions: grant validation and presets, the requirement every
 capability declares, enforcement per resource and action, vault
-isolation, the global payload library, secret reveal, hard rules and the
-audit trail.
+isolation, the global payload library, secret reveal, the actions that
+became grants (scope, history deletion, report review and export), the
+hard rules and the audit trail.
 """
 
 import json
@@ -56,8 +57,10 @@ def test_grant_sets_validate_and_presets_are_defined() -> None:
     assert GrantSet.parse({'notes': ['create', 'read'], 'files': []}).to_json() == {'notes': ['read', 'create']}
     assert all(actions == {Action.READ} for resource, actions in READ_ONLY if resource != Resource.BRIDGE)
     assert not READ_ONLY.allows(Resource.SENSITIVE, Action.READ) and not READ_ONLY.allows(Resource.TESTING, Action.EXECUTE)
-    assert preset('full_research').grants == GrantSet.everything()
-    assert [item.key for item in PRESETS] == ['read_only', 'research_assistant', 'report_drafting', 'full_research']
+    assert preset('full_access').grants == GrantSet.everything()
+    assert preset('full_research').key == 'full_access'
+    assert [item.key for item in PRESETS] == ['read_only', 'research_assistant', 'report_drafting', 'full_access']
+    assert matching_preset(GrantSet.everything()) == 'full_access'
     assert matching_preset(preset('report_drafting').grants) == 'report_drafting'
     assert set(APPLICABLE) == set(Resource)
 
@@ -73,7 +76,7 @@ def test_every_capability_declares_a_requirement(client: TestClient) -> None:
     templates = rpc(client, 'resources/templates/list').json()['result']['resourceTemplates']
     registry = client.app.state.mcp_requirements
 
-    assert len(tools) == 136
+    assert len(tools) == 143
 
     for entry in tools:
         assert entry['_meta']['phantom/requires'] == registry[entry['name']].label
@@ -183,19 +186,64 @@ def test_reveal_needs_policy_and_sensitive_grant(client: TestClient, vault: dict
     assert masked['redacted'] is True and JWT not in json.dumps(masked)
 
 
-def test_hard_rules_hold_with_every_grant(client: TestClient, vault: dict) -> None:
+def test_vault_scope_history_and_reports_follow_grants(client: TestClient, vault: dict) -> None:
     """
-    Full research still cannot clear history, change scope or read its
-    way around the user-only connections API.
+    Changing scope, deleting history and finalising or exporting reports
+    are ordinary grants: refused without them, done with Full access.
     """
 
-    for name, arguments in (
-        ('flow_clear', {'vault_id': vault['id']}),
-        ('vault_update', {'vault_id': vault['id'], 'scope_in': ['*']}),
+    assistant, _token = issue_token(client, preset='research_assistant')
+    report = tool(client, 'report_create', vault_id=vault['id'], template='custom', title='Draft', finding_ids=[])
+    spare = tool(client, 'vault_create', name='Spare', target_domain='spare.test')
+
+    for name, arguments, resource in (
+        ('vault_update', {'vault_id': vault['id'], 'scope_in': ['*.wide.test']}, 'vault_meta'),
+        ('vault_create', {'name': 'Mine', 'target_domain': 'mine.test'}, 'vault_meta'),
+        ('vault_delete', {'vault_id': spare['id']}, 'vault_meta'),
+        ('flow_clear', {'vault_id': vault['id']}, 'http_evidence'),
+        ('flow_prune_apply', {'vault_id': vault['id'], 'max_flows': 1}, 'http_evidence'),
+        ('report_status', {'vault_id': vault['id'], 'report_id': report['id'], 'status': 'final', 'force': True}, 'reports'),
+        ('report_export', {'vault_id': vault['id'], 'report_id': report['id'], 'format': 'markdown', 'force': True}, 'reports'),
     ):
-        assert tool(client, 'system_info') and rpc(client, 'tools/call', {'name': name, 'arguments': arguments}).json()['result']['isError']
+        assert denied(call(client, assistant, name, **arguments))['resource'] == resource
 
     assert client.get(f'/api/v1/vaults/{vault["id"]}').json()['scope_rules'] == vault['scope_rules']
+
+    widened = tool(client, 'vault_update', vault_id=vault['id'], scope_in=['*.wide.test'])
+    review = tool(client, 'report_status', vault_id=vault['id'], report_id=report['id'], status='in_review')
+    final = tool(client, 'report_status', vault_id=vault['id'], report_id=report['id'], status='final', force=True)
+    exported = tool(client, 'report_export', vault_id=vault['id'], report_id=report['id'], format='markdown', force=True)
+
+    assert widened['scope_rules']['in'] == ['*.wide.test']
+    assert review['status'] == 'in_review' and final['status'] == 'final' and final['locked'] is True
+    assert exported['filename'].endswith('.md') and exported['redacted_in_file'] is True
+    assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 0}
+    assert tool(client, 'vault_delete', vault_id=spare['id']) == {'deleted': spare['id']}
+
+
+def test_hard_rules_hold_with_every_grant(client: TestClient, vault: dict) -> None:
+    """
+    Full access still has no capability that changes tokens, grants,
+    providers, connections, the MCP switch or the privacy policies, and
+    cannot reach the user-only connections and settings routes.
+    """
+
+    full, _token = issue_token(client, preset='full_access')
+    names = {entry['name'] for entry in rpc(client, 'tools/list', token=full).json()['result']['tools']}
+    forbidden = ('token', 'grant', 'provider', 'connection', 'redaction', 'mcp_', 'retention_set', 'intruder_policy')
+
+    assert not [name for name in names if any(word in name for word in forbidden)]
+
+    for method, path, body in (
+        ('post', '/api/v1/connections/tokens', {'name': 'Escalate', 'all_vaults': True}),
+        ('put', '/api/v1/settings/redaction', {'mcp': {'mode': 'reveal', 'allow_reveal_argument': True}}),
+        ('put', '/api/v1/settings/mcp', {'enabled': False}),
+    ):
+        response = client.request(method, path, json=body, headers={'Authorization': f'Bearer {full}'})
+
+        assert response.status_code in (401, 403), (path, response.status_code)
+
+    assert client.get('/api/v1/settings/redaction').json()['mcp']['mode'] == 'redact'
 
 
 def test_audit_rows_name_the_operation_never_the_content(client: TestClient, vault: dict) -> None:

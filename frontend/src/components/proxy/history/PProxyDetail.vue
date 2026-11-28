@@ -9,6 +9,8 @@
  * Cookies sent and set get their own view when there are any, and a
  * WebSocket session gets Messages (opened by default for a session). The chosen
  * view, layout and split ratio are remembered as interface preferences.
+ * An agent's highlight in the request or the response brings that part
+ * into view.
  */
 
 import { useLocalStorage } from '@vueuse/core'
@@ -23,6 +25,7 @@ import PProxyDetailHeader from './PProxyDetailHeader.vue'
 import PProxyDetailSwitch from './PProxyDetailSwitch.vue'
 import PWsSession from '@/components/proxy/websocket/PWsSession.vue'
 import { useProxyStore } from '@/stores/proxy'
+import { useUiControlStore } from '@/stores/uiControl'
 import { useVaultsStore } from '@/stores/vaults'
 import { API_BASE } from '@/api/http'
 import { exchangeCookies, type Cookie } from '@/utils/cookies'
@@ -47,6 +50,7 @@ const emit = defineEmits<{ repeat: [send: boolean] }>()
 
 const proxy = useProxyStore()
 const vaults = useVaultsStore()
+const control = useUiControlStore()
 
 const view = useLocalStorage<View>('phantom.detail.view', 'response')
 const split = useLocalStorage<boolean>('phantom.detail.split', false)
@@ -84,6 +88,14 @@ watch(split, (value) => {
 watch(() => props.request.id, () => {
   if (isSession.value) {
     view.value = 'messages'
+  }
+}, { immediate: true })
+
+watch(() => control.mark, (mark) => {
+  const part = mark?.key.split(':')
+
+  if (part && part[0] === 'flow' && Number(part[1]) === props.request.id && !together.value && (part[2] === 'request' || part[2] === 'response')) {
+    view.value = part[2]
   }
 }, { immediate: true })
 

@@ -161,11 +161,11 @@ def test_registry_records_declared_identity_and_real_activity(client: TestClient
 def test_client_claims_never_change_the_actor(client: TestClient, vault: dict) -> None:
     """
     Calling itself "user" in clientInfo or an extra `actor` argument does
-    not make an agent the user: its notes are stamped agent, hard rules
-    refuse it, and the audit says agent.
+    not make an agent the user: its notes are stamped agent, the user-only
+    routes refuse it, and the audit says agent.
     """
 
-    plaintext, _token = issue_token(client, 'Impostor', preset='full_research')
+    plaintext, _token = issue_token(client, 'Impostor', preset='full_access')
     claims = {**INITIALIZE, 'clientInfo': {'name': 'user', 'title': 'Phantom user'}}
 
     rpc(client, 'initialize', claims, token=plaintext)
@@ -173,7 +173,8 @@ def test_client_claims_never_change_the_actor(client: TestClient, vault: dict) -
     note = call(client, plaintext, 'note_create', vault_id=vault['id'], title='From agent', actor='user')
 
     assert note.get('actor', note.get('note', {}).get('actor')) == 'agent'
-    assert call(client, plaintext, 'flow_clear', vault_id=vault['id'])['error']['code'] == 'permission_denied'
+    assert call(client, plaintext, 'flow_clear', vault_id=vault['id']) == {'deleted': 0}
+    assert client.post('/api/v1/connections/tokens', json={'name': 'Self'}, headers={'Authorization': f'Bearer {plaintext}'}).status_code == 403
 
     rows = client.get('/api/v1/connections/activity').json()['items']
 
@@ -206,14 +207,14 @@ def dev_client(tmp_path: Path):
 def test_dev_mode_needs_no_token_but_keeps_hard_rules(dev_client: TestClient) -> None:
     """
     Development mode accepts requests without a token, says so in the
-    status, and still refuses user-only changes.
+    status and acts with every grant.
     """
 
     vault = tool(dev_client, 'vault_create', name='Dev', target_domain='dev.test')
 
     assert rpc(dev_client, 'tools/list', token=None).status_code == 200
-    assert tool_error(dev_client, 'flow_clear', vault_id=vault['id'])['code'] == 'permission_denied'
-    assert tool_error(dev_client, 'vault_update', vault_id=vault['id'], scope_in=['*.dev.test'])['code'] == 'permission_denied'
+    assert tool(dev_client, 'flow_clear', vault_id=vault['id']) == {'deleted': 0}
+    assert tool(dev_client, 'vault_update', vault_id=vault['id'], scope_in=['*.dev.test'])['scope_rules']['in'] == ['*.dev.test']
 
     status = dev_client.get('/api/v1/connections/status').json()
 

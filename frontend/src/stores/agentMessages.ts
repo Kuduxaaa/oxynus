@@ -184,7 +184,7 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
       delete streams.value[message.id]
     }
 
-    if (data.type === 'message.completed' && message.sender.kind !== 'user') {
+    if (data.type === 'message.completed' && message.sender.kind !== 'user' && message.type === 'text') {
       announcement.value = `Reply complete: ${message.content.slice(0, 80)}`
     }
 

@@ -6,10 +6,9 @@ summaries and frames (cascade) and the source reference of attacks built
 from them, then one `proxy.flows.deleted {vault_id, ids}` event is
 announced when something was deleted.
 
-Flows carry no record of who created them, so an agent cannot be limited
-to its own replays or imports: deleting chosen flows is refused inside an
-MCP call, like a real prune (`docs/guides/proxy/capture.md`). The user deletes in the
-interface or over REST.
+An agent deletes flows only with the `http_evidence.delete` grant on
+the vault (`docs/agents/permissions.md`), like a real prune or clearing
+the history.
 """
 
 from typing import List, Sequence
@@ -17,8 +16,9 @@ from typing import List, Sequence
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import EventBus
-from app.core.exceptions import NotFoundError, PermissionDeniedError
-from app.core.redaction.channel import in_agent_call
+from app.core.agents.context import require
+from app.core.agents.permissions import Action, Resource
+from app.core.exceptions import NotFoundError
 from app.repositories import FlowDeleteRepository
 from app.schemas.proxy import FlowDeleteResult
 from app.services.base import BaseService
@@ -52,7 +52,7 @@ class FlowDeleteService(BaseService):
 
         Raises:
             NotFoundError: The vault does not exist or the flow is not in it.
-            PermissionDeniedError: Asked inside an MCP call.
+            PermissionDeniedError: An agent without `http_evidence.delete`.
         """
 
         result = await self.delete(vault_id, [flow_id])
@@ -76,14 +76,10 @@ class FlowDeleteService(BaseService):
 
         Raises:
             NotFoundError: The vault does not exist.
-            PermissionDeniedError: Asked inside an MCP call.
+            PermissionDeniedError: An agent without `http_evidence.delete`.
         """
 
-        if in_agent_call():
-            raise PermissionDeniedError(
-                'Deleting flows from history can only be done by the user, in the interface or over REST',
-                details = {'flow_ids': list(ids)[:20]},
-            )
+        require(Resource.HTTP_EVIDENCE, Action.DELETE, vault_id)
 
         await self.vaults.get(vault_id)
 

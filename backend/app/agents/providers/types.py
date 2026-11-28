@@ -102,6 +102,18 @@ class TextDelta:
 
 
 @dataclass(frozen=True)
+class ReasoningDelta:
+    """
+    A piece of the model's visible reasoning (`reasoning_content` of
+    DeepSeek and compatible servers, Anthropic thinking, Gemini thoughts):
+    streamed to the interface as it arrives, never part of the answer or
+    of the history sent back to the model.
+    """
+
+    text: str
+
+
+@dataclass(frozen=True)
 class ToolCallEvent:
     """
     A complete tool call (arguments assembled).
@@ -150,7 +162,7 @@ class ErrorEvent:
     transient:   bool = False
 
 
-StreamEvent = Union[TextDelta, ToolCallEvent, UsageEvent, DoneEvent, ErrorEvent]
+StreamEvent = Union[TextDelta, ReasoningDelta, ToolCallEvent, UsageEvent, DoneEvent, ErrorEvent]
 
 
 @dataclass(frozen=True)
@@ -200,7 +212,8 @@ class Collected:
     """
 
     text:          str = ''
-    calls:         List[ToolCall] = field(default_factory=list)
+    reasoning:     str = ''
+    calls:       List[ToolCall] = field(default_factory=list)
     input_tokens:  int = 0
     output_tokens: int = 0
     reason:        str = 'stop'

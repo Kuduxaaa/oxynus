@@ -4,13 +4,15 @@
  * Ctrl/Cmd+B and Ctrl/Cmd+I wrap the selection in bold or italic marks.
  * Saving (Ctrl/Cmd+S) is handled by the page, so it works outside the
  * editor too. Other writers (the agent composer) add their own keys and
- * look through `extensions`, which come before the note's keys.
+ * look through `extensions`, which come before the note's keys. An
+ * agent's temporary highlight lives in `agentMark`.
  */
 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { Compartment, EditorSelection, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, keymap, placeholder as placeholderText } from '@codemirror/view'
+import { agentMark } from './agentMark'
 import { livePreview } from './decorate'
 import { languages, liveCodeHighlight } from './highlight'
 import { refLabels, setRefLabels, type RefLabels } from './refs'
@@ -112,6 +114,7 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
         markdown({ base: markdownLanguage, codeLanguages: languages }),
         liveCodeHighlight,
         refLabels,
+        agentMark,
         modes.of(modeExtension(options.mode)),
         noteTheme,
         EditorView.lineWrapping,

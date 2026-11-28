@@ -101,3 +101,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.p-agent-panel__navigate {
+  margin-right: 4px;
+  padding: 0 4px;
+}
+
+.p-agent-panel__navigate .p-navigate__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

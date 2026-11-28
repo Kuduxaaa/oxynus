@@ -22,13 +22,37 @@ implementations on `httpx` with server-sent-event parsing, no vendor SDKs.
 
 Internal format (`types.py`): `ChatMessage` (roles `user`, `assistant`,
 `tool`; assistant tool calls; tool results by call id), `ToolSpec`,
-`ChatRequest`; events `TextDelta`, `ToolCallEvent` (arguments assembled
+`ChatRequest`; events `TextDelta`, `ReasoningDelta` (visible thinking,
+never part of the answer or the history), `ToolCallEvent` (arguments assembled
 from fragments), `UsageEvent`, `DoneEvent`, `ErrorEvent` with a code:
 `auth` (401/403), `rate_limit` (429, `Retry-After` kept), `invalid_model`
 (404, or 400 naming the model), `context_exceeded` (413 or a context
 message), `unavailable` (5xx, connection failures, redirects),
 `interrupted` (stream cut, Stop), `bad_request`. Error messages are
 bounded, the credential is masked out of them and redaction applied.
+
+### Streaming per provider
+
+Every adapter reads the body with `client.stream(...)` and
+`aiter_lines()`, so each event is handled as the server writes it.
+
+| Provider | Answer text | Reasoning (shown live, kept apart) | Notes |
+|---|---|---|---|
+| OpenAI-compatible (OpenAI, DeepSeek, Ollama `/v1`, LM Studio, relays) | `choices[0].delta.content` | `delta.reasoning_content` or `delta.reasoning` | `[DONE]` optional (the body end also ends it); `\r\n` and `:` keep-alive comments are fine; usage needs `stream_options.include_usage` |
+| Anthropic | `content_block_delta` / `text_delta` | `thinking_delta` (only when thinking is on) | usage from `message_start` and `message_delta` |
+| Gemini | `parts[].text` | parts with `thought: true` (previously leaked into the answer) | `alt=sse` required, `\r\n` line breaks |
+
+A reasoning model, or a relay that buffers the answer while it emulates
+tools (the local Venice relay does this whenever tools are offered), can
+send nothing but reasoning for seconds and then the whole answer at once.
+The round therefore streams reasoning into its own `reasoning` message
+(`MessageType.REASONING`, provider runtimes only), finalized the moment
+the answer or a tool call starts; the interface shows it live as
+"Thinking" and collapses it to "Thought for N s". Deltas are coalesced
+(first piece at once, then 64 characters or 80 ms); the delayed flush is
+shielded, so closing a round never drops its last piece.
+Regression: `tests/test_provider_streaming.py` against a real slow server
+per wire format (`tests/slow_provider.py`).
 
 ### Presets
 
@@ -44,14 +68,29 @@ bounded, the credential is masked out of them and redaction applied.
 
 ## Configuration
 
-Settings → Connections → **AI providers**: provider, display name, base
-URL, remote or local (a local provider shows the exact `host:port` and
-needs **Allow host:port**, again whenever host or port change), API key,
-default model (discovered from the provider, or typed), context limit,
+Settings → AI & Agents → **Add connection** → **Standard AI**, then the
+provider: display name, base URL, remote or local (a local provider shows
+the exact `host:port` and needs **Allow host:port**, again whenever host
+or port change), API key, default model, context limit,
 maximum output tokens, timeout, optional pricing per million input and
 output tokens, token budgets per conversation and per day, enabled,
-connection test (result, code and time kept on the provider), grants and
-"allowed without asking", usage panel.
+connection test (result, code and time kept on the provider), grants
+(Read only to **Full access**, or the matrix) and "allowed without asking"
+(with Select all and Deselect all). Providers are global: one provider
+serves every vault. Edit, test, disable and delete from the provider's
+row in Settings → AI & Agents → Connections; usage is under Activity →
+Model usage.
+
+The default model is listed by the provider **before saving**: as soon as
+the base URL is valid and the key is typed (or the local `host:port` is
+allowed), the form calls `POST /connections/providers/discover` with the
+draft (kind, base URL, mode, confirmation, typed key). The backend checks
+the endpoint exactly as on save, goes through the adapter and the egress
+guard, stores nothing and returns the models; the first chat model is
+preselected (embedding, speech and image models are skipped) and a model
+can still be typed by hand. Editing, the stored key is reused only while
+the base URL is unchanged, so a key never goes to an address it was not
+saved for.
 
 Each provider has a registry agent (`connection_type = provider`, shown
 in the Agent picker) and an internal token (`agent_tokens.purpose =
@@ -140,14 +179,18 @@ other failure posts an error message with the code and fails the task.
 ## Function calling
 
 The model is offered the MCP tools themselves (names, descriptions,
-input schemas without `vault_id`), filtered to the provider principal's
-grants, to tools whose vault is their `vault_id` argument or that read
-workstation information, without the Bridge tools, and to the
-conversation's `allowed_tools` when set. Each call runs
+input schemas without `vault_id` and `conversation_id`), filtered to the
+provider principal's grants, to tools whose vault is their `vault_id`
+argument or that read workstation information, and to the conversation's
+`allowed_tools` when set. Of the Bridge tools only interface control
+(`ui_open`, `ui_highlight`, `ui_select`, `ui_navigate`, grant
+`bridge.execute`) is offered, when the user granted it; the plumbing
+(inbox, replies, tasks, workspace context) never is. Each call runs
 `server.call_tool` under the provider principal (only the conversation's
 vault, transport `provider`): vault check, grant check, `require()` in
 the services, hard rules, `Disclosure` redaction and one audit row, as
-for MCP. `vault_id` is forced to the conversation's vault.
+for MCP. `vault_id` is forced to the conversation's vault and
+`conversation_id` to the conversation itself.
 
 Reads run at once. Anything else (create, update, delete, export,
 execute, open-world tools) posts a tool call message and creates a Phase

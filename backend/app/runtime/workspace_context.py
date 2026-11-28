@@ -170,6 +170,15 @@ class ContextStore:
 
         return None
 
+    def of_vault(self, vault_id: int) -> List[WindowContext]:
+        """
+        The windows showing a vault, most recently updated first.
+        """
+
+        self.expire()
+
+        return [entry for entry in reversed(self._windows.values()) if entry.vault_id == vault_id]
+
     def take_dirty(self) -> List[WindowContext]:
         """
         The contexts of vaults changed since the last call.

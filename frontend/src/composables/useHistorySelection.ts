@@ -7,12 +7,15 @@
  * selection, `T` opens the tag popover (the panel's for one request, the
  * bulk bar's for several), Delete or Backspace asks to delete the
  * selection (confirmed in place) and `Esc` clears a multi-selection.
+ * An agent may select rows too (`ui_select`): only the rows shown, the
+ * first one opened and scrolled into view; nothing else happens.
  */
 
 import { computed, ref, watch, type Ref } from 'vue'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useProxyStore } from '@/stores/proxy'
+import { useUiControlStore } from '@/stores/uiControl'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
 import { selectRows, type SelectMode } from '@/utils/rowSelection'
@@ -31,6 +34,7 @@ export function useHistorySelection(rows: Ref<ProxyEntry[]>) {
   const annotations = useAnnotationsStore()
   const flowDelete = useFlowDeleteStore()
   const ui = useUiStore()
+  const control = useUiControlStore()
 
   const ids = ref<Set<number>>(new Set())
   const anchor = ref<number | null>(null)
@@ -116,6 +120,31 @@ export function useHistorySelection(rows: Ref<ProxyEntry[]>) {
         ids.value = new Set([id])
       }
     },
+  )
+
+  let agentTick = 0
+
+  watch(
+    () => [control.selection, rows.value] as const,
+    ([request, shownRows]) => {
+      if (!request || request.module !== 'history' || request.tick === agentTick) {
+        return
+      }
+
+      const shown = new Set(shownRows.map((row) => row.id))
+      const picked = request.ids.filter((id) => shown.has(id))
+
+      if (!picked.length) {
+        return
+      }
+
+      agentTick = request.tick
+      ids.value = new Set(picked)
+      anchor.value = picked[0]!
+      control.applied(request.tick, picked.length)
+      proxy.select(picked[0]!).catch(ui.fail)
+    },
+    { immediate: true },
   )
 
   return { ids, selectedRows, multi, panelTags, bulkTags, select, clear, onKeydown }

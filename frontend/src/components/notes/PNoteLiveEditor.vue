@@ -10,11 +10,14 @@
  * - Selecting text shows a formatting toolbar; its link button turns the
  *   selection into the search for a link.
  * - Reference chips open their object.
+ * - An agent's highlight (`markKey`, default `note:<id>`) is drawn
+ *   temporarily and cleared with Esc or a click.
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { EditorView } from '@codemirror/view'
 import type { NoteLink } from '@/api/notesTypes'
+import { useEditorAgentMark } from '@/composables/useAgentMark'
 import { useLinkSuggestions, type LinkSuggestion } from '@/composables/useLinkSuggestions'
 import { useSlashMenu } from '@/composables/useSlashMenu'
 import { createNoteEditor, type EditMode, type NoteEditor } from '@/utils/notes/live/editor'
@@ -25,12 +28,15 @@ import PNoteSlashMenu from './PNoteSlashMenu.vue'
 import PNoteSuggest from './PNoteSuggest.vue'
 
 interface Props {
-  noteId: number | null
-  mode:   EditMode
-  links:  NoteLink[]
+  noteId:   number | null
+  mode:     EditMode
+  links:    NoteLink[]
+  markKey?: string | null
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  markKey: null,
+})
 
 const body = defineModel<string>({ required: true })
 
@@ -54,6 +60,8 @@ const formatting = computed<boolean>(() => selection.value !== null && !pointerD
 const BAR_HALF = 175
 
 let editor: NoteEditor | null = null
+
+useEditorAgentMark(view, () => props.markKey ?? (props.noteId !== null ? `note:${props.noteId}` : null))
 
 function labels(): RefLabels {
   return new Map(props.links.map((link) => [`${link.kind}:${link.id}`, { label: link.alias ?? link.label, exists: link.exists }]))

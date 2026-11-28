@@ -1,8 +1,14 @@
 """
 One model round of a turn: stream the answer into the conversation as
-it arrives (text deltas coalesced into small pieces), collect the tool
-calls and the usage, and retry once when a transient network error
-happened before anything was produced.
+it arrives (deltas coalesced into small pieces), collect the tool calls
+and the usage, and retry once when a transient network error happened
+before anything was produced.
+
+A model that reasons visibly (DeepSeek's `reasoning_content`, Anthropic
+thinking, Gemini thoughts) streams that reasoning into its own
+`reasoning` message, closed as soon as the answer or a tool call starts,
+so the interface shows progress even when a server (a relay emulating
+tools, a reasoning model) sends the answer only at the end.
 """
 
 import asyncio
@@ -10,7 +16,17 @@ import asyncio
 from typing import Optional
 
 from app.agents.providers import Adapter
-from app.agents.providers.types import ChatRequest, Collected, DoneEvent, ErrorEvent, TextDelta, ToolCallEvent, UsageEvent
+from app.agents.providers.types import (
+    ChatRequest,
+    Collected,
+    DoneEvent,
+    ErrorEvent,
+    ReasoningDelta,
+    TextDelta,
+    ToolCallEvent,
+    UsageEvent,
+)
+from app.core.bridge.protocol import MessageType
 from app.services.providers.turns.bridge_ops import TurnBridge
 
 
@@ -21,21 +37,23 @@ FLUSH_SECONDS = 0.08
 RETRY_DELAY = 1.0
 
 
-class RoundStream:
+class Channel:
     """
-    Streams one round into the conversation.
+    One streamed message of a round (the answer, or the reasoning).
 
     Attributes:
         bridge: Bridge operations.
         conversation_id: Conversation.
         task_id: The turn's task.
-        message_id: The streamed answer, once opened.
+        type: Message type it opens.
+        message_id: The streamed message, once opened.
     """
 
-    def __init__(self, bridge: TurnBridge, conversation_id: int, task_id: Optional[int]):
+    def __init__(self, bridge: TurnBridge, conversation_id: int, task_id: Optional[int], type: MessageType):
         self.bridge = bridge
         self.conversation_id = conversation_id
         self.task_id = task_id
+        self.type = type
         self.message_id: Optional[int] = None
         self.buffer = ''
         self.lock = asyncio.Lock()
@@ -57,11 +75,13 @@ class RoundStream:
 
     async def later(self) -> None:
         """
-        Flush what is still buffered after a short pause.
+        Flush what is still buffered after a short pause. Once the pause
+        is over the flush is shielded: `close` cancels the timer, and a
+        flush cancelled after taking the buffer would lose that piece.
         """
 
         await asyncio.sleep(FLUSH_SECONDS)
-        await self.flush()
+        await asyncio.shield(self.flush())
 
     async def flush(self) -> None:
         """
@@ -73,7 +93,7 @@ class RoundStream:
                 return
 
             if self.message_id is None:
-                self.message_id = await self.bridge.open_stream(self.conversation_id, self.task_id)
+                self.message_id = await self.bridge.open_stream(self.conversation_id, self.task_id, self.type)
 
             text, self.buffer = self.buffer, ''
 
@@ -81,7 +101,7 @@ class RoundStream:
 
     async def close(self) -> None:
         """
-        Flush and store the answer, if any was streamed.
+        Flush and store the message, if any was streamed.
         """
 
         if self.timer is not None and not self.timer.done():
@@ -92,6 +112,44 @@ class RoundStream:
         if self.message_id is not None:
             await self.bridge.finalize(self.message_id)
             self.message_id = None
+
+
+class RoundStream:
+    """
+    Streams one round into the conversation: reasoning first, then the
+    answer.
+
+    Attributes:
+        answer: The answer's channel.
+        thought: The reasoning's channel.
+    """
+
+    def __init__(self, bridge: TurnBridge, conversation_id: int, task_id: Optional[int]):
+        self.answer = Channel(bridge, conversation_id, task_id, MessageType.TEXT)
+        self.thought = Channel(bridge, conversation_id, task_id, MessageType.REASONING)
+
+    async def write(self, text: str) -> None:
+        """
+        Stream answer text; the reasoning, if any, is closed first.
+        """
+
+        await self.thought.close()
+        await self.answer.write(text)
+
+    async def think(self, text: str) -> None:
+        """
+        Stream reasoning text.
+        """
+
+        await self.thought.write(text)
+
+    async def close(self) -> None:
+        """
+        Store whatever was streamed.
+        """
+
+        await self.thought.close()
+        await self.answer.close()
 
 
 async def once(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> Collected:
@@ -106,8 +164,13 @@ async def once(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> C
             got.text += event.text
             await stream.write(event.text)
 
+        elif isinstance(event, ReasoningDelta):
+            got.reasoning += event.text
+            await stream.think(event.text)
+
         elif isinstance(event, ToolCallEvent):
             got.calls.append(event.call)
+            await stream.thought.close()
 
         elif isinstance(event, UsageEvent):
             got.input_tokens = max(got.input_tokens, event.input_tokens)
@@ -127,12 +190,12 @@ async def once(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> C
 async def run_round(adapter: Adapter, request: ChatRequest, stream: RoundStream) -> Collected:
     """
     Stream one answer, retrying once on a transient network error that
-    happened before any text or call was produced.
+    happened before any text, reasoning or call was produced.
     """
 
     got = await once(adapter, request, stream)
 
-    if got.error is not None and got.error.transient and not got.text and not got.calls:
+    if got.error is not None and got.error.transient and not got.text and not got.reasoning and not got.calls:
         await asyncio.sleep(RETRY_DELAY)
 
         got = await once(adapter, request, stream)

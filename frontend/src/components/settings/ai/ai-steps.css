@@ -1,0 +1,112 @@
+/*
+ * AI & Agents: the overview's next steps and footnote, and the rules
+ * no grant overrides. Values come from tokens.css only.
+ */
+
+.p-ai-steps__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.p-ai-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+}
+
+.p-ai-step + .p-ai-step {
+  box-shadow: inset 0 1px 0 var(--line-soft);
+}
+
+.p-ai-step__mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.p-ai-step.is-done .p-ai-step__mark {
+  background: var(--surface-3);
+  box-shadow: none;
+  color: var(--ok);
+}
+
+.p-ai-step.is-urgent .p-ai-step__mark {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-strong);
+  color: var(--accent-text);
+}
+
+.p-ai-step__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p-ai-step__text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-ai-step.is-done .p-ai-step__text strong {
+  color: var(--fg-muted);
+}
+
+.p-ai-step__text span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+.p-ai-foot {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--fg-faint);
+}
+
+.p-ai-rules header {
+  display: flex;
+  gap: 12px;
+  color: var(--fg-muted);
+}
+
+.p-ai-rules h3 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-ai-rules p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+
+.p-ai-rules ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 28px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-subtle);
+}

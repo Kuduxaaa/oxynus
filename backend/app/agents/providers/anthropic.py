@@ -4,7 +4,8 @@ Anthropic Messages API.
 Streaming: `POST {base}/v1/messages` with `stream: true`. Events:
 `message_start` (input usage), `content_block_start` (a `text` or
 `tool_use` block with its id and name), `content_block_delta`
-(`text_delta`, or `input_json_delta` fragments of a tool's input),
+(`text_delta`, `thinking_delta` reasoning when the model thinks, or
+`input_json_delta` fragments of a tool's input),
 `content_block_stop`, `message_delta` (stop reason, output usage),
 `message_stop`, `error`. Models: `GET {base}/v1/models`.
 """
@@ -20,6 +21,7 @@ from app.agents.providers.types import (
     DoneEvent,
     ErrorEvent,
     ModelInfo,
+    ReasoningDelta,
     StreamEvent,
     TextDelta,
     ToolCall,
@@ -123,6 +125,9 @@ class EventReader:
 
             if delta.get('type') == 'text_delta' and delta.get('text'):
                 return [TextDelta(str(delta['text']))]
+
+            if delta.get('type') == 'thinking_delta' and delta.get('thinking'):
+                return [ReasoningDelta(str(delta['thinking']))]
 
             if delta.get('type') == 'input_json_delta':
                 self.blocks.setdefault(int(data.get('index', 0)), {'id': '', 'name': '', 'json': ''})['json'] += delta.get('partial_json') or ''

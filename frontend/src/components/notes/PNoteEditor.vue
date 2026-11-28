@@ -4,12 +4,14 @@
  * view. Live renders the Markdown as you type; source shows it raw; read
  * renders it safely, lets task items be ticked (saved like any edit) and
  * masks credentials until revealed for this note. Editing autosaves, and
- * Ctrl/Cmd+S saves at once from anywhere on the page.
+ * Ctrl/Cmd+S saves at once from anywhere on the page. An agent's
+ * highlight shows in every view (`useAgentMark`).
  */
 
 import { computed, ref, watch } from 'vue'
 import { useEventListener, useLocalStorage } from '@vueuse/core'
 import type { Note, NoteLink } from '@/api/notesTypes'
+import { useReadAgentMark } from '@/composables/useAgentMark'
 import { useNoteAutosave } from '@/composables/useNoteAutosave'
 import { useOpenObject } from '@/composables/useOpenObject'
 import { isLinkKind } from '@/utils/notes/links'
@@ -43,6 +45,9 @@ const { title, body, state, savedAt, dirty, save, saveNow } = useNoteAutosave()
 const openObject = useOpenObject()
 
 const reveal = ref<boolean>(false)
+const reading = ref<HTMLElement | null>(null)
+
+useReadAgentMark(reading, () => (mode.value === 'read' ? `note:${props.note.id}` : null), () => body.value)
 
 const blocks = computed(() => parseMarkdown(body.value))
 const links = computed(() => new Map<string, NoteLink>(props.note.links.map((link) => [`${link.kind}:${link.id}`, link])))
@@ -86,7 +91,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       <div class="p-note-editor__body" :class="`is-${mode}`">
         <PNoteLiveEditor v-if="mode !== 'read'" v-model="body" :note-id="note.id" :mode="mode === 'source' ? 'source' : 'live'" :links="note.links" @open="open" />
 
-        <div v-else class="p-note-editor__preview" aria-label="Reading view">
+        <div v-else ref="reading" class="p-note-editor__preview" aria-label="Reading view">
           <PNoteMarkdown v-if="body.trim()" :blocks="blocks" :reveal="reveal" :links="links" @toggle="toggle" />
           <p v-else class="p-note-editor__empty">Nothing written yet.</p>
         </div>

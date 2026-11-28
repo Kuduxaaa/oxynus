@@ -1,16 +1,17 @@
 """
 Vault use cases.
 
-An agent may read a vault's scope but never change it: widening or
-narrowing scope is a user decision (`docs/agents/permissions.md`).
+An agent changes a vault's scope only with the `vault_meta.update`
+grant (`docs/agents/permissions.md`); without it the scope is read only.
 """
 
 import ipaddress
 
 from typing import List
 
-from app.core.exceptions import NotFoundError, PermissionDeniedError
-from app.core.redaction import in_agent_call
+from app.core.agents.context import require
+from app.core.agents.permissions import Action, Resource
+from app.core.exceptions import NotFoundError
 from app.models import Vault
 from app.repositories import ProxyFlowRepository, VaultRepository, rescope_assets
 from app.schemas.vault import VaultCreate, VaultRead, VaultStats, VaultUpdate
@@ -108,7 +109,12 @@ class VaultService(BaseService):
 
         Returns:
             The created vault.
+
+        Raises:
+            PermissionDeniedError: An agent without `vault_meta.create`.
         """
+
+        require(Resource.VAULT_META, Action.CREATE)
 
         rules = payload.scope_rules.to_rules() if payload.scope_rules else default_scope(payload.target_domain)
 
@@ -139,15 +145,11 @@ class VaultService(BaseService):
             The updated vault.
 
         Raises:
-            PermissionDeniedError: An agent tried to change the scope; only
-                the user widens or narrows a vault's scope.
+            PermissionDeniedError: An agent without `vault_meta.update` on
+                the vault.
         """
 
-        if payload.scope_rules is not None and in_agent_call():
-            raise PermissionDeniedError(
-                "Agents cannot change a vault's scope; the user changes it in the interface",
-                details = {'field': 'scope_rules', 'vault_id': vault_id},
-            )
+        require(Resource.VAULT_META, Action.UPDATE, vault_id)
 
         vault = await self.get(vault_id)
         changes = payload.model_dump(exclude_unset=True, exclude={'scope_rules', 'program_url'})
@@ -209,7 +211,13 @@ class VaultService(BaseService):
 
         Args:
             vault_id: Vault primary key.
+
+        Raises:
+            PermissionDeniedError: An agent without `vault_meta.delete` on
+                the vault.
         """
+
+        require(Resource.VAULT_META, Action.DELETE, vault_id)
 
         vault = await self.get(vault_id)
 

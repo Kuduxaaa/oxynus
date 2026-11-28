@@ -156,7 +156,7 @@ and is planned with Remote Access ([Agent Bridge](bridge.md), mode C).
 
 ## Connecting a client
 
-Create a token in Settings → Connections → MCP tokens; the result view
+Create a token in Settings → AI & Agents → Add connection → Bridge; the result view
 shows ready-to-copy configurations, for example:
 
 ```bash

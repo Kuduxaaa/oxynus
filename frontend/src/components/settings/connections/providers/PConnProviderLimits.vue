@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * The model and its limits: the default model (picked from the models
- * the provider lists, or typed), context and output bounds, the request
- * timeout, optional pricing used only for cost estimates, and the token
- * budgets that stop a conversation before it exceeds them.
+ * The model and its limits: the default model (listed by the provider
+ * as soon as its address and key are valid and preselected, or typed by
+ * hand), context and output bounds, the request timeout, optional
+ * pricing used only for cost estimates, and the token budgets that stop
+ * a conversation before it exceeds them.
  */
 
 import { computed, ref } from 'vue'
@@ -12,10 +13,10 @@ import PFormField from '@/components/atoms/PFormField.vue'
 import PInput from '@/components/atoms/PInput.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import type { ProviderForm } from '@/composables/useProviderForm'
-import { useProvidersStore } from '@/stores/providers'
-import { failureText } from '@/utils/connections/providers'
+import { useModelDiscovery } from '@/composables/useModelDiscovery'
 import '../connections.css'
 import './providers.css'
+import '../../ai/ai.css'
 
 interface Props {
   form: ProviderForm
@@ -23,69 +24,51 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const providers = useProvidersStore()
+const discovery = useModelDiscovery(props.form)
 
-const discovering = ref<boolean>(false)
-const problem = ref<string | null>(null)
+const manual = ref<boolean>(false)
 
 const draft = computed(() => props.form.draft.value!)
-const saved = computed(() => props.form.original.value)
-const found = computed(() => (saved.value ? providers.models[saved.value.id] ?? [] : []))
 
 const options = computed(() => {
-  const list = found.value.map((model) => ({ value: model.id, label: model.label === model.id ? model.id : `${model.label} · ${model.id}` }))
+  const list = discovery.models.value.map((model) => ({ value: model.id, label: model.label === model.id ? model.id : `${model.label} · ${model.id}` }))
 
   if (draft.value.model && !list.some((item) => item.value === draft.value.model)) {
-    list.unshift({ value: draft.value.model, label: draft.value.model })
+    list.unshift({ value: draft.value.model, label: `${draft.value.model} (not listed)` })
   }
 
   return list
 })
 
-/**
- * List the provider's models.
- */
-async function discover(): Promise<void> {
-  if (!saved.value) {
-    return
+const picking = computed<boolean>(() => discovery.models.value.length > 0 && !manual.value)
+
+const hint = computed<string>(() => {
+  if (discovery.state.value === 'waiting') {
+    return props.form.draft.value?.mode === 'local' ? 'Allow the host and port above and the models are listed here.' : 'Enter the base URL and key above and the models are listed here.'
   }
 
-  discovering.value = true
-  problem.value = null
-
-  try {
-    const models = await providers.discover(saved.value.id, true)
-
-    if (!draft.value.model && models[0]) {
-      draft.value.model = models[0].id
-    }
-  } catch (failure) {
-    const code = (failure as { code?: string }).code ?? null
-
-    problem.value = `${failureText(code)}${failure instanceof Error ? `: ${failure.message}` : ''}`
-  } finally {
-    discovering.value = false
-  }
-}
+  return discovery.state.value === 'listing' ? 'Asking the provider for its models…' : discovery.message.value
+})
 </script>
 
 <template>
   <section class="p-composer-section">
     <header class="p-composer-section__head">
       <h3 class="p-composer-section__title">Model</h3>
-      <p class="p-composer-section__hint">{{ saved ? 'Discover lists what the provider offers now.' : 'Type a model id now, or save and discover the list.' }} Each conversation can pick another model.</p>
+      <p class="p-composer-section__hint">The default for new conversations; each conversation can pick another.</p>
     </header>
 
     <PFormField label="Default model">
-      <template v-if="saved" #action>
-        <PButton variant="ghost" size="sm" :disabled="discovering" @click="discover">{{ discovering ? 'Listing…' : 'Discover models' }}</PButton>
+      <template #action>
+        <PButton v-if="discovery.models.value.length" variant="ghost" size="sm" @click="manual = !manual">{{ manual ? 'Pick from the list' : 'Type it instead' }}</PButton>
+        <PButton v-if="discovery.state.value !== 'waiting'" variant="ghost" size="sm" :disabled="discovery.state.value === 'listing'" @click="discovery.run()">Refresh</PButton>
       </template>
 
-      <PSelect v-if="options.length > 1 || found.length" v-model="draft.model" :options="options" />
-      <PInput v-else v-model="draft.model" mono placeholder="e.g. llama3.1:8b" />
+      <PSelect v-if="picking" v-model="draft.model" :options="options" />
+      <PInput v-else v-model="draft.model" mono placeholder="e.g. gpt-4o-mini, llama3.1:8b" />
     </PFormField>
 
-    <p v-if="problem" class="p-conn-error" role="alert">{{ problem }}</p>
+    <p class="p-prov-discovery" :class="`is-${discovery.state.value}`" role="status" aria-live="polite">{{ hint }}</p>
 
     <div class="p-prov-grid p-prov-grid--3">
       <PFormField label="Context limit" hint="Tokens; blank for the model's.">

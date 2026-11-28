@@ -127,3 +127,27 @@
   background: color-mix(in srgb, var(--sev-medium) 62%, transparent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--sev-medium) 80%, transparent);
 }
+
+.tok-agent,
+.cm-pn-agent {
+  color: var(--fg);
+  background: var(--agent-mark);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--agent-mark-edge);
+  animation: p-agent-mark 1.4s var(--ease, ease-out);
+}
+
+::highlight(phantom-agent) {
+  color: var(--fg);
+  background-color: var(--agent-mark);
+}
+
+@keyframes p-agent-mark {
+  from {
+    background: var(--agent-mark-flash);
+  }
+
+  to {
+    background: var(--agent-mark);
+  }
+}

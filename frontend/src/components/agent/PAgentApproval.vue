@@ -1,19 +1,20 @@
 <script setup lang="ts">
 /**
- * An approval request: the operation in the agent's words, what it
- * touches, the grant it relies on and why, with Approve and Deny while
- * it waits (only the user decides). Decided and expired requests stay
- * as a record of what happened.
+ * An approval request, compact: the operation in plain words with its
+ * tool name, what it would change (the call's arguments, masked), what
+ * it touches and the grant it relies on, with Approve as the primary
+ * action and Deny beside it while it waits (only the user decides).
+ * Decided and expired requests stay as a quiet one-line record.
  */
 
 import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import type { Approval } from '@/api/bridgeTypes'
-import { approvalCard } from '@/utils/agent/approvals'
+import { approvalCard, approvalChange } from '@/utils/agent/approvals'
+import { pretty, toolLabel } from '@/utils/agent/tools'
 import { maskText } from '@/utils/secrets'
 import PAgentRefChip from './PAgentRefChip.vue'
 import './agent-work.css'
-import './agent-thread.css'
 
 interface Props {
   approval: Approval | undefined
@@ -27,6 +28,8 @@ const emit = defineEmits<{ decide: [decision: 'approve' | 'deny'] }>()
 const busy = ref<boolean>(false)
 
 const card = computed(() => (props.approval ? approvalCard(props.approval) : null))
+const change = computed(() => approvalChange(card.value?.reason ?? null))
+const title = computed<string>(() => (card.value ? toolLabel(card.value.operation) : ''))
 
 function decide(decision: 'approve' | 'deny'): void {
   busy.value = true
@@ -36,41 +39,45 @@ function decide(decision: 'approve' | 'deny'): void {
 </script>
 
 <template>
-  <section v-if="card" class="p-turn p-approval" :class="{ 'is-pending': card.actionable }" role="group" :aria-label="`Approval request: ${card.operation}`">
-    <div class="p-approval__eyebrow">
-      <span>{{ card.actionable ? 'Approval needed' : card.stateLabel }}</span>
+  <section v-if="card" class="p-turn p-approval" :class="{ 'is-pending': card.actionable }" role="group" :aria-label="`Approval request: ${title}`">
+    <div class="p-approval__head">
+      <span class="p-approval__eyebrow">{{ card.actionable ? 'Approval needed' : card.stateLabel }}</span>
       <span v-if="card.expires" class="p-approval__expires">{{ card.expires }}</span>
     </div>
 
-    <p class="p-approval__operation">{{ maskText(card.operation) }}</p>
+    <p class="p-approval__operation">
+      <span>{{ maskText(title) }}</span>
+      <code>{{ maskText(card.operation) }}</code>
+    </p>
 
-    <dl class="p-approval__facts">
-      <template v-if="card.resources.length">
-        <dt>Touches</dt>
-        <dd><PAgentRefChip v-for="item in card.resources" :key="`${item.kind}:${item.id}`" :item="item" /></dd>
-      </template>
-      <template v-if="card.grant">
-        <dt>Relies on</dt>
-        <dd>{{ card.grant }}</dd>
-      </template>
-      <template v-if="card.reason">
-        <dt>Why</dt>
-        <dd>{{ maskText(card.reason) }}</dd>
-      </template>
-      <template v-if="card.note">
-        <dt>Note</dt>
-        <dd>{{ maskText(card.note) }}</dd>
-      </template>
-    </dl>
+    <template v-if="card.actionable">
+      <pre v-if="change.args" class="p-approval__change" aria-label="What will change">{{ maskText(pretty(change.args)) }}</pre>
+      <p v-else-if="change.text" class="p-approval__reason">{{ maskText(change.text) }}</p>
 
-    <div v-if="card.actionable" class="p-approval__actions">
-      <PButton variant="accent" :disabled="busy" @click="decide('approve')">Approve</PButton>
-      <PButton variant="ghost" :disabled="busy" @click="decide('deny')">Deny</PButton>
-    </div>
+      <dl class="p-approval__facts">
+        <template v-if="card.resources.length">
+          <dt>Touches</dt>
+          <dd><PAgentRefChip v-for="item in card.resources" :key="`${item.kind}:${item.id}`" :item="item" /></dd>
+        </template>
+        <template v-if="card.grant">
+          <dt>Grant</dt>
+          <dd>{{ card.grant }}</dd>
+        </template>
+        <template v-if="card.note">
+          <dt>Note</dt>
+          <dd>{{ maskText(card.note) }}</dd>
+        </template>
+      </dl>
+
+      <div class="p-approval__actions">
+        <PButton variant="accent" size="sm" :disabled="busy" @click="decide('approve')">Approve</PButton>
+        <PButton variant="ghost" size="sm" :disabled="busy" @click="decide('deny')">Deny</PButton>
+      </div>
+    </template>
   </section>
 
   <section v-else class="p-turn p-approval" role="group" aria-label="Approval request">
-    <div class="p-approval__eyebrow">Approval request</div>
-    <p class="p-approval__operation">{{ maskText(fallback) }}</p>
+    <div class="p-approval__head"><span class="p-approval__eyebrow">Approval request</span></div>
+    <p class="p-approval__reason">{{ maskText(fallback) }}</p>
   </section>
 </template>

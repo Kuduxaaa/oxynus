@@ -265,8 +265,7 @@ def register(toolkit: Toolkit) -> None:
         """
         Delete the whole HTTP history of a vault.
 
-        Always fails with "permission_denied" for agents: clearing history is
-        a user decision. Ask the user to clear it in the interface.
+        Needs the http_evidence delete grant; this cannot be undone.
 
         Returns:
             {deleted: number of flows}.

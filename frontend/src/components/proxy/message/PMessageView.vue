@@ -36,11 +36,18 @@
  * picks which part renders it. Selected text gets the shared selection
  * menu (copy, scope actions for hosts and URLs, add to payloads with
  * the flow and part as its source).
+ *
+ * An agent's highlight for this flow and part (`docs/agents/ui-control.md`)
+ * switches to a code view if needed and marks the text or lines over what
+ * is shown, so it never reveals a masked value; Esc or a click clears it.
  */
 
+import { nextTick } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import type { MessageBody } from '@/api/types'
+import { useMarkRequest } from '@/composables/useAgentMark'
 import { useMessageViewer } from '@/composables/useMessageViewer'
+import { shownMatches } from '@/utils/uiControl/highlight'
 import PSelectionMenu from '@/components/molecules/PSelectionMenu.vue'
 import PAddToPayloads from '@/components/payloads/PAddToPayloads.vue'
 import type { PayloadFlowPart } from '@/api/payloadTypes'
@@ -88,10 +95,30 @@ const view = useMessageViewer(props, model)
 
 const { modes, mode, tokens, secrets, reveal, locked, previewHtml, isImage, imageSource, isEmpty, copy } = view
 
+useMarkRequest(
+  () => (props.flowId && props.part && !props.editable ? `flow:${props.flowId}:${props.part}` : null),
+  () => !isEmpty.value,
+  async (mark) => {
+    if (!view.codeMode.value) {
+      mode.value = 'raw'
+      await nextTick()
+    }
+
+    view.find.close()
+    view.find.agent.value = shownMatches(view.code.lines.value, mark)
+
+    return view.find.agent.value.length > 0
+  },
+)
+
 /**
  * Ctrl+F (Cmd+F) inside the viewer opens find instead of the page's.
  */
 function onKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && view.find.agent.value.length) {
+    view.find.clearAgent()
+  }
+
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && view.codeMode.value && !props.editable) {
     event.preventDefault()
     view.openFind()
@@ -100,7 +127,7 @@ function onKey(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <section class="p-message" :class="{ 'is-wrapped': wrap }" tabindex="-1" @keydown="onKey">
+  <section class="p-message" :class="{ 'is-wrapped': wrap }" tabindex="-1" @keydown="onKey" @pointerdown="view.find.clearAgent()">
     <PMessageToolbar
       v-model:mode="mode"
       v-model:reveal="reveal"

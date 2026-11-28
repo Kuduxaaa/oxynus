@@ -1,0 +1,144 @@
+/*
+ * AI & Agents: the connection list toolbar and rows, the Standard AI /
+ * Bridge type badge and the status dot. Values come from tokens.css
+ * only.
+ */
+
+.p-ai-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.p-ai-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.p-ai-row:hover {
+  background: var(--hover);
+}
+
+.p-ai-row.is-dead,
+.p-ai-row.is-off {
+  opacity: 0.6;
+}
+
+.p-ai-row__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-muted);
+}
+
+.p-ai-row[data-kind='bridge'] .p-ai-row__icon {
+  color: var(--accent-text);
+}
+
+.p-ai-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 0;
+  border-radius: var(--r-1);
+  text-align: left;
+}
+
+.p-ai-row__main:focus-visible,
+.p-ai-row__more:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.p-ai-row__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.p-ai-row__title strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-ai-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-ai-row__meta b {
+  font-weight: 500;
+  color: var(--fg-subtle);
+}
+
+.p-ai-row__confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.p-ai-row__more {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-2);
+  color: var(--fg-subtle);
+}
+
+.p-ai-row__more:hover,
+.p-ai-row__more[data-state='open'] {
+  background: var(--active);
+  color: var(--fg);
+}
+
+.p-ai-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: var(--r-full);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--fg-subtle);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  white-space: nowrap;
+}
+
+.p-ai-kind-badge[data-kind='bridge'] {
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent-strong);
+}
+
+.p-ai-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--fg-subtle);
+}
+
+.p-ai-status.is-fail {
+  color: var(--err);
+}

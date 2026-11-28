@@ -13,7 +13,7 @@ with the same scope enforcement and the same error codes.
 Start the backend first (`python run.py`, or `docker compose up`). For
 Claude Code, the live channel is the primary way to connect: see
 [Claude Code](claude-code.md). The MCP server switch in Settings →
-Connections turns every agent connection off at once; while it is off
+AI & Agents turns every agent connection off at once; while it is off
 every request answers `503 mcp_disabled`.
 
 | Setup | URL |
@@ -24,9 +24,10 @@ every request answers `503 mcp_disabled`.
 `/api/v1/mcp` is the same endpoint under the API prefix. It exists for
 deployments that only forward `/api/`.
 
-**Every request needs a token.** Create one in Settings → Connections →
-MCP tokens: choose the vaults, a grant preset (Read only by default) and an
-expiry. The token (`phm_pat_…`) is shown once, together with these
+**Every request needs a token.** Create one in Settings → AI & Agents →
+Add connection → Bridge → Codex or another MCP client: a name, a grant
+preset (Read only by default, up to Full access) and an expiry; the token
+reaches every vault. The token (`phm_pat_…`) is shown once, together with these
 configurations ready to copy. Requests without a valid token get `401`
 (see [Agent authentication](authentication.md)).
 
@@ -90,8 +91,8 @@ Before Phase A the endpoint accepted any local client. After upgrading
 (`alembic upgrade head` creates the token tables), existing MCP clients get
 `401 unauthenticated` until they send a token:
 
-1. Settings → Connections → MCP tokens → New token. Pick the vaults and a
-   preset; Full research matches what agents could do before, Read only is
+1. Settings → AI & Agents → Add connection → Bridge. Pick the client and
+   a preset; Full access allows everything a grant can, Read only is
    safer.
 2. Copy the configuration for your client from the result view (the token
    is not shown again) and replace the old entry, e.g.

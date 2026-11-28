@@ -8,9 +8,10 @@ import httpx
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.agents.context import require
+from app.core.agents.permissions import Action, Resource
 from app.core.events import EventBus
-from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, PermissionDeniedError, ScopeViolationError
-from app.core.redaction.channel import in_agent_call
+from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.core.scope import extract_host
 from app.models import AnnotationKind, FlowKind, FlowSource, ProxyFlow
 from app.repositories import AnnotationMarkRepository, AnnotationRepository, FlowFilter, ProxyFlowRepository, WsSessionRepository
@@ -208,15 +209,11 @@ class ProxyService(BaseService):
             Number of deleted flows.
 
         Raises:
-            PermissionDeniedError: Asked inside an MCP call; clearing
-                history is a user decision, like deleting single flows.
+            PermissionDeniedError: An agent without `http_evidence.delete`
+                on the vault, like deleting single flows.
         """
 
-        if in_agent_call():
-            raise PermissionDeniedError(
-                'Clearing the history can only be done by the user, in the interface or over REST',
-                details = {'vault_id': vault_id},
-            )
+        require(Resource.HTTP_EVIDENCE, Action.DELETE, vault_id)
 
         await self.vaults.get(vault_id)
 

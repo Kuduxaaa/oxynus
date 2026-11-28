@@ -3,13 +3,15 @@
  * typing stops (only the fields that changed). The draft adopts the
  * stored section when it changes elsewhere (an agent, another window, a
  * refresh from the finding) only while nothing is unsaved, so typed text
- * is never overwritten. Leaving the section saves pending edits first.
+ * is never overwritten. Leaving the section saves pending edits first,
+ * and so does an agent moving the window (`registerUnsaved`).
  */
 
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import type { ReportSection, SectionUpdate } from '@/api/reportTypes'
 import type { SaveState } from '@/composables/useNoteAutosave'
 import { useReportsStore } from '@/stores/reports'
+import { registerUnsaved } from '@/utils/uiControl/unsaved'
 
 const DELAY_MS = 700
 
@@ -104,7 +106,16 @@ export function useSectionAutosave(section: Ref<ReportSection>, locked: Ref<bool
     body.value = nextBody
   })
 
-  onBeforeUnmount(() => void save())
+  const unregister = registerUnsaved(async () => {
+    await save()
+
+    return !dirty.value || state.value === 'saved'
+  })
+
+  onBeforeUnmount(() => {
+    unregister()
+    void save()
+  })
 
   return { title, body, state, savedAt, dirty, problem, save, saveNow }
 }

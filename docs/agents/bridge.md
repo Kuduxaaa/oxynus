@@ -53,7 +53,7 @@ running session as they are written, Claude replies with `phantom_reply`,
 and the same registration relays every Phantom tool. Setup, the opt-in
 permission relay and troubleshooting: [Claude Code](claude-code.md).
 Every agent connection, this one included, stops while the user has turned
-the MCP server off in Settings → Connections (`503 mcp_disabled`).
+the MCP server off in Settings → AI & Agents (`503 mcp_disabled`).
 
 **B. Cloud or local model provider.** Phantom calls the provider itself,
 streams the answer into the conversation and runs approved function calls

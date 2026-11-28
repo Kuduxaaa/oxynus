@@ -49,10 +49,11 @@ class SenderKind(str, Enum):
 
 class MessageType(str, Enum):
     """
-    What a message is.
+    What a message is. `reasoning` is a model provider's visible thinking,
+    streamed before its answer; only provider runtimes write it.
     """
 
-    TEXT              = 'text'
+    TEXT             = 'text'
     TOOL_CALL         = 'tool_call'
     TOOL_RESULT       = 'tool_result'
     PROGRESS          = 'progress'
@@ -60,6 +61,7 @@ class MessageType(str, Enum):
     APPROVAL_REQUEST  = 'approval_request'
     APPROVAL_RESPONSE = 'approval_response'
     ATTACHMENT        = 'attachment'
+    REASONING         = 'reasoning'
 
 
 class Delivery(str, Enum):

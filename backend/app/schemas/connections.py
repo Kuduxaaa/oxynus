@@ -211,12 +211,13 @@ class ConnectionsStatus(BaseModel):
     The state of agent access shown on the Overview.
     """
 
-    auth_mode:      Literal['token', 'dev']
-    dev_mode:       bool
-    mcp_paths:      List[str]
-    tokens_active:  int
-    tokens_total:   int
-    agents_total:   int
-    agents_online:  int
-    open_streams:   int
-    audit_last_24h: int
+    auth_mode:         Literal['token', 'dev']
+    dev_mode:          bool
+    mcp_paths:         List[str]
+    tokens_active:     int
+    tokens_total:      int
+    agents_total:      int
+    agents_online:     int
+    open_streams:      int
+    audit_last_24h:    int
+    approvals_pending: int = 0

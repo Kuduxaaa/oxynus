@@ -8,7 +8,7 @@
 import type { PendingSend } from '@/utils/agent/outbox'
 import { maskText } from '@/utils/secrets'
 import PAgentRefChip from './PAgentRefChip.vue'
-import './agent-thread.css'
+import './agent-turn.css'
 
 interface Props {
   pending: PendingSend

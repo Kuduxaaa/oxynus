@@ -94,7 +94,7 @@ BRIDGE: Tuple[Capability, ...] = (
         policy = 'User only; agents refused (503 mcp_disabled while off, before any token check); the channel pushes only queued messages from the user; permission relay opt-in',
         notes  = (
             ('mcp', 'not writable by agents; off closes agent streams; backend/mcp_server.py --channel pushes Bridge messages into Claude Code'),
-            ('gui', 'Settings > Connections > Overview: switch and Connect Claude Code steps with the commands of this machine'),
+            ('gui', 'Settings > AI & Agents: MCP switch on Overview and Connections; Connect Claude Code steps with the commands of this machine after Add connection > Bridge'),
         ),
     ),
     Capability(
@@ -106,6 +106,17 @@ BRIDGE: Tuple[Capability, ...] = (
         notes  = (
             ('mcp', 'redacted, untrusted, only with a sharing conversation'),
             ('gui', 'published over WS /ws ({"op": "context"}) by useWorkspaceContext; the panel header shows it with the pause switch'),
+        ),
+    ),
+    Capability(
+        name   = 'Agent interface control (open, highlight, select, navigate)',
+        mcp    = ('ui_open', 'ui_highlight', 'ui_select', 'ui_navigate'),
+        tests  = ('test_ui_control.py', 'test_ui_channel.py', 'agentUiActions.spec.ts', 'agentHighlight.spec.ts'),
+        policy = 'bridge.execute plus the read grant of what is shown; only windows sharing context in the conversation of the agent; acknowledged by the window; never sends, saves or deletes',
+        notes  = (
+            ('rest', 'agents drive the interface over MCP; the user drives it directly'),
+            ('mcp', 'delivered, no_window or window_declined; unsaved work saved first'),
+            ('gui', 'ui.action over WS /ws to one window, answered with {"op": "ui.ack"}; per-conversation "Let agents navigate" switch'),
         ),
     ),
 )

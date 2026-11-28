@@ -4,7 +4,8 @@
  * workspace sheet), global command palette, dialogs and toasts.
  *
  * Connects the realtime channel, publishes this window's workspace
- * context and loads the workspace on start. When the backend cannot be
+ * context, carries out what agents ask this window to show
+ * (`useAgentUiActions`) and loads the workspace on start. When the backend cannot be
  * reached it says so instead of showing an empty app. Ctrl/Cmd+K toggles
  * the palette, Ctrl/Cmd+B the sidebar, Ctrl/Cmd+J the agent panel (on
  * every page but the Agent page, which shows the same conversation);
@@ -33,6 +34,7 @@ import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
+import { useAgentUiActions } from '@/composables/useAgentUiActions'
 import { useWorkspaceContextPublisher } from '@/composables/useWorkspaceContext'
 
 const ui = useUiStore()
@@ -47,6 +49,7 @@ const onAgentPage = computed<boolean>(() => route.path === '/agent')
 const routed = computed<boolean>(() => route.matched.length > 0)
 
 useWorkspaceContextPublisher()
+useAgentUiActions()
 
 useKeybinding(
   'j',

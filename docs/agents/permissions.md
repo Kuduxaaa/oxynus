@@ -18,22 +18,24 @@ granted; anything else is refused with `invalid_value`.
 
 | Resource | Covers | Grantable |
 |---|---|---|
-| `vault_meta` | vaults, scope (read), targets, scans (read), workstation status | read create update delete |
-| `http_evidence` | proxy history, bodies, WebSocket frames, held intercept messages, Repeater send results, HAR | read create update delete export |
+| `vault_meta` | vaults (create, change, delete), scope, targets, scans (read), workstation status | read create update delete |
+| `http_evidence` | proxy history, bodies, WebSocket frames, held intercept messages, Repeater send results, HAR; `delete` deletes, clears and prunes history | read create update delete export |
 | `notes` | research notes, folders, links, templates | read create update delete export |
 | `files` | vault files (Phase E; no tools yet) | read create update delete export |
 | `findings` | findings and their evidence | read create update delete export |
 | `payloads` | the vault's payload collections, and reading the global library | read create update delete export |
 | `payloads_global` | changing global payload collections (shared by every vault) | read create update delete export |
-| `reports` | report drafting, comments, validation, preview | read create update delete export |
+| `reports` | report drafting, comments, validation, preview; `update` also finalises and reopens, `export` produces the file | read create update delete export |
 | `workspace` | tags, bookmarks, saved views, Repeater tabs, comparisons, assets | read create update delete |
 | `sensitive` | unmasked values, where the user's redaction policy allows reveal | read |
 | `testing` | replay, Repeater send, intercept decisions, proxy start/stop, scans, Intruder, signatures, proxy and intercept settings | read create update delete execute |
-| `bridge` | conversations, messages, tasks, approvals, events, workspace context (Bridge API and MCP inbox tools; nothing uses `delete` yet) | read create update delete |
+| `bridge` | conversations, messages, tasks, approvals, events, workspace context (Bridge API and MCP inbox tools; nothing uses `delete` yet); `execute` lets an agent open, highlight, select and navigate in your window ([Interface control](ui-control.md)) | read create update delete execute |
 
-A token also carries the **vaults** it may touch: a list, or all vaults
-(including future ones). Off by default: a new token needs at least one
-vault or an explicit "all vaults".
+AI access is **global**: tokens created in Settings → AI & Agents reach
+every vault, including vaults created later, and model providers work in
+any vault. The backend still supports a token limited to a list of vaults
+(created over the API, or before this change); such a token keeps its
+limit, and Settings → AI & Agents → Access offers "Allow every vault".
 
 ## Presets
 
@@ -44,16 +46,16 @@ match no preset as Custom.
 | Preset | Grants |
 |---|---|
 | **Read only** (default) | `read` on `vault_meta`, `http_evidence`, `notes`, `files`, `findings`, `payloads`, `reports`, `workspace`; `bridge` read and create. Nothing on `sensitive`, `testing`, `payloads_global`; no export, no delete. |
-| **Research assistant** | Read only, plus read, create, update on `notes`, `files`, `findings`, `payloads`, `workspace`, `bridge`. No testing, no deletes, no exports, no secrets. |
+| **Research assistant** | Read only, plus read, create, update on `notes`, `files`, `findings`, `payloads`, `workspace`, `bridge`, and `bridge.execute` (control the interface). No testing, no deletes, no exports, no secrets. |
 | **Report drafting** | Read only, plus read, create, update on `reports`, `notes`, `bridge`; read and update on `findings` (triage). No testing, no deletes, no exports, no secrets. |
-| **Full research** | Every grantable action on every resource, including `testing.execute`, deletes, exports, `payloads_global` and `sensitive.read`. Hard rules still apply. |
+| **Full access** (`full_access`; the former key `full_research` is still accepted) | Literally every grantable action on every resource: `testing.execute`, `sensitive.read`, `payloads_global`, every delete and export, creating, changing (scope included) and deleting vaults, deleting, clearing and pruning history, finalising, reopening and exporting reports, `bridge.execute`. Only the hard rules below stay refused. |
 
 ## Enforcement
 
 - Every MCP tool and resource declares `requires=(Resource, Action)` and
   where its vault comes from (`app/mcp/enforcement.py`). Registration
   without it raises `TypeError`; `test_every_capability_declares_a_requirement`
-  checks all 136 tools and 8 resources, and the parity matrix shows the
+  checks every tool and resource, and the parity matrix shows the
   requirement next to every capability. The requirement is also published
   to clients as `_meta["phantom/requires"]` in `tools/list` and
   `resources/list`.
@@ -89,18 +91,19 @@ Requirement of every capability (generated from the registry):
 | `vault_meta.read (none)` | `system_info`, `vault_list`, `proxy_status`, `proxy_settings_get`, `proxy_ca_certificate`, `proxy_capture_get`, `proxy_retention_get`, `phantom://vaults`, `phantom://proxy/status` |
 | `vault_meta.read` | `vault_get`, `target_list`, `target_get`, `scan_list`, `scan_get`, `scan_logs`, `phantom://vault/{vault_id}`, `phantom://vault/{vault_id}/scan/{scan_id}` |
 | `vault_meta.create` / `update` / `delete` | `target_create`; `vault_update`, `target_update`; `vault_delete`, `target_delete`; `vault_create` needs all vaults |
-| `http_evidence.read` | `flow_list`, `flow_hosts`, `flow_get`, `flow_body`, `flow_stats`, `flow_prune` (preview), `ws_frames_list`, `ws_frame_get`, `repeater_sends_list`, `repeater_send_get`, `phantom://vault/{vault_id}/flows/recent`; proxy vault: `intercept_get`, `intercept_list`, `intercept_get_item`, `phantom://intercept/queue` |
-| `http_evidence.create` / `delete` / `export` | `flow_import_har`; `flow_clear`, `flow_delete` (still refused: hard rule); `flow_export_har` |
+| `http_evidence.read` | `flow_list`, `flow_hosts`, `flow_get`, `flow_body`, `flow_stats`, `flow_prune` (preview only), `ws_frames_list`, `ws_frame_get`, `repeater_sends_list`, `repeater_send_get`, `phantom://vault/{vault_id}/flows/recent`; proxy vault: `intercept_get`, `intercept_list`, `intercept_get_item`, `phantom://intercept/queue` |
+| `http_evidence.create` / `delete` / `export` | `flow_import_har`; `flow_clear`, `flow_delete`, `flow_prune_apply` (all destructive); `flow_export_har` |
 | `findings.*` | `finding_list`, `finding_get`, `phantom://vault/{vault_id}/findings` (read); `finding_create`; `finding_update`; `finding_delete` |
 | `notes.*` | `note_list`, `note_get`, `note_backlinks`, `note_graph`, `note_folder_list`, `note_templates` (read); `note_create`; `note_update` |
 | `payloads.*` | read: `payload_collection_list`, `payload_collection_get`, `payload_categories`, `payload_items_list`, `payload_import_preview`; create: `payload_collection_create`, `payload_collection_duplicate`, `payload_items_append`, `payload_import`; update: `payload_collection_update`, `payload_collection_archive`, `payload_items_update`, `payload_items_normalize`; delete: `payload_collection_delete`, `payload_items_delete`; export: `payload_export` |
-| `reports.*` | read: `report_templates`, `report_list`, `report_get`, `report_validate`, `report_render`; create: `report_create`, `report_section_add`, `report_comment_add`; update: `report_section_update` |
+| `reports.*` | read: `report_templates`, `report_list`, `report_get`, `report_validate`, `report_render`; create: `report_create`, `report_section_add`, `report_comment_add`; update: `report_section_update`, `report_status` (submit, finalise, reopen); export: `report_export` (keeping secrets in the file also needs `sensitive.read` and an export policy that allows it) |
 | `workspace.*` | read: `tag_list`, `annotation_get`, `view_list`, `repeater_tab_list`, `repeater_tab_get`, `comparison_list`, `comparison_get`, `asset_list`, `asset_search`, `asset_get`, `asset_graph`, `asset_import_preview`; create: `tag_create`, `view_create`, `repeater_tab_create`, `comparison_create`, `asset_create`; update: `tag_update`, `annotation_set`, `annotation_batch`, `view_update`, `repeater_tab_update`, `asset_sync`; delete: `tag_delete`, `view_delete` |
 | `testing.read` | `attack_estimate`, `attack_get`, `attack_results`, `attack_result_get`; no vault: `engine_list`, `signature_list`, `signature_get`, `signature_validate`, `intercept_rules_get`, `intercept_rules_test` |
 | `testing.execute` | `flow_replay`, `repeater_send`, `scan_start`, `scan_cancel`, `proxy_start`, `proxy_set_vault`, `attack_start`, `attack_pause`, `attack_cancel`; proxy vault: `proxy_stop`, `intercept_update`, `intercept_forward`, `intercept_drop`, `intercept_release_all` |
 | `testing.create` / `update` / `delete` | `attack_create`; all vaults: `signature_create`, `signature_update`, `signature_set_active`, `proxy_settings_update`, `intercept_rules_set`, `signature_delete`; `scan_delete` |
 | `bridge.read (none)` | `bridge_inbox`, `workspace_context_get`, `phantom://bridge/inbox` (the services check each conversation's vault) |
 | `bridge.create (none)` / `bridge.update (none)` | `bridge_reply`; `task_claim`, `task_update` |
+| `bridge.execute` | `ui_open`, `ui_highlight`, `ui_select`, `ui_navigate`, plus the read grant of what they show ([Interface control](ui-control.md)) |
 
 `testing.execute` adds to, never replaces, the existing guards: scope
 checks, the workstation-control guard (`app/mcp/guards.py`), the Intruder
@@ -108,17 +111,29 @@ agent policy and quotas.
 
 ## Hard rules no grant can override
 
-Enforced in the services through `in_agent_call()` whatever the grants
-(also listed by `GET /connections/permissions`, `app/core/agents/rules.py`):
+Only what would let an agent widen its own access or reach outside the
+workstation. Enforced in the services through `in_agent_call()` and the
+user-only routes whatever the grants (also listed by
+`GET /connections/permissions`, `app/core/agents/rules.py`):
 
-- changing settings, the redaction and export policies, the Intruder agent
-  policy;
-- changing a vault's scope (new in Phase A: `vault_update` with
-  `scope_in` / `scope_out` is refused; reading scope is allowed);
-- deleting or clearing captured history, real retention pruning;
-- finalising, reopening or exporting a report;
-- creating, changing, rotating or revoking tokens, grants or connections;
+- creating, changing, rotating or revoking tokens and their grants, its
+  own or any other;
+- adding, changing or removing model providers, their keys, grants or
+  "allowed without asking";
+- renaming, disconnecting or removing connected agents;
+- turning the MCP server on or off;
+- changing the privacy policies: the MCP and export redaction policies,
+  the Intruder agent policy and the history retention policy;
 - submitting anything to an external program or platform.
+
+Since the AI & Agents redesign these are **grants, not hard rules**:
+changing a vault's scope (`vault_meta.update`), creating and deleting
+vaults (`vault_meta.create` / `delete`), deleting, clearing and really
+pruning captured history (`http_evidence.delete`), finalising and
+reopening a report (`reports.update`) and exporting one
+(`reports.export`). Without the grant they are refused with
+`permission_denied` like any other action; the services check them too
+(`require(...)`), so no path skips the grant.
 
 Agents also cannot reach another vault through a global collection (writes
 need `payloads_global`) or turn content into authority: grants are read
@@ -131,8 +146,9 @@ A model provider ([Model providers](model-providers.md)) is a registry
 agent (`connection_type = provider`) whose grants live on an internal
 token (`purpose = provider`, never issued, refused by authentication).
 
-- Grants are chosen in Settings → AI providers like a token's (preset or
-  matrix); **Read only** by default. A provider reaches every vault, but
+- Grants are chosen in Settings → AI & Agents (Add connection → Standard
+  AI, or the Access tab) like a token's (preset or matrix); **Read only**
+  by default. A provider reaches every vault, but
   each turn acts only in its conversation's vault (`vault_ids = {vault}`,
   transport `provider`), and `vault_id` is forced on every call.
 - Phantom runs the provider's own Bridge plumbing, so its principal
@@ -140,16 +156,21 @@ token (`purpose = provider`, never issued, refused by authentication).
   offered to the model.
 - Offered: tools whose vault is their `vault_id` argument and reads of
   workstation information (`none` source). Never `all` (workstation-wide
-  changes) or `proxy` (the live proxy's vault) tools.
+  changes, `vault_create` included, because a turn's principal holds only
+  the conversation's vault) or `proxy` (the live proxy's vault) tools.
+  Within its vault a granted provider may change the scope or delete the
+  vault (`vault_update`, `vault_delete`).
 - **Allowed without asking** (`agent_tokens.auto_approve`, stored with
   the grants): a list of granted `resource.action` keys other than
-  `read`. Everything else beyond reading, and every open-world tool,
-  waits for an approval in the conversation; destructive tools always
-  ask. Narrowing the grants drops lost keys; changing them stops the
+  `read`. Everything else beyond reading, every open-world tool and every
+  destructive tool waits for an approval in the conversation unless its
+  key is allowed without asking (the interface offers Select all and
+  Deselect all; destructive keys are shown in the accent colour).
+  Narrowing the grants drops lost keys; changing them stops the
   provider's work like a token edit.
-- Hard rules apply unchanged: a fully granted provider with
-  `vault_meta.update` allowed without asking still gets
-  `permission_denied` for a scope change.
+- Hard rules apply unchanged; a scope change, by contrast, is an
+  ordinary `vault_meta.update` call (asked for unless allowed without
+  asking).
 
 ## Audit
 
@@ -171,5 +192,7 @@ beyond the newest 20 000 and rows older than 90 days are deleted.
 | Writes to global payload collections | `payloads_global.<action>` |
 | `flow_replay`, `repeater_send`, `intercept_forward`, `scan_start`, `attack_start` | `testing.execute` plus the existing guards |
 | Report drafting tools | `reports.create` / `update` |
-| Finalise, export, delete history, policy writes | still refused (hard rules) |
-| Changing a vault's scope | refused (new hard rule) |
+| Finalise, reopen, export reports; delete, clear, prune history | `reports.update` / `reports.export`; `http_evidence.delete` (hard rules until the AI & Agents redesign) |
+| Changing a vault's scope | `vault_meta.update` (a hard rule in Phases A to D) |
+| Policy writes, tokens, providers, MCP switch | still refused (hard rules) |
+| Full research preset | Full access (the old key is accepted) |

@@ -3,12 +3,14 @@
  * stops. The draft adopts the stored note when it changes elsewhere (an
  * agent, another window, a restored revision) only while there are no
  * unsaved edits, so nothing typed is ever overwritten. Switching notes or
- * leaving the page saves pending edits first.
+ * leaving the page saves pending edits first, and so does an agent
+ * moving the window (`registerUnsaved`).
  */
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Note } from '@/api/notesTypes'
 import { useNotesStore } from '@/stores/notes'
+import { registerUnsaved } from '@/utils/uiControl/unsaved'
 
 const DELAY_MS = 700
 
@@ -95,7 +97,16 @@ export function useNoteAutosave() {
     }
   }, { immediate: true })
 
-  onBeforeUnmount(() => void save())
+  const unregister = registerUnsaved(async () => {
+    await save()
+
+    return !dirty.value || state.value === 'saved'
+  })
+
+  onBeforeUnmount(() => {
+    unregister()
+    void save()
+  })
 
   return { title, body, state, savedAt, dirty, save, saveNow }
 }

@@ -91,6 +91,18 @@ export interface ProviderCreate extends ProviderSettings {
   secret?:      string
 }
 
+/**
+ * Models of a provider not saved yet (or being edited), before saving.
+ */
+export interface DraftDiscover {
+  kind:            ProviderKind
+  base_url:        string
+  mode:            'remote' | 'local'
+  local_confirmed: boolean
+  secret?:         string
+  provider_id?:    number
+}
+
 export interface ProviderGrantsUpdate {
   preset?:       string
   grants?:       Grants

@@ -65,6 +65,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Agent Bridge',             link: '/agents/bridge' },
       { text: 'Bridge protocol',          link: '/agents/bridge-protocol' },
       { text: 'Bridge routes',            link: '/agents/bridge-routes' },
+      { text: 'Interface control',        link: '/agents/ui-control' },
       { text: 'Model providers',          link: '/agents/model-providers' },
     ],
   },

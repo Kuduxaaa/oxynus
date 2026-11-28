@@ -76,18 +76,13 @@ onMounted(() => void load())
 
 <template>
   <div class="p-conn-page">
-    <header class="p-conn-head">
-      <div>
-        <h2>Activity</h2>
-        <p>Every agent tool call, resource read, connection and refusal, and your token changes. Kept for 90 days, at most 20,000 rows.</p>
-      </div>
-      <PButton variant="ghost" size="md" :disabled="loading" @click="load()">Refresh</PButton>
-    </header>
+    <p class="p-conn-meta">Every agent tool call, resource read, connection and refusal, and your token changes. Kept for 90 days, at most 20,000 rows.</p>
 
     <div class="p-activity__filters">
       <label class="p-conn-field"><span>Agent</span><PSelect v-model="agent" :options="agentOptions" size="sm" /></label>
       <label class="p-conn-field"><span>Vault</span><PSelect v-model="vault" :options="vaultOptions" size="sm" /></label>
       <label class="p-conn-field"><span>Outcome</span><PSelect v-model="outcome" :options="outcomeOptions" size="sm" /></label>
+      <PButton variant="ghost" size="sm" :disabled="loading" @click="load()">Refresh</PButton>
     </div>
 
     <p v-if="error" class="p-conn-error" role="alert">{{ error }} <PButton variant="ghost" size="sm" @click="load()">Retry</PButton></p>

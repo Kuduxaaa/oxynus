@@ -12,6 +12,8 @@ Protocol (JSON text frames):
     client -> {"op": "ping"}                        keepalive
     client -> {"op": "context", "window": "w1", "version": 3, "patch": {...}}
                                                    workspace context (or "replace")
+    client -> {"op": "ui.ack", "action_id": "...", "status": "done", "detail": {}}
+                                                   answer to an agent interface action
     server -> {"type": "hello", ...}                after connect
     server -> {"type": "pong", ...}                 keepalive reply
     server -> {"type": "context.ack" | "context.resync" | "context.error", "data": {...}}
@@ -23,6 +25,11 @@ Bridge events reach the interface here as `bridge.conversation`,
 `bridge.message`, `bridge.delta`, `bridge.task`, `bridge.approval`,
 `agent.status` and `context.updated`, filtered by the subscribed vault
 like every other event.
+
+A connection carries the windows of its context messages. Events aimed
+at one window (`ui.action`, `docs/agents/ui-control.md`) reach only the
+connection that carries it, and only that connection may answer them
+(`app.runtime.ui_channel`).
 
 Browsers do not apply CORS to WebSockets, so the Origin header is checked
 against the configured origins to prevent cross-site WebSocket hijacking.
@@ -38,8 +45,8 @@ messages) runs shielded, so a cancellation never interrupts a session.
 
 import json
 
-from dataclasses import dataclass
-from typing import Optional
+from dataclasses import dataclass, field
+from typing import Optional, Set
 
 import anyio
 
@@ -63,9 +70,11 @@ class ClientState:
 
     Attributes:
         vault_id: Vault whose events the client wants, or None.
+        windows: Windows this connection publishes contexts for.
     """
 
     vault_id: Optional[int] = None
+    windows:  Set[str] = field(default_factory=set)
 
     def wants(self, event: Event) -> bool:
         """
@@ -75,8 +84,13 @@ class ClientState:
             event: Published event.
 
         Returns:
-            True for global events and events of the subscribed vault.
+            True for global events and events of the subscribed vault;
+            for an event aimed at one window, only when this connection
+            carries it.
         """
+
+        if event.window is not None:
+            return event.window in self.windows
 
         return event.vault_id is None or event.vault_id == self.vault_id
 
@@ -166,6 +180,20 @@ async def apply_context(container: Container, message: dict, size: int) -> dict:
     return context_reply('context.resync' if result['status'] == 'resync' else 'context.ack', result)
 
 
+def carry(state: ClientState, container: Container, reply: dict) -> None:
+    """
+    Record the window of an accepted context message on the connection.
+    """
+
+    window = (reply.get('data') or {}).get('window')
+
+    if reply.get('type') == 'context.error' or not isinstance(window, str) or window in state.windows:
+        return
+
+    state.windows.add(window)
+    container.bridge.state.ui.attach(window)
+
+
 async def _read_commands(websocket: WebSocket, state: ClientState, container: Container) -> None:
     """
     Apply client commands until the client disconnects.
@@ -216,7 +244,12 @@ async def _command_loop(websocket: WebSocket, state: ClientState, container: Con
             with anyio.CancelScope(shield=True):
                 reply = await apply_context(container, message, len(raw))
 
+            carry(state, container, reply)
+
             await websocket.send_json(reply)
+
+        elif message.get('op') == 'ui.ack':
+            container.bridge.state.ui.ack(message.get('action_id'), message.get('status'), message.get('detail'), state.windows)
 
 
 @router.websocket('/ws')
@@ -264,3 +297,4 @@ async def realtime(websocket: WebSocket) -> None:
 
     finally:
         subscription.close()
+        container.bridge.state.ui.detach(state.windows)

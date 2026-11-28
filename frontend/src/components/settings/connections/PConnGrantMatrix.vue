@@ -6,7 +6,7 @@
  */
 
 import type { Grants } from '@/api/connectionsTypes'
-import { ACTIONS, RESOURCE_LABELS, RESOURCES, allows, toggle } from '@/utils/connections/grants'
+import { ACTIONS, RESOURCE_LABELS, RESOURCES, allows, cellLabel, toggle } from '@/utils/connections/grants'
 
 interface Props {
   applicable: Grants
@@ -46,7 +46,8 @@ function flip(resource: string, action: string): void {
           class="p-grants__cell"
           :class="{ 'is-on': allows(model, resource, action), 'is-risky': resource === 'sensitive' || action === 'execute' || action === 'delete' }"
           :aria-checked="allows(model, resource, action)"
-          :aria-label="`${RESOURCE_LABELS[resource].label}: ${action}`"
+          :aria-label="cellLabel(resource, action)"
+          :title="cellLabel(resource, action)"
           :disabled="disabled"
           @click="flip(resource, action)"
         >

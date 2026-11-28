@@ -21,9 +21,10 @@ export interface FindOptions {
 }
 
 export interface FindMatch {
-  line:  number
-  start: number
-  end:   number
+  line:   number
+  start:  number
+  end:    number
+  agent?: boolean
 }
 
 export type FindPattern = { pattern: RegExp } | { error: string } | null
@@ -90,7 +91,8 @@ export function findMatches(lines: CodeLine[], pattern: RegExp): FindMatch[] {
 
 /**
  * The pieces of one line with matches wrapped in `tok-find` (and the
- * current match in `tok-find is-current`). Other classes are kept.
+ * current match in `tok-find is-current`); an agent's highlight is
+ * `tok-agent`. Other classes are kept.
  */
 export function highlightLine(pieces: TextPiece[], matches: FindMatch[], current: FindMatch | null): TextPiece[] {
   if (!matches.length) {
@@ -120,7 +122,8 @@ export function highlightLine(pieces: TextPiece[], matches: FindMatch[], current
       }
 
       const isCurrent = current !== null && current.line === match.line && current.start === match.start
-      const cls = `${piece.cls} tok-find${isCurrent ? ' is-current' : ''}`.trim()
+      const mark = match.agent ? 'tok-agent' : `tok-find${isCurrent ? ' is-current' : ''}`
+      const cls = `${piece.cls} ${mark}`.trim()
 
       out.push({ text: piece.text.slice(from - start, to - start), cls })
       cursor = to

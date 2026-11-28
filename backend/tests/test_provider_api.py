@@ -73,7 +73,7 @@ def test_presets_and_unknown_kinds(client):
     assert kinds['ollama']['base_url'] == 'http://127.0.0.1:11434/v1' and kinds['ollama']['mode'] == 'local'
     assert kinds['lmstudio']['base_url'] == 'http://127.0.0.1:1234/v1'
     assert kinds['anthropic']['adapter'] == 'anthropic' and kinds['gemini']['adapter'] == 'gemini'
-    assert {row['key'] for row in catalog['grant_presets']} >= {'read_only', 'full_research'}
+    assert {row['key'] for row in catalog['grant_presets']} >= {'read_only', 'full_access'}
 
     remote = client.post(PROVIDERS, json={'kind': 'anthropic', 'display_name': 'Claude', 'base_url': 'https://api.anthropic.com'}).json()
 

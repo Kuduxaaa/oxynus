@@ -21,7 +21,7 @@ def test_hello_negotiates_and_registers_the_agent(client: TestClient) -> None:
 
     assert agent.agent_id.startswith('agt_')
     assert agent.hello['protocol'] == '1' and agent.hello['vaults'] == [vault_id] and agent.hello['all_vaults'] is False
-    assert agent.hello['granted']['bridge'] == ['read', 'create', 'update']
+    assert agent.hello['granted']['bridge'] == ['read', 'create', 'update', 'execute']
     assert {'messages', 'tasks', 'streaming', 'approvals', 'polling', 'context'} <= set(agent.hello['server_capabilities'])
     assert agent.hello['resume_after'] >= 1 and agent.hello['heartbeat_seconds'] == 15
 

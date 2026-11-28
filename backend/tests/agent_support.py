@@ -13,7 +13,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from fastapi.testclient import TestClient
 
-from app.core.agents.presets import FULL_RESEARCH
+from app.core.agents.presets import FULL_ACCESS
 from app.schemas.connections import TokenCreate
 from app.services.agents import AgentServices
 
@@ -66,7 +66,7 @@ def default_token(client: TestClient) -> str:
     state = client.app.state
 
     if getattr(state, 'test_token', None) is None:
-        state.test_token, _token = issue_token(client, 'Full research (tests)', grants=FULL_RESEARCH.to_json())
+        state.test_token, _token = issue_token(client, 'Full access (tests)', grants=FULL_ACCESS.to_json())
 
     return state.test_token
 

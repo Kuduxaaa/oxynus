@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * One written message: the user's words as a quiet surface with a subtle
- * delivery note (queued, failed with Retry), an agent's reply as
- * Markdown through the notes' safe renderer (highlighted code with
- * Copy, reference chips that open their module), streaming with a thin
- * vermillion caret, and errors with what went wrong.
+ * One written message (the turn header is drawn once by the thread):
+ * the user's words as a quiet surface with a subtle delivery note
+ * (queued, failed with Retry), an agent's reply as Markdown through the
+ * notes' safe renderer (highlighted code with Copy, reference chips that
+ * open their module), streaming with a thin vermillion caret that never
+ * shifts the layout, and errors with what went wrong.
  */
 
 import { computed } from 'vue'
@@ -14,16 +15,14 @@ import type { BridgeRef, Message } from '@/api/bridgeTypes'
 import { deliveryLabel, messageShape } from '@/utils/agent/activity'
 import { parseMarkdown } from '@/utils/notes/markdown'
 import { maskText } from '@/utils/secrets'
-import PAgentMonogram from './PAgentMonogram.vue'
 import PAgentRefChip from './PAgentRefChip.vue'
-import './agent-thread.css'
+import './agent-turn.css'
 
 interface Props {
-  message:   Message
-  text:      string
-  gap?:      boolean
-  agentName: string
-  online:    boolean
+  message: Message
+  text:    string
+  gap?:    boolean
+  online:  boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -58,27 +57,18 @@ const time = computed<string>(() => {
       <span>{{ note }}</span>
       <button v-if="message.delivery === 'failed'" type="button" class="p-turn__link" @click="emit('retry')">Retry</button>
     </p>
+
+    <time v-else-if="time" class="p-turn__time" :datetime="message.created_at ?? undefined">{{ time }}</time>
   </article>
 
   <article v-else-if="shape === 'error'" class="p-turn p-turn--error" role="alert">
-    <header class="p-turn__head">
-      <PAgentMonogram :name="agentName" :size="18" />
-      <strong>{{ agentName }}</strong>
-      <span class="p-turn__time">{{ time }}</span>
-    </header>
     <div class="p-turn__body">{{ maskText(message.content) || 'The agent reported an error.' }}</div>
   </article>
 
   <p v-else-if="shape === 'system'" class="p-turn p-turn--system">{{ maskText(message.content) }}</p>
 
   <article v-else class="p-turn p-turn--agent" :aria-busy="message.streaming">
-    <header class="p-turn__head">
-      <PAgentMonogram :name="agentName" :size="18" />
-      <strong>{{ agentName }}</strong>
-      <span class="p-turn__time">{{ time }}</span>
-    </header>
-
-    <div class="p-turn__md" :class="{ 'is-streaming': message.streaming && text }">
+    <div class="p-turn__md" :class="{ 'is-streaming': message.streaming }">
       <PNoteMarkdown v-if="text.trim()" :blocks="blocks" :reveal="false" :links="LINKS" readonly />
       <span v-else-if="message.streaming" class="p-turn__caret" aria-label="Writing" />
     </div>

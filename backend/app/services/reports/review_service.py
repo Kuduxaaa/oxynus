@@ -3,17 +3,17 @@ Review use cases: reviewer comments, the status lifecycle and snapshots.
 
 draft → in_review → final; in_review and final go back to draft. Making
 a report final validates it (blocking errors refuse unless `force`),
-freezes it in a snapshot and locks it; reopening unlocks it. Finalising
-and reopening are user decisions: inside an agent's call they are
-refused. Comments may be added to a final report; they never change its
+freezes it in a snapshot and locks it; reopening unlocks it. An agent
+changes the status only with the `reports.update` grant. Comments may be added to a final report; they never change its
 content.
 """
 
 from dataclasses import replace
 from typing import List, Optional
 
-from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError, PermissionDeniedError
-from app.core.redaction import in_agent_call
+from app.core.agents.context import require
+from app.core.agents.permissions import Action, Resource
+from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError
 from app.core.reports.document import checksum
 from app.core.reports.kinds import ReportStatus, can_move
 from app.core.reports.limits import MAX_COMMENTS_PER_REPORT, MAX_SNAPSHOTS_PER_REPORT
@@ -186,7 +186,7 @@ class ReportReviewService(ReportRenderService):
         Raises:
             NotFoundError: The report is not in the vault.
             InvalidStateError: The transition is not allowed.
-            PermissionDeniedError: An agent finalising or reopening.
+            PermissionDeniedError: An agent without `reports.update`.
             ConflictError: Finalising with blocking errors, without force.
         """
 
@@ -197,8 +197,7 @@ class ReportReviewService(ReportRenderService):
         if wanted == current:
             return await ReportService(self.session, self.bus).read(report)
 
-        if in_agent_call() and (wanted == ReportStatus.FINAL or current == ReportStatus.FINAL):
-            raise PermissionDeniedError('Finalising and reopening a report are user decisions', details={'status': wanted.value})
+        require(Resource.REPORTS, Action.UPDATE, vault_id)
 
         if not can_move(current, wanted):
             raise InvalidStateError(f'A {current.value} report cannot become {wanted.value}', details={'status': current.value, 'wanted': wanted.value})

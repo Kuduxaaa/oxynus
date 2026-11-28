@@ -123,12 +123,12 @@ def register(toolkit: Toolkit) -> None:
         scope_out:     ScopePatterns = None,
     ) -> VaultRead:
         """
-        Change a vault's name, platform, domain or program URL; omitted
-        arguments keep their value.
+        Change a vault's name, platform, domain, program URL or scope;
+        omitted arguments keep their value.
 
-        Agents cannot change a vault's scope: scope_in and scope_out are
-        refused with "permission_denied" (only the user widens or narrows
-        scope, in the interface). Read the scope with vault_get.
+        scope_in and scope_out replace that side of the scope (out-of-scope
+        patterns win) and re-evaluate the history and assets against it.
+        Read the current scope with vault_get first.
 
         Returns:
             The updated vault.

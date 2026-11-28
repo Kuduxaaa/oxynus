@@ -4,9 +4,11 @@ endpoint, Ollama's and LM Studio's `/v1`).
 
 Streaming: `POST {base}/chat/completions` with `stream: true` and
 `stream_options.include_usage`; each `data:` chunk carries
-`choices[0].delta` (text in `content`, tool calls as indexed fragments
-whose `arguments` are concatenated), `finish_reason`, and finally
-`usage`; `[DONE]` ends the stream. Models: `GET {base}/models`.
+`choices[0].delta` (text in `content`, reasoning in `reasoning_content`
+or `reasoning` for DeepSeek, Ollama, LM Studio and relays, tool calls as
+indexed fragments whose `arguments` are concatenated), `finish_reason`,
+and finally `usage`; `[DONE]` ends the stream (a server that omits it
+ends with the body). Models: `GET {base}/models`.
 """
 
 import json
@@ -20,6 +22,7 @@ from app.agents.providers.types import (
     DoneEvent,
     ErrorEvent,
     ModelInfo,
+    ReasoningDelta,
     StreamEvent,
     TextDelta,
     ToolCall,
@@ -90,6 +93,10 @@ class ChunkReader:
 
         for choice in chunk.get('choices') or []:
             delta = choice.get('delta') or {}
+            thought = delta.get('reasoning_content') or delta.get('reasoning')
+
+            if isinstance(thought, str) and thought:
+                events.append(ReasoningDelta(thought))
 
             if delta.get('content'):
                 events.append(TextDelta(str(delta['content'])))

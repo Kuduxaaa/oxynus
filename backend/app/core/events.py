@@ -28,12 +28,15 @@ class Event:
         data: JSON-serialisable payload.
         vault_id: Vault the event belongs to, or None for global events.
         ts: Unix timestamp of publication.
+        window: Browser window the event is for, or None for every
+            connection of the vault (`ui.action`, agent interface control).
     """
 
     type: str
     data: Dict[str, Any]
     vault_id: Optional[int] = None
     ts: float = field(default_factory=time.time)
+    window: Optional[str] = None
 
     def to_message(self) -> Dict[str, Any]:
         """

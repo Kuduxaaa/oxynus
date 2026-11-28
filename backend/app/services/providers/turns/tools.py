@@ -5,9 +5,10 @@ Function calling through the canonical capability registry
 The functions offered to a model are the MCP tools themselves: their
 names, descriptions and input schemas, filtered to what the provider
 principal is granted, what may be offered at all (`policy.offered`) and
-the conversation's allowlist. `vault_id` is removed from every schema
-and set by Phantom to the conversation's vault, so a model cannot reach
-another vault.
+the conversation's allowlist. `vault_id` and `conversation_id` are
+removed from every schema and set by Phantom to the conversation's vault
+and the conversation itself, so a model cannot reach another vault or
+act through another conversation (the interface control tools).
 
 A call runs the MCP tool in-process under the provider principal, so it
 passes through exactly the same wrapper as an MCP client: vault check,
@@ -29,6 +30,8 @@ from app.services.providers.policy import needs_approval, offered
 
 DESCRIPTION_LIMIT = 600
 
+SET_BY_PHANTOM = ('vault_id', 'conversation_id')
+
 RESULT_LIMIT = 24_000
 
 BINARY_KEYS = ('body_base64', 'content_base64', 'raw_base64')
@@ -46,14 +49,16 @@ class Capability:
         destructive: Annotated as destructive.
         open_world: Annotated as sending traffic outside.
         has_vault: Takes a `vault_id`.
+        has_conversation: Takes a `conversation_id`.
     """
 
-    name:        str
-    need:        Any
-    spec:        ToolSpec
-    destructive: bool
-    open_world:  bool
-    has_vault:   bool
+    name:             str
+    need:             Any
+    spec:             ToolSpec
+    destructive:      bool
+    open_world:       bool
+    has_vault:        bool
+    has_conversation: bool = False
 
     @property
     def grant(self) -> str:
@@ -89,14 +94,17 @@ class Outcome:
 
 def function_schema(schema: Mapping[str, Any]) -> Dict[str, Any]:
     """
-    A tool's input schema without `vault_id`.
+    A tool's input schema without the arguments Phantom sets.
     """
 
     shaped = copy.deepcopy(dict(schema or {'type': 'object', 'properties': {}}))
     shaped.setdefault('type', 'object')
     shaped.setdefault('properties', {})
-    shaped['properties'].pop('vault_id', None)
-    shaped['required'] = [name for name in shaped.get('required') or [] if name != 'vault_id']
+
+    for name in SET_BY_PHANTOM:
+        shaped['properties'].pop(name, None)
+
+    shaped['required'] = [name for name in shaped.get('required') or [] if name not in SET_BY_PHANTOM]
     shaped.pop('title', None)
 
     return shaped
@@ -162,12 +170,13 @@ class ProviderTools:
                 schema = tool.input_schema or {}
 
                 found[tool.name] = Capability(
-                    name        = tool.name,
-                    need        = need,
-                    spec        = ToolSpec(tool.name, (tool.description or tool.name)[:DESCRIPTION_LIMIT], function_schema(schema)),
-                    destructive = bool(notes and notes.destructive_hint),
-                    open_world  = bool(notes and notes.open_world_hint),
-                    has_vault   = 'vault_id' in (schema.get('properties') or {}),
+                    name             = tool.name,
+                    need             = need,
+                    spec             = ToolSpec(tool.name, (tool.description or tool.name)[:DESCRIPTION_LIMIT], function_schema(schema)),
+                    destructive      = bool(notes and notes.destructive_hint),
+                    open_world       = bool(notes and notes.open_world_hint),
+                    has_vault        = 'vault_id' in (schema.get('properties') or {}),
+                    has_conversation = 'conversation_id' in (schema.get('properties') or {}),
                 )
 
             self._catalog = found
@@ -190,15 +199,19 @@ class ProviderTools:
 
         return sorted(found, key=lambda item: item.name)
 
-    async def call(self, principal: Principal, capability: Capability, arguments: Mapping[str, Any], vault_id: int) -> Outcome:
+    async def call(self, principal: Principal, capability: Capability, arguments: Mapping[str, Any], vault_id: int, conversation_id: Optional[int] = None) -> Outcome:
         """
-        Run one tool under the principal through the MCP wrapper.
+        Run one tool under the principal through the MCP wrapper, with
+        the conversation's vault and the conversation itself.
         """
 
-        values = {key: value for key, value in dict(arguments or {}).items() if key != 'vault_id'}
+        values = {key: value for key, value in dict(arguments or {}).items() if key not in SET_BY_PHANTOM}
 
         if capability.has_vault:
             values['vault_id'] = vault_id
+
+        if capability.has_conversation and conversation_id is not None:
+            values['conversation_id'] = conversation_id
 
         with acting_as(principal):
             try:

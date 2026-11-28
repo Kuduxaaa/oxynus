@@ -16,6 +16,7 @@ from app.api.deps import ContainerDep, Providers
 from app.api.v1.connections.guard import UserOnly
 from app.core.agents.presets import describe as grant_presets
 from app.schemas.providers import (
+    DraftDiscover,
     ModelRead,
     PresetCatalog,
     PreviewRequest,
@@ -62,6 +63,18 @@ async def provider_usage(providers: Providers, days: int = Query(default=30, ge=
     """
 
     return await providers.usage.summary(days, provider_id)
+
+
+@router.post('/discover', response_model=TestResult)
+async def discover_models(payload: DraftDiscover, response: Response, providers: Providers) -> TestResult:
+    """
+    The models of a provider being added or edited, before it is saved:
+    the endpoint is checked as on save, nothing is stored.
+    """
+
+    response.headers.update(NO_STORE)
+
+    return await providers.discovery.discover(payload)
 
 
 @router.post('', response_model=ProviderRead, status_code=http.HTTP_201_CREATED)

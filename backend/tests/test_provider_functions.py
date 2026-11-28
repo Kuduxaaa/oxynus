@@ -2,15 +2,20 @@
 Function calling through the canonical registry: what is offered (grants,
 exclusions, allowlist, `vault_id` hidden), reads running at once under
 the provider principal with audit rows, writes waiting for approval
-(approve, deny, allowed without asking), the vault forced to the
-conversation's, and hard rules applying whatever the grants.
+(approve, deny, allowed without asking, destructive calls), the vault
+forced to the conversation's, scope changes following the grants, and the
+interface control tools (`bridge.execute`) offered only when granted,
+asking unless allowed, always acting through their own conversation.
 """
 
 import json
 import time
 
 from app.agents.providers.types import DoneEvent, TextDelta, ToolCall, ToolCallEvent, UsageEvent
-from app.core.agents.presets import FULL_RESEARCH, RESEARCH_ASSISTANT
+from app.core.agents.permissions import Action, Resource
+from app.core.agents.presets import FULL_ACCESS, RESEARCH_ASSISTANT
+from app.mcp.enforcement import Requirement
+from app.services.providers.policy import needs_approval, offered
 from tests.provider_support import (
     BRIDGE,
     approvals,
@@ -72,7 +77,7 @@ def test_offered_functions_follow_grants_and_hide_vault_id(client):
 
     assert 'vault_get' in offered and 'note_list' in offered
     assert 'note_create' not in offered and 'vault_create' not in offered
-    assert not any(name.startswith(('bridge_', 'task_')) or name == 'workspace_context_get' for name in offered)
+    assert not any(name.startswith(('bridge_', 'task_', 'ui_')) or name == 'workspace_context_get' for name in offered)
     assert 'intercept_list' not in offered and 'proxy_settings_update' not in offered
     assert all('vault_id' not in tool.parameters.get('properties', {}) for tool in offered.values())
 
@@ -190,21 +195,29 @@ def test_a_call_cannot_reach_another_vault(client):
     assert notes_of(client, vault_id) == ['Elsewhere'] and notes_of(client, other) == []
 
 
-def test_hard_rules_apply_whatever_the_grants(client):
-    adapter = install(client, [call('vault_update', scope_in=['*.evil.test']), final()])
+def test_scope_changes_follow_the_grants(client):
+    adapter = install(client, [call('vault_update', scope_in=['*.wide.test']), final()])
     vault_id = vault_of(client)
     provider = create_provider(client)
 
-    set_grants(client, provider['id'], grants=FULL_RESEARCH.to_json(), auto_approve=['vault_meta.update'])
+    set_grants(client, provider['id'], grants=FULL_ACCESS.to_json(), auto_approve=['vault_meta.update'])
 
     chat = conversation(client, vault_id, provider)
     send(client, chat['id'], 'widen the scope')
     wait_for(lambda: task_done(client, vault_id))
 
-    result = json.loads(adapter.requests[1].messages[-1].text.split('\n', 1)[1])
+    assert '"error"' not in adapter.requests[1].messages[-1].text
+    assert client.get(f'/api/v1/vaults/{vault_id}').json()['scope_rules']['in'] == ['*.wide.test']
 
-    assert result['error']['code'] == 'permission_denied'
-    assert '*.evil.test' not in client.get(f'/api/v1/vaults/{vault_id}').text
+
+def test_destructive_calls_ask_unless_allowed_without_asking():
+    need = Requirement(Resource.HTTP_EVIDENCE, Action.DELETE)
+
+    assert needs_approval(need, destructive=True, open_world=False, auto_approve=[])
+    assert not needs_approval(need, destructive=True, open_world=False, auto_approve=['http_evidence.delete'])
+    assert not needs_approval(Requirement(Resource.NOTES, Action.READ), destructive=False, open_world=False, auto_approve=[])
+    assert offered(Requirement(Resource.VAULT_META, Action.DELETE))
+    assert not offered(Requirement(Resource.VAULT_META, Action.CREATE, 'all'))
 
 
 def test_ungranted_or_unknown_functions_are_refused(client):
@@ -243,3 +256,68 @@ def test_auto_approve_needs_a_non_read_grant(client):
         response = client.put(f'/api/v1/connections/providers/{provider["id"]}/grants', json={'auto_approve': keys})
 
         assert response.status_code == 422, keys
+
+
+def ui_result(client, conversation_id: int) -> dict:
+    """
+    The JSON result of the conversation's interface control call.
+    """
+
+    content = next(text for kind, text in tool_messages(client, conversation_id) if kind == 'tool_result')
+
+    return json.loads(content.split('\n', 1)[1])
+
+
+def test_interface_control_is_offered_with_bridge_execute_and_asks(client):
+    vault_id = vault_of(client)
+    note = client.post(f'/api/v1/vaults/{vault_id}/notes', json={'title': 'Target note'}).json()
+    adapter = install(client, [call('ui_open', ref={'kind': 'note', 'id': note['id']}, conversation_id=999), final()])
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], preset='research_assistant')
+
+    chat = conversation(client, vault_id, provider)
+    send(client, chat['id'], 'show me the note')
+    pending = wait_for(lambda: [row for row in approvals(client, vault_id) if row['state'] == 'pending'])
+
+    offered = {tool.name: tool for tool in adapter.requests[0].tools}
+
+    assert {'ui_open', 'ui_highlight', 'ui_select', 'ui_navigate'} <= set(offered)
+    assert not any(name.startswith(('bridge_', 'task_')) or name == 'workspace_context_get' for name in offered)
+    assert all({'vault_id', 'conversation_id'}.isdisjoint(offered[name].parameters.get('properties', {})) for name in offered if name.startswith('ui_'))
+    assert pending[0]['grant'] == 'bridge.execute' and pending[0]['operation'] == 'ui_open'
+
+    decided = client.post(f'{BRIDGE}/approvals/{pending[0]["id"]}', json={'decision': 'approve'})
+
+    assert decided.status_code == 200, decided.text
+
+    wait_for(lambda: task_done(client, vault_id))
+
+    result = ui_result(client, chat['id'])
+
+    assert result['conversation_id'] == chat['id'] and result['status'] == 'no_window'
+
+
+def test_interface_control_runs_without_asking_when_allowed(client):
+    install(client, [call('ui_navigate', target='proxy/history', conversation_id=999), final()])
+    vault_id = vault_of(client)
+    provider = create_provider(client)
+
+    set_grants(client, provider['id'], preset='research_assistant', auto_approve=['bridge.execute'])
+
+    chat = conversation(client, vault_id, provider)
+    send(client, chat['id'], 'go to the history')
+    done = wait_for(lambda: task_done(client, vault_id))
+    result = ui_result(client, chat['id'])
+
+    assert done['state'] == 'completed' and approvals(client, vault_id) == []
+    assert result['conversation_id'] == chat['id'] and result['status'] == 'no_window'
+
+
+def test_only_interface_control_is_offered_of_the_bridge_tools():
+    ui = Requirement(Resource.BRIDGE, Action.EXECUTE)
+
+    assert offered(ui)
+    assert not any(offered(Requirement(Resource.BRIDGE, action)) for action in (Action.READ, Action.CREATE, Action.UPDATE, Action.DELETE))
+    assert not offered(Requirement(Resource.BRIDGE, Action.EXECUTE, 'none'))
+    assert needs_approval(ui, False, False, []) and not needs_approval(ui, False, False, ['bridge.execute'])

@@ -163,7 +163,7 @@ async def run_call(context: CallContext, call: ToolCall) -> str:
 
             return await record(context, call.name, outcome)
 
-    outcome = await context.tools.call(context.principal, capability, arguments, context.vault_id)
+    outcome = await context.tools.call(context.principal, capability, arguments, context.vault_id, context.conversation)
 
     return await record(context, call.name, outcome)
 

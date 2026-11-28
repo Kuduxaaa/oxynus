@@ -5,15 +5,13 @@ result of a test is kept on the provider (when, whether it worked, the
 error code and a message safe to show).
 """
 
-import time
-
 from typing import List
 
-from app.core.exceptions import EgressRefusedError, ProviderFailedError
 from app.schemas.providers import ModelRead, TestResult
 from app.services.agents import refuse_agents
 from app.services.agents.status import utc_now
 from app.services.providers.access import ProviderAccess
+from app.services.providers.discovery_service import probe
 
 
 class ConnectionService(ProviderAccess):
@@ -30,20 +28,7 @@ class ConnectionService(ProviderAccess):
         refuse_agents('provider.test')
 
         provider = await self.provider(provider_id)
-        adapter = await self.adapter(provider)
-        started = time.monotonic()
-
-        try:
-            models = await adapter.test()
-            result = TestResult(ok=True, model_count=len(models), models=[ModelRead(**model.__dict__) for model in models][:500])
-
-        except ProviderFailedError as error:
-            result = TestResult(ok=False, code=error.code, message=error.message)
-
-        except EgressRefusedError as error:
-            result = TestResult(ok=False, code='egress_refused', message=error.message)
-
-        result.latency_ms = int((time.monotonic() - started) * 1000)
+        result = await probe(await self.adapter(provider))
 
         await self.providers.update(provider, {
             'last_test_at':    utc_now(),

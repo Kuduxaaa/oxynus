@@ -12,7 +12,6 @@ import { isOpenTask, taskLine } from '@/utils/agent/activity'
 import { maskText } from '@/utils/secrets'
 import PAgentRefChip from './PAgentRefChip.vue'
 import './agent-work.css'
-import './agent-thread.css'
 
 interface Props {
   task: Task

@@ -1,0 +1,213 @@
+/*
+ * AI & Agents: the access editor (connection list and permissions), the
+ * composer's choices, notes, expiry field and footer, and the model
+ * discovery line. Values come from tokens.css only.
+ */
+
+.p-ai-access {
+  display: grid;
+  grid-template-columns: minmax(200px, 250px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .p-ai-access {
+    grid-template-columns: 1fr;
+  }
+}
+
+.p-ai-access__list {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p-ai-access__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 10px;
+  border-radius: var(--r-2);
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.p-ai-access__item:hover {
+  background: var(--hover);
+}
+
+.p-ai-access__item.is-on {
+  background: var(--selected);
+}
+
+.p-ai-access__item:focus-visible,
+.p-ai-choice:focus-visible,
+.p-ai-date:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.p-ai-access__item strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.p-ai-access__item > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.p-ai-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-ai-editor__head,
+.p-ai-split-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.p-ai-editor__head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.p-ai-editor__head p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+.p-ai-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p-ai-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: left;
+  color: var(--fg-subtle);
+  transition: box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+
+.p-ai-choice:hover {
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.p-ai-choice__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.p-ai-choice__text strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-ai-choice__text em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.p-ai-choice__text span {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+
+.p-ai-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.p-ai-expiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.p-ai-date {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12.5px;
+  color-scheme: dark;
+}
+
+.p-ai-footer__problem {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-prov-switch.is-risky code {
+  color: var(--accent-text);
+}
+
+.p-prov-discovery {
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-prov-discovery.is-ok {
+  color: var(--ok);
+}
+
+.p-prov-discovery.is-failed {
+  color: var(--err);
+}

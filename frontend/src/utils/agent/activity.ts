@@ -1,13 +1,14 @@
 /**
  * How each message of a conversation is shown: the user's words as a
- * quiet surface, an agent's text as Markdown, tool calls, results and
- * progress as one collapsed line, errors with what went wrong, and
+ * quiet surface, an agent's text as Markdown, a model's reasoning as a
+ * collapsible thinking block, tool calls, results and progress grouped
+ * into collapsed steps (`tools.ts`), errors with what went wrong, and
  * approval requests as cards.
  */
 
 import type { Delivery, Message, Task, TaskState } from '@/api/bridgeTypes'
 
-export type MessageShape = 'user' | 'text' | 'activity' | 'error' | 'approval' | 'system'
+export type MessageShape = 'user' | 'text' | 'reasoning' | 'activity' | 'error' | 'approval' | 'system'
 
 const ACTIVITY_LABELS: Record<string, string> = {
   tool_call:         'Tool',
@@ -35,6 +36,10 @@ export function messageShape(message: Message): MessageShape {
 
   if (message.type === 'error') {
     return 'error'
+  }
+
+  if (message.type === 'reasoning') {
+    return 'reasoning'
   }
 
   if (message.type in ACTIVITY_LABELS) {
@@ -93,7 +98,8 @@ const TASK_LABELS: Record<TaskState, string> = {
 }
 
 /**
- * A task's state and progress in one line ("Running · 40% · reading").
+ * A task's state and progress in one line ("Running · 40% · reading");
+ * a finished task shows only its state (its last progress is stale).
  */
 export function taskLine(task: Task): string {
   const parts = [TASK_LABELS[task.state]]
@@ -103,7 +109,7 @@ export function taskLine(task: Task): string {
     parts.push(`${Math.round(percent)}%`)
   }
 
-  const text = task.state === 'failed' ? task.error?.message ?? task.error?.code : task.progress?.text
+  const text = task.state === 'failed' ? task.error?.message ?? task.error?.code : isOpenTask(task) ? task.progress?.text : null
 
   if (text) {
     parts.push(text)

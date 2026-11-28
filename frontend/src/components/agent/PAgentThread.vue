@@ -1,23 +1,30 @@
 <script setup lang="ts">
 /**
- * The open conversation's rows, in the shared stores: messages, tasks
- * and sends in flight. It follows the newest text while the reader is
- * at the bottom (streams, cards that grow, expanded rows included) and leaves the scroll alone when they
- * scrolled up. A polite live region announces completed replies.
+ * The open conversation as turns (`utils/agent/turns.ts`): the user's
+ * messages as quiet surfaces, each agent turn under one header with its
+ * reasoning, grouped tool steps, tasks, approvals and text in a tight
+ * rhythm, a wider gap between turns. It follows the newest text while
+ * the reader is at the bottom (streams, cards that grow, expanded rows
+ * included) and leaves the scroll alone when they scrolled up. A polite
+ * live region announces completed replies.
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentMessagesStore } from '@/stores/agentMessages'
 import { useAgentWorkStore } from '@/stores/agentWork'
+import type { Message } from '@/api/bridgeTypes'
 import type { TimelineRow } from '@/utils/agent/timeline'
 import { messageShape } from '@/utils/agent/activity'
 import { displayText } from '@/utils/agent/stream'
-import PAgentActivity from './PAgentActivity.vue'
+import { threadTurns } from '@/utils/agent/turns'
 import PAgentApproval from './PAgentApproval.vue'
 import PAgentPendingTurn from './PAgentPendingTurn.vue'
+import PAgentReasoning from './PAgentReasoning.vue'
 import PAgentTask from './PAgentTask.vue'
+import PAgentTools from './PAgentTools.vue'
 import PAgentTurn from './PAgentTurn.vue'
+import PAgentTurnHead from './PAgentTurnHead.vue'
 import './agent-thread.css'
 
 interface Props {
@@ -40,10 +47,11 @@ const scroller = ref<HTMLElement | null>(null)
 const column = ref<HTMLElement | null>(null)
 const pinned = ref<boolean>(true)
 
+const turns = computed(() => threadTurns(props.rows))
 const streamed = computed<number>(() => props.rows.reduce((sum, row) => sum + (row.kind === 'message' ? messages.streams[row.message.id]?.text.length ?? 0 : 0), 0))
 
-function text(row: Extract<TimelineRow, { kind: 'message' }>): string {
-  return displayText(row.message.content, row.message.streaming, messages.streams[row.message.id])
+function text(message: Message): string {
+  return displayText(message.content, message.streaming, messages.streams[message.id])
 }
 
 /**
@@ -99,41 +107,46 @@ defineExpose({ follow })
     <div ref="column" class="p-thread__column">
       <slot v-if="!rows.length && !loading" name="empty" />
 
-      <template v-for="row in rows" :key="row.key">
-        <PAgentPendingTurn
-          v-if="row.kind === 'pending'"
-          :pending="row.pending"
-          @retry="messages.resend(row.pending.conversationId, row.pending.localId)"
-          @discard="messages.discard(row.pending.conversationId, row.pending.localId)"
-        />
+      <section v-for="turn in turns" :key="turn.key" class="p-tturn" :class="`p-tturn--${turn.speaker}`">
+        <PAgentTurnHead v-if="turn.speaker === 'agent'" :name="agentName" :at="turn.at" />
 
-        <PAgentTask
-          v-else-if="row.kind === 'task'"
-          :task="row.task"
-          @pause="work.pause(row.task.id)"
-          @resume="work.resume(row.task.id)"
-          @cancel="work.cancel(row.task.id)"
-        />
+        <template v-for="item in turn.items" :key="item.key">
+          <PAgentPendingTurn
+            v-if="item.kind === 'pending'"
+            :pending="item.pending"
+            @retry="messages.resend(item.pending.conversationId, item.pending.localId)"
+            @discard="messages.discard(item.pending.conversationId, item.pending.localId)"
+          />
 
-        <PAgentApproval
-          v-else-if="messageShape(row.message) === 'approval'"
-          :approval="work.approvalFor(row.message.id)"
-          :fallback="row.message.content"
-          @decide="(decision) => decide(row.message.id, decision)"
-        />
+          <PAgentTools v-else-if="item.kind === 'tools'" :messages="item.messages" :live="item.live" />
 
-        <PAgentActivity v-else-if="messageShape(row.message) === 'activity'" :message="row.message" :text="text(row)" />
+          <PAgentTask
+            v-else-if="item.kind === 'task'"
+            :task="item.task"
+            @pause="work.pause(item.task.id)"
+            @resume="work.resume(item.task.id)"
+            @cancel="work.cancel(item.task.id)"
+          />
 
-        <PAgentTurn
-          v-else
-          :message="row.message"
-          :text="text(row)"
-          :gap="messages.streams[row.message.id]?.gap"
-          :agent-name="agentName"
-          :online="online"
-          @retry="messages.retry(row.message)"
-        />
-      </template>
+          <PAgentApproval
+            v-else-if="messageShape(item.message) === 'approval'"
+            :approval="work.approvalFor(item.message.id)"
+            :fallback="item.message.content"
+            @decide="(decision) => decide(item.message.id, decision)"
+          />
+
+          <PAgentReasoning v-else-if="messageShape(item.message) === 'reasoning'" :message="item.message" :text="text(item.message)" />
+
+          <PAgentTurn
+            v-else
+            :message="item.message"
+            :text="text(item.message)"
+            :gap="messages.streams[item.message.id]?.gap"
+            :online="online"
+            @retry="messages.retry(item.message)"
+          />
+        </template>
+      </section>
     </div>
 
     <p class="sr-only" aria-live="polite">{{ messages.announcement }}</p>

@@ -9,7 +9,8 @@
  * survive switching tools; requests reach it through its `open` method.
  *
  * Links can open a tool (`?tool=`), filter History (`?host=`, `?tag=`)
- * and select one request (`?flow=`).
+ * and select one request (`?flow=`), also while the page is open (an
+ * agent's `ui_open` and `ui_navigate` change them without a reload).
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -98,6 +99,22 @@ function openInRepeater(flow: FlowDetail, send = false): void {
     tool.value = 'repeater'
   }
 }
+
+watch(() => route.query.tool, (value) => {
+  const next = String(value ?? '') as ProxyTool
+
+  if (TOOLS.includes(next)) {
+    tool.value = next
+  }
+})
+
+watch(() => route.query.flow, (value) => {
+  const flow = idParam(value)
+
+  if (flow !== null && proxy.selectedId !== flow) {
+    proxy.select(flow).catch(() => undefined)
+  }
+})
 
 watch(() => intruder.focusTick, () => (tool.value = 'intruder'))
 watch(() => decoder.focusTick, () => (tool.value = 'decoder'))

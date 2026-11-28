@@ -1,16 +1,21 @@
 """
 The rules no grant can override (`docs/agents/permissions.md`).
 
-They are enforced in the services through `in_agent_call`, whatever the
-token's grants; this list is what the interface shows next to the grant
-matrix.
+Everything else an agent does is decided by its grants, including
+changing a vault's scope, creating and deleting vaults, deleting or
+pruning captured history and finalising, reopening or exporting a
+report (the `full_access` preset grants all of it). What stays refused
+is whatever would let an agent widen its own access or reach outside
+the workstation; the services enforce it through `in_agent_call`,
+whatever the token's grants, and this list is what the interface shows
+next to the grant matrix.
 """
 
 HARD_RULES = (
-    'Change settings, the redaction and export policies or the Intruder agent policy',
-    "Change a vault's scope (reading it is allowed)",
-    'Delete or clear captured HTTP history, or prune it for real',
-    'Finalise, reopen or export a report',
-    'Create, change, rotate or revoke tokens, grants or connections',
+    'Create, change, rotate or revoke tokens and their grants, its own or any other',
+    'Add, change or remove model providers, their keys, grants or "allowed without asking"',
+    'Rename, disconnect or remove connected agents',
+    'Turn the MCP server on or off',
+    'Change the privacy policies: what agents and exports receive of secrets, the Intruder agent policy and the history retention policy',
     'Submit anything to an external program or platform',
 )

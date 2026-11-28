@@ -41,13 +41,13 @@ def test_report_tools_and_hints(client: TestClient) -> None:
 
     assert names == {
         'report_templates', 'report_list', 'report_get', 'report_create', 'report_section_add',
-        'report_section_update', 'report_comment_add', 'report_validate', 'report_render',
+        'report_section_update', 'report_comment_add', 'report_validate', 'report_render', 'report_status', 'report_export',
     }
 
-    for name in ('report_templates', 'report_list', 'report_get', 'report_validate', 'report_render'):
+    for name in ('report_templates', 'report_list', 'report_get', 'report_validate', 'report_render', 'report_export'):
         assert tools[name].annotations.read_only_hint is True
 
-    for name in ('report_create', 'report_section_add', 'report_section_update', 'report_comment_add'):
+    for name in ('report_create', 'report_section_add', 'report_section_update', 'report_comment_add', 'report_status'):
         assert tools[name].annotations.read_only_hint is False and tools[name].annotations.destructive_hint is False
 
 
@@ -102,11 +102,12 @@ def test_agents_read_reports_redacted_and_cannot_write_placeholders(client: Test
     assert denied['code'] == 'permission_denied' and masked['code'] == 'invalid_value' and masked['details'] == {'field': 'body'}
 
 
-def test_agents_cannot_finalise_reopen_or_export(client: TestClient, vault: dict) -> None:
+def test_agents_without_grants_cannot_finalise_reopen_or_export(client: TestClient, vault: dict) -> None:
     """
-    Inside an agent's call the services refuse finalising, reopening and
-    export, whatever the interface; the user then finalises, and the
-    final report refuses the agent's edits.
+    Inside the call of an agent without `reports.update` and
+    `reports.export` the services refuse finalising, reopening and
+    export; the user then finalises, and the final report refuses the
+    agent's edits.
     """
 
     data = engagement(client, vault)

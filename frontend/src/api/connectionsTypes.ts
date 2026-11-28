@@ -129,13 +129,14 @@ export interface PermissionModel {
 }
 
 export interface ConnectionsStatus {
-  auth_mode:      'token' | 'dev'
-  dev_mode:       boolean
-  mcp_paths:      string[]
-  tokens_active:  number
-  tokens_total:   number
-  agents_total:   number
-  agents_online:  number
-  open_streams:   number
-  audit_last_24h: number
+  auth_mode:         'token' | 'dev'
+  dev_mode:          boolean
+  mcp_paths:         string[]
+  tokens_active:     number
+  tokens_total:      number
+  agents_total:      number
+  agents_online:     number
+  open_streams:      number
+  audit_last_24h:    number
+  approvals_pending: number
 }

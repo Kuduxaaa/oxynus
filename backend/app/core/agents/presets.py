@@ -4,7 +4,9 @@ Grant presets offered when a token is created or edited
 
 A preset is only a starting point: the token stores the resulting grant
 set, and the interface shows a token whose grants match no preset as
-"Custom". `read_only` is the default for new tokens.
+"Custom". `read_only` is the default for new tokens. `full_access` is
+every grant there is; the key `full_research` it replaced is still
+accepted.
 """
 
 from dataclasses import dataclass
@@ -62,7 +64,7 @@ RESEARCH_ASSISTANT = READ_ONLY.union(grants(
     (Resource.FINDINGS, WRITE),
     (Resource.PAYLOADS, WRITE),
     (Resource.WORKSPACE, WRITE),
-    (Resource.BRIDGE, WRITE),
+    (Resource.BRIDGE, (*WRITE, Action.EXECUTE)),
 ))
 
 REPORT_DRAFTING = READ_ONLY.union(grants(
@@ -72,14 +74,16 @@ REPORT_DRAFTING = READ_ONLY.union(grants(
     (Resource.BRIDGE, WRITE),
 ))
 
-FULL_RESEARCH = GrantSet.everything()
+FULL_ACCESS = GrantSet.everything()
+
+ALIASES: Dict[str, str] = {'full_research': 'full_access'}
 
 PRESETS: Tuple[Preset, ...] = (
-    Preset('read_only', 'Read only', 'Reads research data of the permitted vaults; changes nothing.', READ_ONLY),
+    Preset('read_only', 'Read only', 'Reads research data in every vault; changes nothing.', READ_ONLY),
     Preset(
         'research_assistant',
         'Research assistant',
-        'Reads, and writes notes, files, findings, payloads, tags, bookmarks and views. No testing, no deletes.',
+        'Reads, writes notes, files, findings, payloads, tags, bookmarks and views, and controls the interface. No testing, no deletes.',
         RESEARCH_ASSISTANT,
     ),
     Preset(
@@ -89,10 +93,10 @@ PRESETS: Tuple[Preset, ...] = (
         REPORT_DRAFTING,
     ),
     Preset(
-        'full_research',
-        'Full research',
-        'Everything a grant can allow, including active testing, deletes, exports and unmasked secrets.',
-        FULL_RESEARCH,
+        'full_access',
+        'Full access',
+        'Everything: active testing, unmasked secrets, vault and scope changes, deleting history, finalising and exporting reports.',
+        FULL_ACCESS,
     ),
 )
 
@@ -106,6 +110,8 @@ def preset(key: str) -> Preset:
     Raises:
         KeyError: Unknown preset.
     """
+
+    key = ALIASES.get(key, key)
 
     for item in PRESETS:
         if item.key == key:

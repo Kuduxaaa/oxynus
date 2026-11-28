@@ -66,7 +66,7 @@ async def serve(tmp_path: Path, scenario: Scenario) -> Any:
         async with container.session_factory() as session:
             return await function(AgentServices(session, container.bus, container.agents))
 
-    issued = await services(lambda agent: agent.tokens.create(TokenCreate(name='Streams', all_vaults=True, preset='full_research')))
+    issued = await services(lambda agent: agent.tokens.create(TokenCreate(name='Streams', all_vaults=True, preset='full_access')))
 
     try:
         return await scenario(application, f'http://127.0.0.1:{port}/mcp', issued.plaintext, issued.token.id, services)

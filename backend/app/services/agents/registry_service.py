@@ -13,7 +13,7 @@ from typing import List
 
 from sqlalchemy import func, select
 
-from app.models import AgentAudit
+from app.models import AgentApproval, AgentAudit
 from app.schemas.connections import AgentRead, AgentRename, ConnectionsStatus
 from app.services.agents.access import AGENT_EVENT, AgentAccess, refuse_agents
 from app.services.agents.status import token_status, utc_now
@@ -106,14 +106,19 @@ class AgentRegistryService(AgentAccess):
             select(func.count()).select_from(AgentAudit).where(AgentAudit.created_at >= since, AgentAudit.actor != 'user')
         )).scalar_one()
 
+        pending = (await self.session.execute(
+            select(func.count()).select_from(AgentApproval).where(AgentApproval.state == 'pending')
+        )).scalar_one()
+
         return ConnectionsStatus(
-            auth_mode      = self.runtime.settings.MCP_AUTH,
-            dev_mode       = self.runtime.dev_mode,
-            mcp_paths      = ['/mcp', f'{prefix}/mcp'],
-            tokens_active  = sum(1 for token in tokens if token_status(token, now) == 'active'),
-            tokens_total   = len(tokens),
-            agents_total   = len(agents),
-            agents_online  = sum(1 for agent in agents if agent.status in ONLINE),
-            open_streams   = self.runtime.streams.count(),
-            audit_last_24h = int(recent),
+            auth_mode         = self.runtime.settings.MCP_AUTH,
+            dev_mode          = self.runtime.dev_mode,
+            mcp_paths         = ['/mcp', f'{prefix}/mcp'],
+            tokens_active     = sum(1 for token in tokens if token_status(token, now) == 'active'),
+            tokens_total      = len(tokens),
+            agents_total      = len(agents),
+            agents_online     = sum(1 for agent in agents if agent.status in ONLINE),
+            open_streams      = self.runtime.streams.count(),
+            audit_last_24h    = int(recent),
+            approvals_pending = int(pending),
         )

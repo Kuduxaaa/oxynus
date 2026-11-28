@@ -4,7 +4,7 @@
  * The sidebar holds conversations and agents, the middle the open
  * conversation (the same one the agent panel shows elsewhere), the right
  * column what the agent sees and the open work. `?conversation=` opens
- * one.
+ * one. The header holds "Let agents navigate" for the open conversation.
  */
 
 import { computed, onMounted, watch } from 'vue'
@@ -14,6 +14,7 @@ import PAgentMonogram from '@/components/agent/PAgentMonogram.vue'
 import PAgentRail from '@/components/agent/PAgentRail.vue'
 import PAgentSidebar from '@/components/agent/PAgentSidebar.vue'
 import PAgentWorkspace from '@/components/agent/PAgentWorkspace.vue'
+import PAgentNavigateSwitch from '@/components/uicontrol/PAgentNavigateSwitch.vue'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { protocolLimits, useAgentRosterStore } from '@/stores/agentRoster'
 
@@ -48,6 +49,7 @@ watch(() => route.query.conversation, openFromRoute)
             <PAgentMonogram :name="agent.display_name" :status="agent.status" :size="18" />
             {{ agent.display_name }} · {{ agent.status }} · {{ protocolLimits(agent) }}
           </span>
+          <PAgentNavigateSwitch v-if="conversations.active" class="p-agent-page__navigate" :conversation-id="conversations.active.id" />
         </header>
 
         <PAgentWorkspace />
@@ -92,6 +94,11 @@ watch(() => route.query.conversation, openFromRoute)
   font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--fg);
+}
+
+.p-agent-page__navigate {
+  margin-left: auto;
+  align-self: center;
 }
 
 .p-agent-page__who {

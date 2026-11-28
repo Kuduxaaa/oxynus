@@ -3,10 +3,10 @@ Report tools: templates, list, read and create reports from a template
 and explicitly chosen findings.
 
 Agents may draft reports, write sections and comment (see
-`report_drafting`), always recorded with actor "agent". Finalising,
-reopening, export, snapshots, deleting and reordering are the user's:
-they have no tool, and the services refuse finalising and export inside
-an agent's call. Every result goes through the MCP redaction policy.
+`report_drafting`), always recorded with actor "agent", and with the
+grants finalise, reopen and export them (`report_review`). Snapshots,
+deleting and reordering have no tool. Every result goes through the MCP
+redaction policy.
 """
 
 from typing import Annotated, Any, Dict, List, Optional

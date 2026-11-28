@@ -3,7 +3,7 @@ import type { Grants, Preset } from '@/api/connectionsTypes'
 import { allows, matchPreset, normalize, summarize, toggle } from '../connections/grants'
 import { describeExpiry, expiryFor, relative } from '../connections/expiry'
 import { mcpUrl, snippets } from '../connections/snippets'
-import { SECTIONS, sectionOf } from '../settingsSections'
+import { SECTIONS, isLegacy, placeOf, queryOf } from '../settingsSections'
 
 const APPLICABLE: Grants = {
   notes:     ['read', 'create', 'update', 'delete', 'export'],
@@ -13,7 +13,7 @@ const APPLICABLE: Grants = {
 
 const PRESETS: Preset[] = [
   { key: 'read_only', label: 'Read only', description: '', grants: { notes: ['read'] } },
-  { key: 'full', label: 'Full research', description: '', grants: { notes: ['read', 'create'], testing: ['read', 'execute'] } },
+  { key: 'full', label: 'Full access', description: '', grants: { notes: ['read', 'create'], testing: ['read', 'execute'] } },
 ]
 
 describe('grant matrix', () => {
@@ -95,10 +95,22 @@ describe('client snippets', () => {
 })
 
 describe('settings sections', () => {
-  it('reads ?section= and falls back to Privacy', () => {
-    expect(sectionOf('tokens')).toBe('tokens')
-    expect(sectionOf(undefined)).toBe('privacy')
-    expect(sectionOf('admin')).toBe('privacy')
-    expect(SECTIONS.filter((entry) => entry.group === 'Connections').map((entry) => entry.key)).toEqual(['overview', 'agents', 'tokens', 'permissions', 'activity', 'providers', 'remote'])
+  it('reads ?section= and ?tab=, falling back to Privacy', () => {
+    expect(placeOf({})).toEqual({ section: 'privacy', tab: 'overview', add: null })
+    expect(placeOf({ section: 'admin' }).section).toBe('privacy')
+    expect(placeOf({ section: 'ai', tab: 'access' })).toEqual({ section: 'ai', tab: 'access', add: null })
+    expect(placeOf({ section: 'ai', tab: 'nope' }).tab).toBe('overview')
+    expect(placeOf({ section: 'ai', new: 'bridge' }).add).toBe('bridge')
+    expect(SECTIONS.map((entry) => entry.key)).toEqual(['privacy', 'ai'])
+  })
+
+  it('sends the earlier Connections addresses to the tab that holds them', () => {
+    expect(placeOf({ section: 'tokens', new: '1' })).toEqual({ section: 'ai', tab: 'access', add: 'bridge' })
+    expect(placeOf({ section: 'providers' })).toEqual({ section: 'ai', tab: 'connections', add: null })
+    expect(placeOf({ section: 'agents' }).tab).toBe('connections')
+    expect(placeOf({ section: 'permissions' }).tab).toBe('access')
+    expect(isLegacy({ section: 'tokens' }) && !isLegacy({ section: 'ai' })).toBe(true)
+    expect(queryOf('ai', 'activity')).toEqual({ section: 'ai', tab: 'activity' })
+    expect(queryOf('privacy')).toEqual({})
   })
 })

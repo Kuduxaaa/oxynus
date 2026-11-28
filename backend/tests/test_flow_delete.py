@@ -6,17 +6,20 @@ deleted flow, the `proxy.flows.deleted` event and the MCP policy (always
 refused for agents).
 """
 
+import json
+
 import pytest
 
 from fastapi.testclient import TestClient
 
 from app.core.exceptions import PermissionDeniedError
 from app.mcp.guards import refuse_workstation_control
+from tests.agent_support import issue_token
 from tests.annotations_support import annotate, seed_flows, tag, two_vaults, vault_url
 from tests.capture_support import stored_flows
 from tests.intruder_support import create
 from tests.payloads_support import events
-from tests.test_mcp import tool_error
+from tests.test_mcp import rpc, tool
 from tests.websocket_support import count_frames, count_sessions, seed_session
 
 
@@ -167,19 +170,23 @@ def test_one_event_per_delete(client: TestClient) -> None:
     assert all(event['vault_id'] == vault_id for event in announced)
 
 
-def test_agents_cannot_delete_flows(client: TestClient) -> None:
+def test_agents_delete_flows_only_with_the_delete_grant(client: TestClient) -> None:
     """
-    `flow_delete` is listed as destructive and always refused for agents,
-    since flows do not record who created them; nothing is deleted.
+    `flow_delete` is destructive and needs http_evidence.delete: a
+    Research assistant is refused and nothing is deleted; Full access
+    deletes.
     """
 
     vault_id, _ = two_vaults(client)
     ids = seed_flows(client, vault_id, [{}, {}])
+    assistant, _token = issue_token(client, preset='research_assistant')
+    refused = rpc(client, 'tools/call', {'name': 'flow_delete', 'arguments': {'vault_id': vault_id, 'ids': ids}}, token=assistant).json()['result']
 
-    error = tool_error(client, 'flow_delete', vault_id=vault_id, ids=ids)
-
-    assert error['code'] == 'permission_denied'
+    assert json.loads(refused['content'][0]['text'])['error']['code'] == 'permission_denied'
     assert [flow.id for flow in stored_flows(client, vault_id)] == ids
+
+    assert tool(client, 'flow_delete', vault_id=vault_id, ids=ids[:1])['deleted'] == 1
+    assert [flow.id for flow in stored_flows(client, vault_id)] == ids[1:]
 
 
 def test_agent_requests_cannot_reach_the_batch_delete() -> None:

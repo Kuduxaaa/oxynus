@@ -167,13 +167,13 @@ class TurnBridge:
         async with self.services() as bridge:
             await bridge.work.fail(principal, task_id, lease_id, TaskError(code=code[:48], message=message[:500]))
 
-    async def open_stream(self, conversation_id: int, task_id: Optional[int]) -> int:
+    async def open_stream(self, conversation_id: int, task_id: Optional[int], type: MessageType = MessageType.TEXT) -> int:
         """
-        Open the streamed answer.
+        Open a streamed message (the answer, or the reasoning before it).
         """
 
         async with self.services() as bridge:
-            return (await bridge.streams.begin_provider(conversation_id, MessageType.TEXT, task_id)).id
+            return (await bridge.streams.begin_provider(conversation_id, type, task_id)).id
 
     async def append(self, message_id: int, text: str) -> None:
         """

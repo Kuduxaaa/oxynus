@@ -78,7 +78,7 @@ export interface ConversationUpdate {
 
 export type Delivery = 'queued' | 'delivered' | 'failed'
 
-export type MessageType = 'text' | 'attachment' | 'tool_call' | 'tool_result' | 'progress' | 'error' | 'approval_request' | 'approval_response'
+export type MessageType = 'text' | 'attachment' | 'tool_call' | 'tool_result' | 'progress' | 'error' | 'approval_request' | 'approval_response' | 'reasoning'
 
 export interface Message {
   id:               number

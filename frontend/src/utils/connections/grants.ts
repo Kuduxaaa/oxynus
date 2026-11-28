@@ -16,18 +16,38 @@ export const ACTIONS = ['read', 'create', 'update', 'delete', 'export', 'execute
 export type ResourceKey = (typeof RESOURCES)[number]
 
 export const RESOURCE_LABELS: Record<ResourceKey, { label: string; hint: string }> = {
-  vault_meta:      { label: 'Vault metadata',  hint: 'Vaults, scope (read only), targets, scans' },
-  http_evidence:   { label: 'HTTP evidence',   hint: 'Proxy history, bodies, WebSocket frames, HAR' },
+  vault_meta:      { label: 'Vaults',          hint: 'Create and delete vaults, change scope; targets, scans' },
+  http_evidence:   { label: 'HTTP evidence',   hint: 'Proxy history, bodies, WebSocket frames, HAR; delete clears and prunes' },
   notes:           { label: 'Notes',           hint: 'Research notes, folders, revisions' },
   files:           { label: 'Files',           hint: 'Vault files (arrives with Vault Files)' },
   findings:        { label: 'Findings',        hint: 'Findings and their evidence' },
   payloads:        { label: 'Payloads',        hint: "The vault's payload collections" },
   payloads_global: { label: 'Global payloads', hint: 'The library shared by every vault' },
-  reports:         { label: 'Reports',         hint: 'Drafting, comments, validation, preview' },
+  reports:         { label: 'Reports',         hint: 'Drafting, comments; update finalises or reopens, export makes the file' },
   workspace:       { label: 'Workspace',       hint: 'Tags, bookmarks, views, Repeater tabs, comparisons, assets' },
   sensitive:       { label: 'Sensitive data',  hint: 'Unmasked secrets, when your redaction policy allows' },
   testing:         { label: 'Active testing',  hint: 'Replay, Repeater send, intercept, scans, Intruder' },
-  bridge:          { label: 'Agent Bridge',    hint: 'Conversations, messages, tasks (later phase)' },
+  bridge:          { label: 'Agent Bridge',    hint: 'Conversations, messages, tasks; execute: control the interface (open, highlight, navigate)' },
+}
+
+/**
+ * Names of the cells whose action needs more than its verb.
+ */
+export const CELL_LABELS: Record<string, string> = {
+  'bridge.execute':       'Control the interface (open, highlight, navigate)',
+  'vault_meta.create':    'Create vaults',
+  'vault_meta.update':    'Change vaults and their scope',
+  'vault_meta.delete':    'Delete vaults',
+  'http_evidence.delete': 'Delete, clear and prune history',
+  'reports.update':       'Write reports, finalise and reopen them',
+  'reports.export':       'Export reports',
+}
+
+/**
+ * The accessible name of one matrix cell.
+ */
+export function cellLabel(resource: ResourceKey, action: string): string {
+  return CELL_LABELS[`${resource}.${action}`] ?? `${RESOURCE_LABELS[resource].label}: ${action}`
 }
 
 /**

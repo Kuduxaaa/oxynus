@@ -147,7 +147,7 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   open listen streams closed); a backend-assigned agent registry (declared
   vs granted, status from real requests); one permission system with
   resources × actions, presets (Read only default, Research assistant,
-  Report drafting, Full research), vault limits and `requires` on all 131
+  Report drafting, Full research, now Full access), vault limits and `requires` on all 131
   tools and 7 resources; reveal needs the policy and `sensitive.read`;
   new hard rule: agents cannot change a vault's scope; bounded audit
   trail without content; RFC 9728 metadata; development mode
@@ -193,6 +193,26 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   references approved per message; function calling over the MCP registry
   under the provider principal with approvals. See
   `docs/agents/model-providers.md`.
+- Settings and the AI & Agents module (uncommitted): Settings sidebar
+  with icons and groups (General: Privacy, Proxy & TLS link;
+  Intelligence: AI & Agents). AI & Agents is one module for every model
+  provider and external agent, with a fixed head and tabs: Overview (what
+  the module is, MCP server, agents online, providers, pending approvals,
+  calls today, next steps from the real state), Connections (providers
+  and Bridge tokens in one list, Standard AI / Bridge badges, status,
+  model or client, preset, last activity, row menu), Access (permissions
+  per connection with the hard rules) and Activity (audit trail, model
+  usage). Add connection asks Standard AI or Bridge first; Standard AI
+  lists models before saving (`POST /connections/providers/discover`) and
+  preselects one; Bridge picks Claude Code, an MCP client or a custom
+  Bridge client and shows its numbered setup. AI access is global (new
+  tokens reach every vault). New preset **Full access**; scope changes,
+  vault create and delete, history delete, clear and prune, report
+  finalise, reopen and export are grants now (new tools
+  `flow_prune_apply`, `report_status`, `report_export`); hard rules are
+  reduced to tokens, providers, connections, the MCP switch, privacy
+  policies and external submission. Old `?section=` addresses redirect.
+  See `docs/agents/permissions.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---

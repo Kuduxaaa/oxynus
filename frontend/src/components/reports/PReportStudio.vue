@@ -4,10 +4,12 @@
  * export, snapshots), the section outline on the left, the section being
  * written in the middle (or the rendered preview), and the side panel
  * (validation, comments, details) on the right. A final report is shown
- * read-only under a banner that offers to reopen it.
+ * read-only under a banner that offers to reopen it. `?section=` opens a
+ * section (an agent's `ui_open` of a report section).
  */
 
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useLocalStorage } from '@vueuse/core'
 import type { Report, ReportView, SectionKind } from '@/api/reportTypes'
 import { useContextPart } from '@/composables/useWorkspaceContext'
@@ -33,8 +35,15 @@ const props = defineProps<Props>()
 const reports = useReportsStore()
 const review = useReportReviewStore()
 const ui = useUiStore()
+const route = useRoute()
 
-const selectedId = ref<number | null>(props.report.sections[0]?.id ?? null)
+const requested = (): number | null => {
+  const id = Number(route.query.section)
+
+  return props.report.sections.some((item) => item.id === id) ? id : null
+}
+
+const selectedId = ref<number | null>(requested() ?? props.report.sections[0]?.id ?? null)
 const mode = ref<'edit' | 'preview'>('edit')
 const view = ref<ReportView>(props.report.audience)
 const snapshotsOpen = ref<boolean>(false)
@@ -54,6 +63,14 @@ useContextPart('reports.section', () => (section.value
 watch(() => props.report.sections.map((item) => item.id).join(','), () => {
   if (!section.value) {
     selectedId.value = props.report.sections[0]?.id ?? null
+  }
+})
+
+watch(() => route.query.section, () => {
+  const id = requested()
+
+  if (id !== null && id !== selectedId.value) {
+    void flush().then(() => select(id))
   }
 })
 

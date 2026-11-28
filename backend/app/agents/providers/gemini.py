@@ -4,7 +4,8 @@ Google Gemini (Generative Language API).
 Streaming: `POST {base}/models/{model}:streamGenerateContent?alt=sse`
 with the key in `x-goog-api-key`. Each `data:` chunk is a
 `GenerateContentResponse`: `candidates[0].content.parts` hold `text` or a
-`functionCall {name, args}` (complete, not fragmented), `finishReason`
+`functionCall {name, args}` (complete, not fragmented); a text part marked
+`thought: true` is reasoning, not answer; `finishReason`
 ends it, `usageMetadata` carries the token counts. Gemini gives calls no
 ids, so Phantom numbers them. Models: `GET {base}/models`.
 """
@@ -20,6 +21,7 @@ from app.agents.providers.types import (
     DoneEvent,
     ErrorEvent,
     ModelInfo,
+    ReasoningDelta,
     StreamEvent,
     TextDelta,
     ToolCall,
@@ -128,7 +130,8 @@ class ChunkReader:
         for candidate in chunk.get('candidates') or []:
             for part in (candidate.get('content') or {}).get('parts') or []:
                 if part.get('text'):
-                    events.append(TextDelta(str(part['text'])))
+                    kind = ReasoningDelta if part.get('thought') is True else TextDelta
+                    events.append(kind(str(part['text'])))
 
                 if isinstance(part.get('functionCall'), dict):
                     call = part['functionCall']

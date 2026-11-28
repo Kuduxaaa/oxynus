@@ -40,7 +40,7 @@ EXPECTED_TOOLS = {
     'proxy_settings_get', 'proxy_settings_update', 'proxy_ca_certificate',
     'flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_replay', 'flow_clear', 'flow_delete', 'flow_export_har', 'flow_import_har',
     'ws_frames_list', 'ws_frame_get',
-    'proxy_capture_get', 'proxy_retention_get', 'flow_stats', 'flow_prune',
+    'proxy_capture_get', 'proxy_retention_get', 'flow_stats', 'flow_prune', 'flow_prune_apply',
     'intercept_get', 'intercept_update', 'intercept_list', 'intercept_get_item',
     'intercept_forward', 'intercept_drop', 'intercept_release_all',
     'intercept_rules_get', 'intercept_rules_set', 'intercept_rules_test',
@@ -59,10 +59,11 @@ EXPECTED_TOOLS = {
     'note_list', 'note_get', 'note_create', 'note_update', 'note_backlinks', 'note_graph',
     'note_folder_list', 'note_templates',
     'report_templates', 'report_list', 'report_get', 'report_create', 'report_section_add', 'report_section_update',
-    'report_comment_add', 'report_validate', 'report_render',
+    'report_comment_add', 'report_validate', 'report_render', 'report_status', 'report_export',
     'comparison_list', 'comparison_get', 'comparison_create',
     'asset_list', 'asset_search', 'asset_get', 'asset_create', 'asset_graph', 'asset_sync', 'asset_import_preview',
     'bridge_inbox', 'bridge_reply', 'task_claim', 'task_update', 'workspace_context_get',
+    'ui_open', 'ui_highlight', 'ui_select', 'ui_navigate',
 }
 
 
@@ -224,7 +225,8 @@ def test_vault_target_finding_workflow_matches_rest(client: TestClient) -> None:
 
     assert vault['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': []}
 
-    assert tool_error(client, 'vault_update', vault_id=vault['id'], scope_out=['localhost'])['code'] == 'permission_denied'
+    assert tool(client, 'vault_update', vault_id=vault['id'], scope_out=['localhost'])['scope_rules']['out'] == ['localhost']
+    assert tool(client, 'vault_update', vault_id=vault['id'], scope_out=[])['scope_rules']['out'] == []
 
     updated = tool(client, 'vault_update', vault_id=vault['id'], name='Lab')
 
@@ -392,9 +394,9 @@ def test_recorded_flow_list_detail_body_and_clear(
     assert replayed['source'] == 'replay'
     assert echo.received[-1]['body'] == '\n body \n'
 
-    assert tool_error(client, 'flow_clear', vault_id=vault['id'])['code'] == 'permission_denied'
     assert len(client.get(f'/api/v1/vaults/{vault["id"]}/flows').json()) == 2
-    assert client.delete(f'/api/v1/vaults/{vault["id"]}/flows').json() == {'deleted': 2}
+    assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 2}
+    assert client.delete(f'/api/v1/vaults/{vault["id"]}/flows').json() == {'deleted': 0}
 
     tool(client, 'proxy_stop')
 

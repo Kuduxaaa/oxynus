@@ -6,9 +6,9 @@ separately. A prune deletes flows and their annotations in one
 transaction and announces `proxy.pruned {vault_id, deleted, bytes}` when
 it deleted something.
 
-Agents may preview a prune (`dry_run`) but never run one, and never
-change the policy: deleting history stays a user decision, like the
-redaction policies.
+Agents may preview a prune (`dry_run`); running one needs the
+`http_evidence.delete` grant on the vault. The policy itself is a
+privacy setting only the user changes, like the redaction policies.
 """
 
 from datetime import datetime, timezone
@@ -17,6 +17,8 @@ from typing import Callable, Dict, List, Optional
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.agents.context import require
+from app.core.agents.permissions import Action, Resource
 from app.core.capture.limits import RETENTION_SETTING
 from app.core.events import EventBus
 from app.core.exceptions import PermissionDeniedError
@@ -122,14 +124,12 @@ class RetentionService(BaseService):
 
         Raises:
             NotFoundError: If the vault does not exist.
-            PermissionDeniedError: An agent asked for a real prune.
+            PermissionDeniedError: An agent without `http_evidence.delete`
+                asked for a real prune (a preview needs no grant here).
         """
 
-        if not request.dry_run and in_agent_call():
-            raise PermissionDeniedError(
-                'Pruning deletes history and can only be run by the user; agents may preview it with dry_run',
-                details = {'setting': RETENTION_SETTING},
-            )
+        if not request.dry_run:
+            require(Resource.HTTP_EVIDENCE, Action.DELETE, vault_id)
 
         await self.vaults.get(vault_id)
 

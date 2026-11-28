@@ -34,8 +34,7 @@ def register(toolkit: Toolkit) -> None:
         """
         Delete chosen flows of a vault with their annotations and WebSocket frames.
 
-        Always fails with "permission_denied" for agents: deleting history is
-        a user decision. Ask the user to delete the flows in the interface.
+        Needs the http_evidence delete grant; this cannot be undone.
 
         Returns:
             {deleted, ids}.

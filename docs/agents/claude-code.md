@@ -7,10 +7,11 @@ answer comes back into the same conversation. One registration gives both
 the live channel and the tools. Clients without channels use the plain MCP
 endpoint instead ([tools only](#tools-only)).
 
-Settings → Connections → Overview shows these steps with this machine's real
-commands filled in: the Python that runs the backend, the absolute path of
-`backend/mcp_server.py`, the backend's own address and, right after you
-create or rotate a token, the token itself. Copy them from there; nothing
+Settings → AI & Agents → **Add connection** → **Bridge** → **Claude Code**
+shows these steps, numbered, with this machine's real commands filled in:
+the Python that runs the backend, the absolute path of
+`backend/mcp_server.py`, the backend's own address and the token just
+created (or rotated from the connection's row menu). Copy them from there; nothing
 below needs to be typed by hand.
 
 Troubleshooting, rotation and how the channel works:
@@ -52,14 +53,19 @@ Troubleshooting, rotation and how the channel works:
 
 ## 1. Turn MCP on
 
-Settings → Connections → Overview, **MCP server**. It is on by default. Off,
+Settings → AI & Agents → Overview (first step) or Connections, **MCP
+server**. It is on by default. Off,
 every agent request (MCP and the Agent Bridge) answers
 `503 mcp_disabled` and open agent streams close; the interface keeps
 working. Agents can never change this switch.
 
 ## 2. Create a token
 
-Settings → Connections → Tokens → New token. Pick the vaults and a preset:
+Settings → AI & Agents → **Add connection** → **Bridge** → **Claude Code**
+(recommended). Name it and pick a preset; the token reaches every vault
+(AI access is global). Full access is literally everything a grant can
+allow, including scope changes, deleting history and vaults, finalising
+and exporting reports:
 
 | Preset | Good for |
 |---|---|
@@ -169,8 +175,8 @@ claude mcp list
 ```
 
 `phantom` is listed as connected. Inside the session, `/mcp` shows its
-status and tools. In Phantom, Settings → Connections → External agents shows
-**claude-code** online.
+status and tools. In Phantom, Settings → AI & Agents → Connections shows
+the connection as **Connected**, with `claude-code` as its client.
 
 ## Tools only
 

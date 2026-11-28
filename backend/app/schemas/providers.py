@@ -66,6 +66,22 @@ class ProviderUpdate(ProviderFields):
     """
 
 
+class DraftDiscover(ProviderBody):
+    """
+    Models of a provider being added or edited, before it is saved: the
+    endpoint as typed and the credential typed now. With `provider_id`
+    and no new credential, the stored credential is used only while the
+    base URL is the stored one.
+    """
+
+    kind:            ProviderKind
+    base_url:        str = Field(min_length=8, max_length=500)
+    mode:            Optional[ProviderMode] = None
+    local_confirmed: bool = False
+    secret:          Optional[SecretStr] = Field(default=None, max_length=4096)
+    provider_id:     Optional[int] = Field(default=None, ge=1)
+
+
 class SecretSet(ProviderBody):
     """
     Set or replace a provider's credential.

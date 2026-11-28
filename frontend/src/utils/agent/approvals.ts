@@ -100,3 +100,22 @@ export function approvalCard(approval: Approval, now: number = Date.now()): Appr
     note:       approval.note?.trim() || null,
   }
 }
+
+/**
+ * What a request would change: the call's arguments when the reason is
+ * a provider's "<agent> asks to run <tool> with <json>", the reason in
+ * words otherwise.
+ */
+export function approvalChange(reason: string | null): { args: string | null; text: string | null } {
+  if (!reason) {
+    return { args: null, text: null }
+  }
+
+  const match = /\sasks to run \S+ with (\{[\s\S]*\})\s*$/.exec(reason)
+
+  if (match && match[1] !== '{}') {
+    return { args: match[1]!, text: null }
+  }
+
+  return { args: null, text: match ? null : reason }
+}

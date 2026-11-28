@@ -5,16 +5,17 @@
  * blocks, selection toolbar) and autosaves; Ctrl/Cmd+S saves at once. A
  * finding section shows its finding live above the body; generated
  * sections say what the report adds after the text. Final reports show
- * the section read-only.
+ * the section read-only. An agent's highlight shows in either view.
  */
 
-import { computed, toRef } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PNoteLiveEditor from '@/components/notes/PNoteLiveEditor.vue'
 import PNoteMarkdown from '@/components/notes/PNoteMarkdown.vue'
 import type { NoteLink } from '@/api/notesTypes'
 import type { Report, ReportSection } from '@/api/reportTypes'
+import { useReadAgentMark } from '@/composables/useAgentMark'
 import { useOpenObject } from '@/composables/useOpenObject'
 import { useSectionAutosave } from '@/composables/useSectionAutosave'
 import { isLinkKind } from '@/utils/notes/links'
@@ -45,6 +46,9 @@ const GENERATED: Record<string, string> = {
 const locked = computed<boolean>(() => props.report.locked)
 const { title, body, state, savedAt, dirty, problem, save, saveNow } = useSectionAutosave(toRef(props, 'section'), locked)
 const openObject = useOpenObject()
+const reading = ref<HTMLElement | null>(null)
+
+useReadAgentMark(reading, () => `report_section:${props.section.id}`, () => body.value)
 
 const kind = computed(() => SECTION_KINDS[props.section.kind])
 const number = computed<string | undefined>(() => findingNumbers(props.report.sections).get(props.section.id))
@@ -106,12 +110,12 @@ defineExpose({ flush: save })
       </p>
 
       <div class="p-section__body">
-        <div v-if="locked" class="p-section__read" aria-label="Section text">
+        <div v-if="locked" ref="reading" class="p-section__read" aria-label="Section text">
           <PNoteMarkdown v-if="body.trim()" :blocks="blocks" :reveal="false" :links="links" readonly />
           <p v-else class="p-section__empty">Nothing written in this section.</p>
         </div>
 
-        <PNoteLiveEditor v-else v-model="body" :note-id="null" mode="live" :links="section.links" @open="open" />
+        <PNoteLiveEditor v-else v-model="body" :note-id="null" mode="live" :links="section.links" :mark-key="`report_section:${section.id}`" @open="open" />
       </div>
     </div>
   </article>

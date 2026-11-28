@@ -4,6 +4,8 @@ preview only for agents, and agents can reach neither the retention
 policy nor the prune endpoint, directly or through replay.
 """
 
+import json
+
 from typing import Any, List
 
 import pytest
@@ -16,9 +18,10 @@ from app.core.redaction import agent_call
 from app.mcp.guards import refuse_workstation_control
 from app.schemas.retention import RetentionPolicy
 from app.services.capture import RetentionService
+from tests.agent_support import issue_token
 from tests.annotations_support import seed_flows, two_vaults, vault_url
 from tests.capture_support import API, put_capture, stored_flows
-from tests.test_mcp import tool, tool_error
+from tests.test_mcp import rpc, tool, tool_error
 
 
 def test_tools_are_read_only(client: TestClient) -> None:
@@ -59,10 +62,10 @@ def test_read_tools_match_rest(client: TestClient) -> None:
     assert tool(client, 'flow_stats', vault_id=vault_id) == client.get(f'{vault_url(vault_id)}/flows/stats').json()
 
 
-def test_agents_preview_but_never_prune(client: TestClient) -> None:
+def test_agents_preview_and_prune_with_the_delete_grant(client: TestClient) -> None:
     """
-    A dry run reports what would go and deletes nothing; a real prune is
-    refused with permission_denied, while the user can still run it.
+    flow_prune only previews; flow_prune_apply deletes and needs
+    http_evidence.delete: refused without it, done with Full access.
     """
 
     vault_id, _ = two_vaults(client)
@@ -73,12 +76,16 @@ def test_agents_preview_but_never_prune(client: TestClient) -> None:
     assert preview['dry_run'] is True and preview['deleted'] == 3 and preview['limits']['max_flows'] == 2
     assert len(stored_flows(client, vault_id)) == 5
 
-    error = tool_error(client, 'flow_prune', vault_id=vault_id, dry_run=False, max_flows=2)
+    reader, _token = issue_token(client, preset='research_assistant')
+    refused = rpc(client, 'tools/call', {'name': 'flow_prune_apply', 'arguments': {'vault_id': vault_id, 'max_flows': 2}}, token=reader).json()['result']
 
-    assert error['code'] == 'permission_denied' and error['details'] == {'setting': 'proxy.retention'}
+    assert json.loads(refused['content'][0]['text'])['error']['code'] == 'permission_denied'
     assert len(stored_flows(client, vault_id)) == 5
 
-    assert client.post(f'{vault_url(vault_id)}/flows/prune', json={'limits': {'max_flows': 2}}).json()['deleted'] == 3
+    applied = tool(client, 'flow_prune_apply', vault_id=vault_id, max_flows=2)
+
+    assert applied['dry_run'] is False and applied['deleted'] == 3
+    assert len(stored_flows(client, vault_id)) == 2
 
 
 def test_agents_cannot_change_the_policy(client: TestClient) -> None:

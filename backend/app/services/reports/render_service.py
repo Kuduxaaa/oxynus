@@ -7,14 +7,17 @@ validated first (blocking errors refuse it with `409` unless `force`),
 then rendered under the export redaction policy exactly like note and
 body exports: `redact` (default) masks credentials and refuses
 `reveal=true` (403), `reveal` keeps them unless `reveal=false`, `ask`
-needs `reveal=true|false` on every export (409 without). Exports are a
-user action: inside an agent's call they are refused.
+needs `reveal=true|false` on every export (409 without). An agent
+exports only with the `reports.export` grant, and keeps secrets in the
+file only with `sensitive.read` as well.
 """
 
 from dataclasses import dataclass
 from typing import Optional
 
-from app.core.exceptions import ConflictError, PermissionDeniedError
+from app.core.agents.context import require
+from app.core.agents.permissions import Action, Resource
+from app.core.exceptions import ConflictError
 from app.core.notes.text import slug
 from app.core.redaction import in_agent_call, redact_text
 from app.core.redaction.policy import EXPORT_SETTING, export_decision
@@ -126,20 +129,25 @@ class ReportRenderService(ReportResolver):
 
         return RenderRead(format=format, view=chosen, content=content, checksum=checksum(content), size=len(content.encode('utf-8')))
 
-    async def redacts(self, reveal: Optional[bool]) -> bool:
+    async def redacts(self, reveal: Optional[bool], vault_id: int) -> bool:
         """
         Whether this export masks credentials, from the export policy.
 
+        An agent needs `reports.export` on the vault, and `sensitive.read`
+        too for an export that keeps the secrets.
+
         Raises:
-            PermissionDeniedError: Inside an agent call, or `reveal=true`
-                while the policy always redacts.
+            PermissionDeniedError: An agent without those grants, or
+                `reveal=true` while the policy always redacts.
             ConflictError: The policy asks and no choice was given.
         """
 
-        if in_agent_call():
-            raise PermissionDeniedError('Exporting a report is a user action', details={'action': 'export'})
+        require(Resource.REPORTS, Action.EXPORT, vault_id)
 
         decision = export_decision(await self.export_mode(), reveal)
+
+        if decision == 'reveal' and in_agent_call():
+            require(Resource.SENSITIVE, Action.READ, vault_id)
 
         if decision == 'ask':
             raise ConflictError(
@@ -178,11 +186,12 @@ class ReportRenderService(ReportResolver):
             NotFoundError: The report is not in the vault.
             ConflictError: Blocking validation errors without `force`,
                 or the `ask` policy without a choice.
-            PermissionDeniedError: Agent call, or reveal refused.
+            PermissionDeniedError: An agent without the export grants, or
+                reveal refused.
         """
 
         report = await self.owned(vault_id, report_id)
-        redact = await self.redacts(reveal)
+        redact = await self.redacts(reveal, vault_id)
         document = await self.document(report)
         result = await self.check(report, document)
 
@@ -210,13 +219,14 @@ class ReportRenderService(ReportResolver):
         Raises:
             NotFoundError: The report or snapshot is not found.
             ConflictError: The `ask` policy without a choice.
-            PermissionDeniedError: Agent call, or reveal refused.
+            PermissionDeniedError: An agent without the export grants, or
+                reveal refused.
         """
 
         report = await self.owned(vault_id, report_id)
         snapshot = await self.snapshot(report, snapshot_id)
 
-        redact = await self.redacts(reveal)
+        redact = await self.redacts(reveal, vault_id)
         document = document_from(snapshot.document)
 
         return self.finish(document, format, view or ReportView(report.audience), redact, f'{snapshot.title}-v{snapshot.number}')

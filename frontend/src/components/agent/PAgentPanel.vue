@@ -4,7 +4,8 @@
  * palette, any "Attach to conversation"): the same conversation, stream
  * and draft as the Agent page, in a narrower measure, under a header
  * that says what the agent sees of this window with the switch that
- * pauses sharing. Resized from its left edge and remembered; the
+ * pauses sharing, and the "Let agents navigate" switch of the open
+ * conversation (its label hidden in this narrow header, kept as title). Resized from its left edge and remembered; the
  * conversation keeps going while it is closed or while you navigate.
  */
 
@@ -16,6 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useAgentPanel } from '@/composables/usePanels'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
+import PAgentNavigateSwitch from '@/components/uicontrol/PAgentNavigateSwitch.vue'
 import PAgentSees from './PAgentSees.vue'
 import PAgentWorkspace from './PAgentWorkspace.vue'
 import './agent-panel.css'
@@ -74,6 +76,8 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
       </DropdownMenu>
 
       <span class="p-agent-panel__spacer" />
+
+      <PAgentNavigateSwitch v-if="conversations.active" class="p-agent-panel__navigate" :conversation-id="conversations.active.id" />
 
       <button type="button" class="p-agent-panel__icon" title="New conversation" aria-label="New conversation" @click="startNew">
         <PIcon name="plus" :size="14" />

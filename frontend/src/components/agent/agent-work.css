@@ -1,96 +1,29 @@
 /*
- * Tool activity, task progress and approval cards in a conversation:
- * mono and quiet, one line until opened; approvals are the one place a
- * conversation raises its voice, with a vermillion edge while pending.
+ * Tasks and approval cards in a conversation. A task is one quiet mono
+ * line with a thin bar while it runs. Approvals are the one place a
+ * conversation raises its voice: compact, a vermillion edge while
+ * pending, what would change in a small mono block, Approve first;
+ * decided requests shrink to a one-line record.
  */
-
-.p-act {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--fg-subtle);
-}
-
-.p-act__line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 26px;
-  padding: 2px 8px;
-  margin-left: -8px;
-  border-radius: 6px;
-  text-align: left;
-  color: inherit;
-}
-
-.p-act__line:hover {
-  background: var(--hover);
-  color: var(--fg-muted);
-}
-
-.p-act__chev {
-  flex-shrink: 0;
-  color: var(--fg-faint);
-  transition: transform var(--dur-fast) var(--ease);
-}
-
-.p-act.is-open .p-act__chev {
-  transform: rotate(90deg);
-}
-
-.p-act__label {
-  flex-shrink: 0;
-  font-weight: 600;
-  color: var(--fg-muted);
-}
-
-.p-act__text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.p-act__time {
-  margin-left: auto;
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
-.p-act__detail {
-  margin: 4px 0 2px 14px;
-  padding: 10px 12px;
-  max-height: 320px;
-  overflow: auto;
-  border-radius: var(--r-2);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-  font-size: 11.5px;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--fg-muted);
-}
 
 .p-task {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 0;
 }
 
 .p-task__row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-height: 24px;
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--fg-subtle);
+  font-size: 11.5px;
+  color: var(--fg-faint);
 }
 
 .p-task__action {
-  color: var(--fg);
+  color: var(--fg-subtle);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -121,7 +54,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   color: var(--fg-subtle);
 }
 
@@ -154,57 +87,105 @@
 .p-approval {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 8px;
+  max-width: 560px;
+  padding: 12px 14px;
   border-radius: var(--r-3);
   background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.p-approval:not(.is-pending) {
+  gap: 4px;
+  padding: 8px 12px;
+  background: transparent;
 }
 
 .p-approval.is-pending {
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
     inset 3px 0 0 var(--accent);
 }
 
-.p-approval__eyebrow {
+.p-approval__head {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.p-approval__eyebrow {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  color: var(--fg-subtle);
+  color: var(--fg-faint);
 }
 
 .p-approval.is-pending .p-approval__eyebrow {
-  color: var(--accent-hover);
+  color: var(--accent-text);
 }
 
 .p-approval__expires {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: 11px;
   color: var(--fg-faint);
 }
 
 .p-approval__operation {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--fg);
+}
+
+.p-approval__operation code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--fg-faint);
+}
+
+.p-approval:not(.is-pending) .p-approval__operation {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.p-approval__change {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg-muted);
+}
+
+.p-approval__reason {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg-muted);
 }
 
 .p-approval__facts {
   display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 6px 12px;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .p-approval__facts dt {
@@ -221,5 +202,6 @@
 
 .p-approval__actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  margin-top: 2px;
 }

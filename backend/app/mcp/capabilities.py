@@ -105,16 +105,16 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = ('POST /vaults', 'DELETE /vaults/{vault_id}'),
         mcp    = ('vault_create', 'vault_delete'),
         gui    = ('vaultsApi.create', 'vaultsApi.remove'),
-        tests  = ('test_api.py', 'test_mcp.py'),
-        policy = 'Delete flagged destructive',
+        tests  = ('test_api.py', 'test_mcp.py', 'test_agent_permissions.py'),
+        policy = 'Delete flagged destructive; agents need vault_meta.create / vault_meta.delete',
     ),
     Capability(
         name   = 'Scope and policy review',
         rest   = ('PATCH /vaults/{vault_id}',),
         mcp    = ('vault_update',),
         gui    = ('vaultsApi.update',),
-        tests  = ('test_scope.py', 'test_mcp.py'),
-        policy = 'Enforced on backend',
+        tests  = ('test_scope.py', 'test_mcp.py', 'test_agent_permissions.py'),
+        policy = 'Enforced on backend; agents change scope with vault_meta.update',
     ),
     Capability(
         name   = 'Targets',
@@ -179,7 +179,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         tests  = ('test_proxy_content.py', 'test_mcp.py', 'test_mcp_redaction.py'),
         policy = 'Masked in GUI; MCP redacted by policy; clearing refused for agents',
-        notes  = (('mcp', 'redacted; flow_clear listed but refused: clearing history stays a user decision'),),
+        notes  = (('mcp', 'redacted; flow_clear needs http_evidence.delete'),),
     ),
     Capability(
         name   = 'Capture filters and body limits',
@@ -201,12 +201,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /vaults/{vault_id}/flows/stats',
             'POST /vaults/{vault_id}/flows/prune',
         ),
-        mcp    = ('proxy_retention_get', 'flow_stats', 'flow_prune'),
+        mcp    = ('proxy_retention_get', 'flow_stats', 'flow_prune', 'flow_prune_apply'),
         gui    = ('captureApi.retention', 'captureApi.saveRetention', 'captureApi.stats', 'captureApi.prune'),
         tests  = ('test_retention_prune.py', 'test_retention_kept.py', 'test_retention_schedule.py', 'test_mcp_capture.py', 'captureLimits.spec.ts'),
-        policy = 'Annotated flows kept by default; agents preview only',
+        policy = 'Annotated flows kept by default; a real prune needs http_evidence.delete; the policy is user-only',
         notes  = (
-            ('mcp', 'prune preview only; a real prune and policy changes are refused'),
+            ('mcp', 'flow_prune previews; flow_prune_apply deletes (destructive, http_evidence.delete); policy changes are refused'),
             ('gui', 'Proxy settings: storage stats, policy, cleanup preview and confirmed cleanup'),
         ),
     ),
@@ -219,9 +219,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
         mcp    = ('flow_delete',),
         gui    = ('proxyApi.deleteFlow', 'proxyApi.deleteFlows'),
         tests  = ('test_flow_delete.py', 'flowDelete.spec.ts'),
-        policy = 'Annotations, frames and attack references go with the flows; agents refused',
+        policy = 'Annotations, frames and attack references go with the flows; agents need http_evidence.delete',
         notes  = (
-            ('mcp', 'listed but refused: flows do not record who created them, deleting history stays a user decision'),
+            ('mcp', 'destructive; refused without http_evidence.delete'),
             ('gui', 'History: row menu, bulk bar, Delete key and request panel, each confirmed in place'),
         ),
     ),
@@ -547,7 +547,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'User only: refused with Authorization or MCP headers and inside agent calls; plaintext shown once',
         notes  = (
             ('mcp', 'deliberately absent: an agent can never mint, widen, extend or revoke a token'),
-            ('gui', 'Settings > Connections > MCP tokens: composer with vaults, grants, expiry; token shown once with client configs'),
+            ('gui', 'Settings > AI & Agents > Add connection > Bridge: client, name, grants, expiry (every vault); token shown once with the numbered setup of the client; rotate and revoke from the Connections row'),
         ),
     ),
     Capability(
@@ -563,7 +563,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'User only; identity assigned by the backend per token and client name, never from client claims',
         notes  = (
             ('mcp', 'deliberately absent: agents are registered by authenticating, not by tools'),
-            ('gui', 'Settings > Connections > External agents: declared vs granted, status from real activity, rename, disconnect'),
+            ('gui', 'Settings > AI & Agents > Connections: one row per provider or Bridge connection, status from real activity, disconnect'),
         ),
     ),
     Capability(
@@ -574,7 +574,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'Every MCP tool and resource declares requires=(resource, action); audit rows never hold arguments or content',
         notes  = (
             ('mcp', 'enforced on every tool and resource (Requires column below); not readable by agents'),
-            ('gui', 'Settings > Connections > Overview (dev mode banner), Permissions (grant matrix, hard rules), Activity (filtered audit timeline)'),
+            ('gui', 'Settings > AI & Agents > Overview (state, next steps, dev mode banner), Access (grant matrix, hard rules), Activity (filtered audit timeline)'),
         ),
     ),
     *BRIDGE,
@@ -886,15 +886,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/reports/{report_id}/snapshots',
             'GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}',
         ),
-        mcp    = ('report_comment_add',),
+        mcp    = ('report_comment_add', 'report_status'),
         gui    = (
             'reportsApi.comments', 'reportsApi.addComment', 'reportsApi.updateComment', 'reportsApi.removeComment',
             'reportsApi.status', 'reportsApi.snapshots', 'reportsApi.createSnapshot',
         ),
         tests  = ('test_reports_review.py', 'test_reports_isolation.py', 'test_mcp_reports.py'),
-        policy = 'Final only from review, validated, snapshotted and locked; finalise and reopen are user-only',
+        policy = 'Final only from review, validated, snapshotted and locked; agents move the status with reports.update',
         notes  = (
-            ('mcp', 'agents comment; status, snapshots and resolving are user actions (refused in agent calls)'),
+            ('mcp', 'agents comment and move the status (report_status); snapshots and resolving are user actions'),
             ('gui', 'status with Submit / Finalize (confirmed, errors listed, forcing needs a second click) / Reopen, lock banner, comments per section or report with resolve, snapshots drawer (snapshot content is read through its HTML export)'),
         ),
     ),
@@ -906,7 +906,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /vaults/{vault_id}/reports/{report_id}/export',
             'GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}/export',
         ),
-        mcp    = ('report_validate', 'report_render'),
+        mcp    = ('report_validate', 'report_render', 'report_export'),
         gui    = (
             'reportsApi.validate', 'reportsApi.render',
             'link:exportUrl:/vaults/{}/reports/{}/export', 'link:exportUrl:/vaults/{}/reports/{}/snapshots/{}/export',
@@ -914,7 +914,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         tests  = ('test_reports_export.py', 'test_reports_render.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'reports.spec.ts'),
         policy = 'Export redaction policy; blocking errors refuse export unless forced; safe HTML with no-script CSP',
         notes  = (
-            ('mcp', 'preview and validation redacted; export refused in agent calls'),
+            ('mcp', 'preview and validation redacted; report_export needs reports.export (and sensitive.read to keep secrets in the file)'),
             ('gui', 'validation panel and outline dots (click leads to the fix), preview in a frame with sandbox="", export Markdown / HTML / PDF (print dialog), 409 errors listed with Export anyway'),
         ),
     ),

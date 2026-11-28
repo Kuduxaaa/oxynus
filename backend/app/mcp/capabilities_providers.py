@@ -26,17 +26,18 @@ PROVIDERS = (
             'PUT /connections/providers/{provider_id}/grants',
             'POST /connections/providers/{provider_id}/test',
             'GET /connections/providers/{provider_id}/models',
+            'POST /connections/providers/discover',
         ),
         gui    = (
             'providersApi.list', 'providersApi.catalog', 'providersApi.create', 'providersApi.get',
             'providersApi.update', 'providersApi.remove', 'providersApi.setSecret', 'providersApi.clearSecret',
-            'providersApi.grants', 'providersApi.test', 'providersApi.models',
+            'providersApi.grants', 'providersApi.test', 'providersApi.models', 'providersApi.discover',
         ),
         tests  = ('test_provider_api.py', 'test_provider_egress.py', 'test_provider_secrets.py', 'test_provider_adapters.py', 'providers.spec.ts'),
         policy = 'User only: refused with Authorization or MCP headers and inside agent calls; credentials never returned; egress guard on every request',
         notes  = (
             ('mcp', 'deliberately absent: agents can never configure providers, read credentials or change provider grants'),
-            ('gui', 'Settings > Connections > AI providers: presets, local host:port confirmation, credential, model discovery, test, grants and allowed-without-asking'),
+            ('gui', 'Settings > AI & Agents > Add connection > Standard AI: presets, local host:port confirmation, credential, models listed before saving, test, grants and allowed-without-asking (select all)'),
         ),
     ),
     Capability(
@@ -50,7 +51,7 @@ PROVIDERS = (
         policy = 'User only; sharing confirmed before the first message; sensitive references need approval; actual tokens and estimated cost kept apart',
         notes  = (
             ('mcp', 'deliberately absent: providers call the MCP tools themselves through the same wrapper (transport provider)'),
-            ('gui', 'Agent page and panel: what will be shared, provider model picker; Settings > AI providers > Usage'),
+            ('gui', 'Agent page and panel: what will be shared, provider model picker; Settings > AI & Agents > Activity > Model usage'),
         ),
     ),
 )

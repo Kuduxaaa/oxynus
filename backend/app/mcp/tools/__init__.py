@@ -30,11 +30,13 @@ from app.mcp.tools import (
     repeater,
     repeater_sends,
     report_drafting,
+    report_review,
     reports,
     scans,
     signatures,
     system,
     tags,
+    ui,
     vaults,
     views,
     websocket,
@@ -69,10 +71,12 @@ GROUPS = (
     note_links,
     reports,
     report_drafting,
+    report_review,
     assets,
     assets_graph,
     bridge,
     bridge_tasks,
+    ui,
 )
 
 

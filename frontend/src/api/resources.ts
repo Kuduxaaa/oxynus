@@ -24,7 +24,7 @@ import type {
   MessageCreate, MessagePage, Task,
 } from './bridgeTypes'
 import type {
-  ModelInfo, PreviewRequest, Provider, ProviderCatalog, ProviderCreate, ProviderGrantsUpdate, ProviderSettings,
+  DraftDiscover, ModelInfo, PreviewRequest, Provider, ProviderCatalog, ProviderCreate, ProviderGrantsUpdate, ProviderSettings,
   SharingPreview, TestResult, UsageSummary,
 } from './providerTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
@@ -342,6 +342,7 @@ export const providersApi = {
   grants: (id: number, input: ProviderGrantsUpdate) => http.put<Provider>(`/connections/providers/${id}/grants`, input),
   test: (id: number) => http.post<TestResult>(`/connections/providers/${id}/test`),
   models: (id: number) => http.get<ModelInfo[]>(`/connections/providers/${id}/models`),
+  discover: (input: DraftDiscover) => http.post<TestResult>('/connections/providers/discover', input),
   preview: (id: number, input: PreviewRequest) => http.post<SharingPreview>(`/connections/providers/${id}/preview`, input),
   usage: (days = 30, providerId?: number) => http.get<UsageSummary>('/connections/providers/usage', { days, provider_id: providerId }),
 }
