@@ -56,4 +56,10 @@ describe('conversation menu', () => {
 
     expect(labels).toEqual(['Open', 'Rename', 'Unpin', 'Share this view again', 'Restore'])
   })
+
+  it('leaves Open and sharing out of the header menu', () => {
+    const conversation = { id: 1, title: 'Recon', pinned: false, share_context: true, archived_at: null } as Conversation
+
+    expect(menuIds(conversationMenu(conversation, true))).toEqual(['rename', 'pin', 'archive'])
+  })
 })

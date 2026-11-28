@@ -94,7 +94,7 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
       </header>
 
       <PAgentSees>
-        <PAgentNavigateSwitch v-if="conversations.active" :conversation-id="conversations.active.id" chip />
+        <PAgentNavigateSwitch v-if="conversations.active" :conversation-id="conversations.active.id" />
       </PAgentSees>
 
       <PAgentWorkspace ref="workspace" compact />

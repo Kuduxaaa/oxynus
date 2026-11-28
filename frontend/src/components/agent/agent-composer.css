@@ -1,92 +1,122 @@
 /*
- * The agent composer: one raised surface holding chips, the writer and
- * a quiet bar; vermillion only for Send. In the panel it sits on the
- * sheet's bottom edge with the same 12px inset as the column, a lighter
- * shadow, and a focus edge that says where typing goes.
+ * The agent composer: one rounded field aligned to the thread's text
+ * (the same 740px measure and 28px inset), a single line tall at rest
+ * and growing with the draft. + on the left, the agent and Send on the
+ * right of the same row (they stay on the last line as it grows, and
+ * drop to a second row before the writing room gets too narrow);
+ * vermillion only for Send. A faint hint under it on the page. In the
+ * panel the field sits on the sheet's bottom edge with a 12px inset and
+ * the agent shows as its monogram when room is short.
  */
+
+.p-composer-wrap {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 0 28px 12px;
+}
+
+.p-composer-wrap.is-compact {
+  max-width: none;
+  padding: 0 12px 12px;
+}
 
 .p-composer {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: calc(100% - 56px);
-  max-width: 760px;
-  margin: 0 auto 18px;
-  padding: 12px 12px 8px 14px;
+  padding: 7px 7px 7px 6px;
   border-radius: var(--r-4);
   background: var(--surface-2);
   box-shadow:
     inset 0 0 0 1px var(--line),
-    0 10px 30px -12px rgba(0, 0, 0, 0.6);
+    0 10px 30px -14px rgba(0, 0, 0, 0.6);
+  container-type: inline-size;
   transition: box-shadow var(--dur-fast) var(--ease);
 }
 
 .p-composer:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--line-strong),
-    0 10px 30px -12px rgba(0, 0, 0, 0.6);
+    0 10px 30px -14px rgba(0, 0, 0, 0.6);
 }
 
-.p-composer.is-compact {
-  gap: 6px;
-  width: calc(100% - 24px);
-  margin-bottom: 12px;
-  padding: 11px 10px 6px 12px;
-  border-radius: var(--r-3);
+.p-composer-wrap.is-compact .p-composer {
   box-shadow:
     inset 0 0 0 1px var(--line),
     0 6px 18px -10px rgba(0, 0, 0, 0.7);
 }
 
-.p-composer.is-compact:focus-within {
+.p-composer-wrap.is-compact .p-composer:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--line-strong),
     0 6px 18px -10px rgba(0, 0, 0, 0.7);
-}
-
-.p-composer.is-compact .p-composer__send {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-1);
 }
 
 .p-composer__chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  padding: 4px 4px 0 6px;
 }
 
-.p-composer__bar {
+.p-composer__row {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: -6px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
 }
 
-.p-composer__share {
+.p-composer__editor {
+  flex: 1 1 160px;
+  min-width: 0;
+  align-self: center;
+  padding: 4px 4px 4px 2px;
+}
+
+.p-composer__plus {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  color: var(--fg-faint);
-  white-space: nowrap;
+  justify-content: center;
+  border-radius: var(--r-2);
+  color: var(--fg-subtle);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
 }
 
-.p-composer__share.is-paused {
-  color: var(--warn);
+.p-composer__plus:hover {
+  color: var(--fg);
+  background: var(--hover);
 }
 
-.p-composer__spacer {
-  flex: 1;
+.p-composer__tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.p-composer__plus:focus-visible,
+.p-composer__stop:focus-visible,
+.p-composer__send:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .p-composer__stop {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  height: 30px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 12px;
   font-weight: 600;
@@ -98,12 +128,13 @@
 }
 
 .p-composer__send {
+  flex-shrink: 0;
   width: 30px;
   height: 30px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--accent-solid);
   color: var(--accent-text);
   transition:
@@ -119,4 +150,29 @@
   background: var(--surface-3);
   color: var(--fg-faint);
   cursor: default;
+}
+
+.p-composer__hint {
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--fg-faint);
+}
+
+@container (max-width: 420px) {
+  .p-composer .p-picker__name {
+    display: none;
+  }
+
+  .p-composer .p-model {
+    max-width: 120px;
+  }
+}
+
+.p-composer__editor .cm-placeholder {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
 }

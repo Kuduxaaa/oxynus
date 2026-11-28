@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * The open conversation as turns (`utils/agent/turns.ts`): the user's
- * messages as quiet surfaces, each agent turn under one header with its
- * reasoning, grouped tool steps, tasks, approvals and text in a tight
- * rhythm, a wider gap between turns, and a Working turn at the end
- * while the agent is busy (`utils/agent/working.ts`). It follows the
+ * messages as soft surfaces, each agent turn under one quiet label with
+ * its reasoning, grouped tool steps, tasks, approvals and text in a
+ * tight rhythm, Copy and Quote under a completed reply (`replies.ts`),
+ * a wider gap between turns, and a Working turn at the end while the
+ * agent is busy (`utils/agent/working.ts`). It follows the
  * newest text while the reader is at the bottom (streams, cards that
  * grow, expanded rows included) and leaves the scroll alone when they
  * scrolled up. A polite live region announces completed replies.
@@ -17,12 +18,15 @@ import { useAgentWorkStore } from '@/stores/agentWork'
 import type { Message } from '@/api/bridgeTypes'
 import type { TimelineRow } from '@/utils/agent/timeline'
 import { messageShape } from '@/utils/agent/activity'
+import { latestAgentTurn, turnReply, type Reply } from '@/utils/agent/replies'
 import { displayText } from '@/utils/agent/stream'
 import { threadTurns } from '@/utils/agent/turns'
 import { workingState } from '@/utils/agent/working'
+import { maskText } from '@/utils/secrets'
 import PAgentApproval from './PAgentApproval.vue'
 import PAgentPendingTurn from './PAgentPendingTurn.vue'
 import PAgentReasoning from './PAgentReasoning.vue'
+import PAgentReplyActions from './PAgentReplyActions.vue'
 import PAgentTask from './PAgentTask.vue'
 import PAgentTools from './PAgentTools.vue'
 import PAgentTurn from './PAgentTurn.vue'
@@ -54,6 +58,8 @@ const pinned = ref<boolean>(true)
 
 const turns = computed(() => threadTurns(props.rows))
 const working = computed(() => workingState(props.rows, props.online))
+const latest = computed<string | null>(() => latestAgentTurn(turns.value))
+const replies = computed(() => new Map<string, Reply | null>(turns.value.map((turn) => [turn.key, turn.speaker === 'agent' ? turnReply(turn.items, (message) => maskText(text(message))) : null])))
 const streamed = computed<number>(() => props.rows.reduce((sum, row) => sum + (row.kind === 'message' ? messages.streams[row.message.id]?.text.length ?? 0 : 0), 0))
 
 function text(message: Message): string {
@@ -152,6 +158,12 @@ defineExpose({ follow })
             @retry="messages.retry(item.message)"
           />
         </template>
+
+        <PAgentReplyActions
+          v-if="replies.get(turn.key)?.done"
+          :markdown="replies.get(turn.key)!.markdown"
+          :latest="turn.key === latest && !working"
+        />
       </section>
 
       <PAgentWorking v-if="working" :working="working" :name="agentName" :external="external" />

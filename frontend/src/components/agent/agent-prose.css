@@ -1,0 +1,145 @@
+/*
+ * An agent's reply as reading prose: plain text on the sheet, a
+ * generous 1.65 line height, paragraphs a clear step apart, bold at a
+ * calm 600, headings close to the body size. Inline code on a faint
+ * tint; code blocks keep their own box with a horizontal scroll inside
+ * it, so a long line never widens the column; in the narrow panel they
+ * wrap instead, so nothing reads as cut off. A thin vermillion caret
+ * while it streams takes no space of its own. Selectors start at
+ * `.p-turn.p-turn--agent` so they outrank the note renderer's scoped
+ * styles.
+ */
+
+.p-turn--agent {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.p-turn__md {
+  min-width: 0;
+  min-height: 1.65em;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.p-thread.is-compact .p-turn__md {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.p-turn.p-turn--agent .p-turn__md > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.p-turn.p-turn--agent .p-turn__md > * + * {
+  margin-top: 0.85em;
+}
+
+.p-turn.p-turn--agent .p-turn__md > :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 1.4em;
+  font-size: 1.08em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.p-turn.p-turn--agent .p-turn__md > :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-top: 0.45em;
+}
+
+.p-turn.p-turn--agent .p-turn__md > :first-child {
+  margin-top: 0;
+}
+
+.p-turn__md :where(ol) {
+  list-style: decimal;
+}
+
+.p-turn__md :where(ul) {
+  list-style: disc;
+}
+
+.p-turn__md :where(ul, ol) {
+  padding-left: 1.4em;
+}
+
+.p-turn.p-turn--agent .p-turn__md li {
+  margin: 0;
+}
+
+.p-turn.p-turn--agent .p-turn__md li + li {
+  margin-top: 0.35em;
+}
+
+.p-turn__md :where(li)::marker {
+  color: var(--fg-faint);
+}
+
+.p-turn.p-turn--agent .p-turn__md strong {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-turn.p-turn--agent .p-turn__md .p-note-code {
+  padding: 0.12em 0.38em;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  font-size: 0.86em;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.p-turn.p-turn--agent .p-turn__md .p-code {
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--fg) 3.5%, transparent);
+}
+
+.p-turn.p-turn--agent .p-turn__md .p-code pre {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  white-space: pre;
+  font-size: 0.84em;
+}
+
+.p-thread.is-compact .p-turn.p-turn--agent .p-turn__md .p-code pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.p-turn.p-turn--agent .p-turn__md .p-code:focus-within button {
+  opacity: 1;
+}
+
+.p-turn__md.is-streaming > :last-child:not(ol, ul, pre, div, figure)::after,
+.p-turn__md.is-streaming > :is(ol, ul):last-child > li:last-child::after,
+.p-turn__caret {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  margin-right: -4px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: p-caret 1s steps(2, start) infinite;
+}
+
+@keyframes p-caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-turn__md.is-streaming > :last-child:not(ol, ul, pre, div, figure)::after,
+  .p-turn__md.is-streaming > :is(ol, ul):last-child > li:last-child::after,
+  .p-turn__caret {
+    animation: none;
+  }
+}

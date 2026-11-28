@@ -1,0 +1,94 @@
+<script setup lang="ts">
+/**
+ * The open conversation's open work as a small header indicator: shown
+ * only while tasks run or approvals wait ("2 open" with a small pulse),
+ * opening a popover that lists them.
+ * The tasks and approval cards themselves stay inline in the thread.
+ */
+
+import { computed } from 'vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
+import { useAgentConversationsStore } from '@/stores/agentConversations'
+import { useAgentWorkStore } from '@/stores/agentWork'
+import { taskLine } from '@/utils/agent/activity'
+import { maskText } from '@/utils/secrets'
+
+const conversations = useAgentConversationsStore()
+const work = useAgentWorkStore()
+
+const open = computed(() => work.openTasksOf(conversations.activeId))
+const waiting = computed(() => work.approvals.filter((item) => item.state === 'pending' && item.conversation_id === conversations.activeId))
+const count = computed<number>(() => open.value.length + waiting.value.length)
+</script>
+
+<template>
+  <Popover v-if="conversations.activeId !== null && count">
+    <PopoverTrigger as-child>
+      <button type="button" class="p-open-work" :aria-label="`${count} open: tasks and approvals`">
+        <PRunningPulse />
+        {{ count }} open
+      </button>
+    </PopoverTrigger>
+
+    <PopoverContent align="end" class="p-open-work__pop w-80">
+      <h3>Open work</h3>
+      <ul>
+        <li v-for="item in waiting" :key="`a${item.id}`" class="is-approval">Approval: {{ maskText(item.operation) }}</li>
+        <li v-for="task in open" :key="task.id">{{ maskText(task.action) }} · {{ taskLine(task) }}</li>
+      </ul>
+    </PopoverContent>
+  </Popover>
+</template>
+
+<style scoped>
+.p-open-work {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.p-open-work:hover {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.p-open-work:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.p-open-work__pop h3 {
+  margin: 6px 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-faint);
+}
+
+.p-open-work__pop ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.p-open-work__pop li.is-approval {
+  color: var(--accent-hover);
+}
+</style>

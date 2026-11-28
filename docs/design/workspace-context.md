@@ -152,7 +152,7 @@ bounds, `utils/agent/contextPublisher.ts` sends (tests in
   message or `stale` answer (the version moves past the server's); other
   changes are a debounced (300 ms) `patch` of the parts that changed
   (empty parts as `[]`, `{}` or `null`, as the schema expects).
-- **Transparency.** The panel header and the Agent page's right column
-  show the "Sees" line from the context; the switch pauses sharing for the
+- **Transparency.** The panel header and the Agent page's header show
+  the "Sees" line from the context; the Sharing chip pauses sharing for the
   open conversation (`PATCH share_context`), and a refused update shows as
   "not updated".

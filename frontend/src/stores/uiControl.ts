@@ -45,7 +45,7 @@ export const useUiControlStore = defineStore('uiControl', () => {
   }
 
   /**
-   * Turn "Let agents navigate" on or off for a conversation.
+   * Turn Navigate on or off for a conversation.
    */
   function setAllowed(conversationId: number, allowed: boolean): void {
     const rest = off.value.filter((id) => id !== conversationId)

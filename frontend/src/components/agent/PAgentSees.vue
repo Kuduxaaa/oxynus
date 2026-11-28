@@ -4,9 +4,11 @@
  * request #812 · 3 selected"), from the published workspace context,
  * with a labelled Sharing chip that pauses sharing for the open
  * conversation (agents read the context only through a conversation
- * that shares it). The `default` slot holds further access chips, such
- * as Navigate in the agent panel; in a narrow panel the chips drop
- * their icons so the line keeps room to say what is shared.
+ * that shares it). The `lead` slot goes before Sharing (the Agent
+ * page puts its open work and agent status there), the `default` slot
+ * after it (Navigate); in a narrow panel the chips drop their icons so
+ * the line keeps room to say what is shared. `inline` drops the band's
+ * padding and hairline, for a line inside the Agent page's header.
  */
 
 import { computed } from 'vue'
@@ -14,6 +16,14 @@ import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useWorkspaceContextStore } from '@/stores/workspaceContext'
 import { contextPieces } from '@/utils/agent/contextSummary'
 import PAgentAccessChip from './PAgentAccessChip.vue'
+
+interface Props {
+  inline?: boolean
+}
+
+withDefaults(defineProps<Props>(), {
+  inline: false,
+})
 
 const context = useWorkspaceContextStore()
 const conversations = useAgentConversationsStore()
@@ -40,7 +50,7 @@ function setSharing(value: boolean): void {
 </script>
 
 <template>
-  <div class="p-sees" :class="{ 'is-paused': !sharing }">
+  <div class="p-sees" :class="{ 'is-paused': !sharing, 'is-inline': inline }">
     <p class="p-sees__line" :title="sharing ? line : 'The agent cannot read this window while sharing is paused'">
       <template v-if="sharing">
         <span class="p-sees__label">Sees</span>
@@ -52,6 +62,7 @@ function setSharing(value: boolean): void {
     <span v-if="context.status === 'error'" class="p-sees__error" :title="context.error ?? ''">not updated</span>
 
     <span class="p-sees__chips">
+      <slot name="lead" />
       <PAgentAccessChip
         :on="sharing"
         :label="sharing ? 'Sharing' : 'Paused'"
@@ -75,6 +86,12 @@ function setSharing(value: boolean): void {
   padding: 0 12px 0 16px;
   container-type: inline-size;
   box-shadow: inset 0 -1px 0 var(--line-soft);
+}
+
+.p-sees.is-inline {
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
 }
 
 .p-sees__line {

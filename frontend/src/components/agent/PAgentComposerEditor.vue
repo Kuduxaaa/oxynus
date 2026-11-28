@@ -2,8 +2,10 @@
 /**
  * The composer's writing surface: the notes' CodeMirror editor in source
  * mode, so `[[` mentions of requests, findings, notes and targets work
- * as in a note (suggestions open above the caret). Enter sends,
- * Shift+Enter starts a new line, Escape stops running work.
+ * as in a note (suggestions open above the caret); `mention()` starts
+ * one at the caret for the composer's + button. One line tall at rest,
+ * it grows with the draft to 40% of the window, then scrolls. Enter
+ * sends, Shift+Enter starts a new line, Escape stops running work.
  */
 
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
@@ -38,7 +40,7 @@ let editor: NoteEditor | null = null
 
 const compact = Prec.highest(EditorView.theme({
   '&':            { fontSize: '14px', color: 'var(--fg)' },
-  '.cm-scroller': { fontFamily: 'var(--font-sans)', lineHeight: '1.6', maxHeight: '220px', overflow: 'auto' },
+  '.cm-scroller': { fontFamily: 'var(--font-sans)', lineHeight: '1.6', maxHeight: '40vh', overflow: 'auto' },
   '.cm-content':  { padding: '0', minHeight: '22px', fontFamily: 'var(--font-sans)' },
 }))
 
@@ -102,6 +104,25 @@ function onKey(event: KeyboardEvent): void {
   }
 }
 
+/**
+ * Start a `[[` mention at the caret, with a space before it when the
+ * caret follows a word.
+ */
+function mention(): void {
+  const target = view.value
+
+  if (!target) {
+    return
+  }
+
+  const head = target.state.selection.main.head
+  const before = head > 0 ? target.state.sliceDoc(head - 1, head) : ''
+  const insert = before && !/\s/.test(before) ? ' [[' : '[['
+
+  target.focus()
+  target.dispatch({ changes: { from: head, insert }, selection: { anchor: head + insert.length } })
+}
+
 onMounted(() => {
   editor = createNoteEditor(host.value!, {
     doc:         text.value,
@@ -121,7 +142,7 @@ watch(text, (value) => editor?.setDoc(value))
 
 onBeforeUnmount(() => editor?.destroy())
 
-defineExpose({ focus: () => editor?.view.focus() })
+defineExpose({ focus: () => editor?.view.focus(), mention })
 </script>
 
 <template>

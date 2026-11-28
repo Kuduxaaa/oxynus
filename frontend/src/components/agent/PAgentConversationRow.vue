@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * One conversation in the Agent sidebar: title, agent and last activity;
- * right-click (or Shift+F10) to open it, rename it in place (also F2),
+ * One conversation in the Agent sidebar on a single line: the title and
+ * a short faint time of the last activity ("4h"; the agent and full
+ * time in the row's title), a lock when sharing is paused; right-click (or Shift+F10) to open it, rename it in place (also F2),
  * pin it, pause or resume context sharing, and archive or restore it
  * (`conversationMenu`).
  */
@@ -14,9 +15,9 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { Conversation } from '@/api/bridgeTypes'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentRosterStore } from '@/stores/agentRoster'
+import { shortAgo } from '@/utils/agent/replies'
 import { relative } from '@/utils/connections/expiry'
 import { conversationMenu, type ConversationAction } from '@/utils/menus/conversation'
-import PAgentMonogram from './PAgentMonogram.vue'
 
 interface Props {
   conversation: Conversation
@@ -33,6 +34,7 @@ const field = ref<HTMLInputElement | null>(null)
 
 const agent = computed(() => roster.byId(props.conversation.agent_id))
 const sub = computed<string>(() => [agent.value?.display_name ?? 'Agent removed', props.conversation.last_message_at ? relative(props.conversation.last_message_at) : 'no messages'].join(' · '))
+const ago = computed<string>(() => shortAgo(props.conversation.last_message_at))
 
 async function rename(): Promise<void> {
   name.value = props.conversation.title
@@ -87,13 +89,10 @@ function commit(): void {
 
   <ContextMenu v-else :modal="false">
     <ContextMenuTrigger as-child>
-      <PNavRow :label="conversation.title" :sub="sub" :active="conversations.activeId === conversation.id" @click="conversations.select(conversation.id)" @keydown="onKey">
-        <template #leading>
-          <PAgentMonogram :name="agent?.display_name ?? '?'" :status="agent?.status ?? null" :size="20" />
-        </template>
-        <template v-if="conversation.pinned || !conversation.share_context" #trailing>
+      <PNavRow :label="conversation.title" :title="sub" :active="conversations.activeId === conversation.id" @click="conversations.select(conversation.id)" @keydown="onKey">
+        <template v-if="ago || !conversation.share_context" #trailing>
           <PIcon v-if="!conversation.share_context" name="lock" :size="11" title="Context sharing paused" />
-          <PIcon v-if="conversation.pinned" name="star" :size="11" />
+          <span v-if="ago" class="p-conv-row__time">{{ ago }}</span>
         </template>
       </PNavRow>
     </ContextMenuTrigger>
@@ -105,7 +104,7 @@ function commit(): void {
 <style scoped>
 .p-conv-rename {
   width: 100%;
-  height: 34px;
+  height: 30px;
   padding: 0 8px;
   border-radius: var(--r-2);
   background: var(--surface-3);

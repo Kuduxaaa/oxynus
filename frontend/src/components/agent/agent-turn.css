@@ -1,23 +1,22 @@
 /*
- * Written messages: the user's words as a quiet surface at the end of
- * the column, agent text as reading prose (comfortable line height,
- * spaced paragraphs, lists and code), a thin vermillion caret while it
- * streams that takes no space of its own, errors with a red edge.
+ * Written messages: the user's words as a soft filled surface at the
+ * end of the column (no outline, a rounder 16px corner, at most three
+ * quarters of the measure), delivery notes under it, errors with a red
+ * edge, system lines centred. Agent prose: `agent-prose.css`.
  */
 
 .p-turn--user {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  max-width: min(88%, 620px);
+  max-width: 75%;
 }
 
 .p-turn--user .p-turn__body {
-  padding: 9px 14px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-  font-size: 14px;
+  padding: 9px 16px;
+  border-radius: 16px;
+  background: var(--surface-3);
+  font-size: 14.5px;
   line-height: 1.6;
   color: var(--fg);
   white-space: pre-wrap;
@@ -25,11 +24,12 @@
 }
 
 .p-thread.is-compact .p-turn--user {
-  max-width: 86%;
+  max-width: 85%;
 }
 
 .p-thread.is-compact .p-turn--user .p-turn__body {
-  padding: 8px 12px;
+  padding: 8px 14px;
+  border-radius: 14px;
   font-size: 13.5px;
   line-height: 1.55;
 }
@@ -44,93 +44,6 @@
 
 .p-turn--user .p-turn__refs {
   justify-content: flex-end;
-}
-
-.p-turn--agent {
-  min-width: 0;
-}
-
-.p-turn__md {
-  min-height: 1.7em;
-  font-size: 14.5px;
-  line-height: 1.7;
-  color: var(--fg-muted);
-  overflow-wrap: anywhere;
-}
-
-.p-thread.is-compact .p-turn__md {
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.p-turn__md > :where(*) {
-  margin-top: 0;
-  margin-bottom: 0;
-}
-
-.p-turn__md > :where(* + *) {
-  margin-top: 0.8em;
-}
-
-.p-turn__md > :where(h1, h2, h3, h4, h5, h6) {
-  margin-top: 1.3em;
-  color: var(--fg);
-}
-
-.p-turn__md > :where(:first-child) {
-  margin-top: 0;
-}
-
-.p-turn__md :where(ol) {
-  list-style: decimal;
-}
-
-.p-turn__md :where(ul) {
-  list-style: disc;
-}
-
-.p-turn__md :where(ul, ol) {
-  padding-left: 1.4em;
-}
-
-.p-turn__md :where(li + li) {
-  margin-top: 0.3em;
-}
-
-.p-turn__md :where(li)::marker {
-  color: var(--fg-faint);
-}
-
-.p-turn__md :where(strong) {
-  color: var(--fg);
-}
-
-.p-turn__md.is-streaming > :last-child:not(ol, ul, pre, div)::after,
-.p-turn__md.is-streaming > :is(ol, ul):last-child > li:last-child::after,
-.p-turn__caret {
-  content: '';
-  display: inline-block;
-  width: 2px;
-  height: 1.05em;
-  margin-left: 2px;
-  margin-right: -4px;
-  vertical-align: -0.15em;
-  background: var(--accent);
-  animation: p-caret 1s steps(2, start) infinite;
-}
-
-@keyframes p-caret {
-  to {
-    visibility: hidden;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .p-turn__md.is-streaming > :last-child:not(ol, ul, pre, div)::after,
-  .p-turn__md.is-streaming > :is(ol, ul):last-child > li:last-child::after,
-  .p-turn__caret {
-    animation: none;
-  }
 }
 
 .p-turn__refs {

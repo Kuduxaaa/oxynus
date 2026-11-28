@@ -69,14 +69,14 @@ The tool answers with one of:
 |---|---|---|
 | `delivered` | | The window showed it (`found` / `matched` when known). |
 | `no_window` | `no_conversation`, `not_shared`, `no_window`, `timeout` | No conversation sharing context, no live window in its vault, or no answer within 5 s. |
-| `window_declined` | `switched_off`, `unsaved_work`, `not_shown` | You turned "Let agents navigate" off, unsaved work could not be saved, or the page could not show it. |
+| `window_declined` | `switched_off`, `unsaved_work`, `not_shown` | You turned Navigate off, unsaved work could not be saved, or the page could not show it. |
 
 ## Transparency and control
 
 - **Toast.** Each action shows what happened: "Claude Code opened note
   “Checklist”", "… selected 2 requests in History".
-- **Let agents navigate.** A switch per conversation in the Agent page
-  header, on by default. Off, the conversation's agent gets
+- **Navigate.** A labelled chip per conversation beside Sharing, in the
+  Agent page header and under the agent panel's header, on by default. Off, the conversation's agent gets
   `window_declined` and your window does not move. It is an interface
   preference of this browser.
 - **The conversation stays in view.** When an agent takes the window to

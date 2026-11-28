@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
- * The composer under a conversation: attached references as chips, the
- * writing surface (`[[` mentions), the agent, whether the view is shared
- * with it, and Send (Enter) or Stop (Escape) while work runs. In the
- * panel (`compact`) the sharing state lives in the line under the
- * header, so the bar keeps only the agent and Send, and the placeholder
- * is short enough to read whole. The draft lives in the composer store,
- * so it follows the conversation between the Agent page and the panel.
+ * The composer under a conversation: attached references as chips over
+ * one rounded field that starts a single line tall and grows with the
+ * draft (to 40% of the window), with + on the left (starts a `[[`
+ * mention of a request, finding, note or target) and the agent, the
+ * model of a provider, Stop (Escape) while work runs and Send (Enter)
+ * on the right of the same row. Sharing lives in the header's chips.
+ * On the page (not `compact`) one faint line under it says how to read
+ * replies. The draft lives in the composer store, so it follows the
+ * conversation between the Agent page and the panel.
  */
 
 import { computed, nextTick, ref, watch } from 'vue'
@@ -46,11 +48,10 @@ const text = computed<string>({
   set: (value) => composer.setText(value),
 })
 
-const sharing = computed<boolean>(() => conversations.active?.share_context ?? true)
 const agent = computed(() => roster.byId(conversations.agentId))
 const provider = computed<boolean>(() => isProviderAgent(agent.value))
 const empty = computed<boolean>(() => !text.value.trim() && !composer.draft.refs.length)
-const placeholder = computed<string>(() => (props.compact ? `Message ${props.agentName}…  [[ to mention` : `Message ${props.agentName}…  [[ to mention a request, finding or note`))
+const placeholder = computed<string>(() => `Message ${props.agentName}…  [[ to mention`)
 
 function submit(): void {
   if (!empty.value) {
@@ -84,32 +85,35 @@ defineExpose({ focus: () => editor.value?.focus() })
 </script>
 
 <template>
-  <form class="p-composer" :class="{ 'is-compact': compact }" @submit.prevent="submit" @dragover.prevent @drop="onDrop">
-    <div v-if="composer.draft.refs.length" class="p-composer__chips" aria-label="Attached">
-      <PAgentRefChip v-for="item in composer.draft.refs" :key="`${item.kind}:${item.id}`" :item="item" removable @remove="composer.detach(item)" />
-    </div>
+  <div class="p-composer-wrap" :class="{ 'is-compact': compact }">
+    <form class="p-composer" @submit.prevent="submit" @dragover.prevent @drop="onDrop">
+      <div v-if="composer.draft.refs.length" class="p-composer__chips" aria-label="Attached">
+        <PAgentRefChip v-for="item in composer.draft.refs" :key="`${item.kind}:${item.id}`" :item="item" removable @remove="composer.detach(item)" />
+      </div>
 
-    <PAgentComposerEditor :key="`${composer.key}-${agentName}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
+      <div class="p-composer__row">
+        <button type="button" class="p-composer__plus" title="Mention a request, finding, note or target ([[)" aria-label="Mention an object" @click="editor?.mention()">
+          <PIcon name="plus" :size="16" />
+        </button>
 
-    <div class="p-composer__bar">
-      <PAgentPicker />
-      <PAgentModelPick v-if="provider && agent" :agent="agent" />
+        <PAgentComposerEditor :key="`${composer.key}-${agentName}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
 
-      <span v-if="!compact" class="p-composer__share" :class="{ 'is-paused': !sharing }" :title="sharing ? (provider ? 'The model receives a redacted view of this window; you confirm it before the first message' : 'The agent can read what this window shows, by reference') : 'Context sharing is paused for this conversation'">
-        <PIcon :name="sharing ? 'eye' : 'lock'" :size="12" />
-        {{ sharing ? 'Sharing view' : 'Sharing paused' }}
-      </span>
+        <span class="p-composer__tools">
+          <PAgentPicker />
+          <PAgentModelPick v-if="provider && agent" :agent="agent" />
 
-      <span class="p-composer__spacer" />
+          <button v-if="running" type="button" class="p-composer__stop" title="Stop the running task (Escape)" @click="emit('stop')">
+            <PIcon name="stop" :size="12" />
+            Stop
+          </button>
 
-      <button v-if="running" type="button" class="p-composer__stop" title="Stop the running task (Escape)" @click="emit('stop')">
-        <PIcon name="stop" :size="12" />
-        Stop
-      </button>
+          <button type="submit" class="p-composer__send" :disabled="empty" title="Send (Enter) · new line (Shift+Enter)" aria-label="Send">
+            <PIcon name="send" :size="14" :stroke-width="2" />
+          </button>
+        </span>
+      </div>
+    </form>
 
-      <button type="submit" class="p-composer__send" :disabled="empty" title="Send (Enter) · new line (Shift+Enter)" aria-label="Send">
-        <PIcon name="send" :size="14" :stroke-width="2" />
-      </button>
-    </div>
-  </form>
+    <p v-if="!compact" class="p-composer__hint">Agents read objects through their grants; treat replies as research notes.</p>
+  </div>
 </template>

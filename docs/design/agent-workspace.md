@@ -18,28 +18,47 @@ without leaving the page.
 
 ## Agent page (`/agent`, rail item "Agent", G A)
 
-Three columns, the same proportions as Notes:
+Two columns: the sidebar and the open conversation. There is no third
+column; what the agent sees and its open work live in the header.
 
-- **Sidebar**: New conversation; agent selector (connected agents and
-  configured providers, each with a status dot from real activity);
-  search; Pinned; conversations of this vault by recency; Archived; a
-  Connected agents group at the bottom with status and protocol limits
-  ("MCP only: checks for messages").
-- **Conversation**: messages as a calm column (max ~760 px), not chat
-  bubbles. User messages are quiet surfaces, agent messages plain text
-  with Markdown, highlighted code blocks with Copy (the note renderer and
-  code block components), research references as the existing chips that
-  open their module, tool activity as collapsed one-line rows ("Read
-  request #812 · 3 ms") that expand to the arguments and a redacted
-  result, progress lines for tasks, errors with Retry, and **approval
-  cards**: the operation in plain words, what it touches, the grant it
-  relies on, Approve and Deny.
-- **Composer** at the bottom: multiline (CodeMirror in source mode, so
-  `[[` mentions and `/` commands come for free), drag and drop
-  attachments (become vault files and are attached by reference), agent and
-  model picker, context picker (attach the current selection, a note, a
-  finding, a file), Send (Enter), new line (Shift+Enter), Stop while
-  streaming (Escape).
+- **Sidebar**: New conversation and search on top; conversations in
+  collapsible groups (Pinned, Recent, Archived on demand) as single-line
+  rows with a short trailing time ("4h"; the agent and full time in the
+  row's tooltip, a lock when sharing is paused); the connected agents as a
+  compact folded group at the end (status beside each name, protocol
+  limits in the tooltip, a click starts a conversation with that agent).
+- **Header**: the conversation title on the left (renamed in place from
+  ⋯), then one faint "Sees" line of what the agent sees of this window.
+  On the right only quiet controls: "N open" when tasks run or approvals
+  wait (a popover lists them; the task rows and approval cards stay
+  inline in the thread), the agent as a status chip (dot and name), the
+  labelled Sharing and Navigate chips the panel uses, and ⋯ with Rename,
+  Pin and Archive.
+- **Conversation**: one centred reading measure (740 px) shared by the
+  thread and the composer, not chat bubbles. User messages are soft
+  filled surfaces at the end of the column (no outline, 16 px corner, at
+  most three quarters of the width). Agent replies read as plain text
+  under a quiet name label (no monogram: a conversation has one agent),
+  1.65 line height, spaced paragraphs, bold at 600; inline code on a faint
+  tint; code blocks (the note renderer and code block components, with
+  Copy) scroll horizontally inside their own box on the page and wrap in
+  the panel, so they never widen the column. Under each completed reply,
+  Copy (the reply's Markdown, credentials masked) and Quote (into the
+  composer) appear on hover or focus and stay visible under the latest
+  reply. Research references are the existing chips that open their
+  module, tool activity collapsed one-line rows ("Read request #812 ·
+  3 ms") that expand to the arguments and a redacted result, progress
+  lines for tasks, errors with Retry, and **approval cards**: the
+  operation in plain words, what it touches, the grant it relies on,
+  Approve and Deny.
+- **Composer** at the bottom: one rounded field that starts a single line
+  tall and grows with the draft (to 40% of the window); + on the left
+  starts a `[[` mention of a request, finding, note or target, and the
+  agent picker (with the model of a provider), Stop while work runs
+  (Escape) and Send (Enter) sit on the right of the same row; Shift+Enter
+  for a new line. Attached references are chips above the field. One
+  faint line under it on the page: "Agents read objects through their
+  grants; treat replies as research notes."
 
 Streaming text renders as it arrives with a thin vermillion caret; when a
 message completes, nothing jumps.
@@ -139,7 +158,7 @@ the stores `agentConversations`, `agentMessages`, `agentWork`,
   and replaced by the stored text on `message.completed`. Each send has one
   `Idempotency-Key`; a send that never reached Phantom is retried with the
   same key, a message Phantom marked failed through the retry route.
-- **Rows**: user text as a quiet surface with a delivery note (waiting,
+- **Rows**: user text as a soft surface with a delivery note (waiting,
   queued while the agent is away, not delivered with Retry); agent text as
   Markdown via `PNoteMarkdown` (secrets masked, code highlighted with
   Copy); `tool_call`, `tool_result`, `progress`, `attachment` and approval

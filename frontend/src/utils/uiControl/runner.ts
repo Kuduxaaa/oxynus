@@ -3,7 +3,7 @@
  * (`docs/agents/ui-control.md`) and build the answer the agent gets.
  *
  * In order: refuse an action for another window; decline it when the
- * user switched "Let agents navigate" off for that conversation; save
+ * user switched Navigate off for that conversation; save
  * unsaved work (decline when it cannot be saved, so nothing is lost);
  * go to the route; select the object where its page shows one at a
  * time; then highlight or select rows and report what was found. A

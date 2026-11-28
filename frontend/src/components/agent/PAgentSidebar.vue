@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Agent sidebar: a new conversation (with the agent chosen below),
- * search, the pinned conversations, the vault's conversations by
- * recency, the archived ones on demand, and the connected agents with
- * their status and what their protocol can do.
+ * Agent sidebar: New conversation and search on top, then the
+ * conversations in collapsible groups (Pinned, Recent, Archived on
+ * demand) as single-line rows, and the connected agents folded into a
+ * compact group at the end (a click starts a conversation with one).
  */
 
 import { computed, ref, watch } from 'vue'
@@ -16,13 +16,17 @@ import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { protocolLimits, useAgentRosterStore } from '@/stores/agentRoster'
 import PAgentConversationRow from './PAgentConversationRow.vue'
 import PAgentMonogram from './PAgentMonogram.vue'
+import PAgentSideGroup from './PAgentSideGroup.vue'
 import './agent-sidebar.css'
 
 const conversations = useAgentConversationsStore()
 const roster = useAgentRosterStore()
 const composer = useAgentComposerStore()
 
+const showPinned = ref<boolean>(true)
+const showRecent = ref<boolean>(true)
 const showArchived = ref<boolean>(false)
+const showAgents = ref<boolean>(false)
 
 const footer = computed<string>(() => `${conversations.items.length} ${conversations.items.length === 1 ? 'conversation' : 'conversations'}`)
 
@@ -39,13 +43,7 @@ watch(() => conversations.search, () => {
   }, 250)
 })
 
-function toggleArchived(): void {
-  showArchived.value = !showArchived.value
-
-  if (showArchived.value) {
-    void conversations.loadArchived()
-  }
-}
+watch(showArchived, (open) => open && void conversations.loadArchived())
 
 function startWith(agentId: string | null = null): void {
   conversations.startNew(agentId)
@@ -62,49 +60,46 @@ function startWith(agentId: string | null = null): void {
     </template>
 
     <div class="p-agent-side">
-      <PSearchInput v-model="conversations.search" placeholder="Search conversations" />
+      <div class="p-agent-side__top">
+        <PNavRow label="New conversation" :active="conversations.activeId === null" @click="startWith()">
+          <template #leading><PIcon name="plus" :size="14" /></template>
+        </PNavRow>
+        <PSearchInput v-model="conversations.search" placeholder="Search conversations" />
+      </div>
 
-      <PNavRow label="New conversation" :active="conversations.activeId === null" @click="startWith()">
-        <template #leading><PIcon name="plus" :size="14" /></template>
-      </PNavRow>
-
-      <section v-if="conversations.pinned.length" aria-label="Pinned">
-        <h3 class="p-agent-side__title">Pinned</h3>
+      <PAgentSideGroup v-if="conversations.pinned.length" v-model:open="showPinned" title="Pinned">
         <PAgentConversationRow v-for="item in conversations.pinned" :key="item.id" :conversation="item" />
-      </section>
+      </PAgentSideGroup>
 
-      <section aria-label="Conversations">
-        <h3 class="p-agent-side__title">Conversations</h3>
+      <PAgentSideGroup v-model:open="showRecent" title="Recent">
         <PAgentConversationRow v-for="item in conversations.recent" :key="item.id" :conversation="item" />
-        <p v-if="conversations.loaded && !conversations.items.length" class="p-agent-side__none">
-          {{ conversations.search ? 'Nothing matches.' : 'None yet in this vault.' }}
+        <p v-if="conversations.loaded && !conversations.recent.length" class="p-agent-side__none">
+          {{ conversations.search ? 'Nothing matches.' : conversations.pinned.length ? 'Everything here is pinned.' : 'None yet in this vault.' }}
         </p>
-      </section>
+      </PAgentSideGroup>
 
-      <section aria-label="Archived">
-        <button type="button" class="p-agent-side__toggle" :aria-expanded="showArchived" @click="toggleArchived">
-          <PIcon name="arrow-right" :size="11" :class="{ 'is-open': showArchived }" />
-          Archived
-        </button>
-        <template v-if="showArchived">
-          <PAgentConversationRow v-for="item in conversations.archived" :key="item.id" :conversation="item" />
-          <p v-if="!conversations.archived.length" class="p-agent-side__none">Nothing archived.</p>
-        </template>
-      </section>
+      <PAgentSideGroup v-model:open="showArchived" title="Archived">
+        <PAgentConversationRow v-for="item in conversations.archived" :key="item.id" :conversation="item" />
+        <p v-if="!conversations.archived.length" class="p-agent-side__none">Nothing archived.</p>
+      </PAgentSideGroup>
 
-      <section class="p-agent-side__agents" aria-label="Connected agents">
-        <h3 class="p-agent-side__title">Agents</h3>
-        <button v-for="agent in roster.forVault" :key="agent.id" type="button" class="p-agent-side__agent" :title="`New conversation with ${agent.display_name}`" @click="startWith(agent.id)">
-          <PAgentMonogram :name="agent.display_name" :status="agent.status" :size="22" />
-          <span class="p-agent-side__agent-body">
-            <strong>{{ agent.display_name }}</strong>
-            <span>{{ agent.status }} · {{ protocolLimits(agent) }}</span>
-          </span>
+      <PAgentSideGroup v-model:open="showAgents" title="Agents" :count="roster.forVault.length" class="p-agent-side__agents">
+        <button
+          v-for="agent in roster.forVault"
+          :key="agent.id"
+          type="button"
+          class="p-agent-side__agent"
+          :title="`New conversation with ${agent.display_name} · ${agent.status} · ${protocolLimits(agent)}`"
+          @click="startWith(agent.id)"
+        >
+          <PAgentMonogram :name="agent.display_name" :status="agent.status" :size="18" />
+          <span class="p-agent-side__agent-name">{{ agent.display_name }}</span>
+          <span class="p-agent-side__agent-status">{{ agent.status }}</span>
         </button>
         <RouterLink v-if="roster.loaded && !roster.forVault.length" class="p-agent-side__connect" :to="{ path: '/settings', query: { section: 'tokens' } }">
           Connect an agent in Settings
         </RouterLink>
-      </section>
+      </PAgentSideGroup>
     </div>
   </PSecondaryNav>
 </template>

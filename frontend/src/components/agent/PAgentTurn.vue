@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * One written message (the turn header is drawn once by the thread):
- * the user's words as a quiet surface with a subtle delivery note
+ * the user's words as a soft surface with a subtle delivery note
  * (queued, failed with Retry), an agent's reply as Markdown through the
- * notes' safe renderer (highlighted code with Copy, reference chips that
- * open their module), streaming with a thin vermillion caret that never
+ * notes' safe renderer as plain reading prose (`agent-prose.css`:
+ * highlighted code with Copy in its own scrolling box, reference chips
+ * that open their module), streaming with a thin vermillion caret that never
  * shifts the layout, and errors with what went wrong.
  */
 
@@ -16,6 +17,7 @@ import { deliveryLabel, messageShape } from '@/utils/agent/activity'
 import { parseMarkdown } from '@/utils/notes/markdown'
 import { maskText } from '@/utils/secrets'
 import PAgentRefChip from './PAgentRefChip.vue'
+import './agent-prose.css'
 import './agent-turn.css'
 
 interface Props {
