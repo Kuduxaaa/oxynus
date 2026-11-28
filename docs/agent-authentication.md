@@ -1,8 +1,10 @@
 # Agent authentication
 
 Status: **implemented** (Phase A of the Agent Bridge, `25b7c50`). The
-Bridge API, cloud providers and Remote Access (Phases B to D) are still
-design; they reuse what is described here.
+Bridge API (Phase B, uncommitted) authenticates the same tokens on every
+request (`api/v1/bridge/deps.py`, `agent-protocol.md`); cloud providers
+and Remote Access (Phase D and later) are still design and reuse what is
+described here.
 
 ## Before and after
 
@@ -45,8 +47,9 @@ calls them OAuth (`app/core/agents/tokens.py`).
 | Shown | The plaintext is returned **once**, by `POST /connections/tokens` and `POST /connections/tokens/{id}/rotate`, both `Cache-Control: no-store`. Lists, reads, audit rows and logs show only `phm_pat_<lookup>…`. The interface keeps it in component state only, never in storage. |
 | Fields | name, description, grants, permitted vaults or all vaults (off by default), expiry (or never), created, last used (time and address, recorded at most every 15 s per address), revoked (time and reason `user` / `rotated`), the token it was rotated from. |
 | Rotate | A new secret with the same name, grants, vaults and expiry; the old token is revoked (`rotated`) in the same transaction, its agents move to the new token, its open streams close. |
-| Revoke | Immediate and idempotent; open `subscriptions/listen` streams of the token close with a `stream_closed` error and `agent.token.revoked` is announced. |
+| Revoke | Immediate and idempotent; open `subscriptions/listen` streams of the token close with a `stream_closed` error, Bridge streams with `stream.closed`, and `agent.token.revoked` is announced. |
 | Edit | Name, description, grants, vaults, expiry. Grant or vault changes close the token's open streams (`authorization_changed`). A revoked token cannot be edited (`409`). |
+| Bridge work | Rotate, revoke, a grant or vault change, and disconnecting an agent cancel the affected agents' open Bridge tasks (`authorization_changed`), expire their pending approvals and fail messages still queued for them, in the same transaction (`agent-protocol.md`). |
 
 Errors of a refused MCP request (`401`, standard error body):
 

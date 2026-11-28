@@ -3,20 +3,22 @@ Long-lived agent state of a running workstation: the token pepper, the
 authentication mode and the open listen streams of each token and agent.
 
 Revoking a token or disconnecting an agent closes its open
-`subscriptions/listen` streams through `AgentStreams.close`; every other
-MCP request is authenticated on its own (the endpoint is stateless), so
-nothing else stays open to close.
+`subscriptions/listen` streams and Bridge event streams through
+`AgentStreams.close`; every other request is authenticated on its own,
+so nothing else stays open to close. The Bridge hub wakes open Bridge
+streams when the event log changes (`app.runtime.bridge_hub`).
 """
 
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Dict, Iterator, Optional
+from typing import Callable, Dict, Iterator, Optional
 
 import anyio
 
 from app.config import Settings
 from app.core.agents.tokens import derive_pepper
 from app.core.config_key import load_key
+from app.runtime.bridge_hub import BridgeHub
 
 
 @dataclass
@@ -27,14 +29,26 @@ class OpenStream:
     Attributes:
         token_id: Token it authenticated with.
         agent_id: Agent it belongs to.
-        scope: Cancel scope around its handler.
+        scope: Cancel scope around its handler (MCP listen streams).
         reason: Why it was closed, once it is.
+        wake: Called when it is closed (Bridge streams wake their loop).
+        kind: `mcp` or `bridge`.
     """
 
     token_id: Optional[int]
     agent_id: Optional[int]
     scope:    anyio.CancelScope
     reason:   Optional[str] = None
+    wake:     Optional[Callable[[], None]] = None
+    kind:     str = 'mcp'
+
+    @property
+    def closed(self) -> bool:
+        """
+        Whether the user side closed the stream.
+        """
+
+        return self.reason is not None
 
 
 @dataclass
@@ -46,15 +60,22 @@ class AgentStreams:
     _open: Dict[int, OpenStream] = field(default_factory=dict)
 
     @contextmanager
-    def track(self, token_id: Optional[int], agent_id: Optional[int]) -> Iterator[OpenStream]:
+    def track(
+        self,
+        token_id: Optional[int],
+        agent_id: Optional[int],
+        wake:     Optional[Callable[[], None]] = None,
+        kind:     str = 'mcp',
+    ) -> Iterator[OpenStream]:
         """
         Register a stream for the duration of its handler.
 
         Yields:
-            The open stream; run the handler inside `stream.scope`.
+            The open stream; run an MCP handler inside `stream.scope`; a
+            Bridge stream checks `stream.closed` after each wake-up.
         """
 
-        stream = OpenStream(token_id, agent_id, anyio.CancelScope())
+        stream = OpenStream(token_id, agent_id, anyio.CancelScope(), wake=wake, kind=kind)
         self._open[id(stream)] = stream
 
         try:
@@ -79,6 +100,9 @@ class AgentStreams:
                 stream.scope.cancel()
                 closed += 1
 
+                if stream.wake is not None:
+                    stream.wake()
+
         return closed
 
     def count(self) -> int:
@@ -102,12 +126,14 @@ class AgentRuntime:
 
     Attributes:
         settings: Application settings.
-        streams: Open listen streams.
+        streams: Open listen and Bridge streams.
+        hub: Wake-ups and ephemeral events of open Bridge streams.
     """
 
     def __init__(self, settings: Settings):
         self.settings = settings
         self.streams = AgentStreams()
+        self.hub = BridgeHub()
         self._pepper: Optional[bytes] = None
 
     @property

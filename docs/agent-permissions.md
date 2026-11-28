@@ -1,8 +1,10 @@
 # Agent permissions
 
-Status: **implemented for MCP** (Phase A, `25b7c50`). The Bridge API and
-provider function calling (Phases B and D) will dispatch through the same
-wrapper. Approvals ("allowed without asking") arrive with them.
+Status: **implemented for MCP** (Phase A, `25b7c50`) and **for the Bridge
+API** (Phase B, uncommitted: `bridge` grants checked per route and vault,
+`agent-protocol.md`). Provider function calling (Phase D) will dispatch
+through the same wrapper; approvals are recorded and decided by the user
+in Phase B and gate function calls in Phase D.
 
 One permission system for every way an agent reaches Phantom. Tool
 annotations (`read_only`, `destructive`, …) stay descriptive metadata;
@@ -27,7 +29,7 @@ granted; anything else is refused with `invalid_value`.
 | `workspace` | tags, bookmarks, saved views, Repeater tabs, comparisons, assets | read create update delete |
 | `sensitive` | unmasked values, where the user's redaction policy allows reveal | read |
 | `testing` | replay, Repeater send, intercept decisions, proxy start/stop, scans, Intruder, signatures, proxy and intercept settings | read create update delete execute |
-| `bridge` | conversations, messages, tasks (Phase B; no tools yet) | read create update delete |
+| `bridge` | conversations, messages, tasks, approvals, events, workspace context (Bridge API and MCP inbox tools; nothing uses `delete` yet) | read create update delete |
 
 A token also carries the **vaults** it may touch: a list, or all vaults
 (including future ones). Off by default: a new token needs at least one
@@ -51,7 +53,7 @@ match no preset as Custom.
 - Every MCP tool and resource declares `requires=(Resource, Action)` and
   where its vault comes from (`app/mcp/enforcement.py`). Registration
   without it raises `TypeError`; `test_every_capability_declares_a_requirement`
-  checks all 131 tools and 7 resources, and the parity matrix shows the
+  checks all 136 tools and 8 resources, and the parity matrix shows the
   requirement next to every capability. The requirement is also published
   to clients as `_meta["phantom/requires"]` in `tools/list` and
   `resources/list`.
@@ -97,6 +99,8 @@ Requirement of every capability (generated from the registry):
 | `testing.read` | `attack_estimate`, `attack_get`, `attack_results`, `attack_result_get`; no vault: `engine_list`, `signature_list`, `signature_get`, `signature_validate`, `intercept_rules_get`, `intercept_rules_test` |
 | `testing.execute` | `flow_replay`, `repeater_send`, `scan_start`, `scan_cancel`, `proxy_start`, `proxy_set_vault`, `attack_start`, `attack_pause`, `attack_cancel`; proxy vault: `proxy_stop`, `intercept_update`, `intercept_forward`, `intercept_drop`, `intercept_release_all` |
 | `testing.create` / `update` / `delete` | `attack_create`; all vaults: `signature_create`, `signature_update`, `signature_set_active`, `proxy_settings_update`, `intercept_rules_set`, `signature_delete`; `scan_delete` |
+| `bridge.read (none)` | `bridge_inbox`, `workspace_context_get`, `phantom://bridge/inbox` (the services check each conversation's vault) |
+| `bridge.create (none)` / `bridge.update (none)` | `bridge_reply`; `task_claim`, `task_update` |
 
 `testing.execute` adds to, never replaces, the existing guards: scope
 checks, the workstation-control guard (`app/mcp/guards.py`), the Intruder

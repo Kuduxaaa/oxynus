@@ -153,6 +153,24 @@
   (`PHANTOM_MCP_AUTH=dev`, loopback only); Settings → Connections
   (Overview, External agents, MCP tokens, Permissions, Activity). See
   `docs/agent-authentication.md`, `docs/agent-permissions.md`.
+- **Agent Bridge Phase B, backend** (uncommitted): `/api/v1/bridge` with
+  protocol version 1 (hello, 426 on unknown versions); vault-scoped
+  conversations (agent or provider, pin, archive, context sharing);
+  messages with gapless `seq`, sender from the principal, idempotency per
+  sender, queued / delivered / failed with ack, fail and retry, streamed
+  text as ephemeral deltas; tasks with a state machine, leases by
+  conditional update (409 on duplicate claim or stale lease), bounded
+  retries, deadlines, cancel, pause and resume, restart recovery (sensitive
+  tasks paused); user-only approvals with expiry; `agent_events` written
+  in the transaction of each change, SSE with `Last-Event-ID` and 15 s
+  heartbeat, long-poll fallback, bounded retention; authorization changes
+  cancel the agent's work and close its streams; WebSocket forwarding
+  (`bridge.*`, `agent.status`, `context.updated`); the Workspace Context
+  Service backend (WebSocket `context` op, per-agent view filtered by
+  grants and vaults, redacted, untrusted); 5 MCP tools and
+  `phantom://bridge/inbox` (136 tools, 8 resources); reference client.
+  Agent page and panel are Phase C. See `docs/agent-protocol.md`,
+  `docs/agent-protocol-routes.md`, `docs/design/workspace-context.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---

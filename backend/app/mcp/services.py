@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
 from app.services.annotations import AnnotationServices
+from app.services.bridge import BridgeServices
 from app.services.assets import AssetServices
 from app.services.capture import RetentionService
 from app.services.comparer import ComparerService
@@ -58,6 +59,14 @@ class Services:
         """
 
         return TargetService(self.session, self.container.bus)
+
+    @property
+    def bridge(self) -> BridgeServices:
+        """
+        Agent Bridge use cases.
+        """
+
+        return self.container.bridge.services(self.session)
 
     @property
     def findings(self) -> FindingService:

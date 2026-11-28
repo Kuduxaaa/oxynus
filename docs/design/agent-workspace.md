@@ -86,3 +86,29 @@ and progress are mono and quiet. Motion: messages fade up 6 px on arrival
 Ctrl+J toggle panel; G A open the page; Enter send; Shift+Enter newline;
 Escape stop; Ctrl+K palette commands for "New conversation", "Attach
 selection", "Share this view".
+
+## Backend contract (Phase B, implemented)
+
+What the interface builds on ([../agent-protocol.md](../agent-protocol.md),
+[../agent-protocol-routes.md](../agent-protocol-routes.md)):
+
+- Sidebar: `GET /bridge/conversations?vault_id=&search=&pinned=&archived=`
+  (pinned first, by last message); `POST /bridge/conversations`;
+  `PATCH /bridge/conversations/{id}` for rename, pin, archive and the
+  context-sharing switch; agents from `GET /connections/agents`.
+- Conversation: `GET …/messages?after_seq=` (gapless `seq`; refetch after a
+  reconnect), `POST …/messages` with an `Idempotency-Key` generated per
+  composer send (a retried request never duplicates), `delivery` for the
+  queued / failed states, `POST /bridge/messages/{id}/retry` for Retry.
+- Live: the existing WebSocket delivers `bridge.conversation`,
+  `bridge.message`, `bridge.delta` (`{message_id, offset, text}` for the
+  streaming caret), `bridge.task`, `bridge.approval`, `agent.status` and
+  `context.updated`, each with the full object; one store serves the page
+  and the panel.
+- Tasks and approvals: `GET /bridge/tasks?vault_id=&conversation_id=`,
+  cancel / pause / resume; approval cards from `approval_request` messages
+  and `GET /bridge/approvals?vault_id=&state=pending`, decided with
+  `POST /bridge/approvals/{id}`.
+- Workspace context: publish with the WebSocket `context` op
+  ([workspace-context.md](workspace-context.md)); the header reads the
+  user's own view from `GET /bridge/context?window=`.

@@ -22,6 +22,9 @@ from app.models.comparison import Comparison
 from app.models.research_asset import AssetObservation, ResearchAsset
 from app.models.asset_graph import AssetEvent, AssetRelation, AssetSyncState
 from app.models.agent import Agent, AgentAudit, AgentToken, agent_token_vaults
+from app.models.bridge import AgentConversation, AgentMessage
+from app.models.bridge_work import AgentApproval, AgentTask
+from app.models.bridge_events import AgentEvent, WorkspaceContextRecord
 
 __all__ = [
     'BaseModel',
@@ -91,4 +94,10 @@ __all__ = [
     'AgentAudit',
     'AgentToken',
     'agent_token_vaults',
+    'AgentConversation',
+    'AgentMessage',
+    'AgentTask',
+    'AgentApproval',
+    'AgentEvent',
+    'WorkspaceContextRecord',
 ]

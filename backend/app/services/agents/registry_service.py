@@ -2,8 +2,9 @@
 Agent registry use cases for the interface: list, rename, disconnect,
 and the connection status shown on the Overview.
 
-Disconnecting marks the agent disconnected and closes its open listen
-streams; it does not revoke anything. The agent's next request, if its
+Disconnecting marks the agent disconnected, closes its open listen and
+Bridge streams and stops its Bridge work (`app.services.bridge.authorization`);
+it does not revoke anything. The agent's next request, if its
 token is still valid, connects it again; to keep it out, revoke the token.
 """
 
@@ -16,6 +17,7 @@ from app.models import AgentAudit
 from app.schemas.connections import AgentRead, AgentRename, ConnectionsStatus
 from app.services.agents.access import AGENT_EVENT, AgentAccess, refuse_agents
 from app.services.agents.status import token_status, utc_now
+from app.services.bridge.authorization import BridgeWithdrawal
 
 
 ONLINE = ('connecting', 'connected', 'degraded')
@@ -76,7 +78,12 @@ class AgentRegistryService(AgentAccess):
             object_refs = {'agent_id': agent.public_id},
         ))
 
+        bridge = BridgeWithdrawal(self.session, self.bus, self.runtime)
+
+        await bridge.withdraw([agent.id])
+        await bridge.agent_status(agent.id, agent.public_id, 'disconnected')
         await self.commit()
+        await bridge.publish()
 
         self.runtime.streams.close(agent_id=agent.id, reason='disconnected')
 

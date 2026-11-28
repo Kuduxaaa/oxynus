@@ -82,6 +82,9 @@ def payload_routes(*routes: str) -> Tuple[str, ...]:
     return tuple(found)
 
 
+from app.mcp.capabilities_bridge import BRIDGE
+
+
 CAPABILITIES: Tuple[Capability, ...] = (
     Capability(
         name   = 'System and engine information',
@@ -584,6 +587,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             ('gui', 'Settings > Connections > Overview (dev mode banner), Permissions (grant matrix, hard rules), Activity (filtered audit timeline)'),
         ),
     ),
+    *BRIDGE,
     Capability(
         name   = 'Payload collections',
         rest   = payload_routes(

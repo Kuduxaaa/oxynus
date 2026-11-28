@@ -1,0 +1,173 @@
+"""
+Conversation use cases: create, list and search, read, and the user's
+changes (rename, pin, archive, context sharing).
+
+An agent opens conversations with itself only, in vaults it may reach
+with `bridge.create`; it lists only its own. Renaming, pinning, archiving
+and pausing context sharing are the user's.
+"""
+
+from typing import Optional
+
+from app.core.agents.permissions import Action
+from app.core.agents.principal import Principal
+from app.core.bridge.protocol import MAX_PAGE, EventType
+from app.core.exceptions import InvalidValueError
+from app.models import AgentConversation
+from app.repositories import ConversationFilter
+from app.schemas.bridge import ConversationCreate, ConversationPage, ConversationRead, ConversationUpdate
+from app.services.agents.status import utc_now
+from app.services.bridge.access import BridgeAccess, is_user
+from app.services.bridge.views import conversation_read
+
+
+DEFAULT_TITLE = 'New conversation'
+
+
+class ConversationService(BridgeAccess):
+    """
+    Conversation use cases.
+    """
+
+    async def read(self, conversation: AgentConversation) -> ConversationRead:
+        """
+        API representation.
+        """
+
+        return conversation_read(conversation, await self.public_ids([conversation.agent_id, conversation.created_by_agent_id]))
+
+    async def create(self, principal: Optional[Principal], payload: ConversationCreate) -> ConversationRead:
+        """
+        Open a conversation.
+
+        Raises:
+            PermissionDeniedError: An agent without `bridge.create` or the vault.
+            NotFoundError: Unknown vault or agent.
+            InvalidValueError: Both an agent and a provider.
+        """
+
+        self.check(principal, Action.CREATE, payload.vault_id)
+
+        await self.vault_exists(payload.vault_id)
+
+        if payload.agent_id and payload.provider_id:
+            raise InvalidValueError('A conversation is with an agent or a provider, not both', details={'field': 'provider_id'})
+
+        if is_user(principal):
+            agent_id = (await self.agent_by_public_id(payload.agent_id)).id if payload.agent_id else None
+            provider_id = payload.provider_id
+            share = True if payload.share_context is None else payload.share_context
+        else:
+            agent_id = self.agent_id_of(principal)
+            provider_id = None
+            share = bool(payload.share_context)
+
+        conversation = await self.conversations.add(AgentConversation(
+            vault_id            = payload.vault_id,
+            title               = (payload.title or '').strip() or DEFAULT_TITLE,
+            agent_id            = agent_id,
+            provider_id         = provider_id,
+            share_context       = share,
+            created_by_kind     = 'user' if is_user(principal) else 'agent',
+            created_by_agent_id = None if is_user(principal) else agent_id,
+        ))
+
+        return await self.changed(conversation, EventType.CONVERSATION_CREATED, 'created')
+
+    async def changed(self, conversation: AgentConversation, type: EventType, action: str) -> ConversationRead:
+        """
+        Record a conversation event, commit and announce.
+        """
+
+        row = await self.log.record(
+            type,
+            {'conversation_id': conversation.id, 'action': action},
+            vault_id     = conversation.vault_id,
+            agent_id     = conversation.agent_id,
+            conversation = conversation,
+        )
+
+        await self.conversations.update(conversation, {})
+
+        read = await self.read(conversation)
+
+        self.log.attach(row, {'conversation': read.model_dump(mode='json')})
+
+        await self.commit_and_publish()
+
+        return read
+
+    async def page(
+        self,
+        principal: Optional[Principal],
+        vault_id:  int,
+        search:    Optional[str] = None,
+        pinned:    Optional[bool] = None,
+        archived:  bool = False,
+        offset:    int = 0,
+        limit:     int = 50,
+    ) -> ConversationPage:
+        """
+        Conversations of a vault: pinned first, then by recent activity;
+        an agent sees only its own.
+        """
+
+        self.check(principal, Action.READ, vault_id)
+
+        criteria = ConversationFilter(
+            vault_id  = vault_id,
+            agent_id  = None if is_user(principal) else self.agent_id_of(principal),
+            search    = search,
+            pinned    = pinned,
+            archived  = archived,
+            limit     = min(max(limit, 1), MAX_PAGE),
+            offset    = max(offset, 0),
+        )
+
+        rows = await self.conversations.page(criteria)
+
+        await self.public_ids([agent for row in rows for agent in (row.agent_id, row.created_by_agent_id)])
+
+        items = [conversation_read(row, self._public) for row in rows]
+
+        return ConversationPage(items=items, next_offset=criteria.offset + len(rows) if len(rows) == criteria.limit else None)
+
+    async def get(self, principal: Optional[Principal], conversation_id: int) -> ConversationRead:
+        """
+        One conversation.
+        """
+
+        return await self.read(await self.conversation(principal, conversation_id))
+
+    async def update(self, principal: Optional[Principal], conversation_id: int, payload: ConversationUpdate) -> ConversationRead:
+        """
+        Rename, pin, archive or restore, or switch context sharing (user only).
+
+        Raises:
+            PermissionDeniedError: Called on an agent's behalf.
+        """
+
+        self.user_only(principal, 'change a conversation')
+
+        conversation = await self.conversation(principal, conversation_id)
+        fields = payload.model_fields_set
+        changes = {}
+
+        if 'title' in fields and payload.title:
+            changes['title'] = payload.title
+
+        if 'pinned' in fields and payload.pinned is not None:
+            changes['pinned'] = payload.pinned
+
+        if 'archived' in fields and payload.archived is not None:
+            changes['archived_at'] = (conversation.archived_at or utc_now()) if payload.archived else None
+
+        if 'share_context' in fields and payload.share_context is not None:
+            changes['share_context'] = payload.share_context
+
+        if not changes:
+            return await self.read(conversation)
+
+        await self.conversations.update(conversation, changes)
+
+        return await self.changed(conversation, EventType.CONVERSATION_UPDATED, ','.join(sorted(changes)))

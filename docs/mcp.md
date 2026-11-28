@@ -283,6 +283,25 @@ Vault-scoped; see `docs/notes.md`. Notes an agent writes record
   a title, body or append carrying a placeholder is refused. Revisions,
   archive, delete, export and folder changes are user actions.
 
+### Agent Bridge
+For agents that speak only MCP ([agent-protocol.md](agent-protocol.md)).
+MCP has no reliable server push on the stateless endpoint, so these
+agents check for work; the interface says so ("MCP only: checks for
+messages, no push"). Identity is the token's agent.
+- `bridge_inbox` (`bridge.read`, `limit`): messages waiting for the
+  agent (returned ones become delivered) and its open tasks.
+- `bridge_reply` (`bridge.create`): post in one of its conversations
+  (`content`, `type`, `refs`, `task_id`, `idempotency_key`); answers
+  `{message, created}`.
+- `task_claim` (`bridge.update`): claim a queued task; `{task, lease_id,
+  lease_expires_at}`, `conflict` when already claimed.
+- `task_update` (`bridge.update`): `status` `progress` (renews the
+  lease), `complete` (`text`, `result_refs`) or `fail` (`error_code`,
+  `text`) under `lease_id`; a stale lease is `conflict`.
+- `workspace_context_get` (`bridge.read`): the redacted, untrusted view of
+  what the user is looking at, when a conversation shares context
+  ([design/workspace-context.md](design/workspace-context.md)).
+
 ## Resources
 
 Read-only JSON snapshots, read through the same services as the tools and
@@ -297,6 +316,7 @@ always redacted by the MCP policy:
 | `phantom://vault/{vault_id}/scan/{scan_id}` | Scan status, progress and the last 50 log lines |
 | `phantom://proxy/status` | Proxy status |
 | `phantom://intercept/queue` | Intercept options and held messages |
+| `phantom://bridge/inbox` | The calling agent's Bridge inbox (like `bridge_inbox`; reading delivers the waiting messages). Updated on every Bridge message, task, approval and conversation event |
 
 Errors use the REST error body as the JSON-RPC error message. Clients on
 the 2026-07-28 protocol can listen for `notifications/resources/updated`

@@ -1,9 +1,12 @@
 # Agent Bridge
 
 Status: Phase A (identity, tokens, permissions, audit, Settings →
-Connections) is **implemented** (`25b7c50`); Phases B (protocol,
-conversations, tasks, events), C (workspace and side panel) and D (cloud
-providers and function calling) are **design**.
+Connections) is **implemented** (`25b7c50`). Phase B (protocol,
+conversations, messages, tasks, approvals, durable events with SSE and
+polling, MCP inbox tools, the Workspace Context Service backend and a
+reference client) is **implemented, backend only** (uncommitted). Phases
+C (Agent page and side panel) and D (cloud providers and function
+calling) are **design**.
 
 The Agent Bridge lets people, external agents and model providers work in
 the same vault: talk in persistent conversations, hand over tasks, attach
@@ -15,14 +18,19 @@ separate service or cloud dependency.
 
 | Component | Where | Responsibility |
 |---|---|---|
-| Authentication (A, implemented) | `api/agent_auth.py`, `mcp/principal.py`, `core/agents/tokens.py`, `services/agents/auth_service.py` | bearer tokens on MCP (Bridge routes in B); principal per handler (`agent-authentication.md`) |
+| Authentication (A, implemented) | `api/agent_auth.py`, `mcp/principal.py`, `core/agents/tokens.py`, `services/agents/auth_service.py`, `api/v1/bridge/deps.py` | bearer tokens on MCP and the Bridge API; principal per handler (`agent-authentication.md`) |
 | Agent registry (A, implemented) | `models/agent.py`, `services/agents/registry_service.py`, `services/agents/status.py` | stable agent identity, declared vs granted capabilities, status |
 | Permissions (A, implemented) | `core/agents/permissions.py`, `presets.py`, `principal.py`, `context.py` (`require()`), `mcp/enforcement.py` | grant sets, presets, the principal context, the per-capability check (`agent-permissions.md`) |
 | Capability registry (A: MCP only) | `mcp/toolkit.py` (`Toolkit.requirements`, `Toolkit.guarded`) | every MCP tool and resource with schema, annotations and `requires`; the Bridge and providers will dispatch through `guarded` |
-| Conversation service | `services/bridge/conversations.py` | conversations and messages, idempotency, delivery state |
-| Task service | `services/bridge/tasks.py`, `core/agents/tasks.py` | task state machine, leases, retries, timeouts, recovery |
-| Approval service | `services/bridge/approvals.py` | human decisions on operations that need them |
-| Event log and streaming | `models/bridge.py` (`agent_events`), `api/v1/bridge/events.py` | durable ordered events, SSE with polling fallback |
+| Protocol (B, implemented) | `core/bridge/protocol.py`, `api/v1/bridge/*`, `services/bridge/hello.py` | versions, handshake, routes (`agent-protocol.md`, `agent-protocol-routes.md`) |
+| Conversation service (B) | `services/bridge/conversations.py`, `messages.py`, `delivery.py`, `streaming.py` | conversations and messages, idempotency, gapless order, delivery state, streamed text |
+| Task service (B) | `core/bridge/tasks.py`, `services/bridge/tasks.py`, `task_work.py`, `sweeps.py` | task state machine, leases, retries, deadlines, restart recovery |
+| Approval service (B) | `services/bridge/approvals.py` | human decisions on operations that need them |
+| Event log and streaming (B) | `models/bridge_events.py` (`agent_events`), `services/bridge/events.py`, `event_reads.py`, `runtime/bridge_hub.py`, `api/v1/bridge/events.py` | durable ordered events written with each change, SSE with polling fallback, WebSocket forwarding |
+| Authorization changes (B) | `services/bridge/authorization.py` | revoke, rotate, grant edit, disconnect stop the agent's open work |
+| Workspace Context Service (B backend) | `core/bridge/context_schema.py`, `context_view.py`, `runtime/workspace_context.py`, `services/bridge/context.py` | what the user is looking at, filtered per agent (`design/workspace-context.md`) |
+| MCP access (B) | `mcp/tools/bridge.py`, `bridge_tasks.py`, `mcp/resources/bridge.py` | inbox, reply, task claim and update, context, `phantom://bridge/inbox` |
+| Runtime (B) | `runtime/bridge.py`, `runtime/bridge_state.py` | recovery at start, sweep every 5 s, context persistence |
 | Provider adapters | `agents/providers/*` | OpenAI-compatible, Anthropic, Gemini; streaming and tool calls in one internal format (`cloud-providers.md`) |
 | Audit (A, implemented) | `agent_audit`, `services/agents/audit_service.py` | who did what, where, with what outcome; bounded |
 
@@ -61,11 +69,27 @@ Each agent receives only the part its grants allow, redacted and as
 references, so the user never has to explain what is on screen and seeing
 the page never bypasses permissions.
 
+## Phase B: deferred
+
+- The Agent page and panel (Phase C) and the interface composable that
+  publishes the workspace context.
+- Providers (Phase D): conversations with `provider_id` exist and the
+  streaming service API is ready; nothing calls a provider yet. Approvals
+  are recorded and decided but do not yet gate MCP tools or function
+  calls.
+- Rate limits on Bridge sends (the protocol reserves `rate_limited`).
+- References are validated in shape and kind, not checked for existence.
+- Event order relies on SQLite serialising writers; a multi-writer
+  database needs a commit horizon on reads.
+- Remote Agent API (mode C) and OAuth for remote MCP.
+
 ## Documents
 
 - `agent-authentication.md`: tokens, identity, MCP authentication.
 - `agent-permissions.md`: grants, enforcement, hard rules.
-- `agent-protocol.md`: Bridge API, messages, events, tasks, approvals.
+- `agent-protocol.md`: Bridge API rules: identity, messages, tasks, approvals, events, errors.
+- `agent-protocol-routes.md`: every Bridge route with its body and answer.
+- `examples/bridge_client.py`: the reference client.
 - `cloud-providers.md`: adapters, secrets, egress guard, usage.
 - `design/agent-workspace.md`: the Agent page and the global panel.
 - `design/workspace-context.md`: the Workspace Context Service.

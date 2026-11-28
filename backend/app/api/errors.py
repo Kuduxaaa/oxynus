@@ -24,21 +24,23 @@ from app.core.exceptions import (
     ScopeViolationError,
     ServiceUnavailableError,
     SignatureInvalidError,
+    UnsupportedProtocolError,
 )
 from app.engines.registry import UnknownEngineError
 
 
 STATUS_BY_ERROR: Dict[Type[PhantomError], int] = {
-    AuthenticationError:     status.HTTP_401_UNAUTHORIZED,
-    NotFoundError:           status.HTTP_404_NOT_FOUND,
-    ConflictError:           status.HTTP_409_CONFLICT,
-    PermissionDeniedError:   status.HTTP_403_FORBIDDEN,
-    InvalidStateError:       status.HTTP_409_CONFLICT,
-    InvalidValueError:       status.HTTP_422_UNPROCESSABLE_CONTENT,
-    ScopeViolationError:     status.HTTP_422_UNPROCESSABLE_CONTENT,
-    SignatureInvalidError:   status.HTTP_422_UNPROCESSABLE_CONTENT,
-    UnknownEngineError:      status.HTTP_422_UNPROCESSABLE_CONTENT,
-    ServiceUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
+    AuthenticationError:      status.HTTP_401_UNAUTHORIZED,
+    NotFoundError:            status.HTTP_404_NOT_FOUND,
+    ConflictError:            status.HTTP_409_CONFLICT,
+    PermissionDeniedError:    status.HTTP_403_FORBIDDEN,
+    InvalidStateError:        status.HTTP_409_CONFLICT,
+    InvalidValueError:        status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ScopeViolationError:      status.HTTP_422_UNPROCESSABLE_CONTENT,
+    SignatureInvalidError:    status.HTTP_422_UNPROCESSABLE_CONTENT,
+    UnknownEngineError:       status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ServiceUnavailableError:  status.HTTP_503_SERVICE_UNAVAILABLE,
+    UnsupportedProtocolError: status.HTTP_426_UPGRADE_REQUIRED,
 }
 
 

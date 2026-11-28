@@ -20,12 +20,15 @@ from typing import Callable, Iterable, Optional, Set
 from mcp.server.subscriptions import InMemorySubscriptionBus, ResourceUpdated, ServerEvent
 
 from app.core.events import Event, EventBus, Subscription
+from app.mcp.resources.bridge import BRIDGE_INBOX
 from app.mcp.resources.catalog import INTERCEPT_QUEUE, PROXY_STATUS, VAULT, VAULT_FINDINGS, VAULT_FLOWS, VAULT_SCAN, VAULTS
 
 
 COALESCE_SECONDS = 0.2
 
 VAULT_CHILDREN = ('target.', 'finding.', 'scan.')
+
+BRIDGE_EVENTS = ('bridge.conversation', 'bridge.message', 'bridge.task', 'bridge.approval')
 
 
 def vault_of(event: Event) -> Optional[int]:
@@ -108,6 +111,9 @@ def resource_uris(event: Event) -> Set[str]:
 
     if kind.startswith('intercept.'):
         uris.add(INTERCEPT_QUEUE)
+
+    if kind in BRIDGE_EVENTS:
+        uris.add(BRIDGE_INBOX)
 
     return uris
 

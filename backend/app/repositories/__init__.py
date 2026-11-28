@@ -18,6 +18,10 @@ from app.repositories.asset_scope import rescope_assets
 from app.repositories.asset_sources import AssetSourceRepository
 from app.repositories.attack import AttackRepository
 from app.repositories.attack_result import AttackResultRepository, ResultFilter
+from app.repositories.bridge_conversation import ConversationFilter, ConversationRepository
+from app.repositories.bridge_event import EventRepository, WorkspaceContextRepository
+from app.repositories.bridge_message import MessageRepository
+from app.repositories.bridge_task import ApprovalRepository, TaskFilter, TaskRepository
 from app.repositories.comparison import ComparisonRepository
 from app.repositories.finding import FindingFilter, FindingRepository
 from app.repositories.flow_delete import FlowDeleteRepository
@@ -51,6 +55,14 @@ __all__ = [
     'AgentAuditRepository',
     'AgentRepository',
     'AgentTokenRepository',
+    'ApprovalRepository',
+    'ConversationFilter',
+    'ConversationRepository',
+    'EventRepository',
+    'MessageRepository',
+    'TaskFilter',
+    'TaskRepository',
+    'WorkspaceContextRepository',
     'AuditFilter',
     'AnnotationFilter',
     'AnnotationMark',

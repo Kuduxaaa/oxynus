@@ -10,6 +10,8 @@ from app.mcp.tools import (
     annotations,
     assets,
     assets_graph,
+    bridge,
+    bridge_tasks,
     capture,
     comparisons,
     findings,
@@ -69,6 +71,8 @@ GROUPS = (
     report_drafting,
     assets,
     assets_graph,
+    bridge,
+    bridge_tasks,
 )
 
 

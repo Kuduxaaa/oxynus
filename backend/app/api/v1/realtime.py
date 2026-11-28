@@ -10,22 +10,45 @@ Protocol (JSON text frames):
 
     client -> {"op": "subscribe", "vault_id": 3}    switch vault (null = none)
     client -> {"op": "ping"}                        keepalive
+    client -> {"op": "context", "window": "w1", "version": 3, "patch": {...}}
+                                                   workspace context (or "replace")
     server -> {"type": "hello", ...}                after connect
     server -> {"type": "pong", ...}                 keepalive reply
+    server -> {"type": "context.ack" | "context.resync" | "context.error", "data": {...}}
     server -> {"type": "<event>", "vault_id": ..., "ts": ..., "data": {...}}
+
+Context messages feed the Workspace Context Service
+(`app.services.bridge.context`, schema in `app.core.bridge.context_schema`).
+Bridge events reach the interface here as `bridge.conversation`,
+`bridge.message`, `bridge.delta`, `bridge.task`, `bridge.approval`,
+`agent.status` and `context.updated`, filtered by the subscribed vault
+like every other event.
 
 Browsers do not apply CORS to WebSockets, so the Origin header is checked
 against the configured origins to prevent cross-site WebSocket hijacking.
+
+Shutdown: the reader and the event pump run in one anyio task group. A
+client that closes ends the reader (`WebSocketDisconnect`), which cancels
+the pump, and the handler returns normally. Servers (uvicorn on shutdown,
+Starlette's test client) may also cancel the handler's scope right after
+the disconnect; structured cancellation is absorbed by that scope instead
+of escaping as `CancelledError`. Work that touches the database (context
+messages) runs shielded, so a cancellation never interrupts a session.
 """
 
-import asyncio
 import json
 
 from dataclasses import dataclass
 from typing import Optional
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
+import anyio
 
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
+from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.bridge.context_schema import MAX_FRAME_BYTES, ContextOp
+from app.core.exceptions import PhantomError
 from app.core.events import Event, Subscription
 from app.runtime.container import Container
 
@@ -80,7 +103,7 @@ def origin_allowed(websocket: WebSocket, container: Container) -> bool:
 
 async def _pump_events(websocket: WebSocket, subscription: Subscription, state: ClientState) -> None:
     """
-    Forward bus events to the client.
+    Forward bus events to the client until it goes away.
 
     Args:
         websocket: Client connection.
@@ -88,23 +111,91 @@ async def _pump_events(websocket: WebSocket, subscription: Subscription, state: 
         state: Client subscription state.
     """
 
-    async for event in subscription:
-        if state.wants(event):
-            await websocket.send_text(json.dumps(event.to_message(), default=str))
+    try:
+        async for event in subscription:
+            if state.wants(event):
+                await websocket.send_text(json.dumps(event.to_message(), default=str))
+
+    except (WebSocketDisconnect, RuntimeError):
+        return
 
 
-async def _read_commands(websocket: WebSocket, state: ClientState) -> None:
+def context_reply(type: str, data: dict) -> dict:
+    """
+    A reply to a context message.
+    """
+
+    return {'type': type, 'vault_id': None, 'data': data}
+
+
+async def apply_context(container: Container, message: dict, size: int) -> dict:
+    """
+    Hand one context message to the Workspace Context Service.
+
+    Args:
+        container: Runtime container.
+        message: Decoded message.
+        size: Size of the raw frame.
+
+    Returns:
+        `context.ack` {status, window, version}, `context.resync` (send
+        a replacement) or `context.error` {code, message, details}.
+    """
+
+    window = message.get('window') if isinstance(message.get('window'), str) else None
+
+    if size > MAX_FRAME_BYTES:
+        return context_reply('context.error', {'window': window, 'code': 'invalid_value', 'message': f'Context messages are at most {MAX_FRAME_BYTES} bytes', 'details': None})
+
+    try:
+        op = ContextOp.model_validate(message)
+
+        async with container.session_factory() as session:
+            result = await container.bridge.services(session).context.apply(op)
+
+    except ValidationError as error:
+        details = error.errors(include_url=False, include_input=False, include_context=False)
+        return context_reply('context.error', {'window': window, 'code': 'invalid_value', 'message': 'The context is not valid', 'details': details})
+
+    except PhantomError as error:
+        return context_reply('context.error', {'window': window, 'code': error.code, 'message': error.message, 'details': error.details})
+
+    except SQLAlchemyError:
+        return context_reply('context.error', {'window': window, 'code': 'unavailable', 'message': 'The context could not be stored', 'details': None})
+
+    return context_reply('context.resync' if result['status'] == 'resync' else 'context.ack', result)
+
+
+async def _read_commands(websocket: WebSocket, state: ClientState, container: Container) -> None:
     """
     Apply client commands until the client disconnects.
 
     Args:
         websocket: Client connection.
         state: Client subscription state.
+        container: Runtime container.
+    """
+
+    try:
+        await _command_loop(websocket, state, container)
+
+    except (WebSocketDisconnect, RuntimeError):
+        return
+
+
+async def _command_loop(websocket: WebSocket, state: ClientState, container: Container) -> None:
+    """
+    Read and answer client commands.
+
+    Raises:
+        WebSocketDisconnect: The client closed the connection.
     """
 
     while True:
+        raw = await websocket.receive_text()
+
         try:
-            message = json.loads(await websocket.receive_text())
+            message = json.loads(raw)
 
         except (ValueError, TypeError):
             continue
@@ -120,6 +211,12 @@ async def _read_commands(websocket: WebSocket, state: ClientState) -> None:
 
         elif message.get('op') == 'ping':
             await websocket.send_json({'type': 'pong', 'vault_id': None, 'data': {}})
+
+        elif message.get('op') == 'context':
+            with anyio.CancelScope(shield=True):
+                reply = await apply_context(container, message, len(raw))
+
+            await websocket.send_json(reply)
 
 
 @router.websocket('/ws')
@@ -149,19 +246,21 @@ async def realtime(websocket: WebSocket) -> None:
         'data':     {'version': container.settings.VERSION},
     })
 
-    pump = asyncio.create_task(_pump_events(websocket, subscription, state))
-    reader = asyncio.create_task(_read_commands(websocket, state))
-
     try:
-        await asyncio.wait({pump, reader}, return_when=asyncio.FIRST_COMPLETED)
+        async with anyio.create_task_group() as group:
+            async def pump() -> None:
+                """
+                Forward events; a failed send ends the connection.
+                """
 
-    except WebSocketDisconnect:
-        pass
+                await _pump_events(websocket, subscription, state)
+                group.cancel_scope.cancel()
+
+            group.start_soon(pump)
+
+            await _read_commands(websocket, state, container)
+
+            group.cancel_scope.cancel()
 
     finally:
         subscription.close()
-
-        for task in (pump, reader):
-            task.cancel()
-
-        await asyncio.gather(pump, reader, return_exceptions=True)

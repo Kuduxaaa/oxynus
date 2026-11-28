@@ -3,7 +3,7 @@ Runtime container.
 
 Holds the long-lived components of a running workstation (event bus, scan
 runner, proxy runtime, Intruder executor, Repeater sends in flight,
-engine registry) and manages their lifecycle. One container is created
+engine registry, agent runtime, Agent Bridge) and manages their lifecycle. One container is created
 per application instance, which keeps tests isolated and avoids
 module-level singletons.
 """
@@ -18,6 +18,7 @@ from app.core.proxy.config import ProxySettings
 from app.engines import engine_registry
 from app.engines.registry import EngineRegistry
 from app.runtime.agents import AgentRuntime
+from app.runtime.bridge import BridgeRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
@@ -41,6 +42,7 @@ class Container:
         intruder: Intruder executor.
         repeater: Repeater sends in flight.
         agents: Token pepper, MCP authentication mode, open agent streams.
+        bridge: Agent Bridge recovery, sweeps and in-memory state.
     """
 
     settings:        Settings
@@ -52,6 +54,7 @@ class Container:
     intruder:        IntruderRuntime
     repeater:        RepeaterRuntime
     agents:          AgentRuntime
+    bridge:          BridgeRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -97,6 +100,8 @@ class Container:
             api_prefix      = settings.API_V1_PREFIX,
         )
 
+        agents = AgentRuntime(settings)
+
         return cls(
             settings        = settings,
             session_factory = session_factory,
@@ -106,7 +111,8 @@ class Container:
             proxy           = proxy,
             intruder        = intruder,
             repeater        = RepeaterRuntime(settings.API_V1_PREFIX),
-            agents          = AgentRuntime(settings),
+            agents          = agents,
+            bridge          = BridgeRuntime(session_factory, bus, agents),
         )
 
     async def start(self) -> None:
@@ -123,12 +129,14 @@ class Container:
         await self.runner.start()
         await self.proxy.open()
         await self.intruder.recover()
+        await self.bridge.start()
 
     async def stop(self) -> None:
         """
         Stop background components.
         """
 
+        await self.bridge.stop()
         await self.repeater.close()
         await self.intruder.close()
         await self.proxy.close()

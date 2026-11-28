@@ -28,6 +28,7 @@ Each model is marked with how it is exposed today:
 | [Note, NoteFolder, NoteRevision, NoteLink](#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/vaults/{id}/notes` ([notes.md](notes.md)) |
 | Comparison | `comparisons` | API: `/vaults/{id}/comparisons` ([comparer.md](comparer.md)) |
 | [AgentToken, Agent, AgentAudit](#agenttoken-agent-agentaudit) | `agent_tokens`, `agent_token_vaults`, `agents`, `agent_audit` | API: `/connections/...` (user only; [agent-authentication.md](agent-authentication.md)) |
+| [Agent Bridge models](#agent-bridge-models) | `agent_conversations`, `agent_messages`, `agent_tasks`, `agent_approvals`, `agent_events`, `workspace_contexts` | API: `/bridge/...` (agents with `bridge` grants and the user; [agent-protocol.md](agent-protocol.md)) |
 | [SystemConfig](#systemconfig) | `system_configs` | Not in the schema: no migration creates the table |
 
 ---
@@ -597,6 +598,58 @@ the newest 20 000 rows and 90 days.
 
 ---
 
+## Agent Bridge models
+
+**Files:** `bridge.py`, `bridge_work.py`, `bridge_events.py` · **Migration:**
+`d8f2a6c4e1b9` (additive) · **Exposure:** REST `/api/v1/bridge/...`, MCP
+inbox tools ([agent-protocol.md](agent-protocol.md))
+
+`AgentConversation` (`agent_conversations`): `vault_id` (`CASCADE`),
+`title` (200), `agent_id` (FK `agents`, `SET NULL`) or `provider_id`
+(String 64, Phase D), `pinned`, `archived_at`, `share_context` (default
+true; false for agent-opened), `created_by_kind` / `created_by_agent_id`,
+`last_seq` (incremented with each message), `last_event_id`,
+`last_message_at`. Indexes `(vault_id, archived_at, last_message_at)`,
+`(agent_id, vault_id)`.
+
+`AgentMessage` (`agent_messages`): `conversation_id` (`CASCADE`),
+`vault_id`, `seq`, `sender_kind` (`user`, `agent`, `provider`,
+`system`), `sender_agent_id`, `sender_key` (`user`, `agent:<id>`,
+`provider:<id>`), `type`, `content` (Text, 64 000 characters), `refs`
+(JSON references), `task_id` (`SET NULL`), `delivery` (`queued`,
+`delivered`, `failed`), `failed_reason`, `delivered_at`, `failed_at`,
+`attempts`, `streaming`, `completed_at`, `idempotency_key` (128).
+Unique `(conversation_id, seq)` and `(conversation_id, sender_key,
+idempotency_key)`; index `(delivery, conversation_id)`.
+
+`AgentTask` (`agent_tasks`): `vault_id`, `conversation_id` (`SET NULL`),
+`requested_by_kind` / `requested_by_agent_id`, `assigned_agent_id`,
+`action` (200), `instructions` (20 000), `context_refs`, `state`
+(`app/core/bridge/tasks.py`), `state_reason`, `progress` (`{percent,
+text}`), `result_text`, `result_refs`, `error` (`{code, message}`),
+`attempts`, `max_attempts`, `lease_id` (32 hex), `lease_expires_at`,
+`deadline_at`, `sensitive`, `started_at`, `completed_at`,
+`cancel_requested_at`. Indexes `(vault_id, state)`, `(assigned_agent_id,
+state)`, `(state, lease_expires_at)`.
+
+`AgentApproval` (`agent_approvals`): `vault_id`, `conversation_id` and
+`task_id` (`CASCADE`), `message_id` (the request message, `SET NULL`),
+`requested_by_agent_id`, `operation`, `resources`, `grant`, `reason`,
+`state` (`pending`, `approved`, `denied`, `expired`), `expires_at`,
+`decided_at`, `decided_by` (`user`), `note`.
+
+`AgentEvent` (`agent_events`): `id` (AUTOINCREMENT: the resume cursor,
+never reused), `vault_id`, `conversation_id`, `agent_id` (plain ids, no
+foreign keys), `type`, `payload` (ids and small fields), `created_at`.
+Written in the transaction of each change; the newest 50 000 rows and 30
+days are kept. Indexes `(agent_id, id)`, `(created_at)`.
+
+`WorkspaceContextRecord` (`workspace_contexts`): the last workspace context
+of a vault (`vault_id` unique, `CASCADE`), `window`, `version`,
+`context` (references and light summaries), `published_at`.
+
+---
+
 ## SystemConfig
 
 **File:** `system_config.py` · **Table:** `system_configs` · **Exposure:**
@@ -653,12 +706,20 @@ AppSetting   (standalone key/value)
 AgentToken ──┬── agent_token_vaults ── Vault
              ├── Agent
              └── AgentAudit (agent, token SET NULL; vault by id)
+Vault ──┬── AgentConversation ──┬── AgentMessage (seq per conversation)
+        │                       └── (agent SET NULL)
+        ├── AgentTask ── (conversation, agents SET NULL)
+        ├── AgentApproval ── (task, conversation CASCADE)
+        └── WorkspaceContextRecord (one per vault)
+AgentEvent   (vault, conversation, agent by id; ordered log)
 SystemConfig (standalone, not migrated)
 ```
 
 Delete behaviour: deleting a Vault removes its Targets, ProxyFlows,
 Workflows, Notes and note folders (database `CASCADE`). Deleting a Vault also removes its
-assets with their observations, relations, history and sync state.
+assets with their observations, relations, history and sync state, and its
+Bridge conversations, messages, tasks, approvals and saved context (Bridge
+events keep plain ids and age out with retention).
 Deleting a Target removes its Scans and Findings (asset edges to them are
 dropped at the next sync); notes that reference them keep the
 reference, which reads as missing. Deleting a Scan keeps its Findings and

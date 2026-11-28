@@ -62,6 +62,7 @@ EXPECTED_TOOLS = {
     'report_comment_add', 'report_validate', 'report_render',
     'comparison_list', 'comparison_get', 'comparison_create',
     'asset_list', 'asset_search', 'asset_get', 'asset_create', 'asset_graph', 'asset_sync', 'asset_import_preview',
+    'bridge_inbox', 'bridge_reply', 'task_claim', 'task_update', 'workspace_context_get',
 }
 
 

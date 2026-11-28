@@ -85,7 +85,7 @@ def create_app(
         allow_origins     = settings.CORS_ORIGINS,
         allow_credentials = False,
         allow_methods     = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-        allow_headers     = ['Content-Type'],
+        allow_headers     = ['Content-Type', 'Idempotency-Key', 'Last-Event-ID'],
     )
 
     register_error_handlers(app)

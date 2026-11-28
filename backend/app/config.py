@@ -58,6 +58,15 @@ class Settings(BaseSettings):
             with every grant, for local experiments only.
         AGENT_INACTIVE_SECONDS: Seconds without a request after which a
             connected agent is shown as disconnected.
+        BRIDGE_HEARTBEAT_SECONDS: Seconds between keep-alive comments
+            on an idle Bridge event stream.
+        BRIDGE_SWEEP_SECONDS: Seconds between Bridge sweeps (expired
+            leases, deadlines and approvals, event retention, context
+            persistence).
+        BRIDGE_LEASE_SECONDS: Default task lease of a claim.
+        BRIDGE_APPROVAL_MINUTES: Default lifetime of an approval request.
+        BRIDGE_EVENT_RETENTION: Newest Bridge events kept.
+        BRIDGE_EVENT_MAX_DAYS: Bridge events older than this are deleted.
     """
 
     model_config = SettingsConfigDict(
@@ -104,6 +113,13 @@ class Settings(BaseSettings):
     API_HOST: str = '127.0.0.1'
     MCP_AUTH: Literal['token', 'dev'] = Field(default='token', validation_alias=AliasChoices('PHANTOM_MCP_AUTH', 'MCP_AUTH'))
     AGENT_INACTIVE_SECONDS: int = Field(default=300, ge=10, le=86_400)
+
+    BRIDGE_HEARTBEAT_SECONDS: float = Field(default=15.0, gt=0, le=300)
+    BRIDGE_SWEEP_SECONDS: float = Field(default=5.0, gt=0, le=300)
+    BRIDGE_LEASE_SECONDS: int = Field(default=60, ge=1, le=3600)
+    BRIDGE_APPROVAL_MINUTES: int = Field(default=30, ge=1, le=1440)
+    BRIDGE_EVENT_RETENTION: int = Field(default=50_000, ge=100, le=5_000_000)
+    BRIDGE_EVENT_MAX_DAYS: int = Field(default=30, ge=1, le=3650)
 
 
 settings = Settings()

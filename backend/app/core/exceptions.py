@@ -109,6 +109,15 @@ class PermissionDeniedError(PhantomError):
     code = 'permission_denied'
 
 
+class UnsupportedProtocolError(PhantomError):
+    """
+    Raised when a client asks for a protocol version the server does not
+    speak; `details.supported` lists the versions it does.
+    """
+
+    code = 'unsupported_protocol'
+
+
 class AuthenticationError(PhantomError):
     """
     Raised when a credential is missing, malformed, unknown, expired or

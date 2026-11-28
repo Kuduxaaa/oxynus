@@ -1,11 +1,11 @@
 """
 Read-only MCP resources.
 
-`catalog` declares the resources; `registry` holds the registration
-plumbing shared by them.
+`catalog` declares the workstation resources, `bridge` the Bridge inbox;
+`registry` holds the registration plumbing shared by them.
 """
 
-from app.mcp.resources import catalog
+from app.mcp.resources import bridge, catalog
 from app.mcp.toolkit import Toolkit
 
 
@@ -18,3 +18,4 @@ def register_resources(toolkit: Toolkit) -> None:
     """
 
     catalog.register(toolkit)
+    bridge.register(toolkit)

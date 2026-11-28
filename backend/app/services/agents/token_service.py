@@ -6,8 +6,10 @@ refuses requests that carry a bearer token or MCP headers. The plaintext
 of a token is returned by `create` and `rotate` only, once.
 
 Changing a token's grants or vaults, rotating and revoking it close its
-open listen streams; every other MCP request re-authenticates, so the
-change applies to the very next request.
+open listen and Bridge streams and stop its agents' Bridge work (open
+tasks cancelled, pending approvals expired, queued messages failed:
+`app.services.bridge.authorization`); every other request
+re-authenticates, so the change applies to the very next request.
 """
 
 from typing import Any, Dict, List
@@ -19,6 +21,7 @@ from app.schemas.connections import TokenCreate, TokenIssued, TokenRead, TokenUp
 from app.services.agents.access import REVOKED_EVENT, TOKEN_EVENT, refuse_agents
 from app.services.agents.status import utc_now
 from app.services.agents.token_checks import TokenChecks
+from app.services.bridge.authorization import BridgeWithdrawal
 
 
 class TokenService(TokenChecks):
@@ -111,7 +114,13 @@ class TokenService(TokenChecks):
 
         await self.tokens.update(token, changes)
         await self.audit_user('token.update', token.id)
+
+        bridge = await self.withdrawn(token.id) if access_changed else None
+
         await self.commit()
+
+        if bridge is not None:
+            await bridge.publish()
 
         if access_changed:
             self.runtime.streams.close(token_id=token.id, reason='authorization_changed')
@@ -149,11 +158,14 @@ class TokenService(TokenChecks):
         await self.tokens.set_vaults(token.id, set(vault_ids))
         await self.tokens.update(old, {'revoked_at': utc_now(), 'revoked_reason': 'rotated'})
 
+        bridge = await self.withdrawn(old.id)
+
         for agent in await self.agents.of_token(old.id):
             await self.agents.update(agent, {'token_id': token.id})
 
         await self.audit_user('token.rotate', token.id, {'rotated_from': old.id})
         await self.commit()
+        await bridge.publish()
 
         self.runtime.streams.close(token_id=old.id, reason='token_rotated')
 
@@ -174,10 +186,26 @@ class TokenService(TokenChecks):
         if token.revoked_at is None:
             await self.tokens.update(token, {'revoked_at': utc_now(), 'revoked_reason': 'user'})
             await self.audit_user('token.revoke', token.id)
+
+            bridge = await self.withdrawn(token.id)
+
             await self.commit()
+            await bridge.publish()
 
         self.runtime.streams.close(token_id=token.id, reason='token_revoked')
 
         await self.announce(REVOKED_EVENT, {'id': token.id, 'reason': token.revoked_reason})
 
         return await self.token_read(token)
+
+    async def withdrawn(self, token_id: int) -> BridgeWithdrawal:
+        """
+        Stop the Bridge work of a token's agents in the current
+        transaction; publish the result after the commit.
+        """
+
+        bridge = BridgeWithdrawal(self.session, self.bus, self.runtime)
+
+        await bridge.withdraw([agent.id for agent in await self.agents.of_token(token_id)])
+
+        return bridge
