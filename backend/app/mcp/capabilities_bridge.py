@@ -116,7 +116,7 @@ BRIDGE: Tuple[Capability, ...] = (
         notes  = (
             ('rest', 'agents drive the interface over MCP; the user drives it directly'),
             ('mcp', 'delivered, no_window or window_declined; unsaved work saved first'),
-            ('gui', 'ui.action over WS /ws to one window, answered with {"op": "ui.ack"}; per-conversation "Let agents navigate" switch'),
+            ('gui', 'ui.action over WS /ws to one window, answered with {"op": "ui.ack"}; per-conversation Navigate chip in the conversation header'),
         ),
     ),
 )

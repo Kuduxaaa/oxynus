@@ -175,7 +175,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         mcp    = ('flow_list', 'flow_hosts', 'flow_get', 'flow_body', 'flow_clear', 'phantom://vault/{vault_id}/flows/recent'),
         gui    = (
             'proxyApi.flows', 'proxyApi.flow', 'proxyApi.hosts', 'proxyApi.clear',
-            'link:PProxyDetail:/vaults/{}/flows/{}/body/{}',
+            'link:PProxyDetailMessages:/vaults/{}/flows/{}/body/{}',
         ),
         tests  = ('test_proxy_content.py', 'test_mcp.py', 'test_mcp_redaction.py'),
         policy = 'Masked in GUI; MCP redacted by policy; clearing refused for agents',

@@ -6,7 +6,7 @@ Each needs `bridge.execute` and the read grant of what it shows. The
 action goes only to a window that shares context in the agent's
 conversation; the answer says whether it was `delivered`, whether no
 window could take it (`no_window`), or whether the window declined it
-(`window_declined`: the user switched "Let agents navigate" off, or
+(`window_declined`: the user turned Navigate off for the conversation, or
 unsaved work could not be saved first). Nothing is sent, saved or
 deleted on the agent's behalf.
 """
