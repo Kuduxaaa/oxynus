@@ -25,6 +25,7 @@ import { GENERATED_KINDS, SECTION_KINDS } from '@/utils/reports/kinds'
 import type { IssueTarget, SectionIssues } from '@/utils/reports/validation'
 import PReportFindingCard from './PReportFindingCard.vue'
 import PReportIssueList from './PReportIssueList.vue'
+import { isKey } from '@/utils/keys'
 
 interface Props {
   report:  Report
@@ -70,7 +71,7 @@ function open(kindName: string, id: number): void {
 }
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's') {
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && isKey(event, 's')) {
     event.preventDefault()
     void saveNow()
   }

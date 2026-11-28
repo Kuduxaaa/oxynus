@@ -25,6 +25,7 @@ import PNoteMarkdown from './PNoteMarkdown.vue'
 import PNoteRail from './PNoteRail.vue'
 import PNoteTags from './PNoteTags.vue'
 import PNoteLiveEditor from './PNoteLiveEditor.vue'
+import { isKey } from '@/utils/keys'
 
 interface Props {
   note: Note
@@ -66,7 +67,7 @@ function open(kind: string, id: number): void {
 }
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's') {
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && isKey(event, 's')) {
     event.preventDefault()
     void saveNow()
   }

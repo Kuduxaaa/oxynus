@@ -22,6 +22,7 @@ import { usePayloadsStore } from '@/stores/payloads'
 import { payloadItemMenu, type PayloadItemAction } from '@/utils/menus/payloads'
 import { isMenuKey, onMenuKey } from '@/utils/menuKey'
 import { nextSelection, toSelection } from '@/utils/payloads'
+import { isKey } from '@/utils/keys'
 
 interface Props {
   collection: PayloadCollection
@@ -101,7 +102,7 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
 
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+  if ((event.ctrlKey || event.metaKey) && isKey(event, 'a')) {
     event.preventDefault()
     all.value = true
     selected.value = new Set(store.items.map((_item, index) => index))

@@ -13,6 +13,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import { useNoteFoldersStore } from '@/stores/noteFolders'
 import { useNotesStore } from '@/stores/notes'
 import { resultLine } from '@/utils/notes/listView'
+import { isKey } from '@/utils/keys'
 
 interface Props {
   count: number
@@ -75,7 +76,7 @@ function editable(target: EventTarget | null): boolean {
 }
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  const shortcut = (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'f'
+  const shortcut = (event.ctrlKey || event.metaKey) && event.shiftKey && isKey(event, 'f')
   const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !editable(event.target)
 
   if (shortcut || slash) {

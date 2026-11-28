@@ -60,6 +60,7 @@ import PMessageMeta from './PMessageMeta.vue'
 import PMessageParts from './PMessageParts.vue'
 import PMessagePreview from './PMessagePreview.vue'
 import PMessageToolbar from './PMessageToolbar.vue'
+import { isKey } from '@/utils/keys'
 
 interface Props {
   head?:        string
@@ -119,7 +120,7 @@ function onKey(event: KeyboardEvent): void {
     view.find.clearAgent()
   }
 
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && view.codeMode.value && !props.editable) {
+  if ((event.ctrlKey || event.metaKey) && isKey(event, 'f') && view.codeMode.value && !props.editable) {
     event.preventDefault()
     view.openFind()
   }

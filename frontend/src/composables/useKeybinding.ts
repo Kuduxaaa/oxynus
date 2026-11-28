@@ -2,10 +2,12 @@
  * Bind a keyboard shortcut for the lifetime of the calling component.
  *
  * The handler receives the original `KeyboardEvent` and is responsible for
- * `preventDefault` if needed.
+ * `preventDefault` if needed. Keys match in every keyboard layout
+ * (`utils/keys.ts`), so Ctrl+K works with a Georgian layout too.
  */
 
 import { onMounted, onBeforeUnmount } from 'vue'
+import { isKey } from '@/utils/keys'
 
 export interface KeybindingOptions {
   meta?: boolean
@@ -16,7 +18,7 @@ export interface KeybindingOptions {
 }
 
 function matches(event: KeyboardEvent, key: string, opts: KeybindingOptions): boolean {
-  if (event.key.toLowerCase() !== key.toLowerCase()) return false
+  if (!isKey(event, key)) return false
   if (opts.meta && !event.metaKey) return false
   if (opts.ctrl && !event.ctrlKey) return false
   if (opts.metaOrCtrl && !(event.metaKey || event.ctrlKey)) return false
