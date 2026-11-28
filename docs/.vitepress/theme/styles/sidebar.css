@@ -1,0 +1,88 @@
+/**
+ * Sidebar: label-style group headings, quiet items and an active item
+ * drawn as a raised row with a short vermillion mark.
+ */
+
+.VPSidebar {
+  border-right: 1px solid var(--k-line);
+  padding-top: 20px;
+}
+
+.VPSidebar .curtain {
+  background: var(--k-bg);
+}
+
+.VPSidebarItem.level-0 {
+  padding-bottom: 18px;
+}
+
+.VPSidebarItem.level-0 > .item > .text,
+.VPSidebarItem.level-0 > .item > .link > .text {
+  font-family: var(--k-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--k-tracking-label);
+  text-transform: uppercase;
+  color: var(--k-fg-faint);
+}
+
+.VPSidebarItem.level-0.collapsible > .item:hover > .text {
+  color: var(--k-fg-muted);
+}
+
+.VPSidebarItem.level-0 > .item .caret {
+  color: var(--k-fg-faint);
+}
+
+.VPSidebarItem.level-1 > .item {
+  position: relative;
+  margin-left: -10px;
+  padding-left: 10px;
+  border-radius: var(--k-r-1);
+  transition: background-color var(--k-dur-fast) var(--k-ease);
+}
+
+.VPSidebarItem.level-1 > .item:hover {
+  background: var(--k-hover);
+}
+
+.VPSidebarItem.level-1 .text {
+  padding: 5px 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 22px;
+  color: var(--k-fg-muted);
+}
+
+.VPSidebarItem.level-1 > .item:hover .text {
+  color: var(--k-fg);
+}
+
+.VPSidebarItem.level-1.is-active > .item {
+  background: var(--k-active);
+}
+
+.VPSidebar .VPSidebarItem.level-1.is-active > .item .link > .text,
+.VPSidebar .VPSidebarItem.level-1.is-active > .item .text {
+  color: var(--k-fg);
+  font-weight: 500;
+}
+
+.VPSidebarItem.level-1 > .item > .indicator {
+  display: none;
+}
+
+.VPSidebarItem.level-1.is-active > .item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: var(--k-r-full);
+  background: var(--k-accent);
+}
+
+.VPSidebarItem .items {
+  border-left: none;
+}

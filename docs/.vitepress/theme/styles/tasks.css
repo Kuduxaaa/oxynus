@@ -1,0 +1,233 @@
+/**
+ * Task rendering: the check (filled for done, accent ring for in
+ * progress, faint ring for planned), the "In progress" chip, the quieter
+ * delivery note, commit chips, explorer rows, and shell prompts drawn as
+ * pseudo-elements so they never reach the clipboard.
+ */
+
+.vp-doc ul.kuro-tasks {
+  padding-left: 0;
+  list-style: none;
+}
+
+.vp-doc li.kuro-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--k-line-soft);
+}
+
+.vp-doc li.kuro-task:last-child {
+  border-bottom: none;
+}
+
+.vp-doc li.kuro-task > p {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.kuro-task__check {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--k-line-strong);
+}
+
+li.kuro-task.is-done .kuro-task__check,
+.kuro-row.is-done > .kuro-task__check {
+  background: var(--k-status-done);
+  box-shadow: none;
+}
+
+li.kuro-task.is-done .kuro-task__check::after,
+.kuro-row.is-done > .kuro-task__check::after {
+  content: '';
+  position: absolute;
+  left: 5.5px;
+  top: 2.5px;
+  width: 4px;
+  height: 8px;
+  border-right: 2px solid var(--k-bg);
+  border-bottom: 2px solid var(--k-bg);
+  transform: rotate(45deg);
+}
+
+li.kuro-task.is-progress .kuro-task__check,
+.kuro-row.is-progress > .kuro-task__check {
+  border-radius: var(--k-r-full);
+  box-shadow: inset 0 0 0 1.5px var(--k-status-progress);
+}
+
+li.kuro-task.is-progress .kuro-task__check::after,
+.kuro-row.is-progress > .kuro-task__check::after {
+  content: '';
+  position: absolute;
+  inset: 4.5px;
+  border-radius: var(--k-r-full);
+  background: var(--k-status-progress);
+}
+
+li.kuro-task.is-planned .kuro-task__check,
+.kuro-row.is-planned > .kuro-task__check {
+  border-radius: var(--k-r-full);
+}
+
+.kuro-task__body {
+  display: block;
+  min-width: 0;
+}
+
+.kuro-task__text {
+  color: var(--k-fg);
+}
+
+.is-done .kuro-task__text {
+  color: var(--k-fg-muted);
+}
+
+.kuro-task__chip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px;
+  border: 1px solid var(--k-accent-strong);
+  border-radius: var(--k-r-full);
+  background: var(--k-accent-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  vertical-align: 2px;
+  color: var(--k-accent);
+  white-space: nowrap;
+}
+
+.kuro-task__note {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--k-fg-faint);
+}
+
+.kuro-task__note strong,
+.kuro-task__note em {
+  color: var(--k-fg-subtle);
+  font-style: normal;
+}
+
+.vp-doc .kuro-task__note :not(pre) > code,
+.vp-doc .kuro-task__note code {
+  font-size: 0.92em;
+  color: var(--k-fg-subtle);
+  background: transparent;
+}
+
+.kuro-commit {
+  display: inline-flex;
+  vertical-align: 1px;
+  text-decoration: none;
+}
+
+.kuro-commit code,
+.vp-doc a.kuro-commit > code {
+  padding: 0 6px;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-r-1);
+  background: var(--k-surface);
+  font-family: var(--k-font-mono);
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--k-fg-muted);
+  transition:
+    color var(--k-dur-fast) var(--k-ease),
+    border-color var(--k-dur-fast) var(--k-ease);
+}
+
+.kuro-commit:hover code,
+.vp-doc a.kuro-commit:hover > code {
+  border-color: var(--k-accent-strong);
+  color: var(--k-accent);
+}
+
+.vp-doc a.kuro-commit:hover {
+  text-decoration: none;
+}
+
+.kuro-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kuro-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--k-line-soft);
+}
+
+.kuro-row:last-child {
+  border-bottom: none;
+}
+
+.kuro-explorer .kuro-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.kuro-row__body {
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--k-fg);
+}
+
+.kuro-row.is-done .kuro-row__text {
+  color: var(--k-fg-muted);
+}
+
+.kuro-row__tag {
+  margin-right: 8px;
+  font-family: var(--k-font-mono);
+  font-size: 11.5px;
+  color: var(--k-fg-faint);
+}
+
+.kuro-row__commits {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.kuro-row__more {
+  font-family: var(--k-font-mono);
+  font-size: 11px;
+  color: var(--k-fg-faint);
+}
+
+.kuro-runs code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--k-surface-2);
+  font-family: var(--k-font-mono);
+  font-size: 0.88em;
+}
+
+.vp-doc .line.has-prompt::before {
+  content: attr(data-prompt) ' ';
+  color: var(--k-fg-faint);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}

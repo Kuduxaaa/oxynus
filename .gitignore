@@ -216,3 +216,8 @@ __marimo__/
 .streamlit/secrets.toml
 # AI session memory (local only)
 .ai/
+
+# Documentation site (VitePress)
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/

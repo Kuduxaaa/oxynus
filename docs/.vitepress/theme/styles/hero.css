@@ -1,0 +1,126 @@
+/**
+ * Home hero: left aligned Syne heading with the quick start console
+ * beside it on wide screens and below it on narrow ones.
+ */
+
+.VPHome .VPHero {
+  padding-bottom: 72px;
+}
+
+.VPHome .VPHero .container,
+.VPHome .VPHero.has-image .container {
+  gap: 56px;
+  text-align: left;
+}
+
+.VPHome .VPHero.has-image .name,
+.VPHome .VPHero.has-image .text,
+.VPHome .VPHero.has-image .tagline {
+  margin: 0;
+}
+
+.VPHome .VPHero.has-image .actions {
+  justify-content: flex-start;
+}
+
+.VPHome .VPHero .name,
+.VPHome .VPHero .text {
+  font-family: var(--k-font-display);
+  font-weight: 700;
+  letter-spacing: var(--k-tracking-tighter);
+}
+
+.VPHome .VPHero .name {
+  max-width: none;
+  color: var(--k-fg);
+  -webkit-text-fill-color: var(--k-fg);
+}
+
+.VPHome .VPHero .text {
+  color: var(--k-fg-faint);
+  font-weight: 600;
+}
+
+.VPHome .VPHero .tagline {
+  max-width: 460px;
+  padding-top: 20px;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--k-fg-muted);
+}
+
+.VPHome .VPHero .actions {
+  padding-top: 32px;
+}
+
+.VPHome .VPHero .VPButton {
+  border-radius: var(--k-r-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.VPHome .VPHero .VPButton.medium {
+  padding: 0 18px;
+  line-height: 40px;
+}
+
+.VPHome .VPHero .image {
+  order: 3;
+  margin: 0;
+}
+
+.VPHome .VPHero .image-container {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  transform: none;
+}
+
+.VPHome .VPHero .image-bg {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .VPHome .VPHero .main {
+    width: 50%;
+  }
+
+  .VPHome .VPHero .image {
+    order: 2;
+    display: flex;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .VPHome .VPHero .name,
+  .VPHome .VPHero .text {
+    font-size: 54px;
+    line-height: 60px;
+  }
+}
+
+.kuro-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.kuro-hero-eyebrow__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--k-r-full);
+  background: var(--k-accent);
+}
+
+.kuro-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--k-tracking-label);
+  text-transform: uppercase;
+  color: var(--k-fg-faint);
+}

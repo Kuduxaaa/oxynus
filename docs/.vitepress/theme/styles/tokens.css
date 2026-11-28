@@ -1,0 +1,84 @@
+/**
+ * Kuro tokens, from frontend/src/styles/tokens.css.
+ *
+ * The subset the documentation uses, under a `--k-` prefix so they never
+ * collide with VitePress variables. vars.css maps them onto the theme.
+ */
+
+:root {
+  --k-font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --k-font-display: 'Syne', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+  --k-font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --k-tracking-label: 0.08em;
+  --k-tracking-tight: -0.01em;
+  --k-tracking-tighter: -0.02em;
+
+  --k-r-1: 6px;
+  --k-r-2: 8px;
+  --k-r-3: 10px;
+  --k-r-4: 14px;
+  --k-r-full: 999px;
+
+  --k-ease: cubic-bezier(0.2, 0, 0, 1);
+  --k-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --k-dur-fast: 120ms;
+  --k-dur: 180ms;
+
+  --k-bg: #000000;
+  --k-bg-elev: #0d0d0d;
+  --k-bg-sunken: #080808;
+  --k-surface: #0d0d0d;
+  --k-surface-2: #161616;
+  --k-surface-3: #1c1c1c;
+  --k-code-ground: #0a0a0a;
+  --k-code-inline: #e6d9cf;
+
+  --k-line: rgba(255, 255, 255, 0.07);
+  --k-line-soft: rgba(255, 255, 255, 0.04);
+  --k-line-strong: rgba(255, 255, 255, 0.12);
+  --k-edge: rgba(255, 255, 255, 0.09);
+
+  --k-fg: #ededed;
+  --k-fg-muted: #a3a3a3;
+  --k-fg-subtle: #969696;
+  --k-fg-faint: #858585;
+
+  --k-accent: #f0553a;
+  --k-accent-hover: #ff6b4f;
+  --k-accent-soft: rgba(240, 85, 58, 0.13);
+  --k-accent-strong: rgba(240, 85, 58, 0.24);
+  --k-accent-solid: #cf4028;
+  --k-accent-solid-hover: #c33a23;
+
+  --k-ok: #86c79a;
+  --k-ok-soft: rgba(134, 199, 154, 0.1);
+  --k-ok-line: rgba(134, 199, 154, 0.26);
+  --k-warn: #e4a957;
+  --k-warn-soft: rgba(228, 169, 87, 0.1);
+  --k-warn-line: rgba(228, 169, 87, 0.26);
+  --k-err: #f07a66;
+  --k-err-soft: rgba(240, 122, 102, 0.1);
+  --k-err-line: rgba(240, 122, 102, 0.26);
+  --k-info: #b4a5e6;
+  --k-info-soft: rgba(180, 165, 230, 0.1);
+  --k-info-line: rgba(180, 165, 230, 0.26);
+
+  --k-status-done: var(--k-ok);
+  --k-status-progress: var(--k-accent);
+  --k-status-planned: rgba(255, 255, 255, 0.1);
+  --k-track: rgba(255, 255, 255, 0.06);
+
+  --k-selection: rgba(240, 85, 58, 0.28);
+  --k-hover: rgba(255, 255, 255, 0.04);
+  --k-active: rgba(255, 255, 255, 0.07);
+  --k-focus: rgba(240, 85, 58, 0.8);
+
+  --k-floating: #121212;
+  --k-shadow-floating:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 30px 80px rgba(0, 0, 0, 0.65),
+    0 8px 24px rgba(0, 0, 0, 0.4);
+  --k-shadow-2: 0 0 0 1px var(--k-edge), 0 8px 24px rgba(0, 0, 0, 0.45);
+}

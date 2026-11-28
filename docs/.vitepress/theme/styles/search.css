@@ -1,0 +1,90 @@
+/**
+ * Search: the navbar trigger as a quiet field, the dialog as a floating
+ * sheet over a blurred backdrop.
+ */
+
+.DocSearch-Button {
+  height: 34px;
+  border: 1px solid var(--k-line-strong);
+  border-radius: var(--k-r-2);
+  background: var(--k-surface);
+  transition: border-color var(--k-dur-fast) var(--k-ease);
+}
+
+.DocSearch-Button:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--k-surface);
+}
+
+@media (min-width: 768px) {
+  .DocSearch-Button {
+    min-width: 200px;
+    padding: 0 8px 0 10px;
+  }
+}
+
+.DocSearch-Button .DocSearch-Search-Icon {
+  width: 14px;
+  height: 14px;
+  color: var(--k-fg-faint);
+}
+
+.DocSearch-Button .DocSearch-Button-Placeholder {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--k-fg-faint);
+}
+
+.DocSearch-Button .DocSearch-Button-Keys {
+  min-width: auto;
+}
+
+.DocSearch-Button .DocSearch-Button-Key {
+  border: 1px solid var(--k-line-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--k-fg-faint);
+  font-family: var(--k-font-mono);
+}
+
+.VPLocalSearchBox .backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.VPLocalSearchBox .shell {
+  border: 1px solid var(--k-line-strong);
+  border-radius: var(--k-r-4);
+  box-shadow: var(--k-shadow-floating);
+}
+
+.VPLocalSearchBox .search-bar {
+  border: 1px solid var(--k-line-strong);
+  border-radius: var(--k-r-2);
+  background: var(--k-bg-sunken);
+}
+
+.VPLocalSearchBox .search-bar:focus-within {
+  border-color: var(--k-accent);
+}
+
+.VPLocalSearchBox .search-input {
+  font-size: 14px;
+}
+
+.VPLocalSearchBox .result {
+  border-radius: var(--k-r-2);
+  border-width: 1px;
+}
+
+.VPLocalSearchBox .titles {
+  font-size: 13.5px;
+}
+
+.VPLocalSearchBox .search-keyboard-shortcuts kbd {
+  border-color: var(--k-line-strong);
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+}

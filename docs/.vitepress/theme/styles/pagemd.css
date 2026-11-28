@@ -1,0 +1,56 @@
+/**
+ * "View as Markdown" actions above the doc footer: a quiet row of text
+ * buttons separated by hairlines.
+ */
+
+.kuro-pagemd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 48px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--k-line);
+}
+
+.kuro-pagemd__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--k-r-1);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--k-fg-faint);
+  text-decoration: none;
+  transition:
+    color var(--k-dur-fast) var(--k-ease),
+    background-color var(--k-dur-fast) var(--k-ease);
+}
+
+.kuro-pagemd__action:first-child {
+  margin-left: -10px;
+}
+
+.kuro-pagemd__action:hover {
+  color: var(--k-fg);
+  background: var(--k-hover);
+}
+
+.kuro-pagemd__action.is-quiet {
+  margin-left: auto;
+  font-family: var(--k-font-mono);
+  font-size: 11.5px;
+}
+
+.kuro-pagemd__glyph {
+  padding: 0 4px;
+  border: 1px solid var(--k-line-strong);
+  border-radius: 4px;
+  font-family: var(--k-font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 15px;
+  letter-spacing: 0.04em;
+}

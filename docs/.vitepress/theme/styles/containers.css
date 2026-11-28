@@ -1,0 +1,84 @@
+/**
+ * Custom containers (tip, info, warning, danger, details): a hairline
+ * frame, a faint wash of the status colour and a coloured label.
+ */
+
+.vp-doc .custom-block {
+  margin: 20px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--k-line);
+  border-left-width: 2px;
+  border-radius: var(--k-r-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.vp-doc .custom-block p {
+  color: var(--k-fg);
+}
+
+.vp-doc .custom-block .custom-block-title {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--k-tracking-label);
+  text-transform: uppercase;
+}
+
+.vp-doc .custom-block.info,
+.vp-doc .custom-block.note {
+  border-left-color: var(--k-fg-faint);
+  background: var(--k-line-soft);
+}
+
+.vp-doc .custom-block.info .custom-block-title,
+.vp-doc .custom-block.note .custom-block-title {
+  color: var(--k-fg-muted);
+}
+
+.vp-doc .custom-block.tip {
+  border-left-color: var(--k-ok);
+  background: var(--k-ok-soft);
+}
+
+.vp-doc .custom-block.tip .custom-block-title {
+  color: var(--k-ok);
+}
+
+.vp-doc .custom-block.important {
+  border-left-color: var(--k-info);
+  background: var(--k-info-soft);
+}
+
+.vp-doc .custom-block.important .custom-block-title {
+  color: var(--k-info);
+}
+
+.vp-doc .custom-block.warning {
+  border-left-color: var(--k-warn);
+  background: var(--k-warn-soft);
+}
+
+.vp-doc .custom-block.warning .custom-block-title {
+  color: var(--k-warn);
+}
+
+.vp-doc .custom-block.danger,
+.vp-doc .custom-block.caution {
+  border-left-color: var(--k-err);
+  background: var(--k-err-soft);
+}
+
+.vp-doc .custom-block.danger .custom-block-title,
+.vp-doc .custom-block.caution .custom-block-title {
+  color: var(--k-err);
+}
+
+.vp-doc .custom-block.details {
+  border-left-color: var(--k-line-strong);
+  background: var(--k-surface);
+}
+
+.vp-doc .custom-block :not(pre) > code {
+  background: rgba(255, 255, 255, 0.05);
+}
