@@ -46,6 +46,7 @@ function errorOf(id: number): string | null {
       @cancel-rename="tabs.renamingId.value = null"
       @duplicate="tabs.duplicate"
       @close="tabs.close"
+      @reopen="tabs.reopen()"
       @move="tabs.move"
     />
 

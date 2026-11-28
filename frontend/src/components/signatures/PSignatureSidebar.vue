@@ -2,15 +2,16 @@
 /**
  * Signature catalogue: search by name, id or tag, a filter (all, active,
  * custom) with counts, and the matching signatures grouped by category
- * with their severity and an "off" mark when disabled.
+ * with their severity and an "off" mark when disabled. Each row has a
+ * right-click menu (`PSignatureNavRow`).
  */
 
 import PFilterChip from '@/components/atoms/PFilterChip.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
 import PSearchInput from '@/components/atoms/PSearchInput.vue'
-import PNavRow from '@/components/molecules/PNavRow.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import PSignatureNavRow from './PSignatureNavRow.vue'
 import { useSignatureList, type SignatureFilter } from '@/composables/useSignatureList'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
@@ -61,22 +62,7 @@ const { query, filter, counts, groups, shown } = useSignatureList()
         <span>{{ group.items.length }}</span>
       </h3>
 
-      <PNavRow
-        v-for="item in group.items"
-        :key="item.id"
-        :active="item.id === templates.activeId"
-        :label="item.name"
-        :sub="item.signature_id"
-        :class="{ 'is-off': !item.is_active }"
-        @click="emit('select', item.id)"
-      >
-        <template #leading>
-          <span class="p-sig-side__sev" :style="{ background: `var(--sev-${item.severity})` }" :title="item.severity" />
-        </template>
-        <template v-if="!item.is_active" #trailing>
-          <span class="p-sig-side__off">Off</span>
-        </template>
-      </PNavRow>
+      <PSignatureNavRow v-for="item in group.items" :key="item.id" :template="item" :active="item.id === templates.activeId" @select="(id: string) => emit('select', id)" />
     </section>
   </PSecondaryNav>
 </template>
@@ -138,22 +124,5 @@ const { query, filter, counts, groups, shown } = useSignatureList()
 .p-sig-side__group h3 span:last-child {
   font-family: var(--font-mono);
   letter-spacing: 0;
-}
-
-.p-sig-side__sev {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.p-sig-side__group :deep(.is-off) {
-  opacity: 0.55;
-}
-
-.p-sig-side__off {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--fg-faint);
 }
 </style>

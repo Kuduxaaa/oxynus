@@ -2,7 +2,8 @@
 /**
  * Scans: the vault's scan history, and the active scan's progress and
  * live log. Everything comes from the scans store, which merges the API
- * backfill with realtime events.
+ * backfill with realtime events. Each history row has a right-click
+ * menu (`PScanRowMenu`).
  */
 
 import { computed, onMounted, watch } from 'vue'
@@ -17,6 +18,7 @@ import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PScanHero from '@/components/scans/PScanHero.vue'
 import PScanLog from '@/components/scans/PScanLog.vue'
 import PScanProgress from '@/components/scans/PScanProgress.vue'
+import PScanRowMenu from '@/components/scans/PScanRowMenu.vue'
 import { LIVE, useScanView } from '@/composables/useScanView'
 import { useScansStore } from '@/stores/scans'
 import { useTargetsStore } from '@/stores/targets'
@@ -80,19 +82,20 @@ onMounted(() => {
 
 <template>
   <PSecondaryNav title="Scan history" :footer="footer">
-    <PNavRow
-      v-for="item in scans.items"
-      :key="item.id"
-      :active="item.id === scans.activeId"
-      :label="`${item.target_identifier || 'target'} · #${item.id}`"
-      :sub="historySub(item)"
-      @click="select(item.id)"
-    >
-      <template #leading>
-        <PRunningPulse v-if="LIVE.includes(item.status)" :paused="item.status === 'QUEUED'" />
-        <PIcon v-else :name="STATUS_ICON[item.status] ?? 'dot'" :size="12" />
-      </template>
-    </PNavRow>
+    <PScanRowMenu v-for="item in scans.items" :key="item.id" v-slot="{ onKey }" :scan="item" :height="44" @open="select(item.id)">
+      <PNavRow
+        :active="item.id === scans.activeId"
+        :label="`${item.target_identifier || 'target'} · #${item.id}`"
+        :sub="historySub(item)"
+        @click="select(item.id)"
+        @keydown="onKey"
+      >
+        <template #leading>
+          <PRunningPulse v-if="LIVE.includes(item.status)" :paused="item.status === 'QUEUED'" />
+          <PIcon v-else :name="STATUS_ICON[item.status] ?? 'dot'" :size="12" />
+        </template>
+      </PNavRow>
+    </PScanRowMenu>
   </PSecondaryNav>
 
   <PMainPanel>

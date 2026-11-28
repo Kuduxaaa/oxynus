@@ -24,7 +24,7 @@ export interface FlowActions {
   addToScope:      (host: string) => Promise<void>
   excludeHost:     (host: string) => Promise<void>
   removeFromScope: (host: string) => Promise<void>
-  scanHost:        (entry: ProxyEntry) => Promise<void>
+  scanHost:        (entry: Pick<ProxyEntry, 'host'>) => Promise<void>
 }
 
 type ScopeLists = { in: string[]; out: string[] }
@@ -135,7 +135,7 @@ export function useFlowActions(): FlowActions {
    * Open the scan panel for the request's host, creating the target first
    * when the vault does not have it yet.
    */
-  async function scanHost(entry: ProxyEntry): Promise<void> {
+  async function scanHost(entry: Pick<ProxyEntry, 'host'>): Promise<void> {
     try {
       const existing = targets.items.find((target) => target.identifier === entry.host)
       const target = existing ?? (await targets.create({ identifier: entry.host, target_type: 'WEB' }))

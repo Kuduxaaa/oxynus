@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import type { Target } from '@/types'
+import { targetMenu } from '../menus/target'
+import { grouped, menuIds, noteRef } from '../menus/types'
+import { isMenuKey } from '../menuKey'
+
+function target(over: Partial<Target> = {}): Target {
+  return { id: 4, identifier: 'api.example.org', status: 'ACTIVE', is_wildcard: false, ...over } as Target
+}
+
+describe('menu helpers', () => {
+  it('writes note references', () => {
+    expect(noteRef('finding', 12)).toBe('[[finding:12]]')
+  })
+
+  it('separates groups and drops hidden items and empty groups', () => {
+    const items = grouped<string>([{ id: 'a', label: 'A' }, false], [null], [{ id: 'b', label: 'B' }, { id: 'c', label: 'C' }])
+
+    expect(items.map((item) => [item.id, Boolean(item.separated)])).toEqual([['a', false], ['b', true], ['c', false]])
+  })
+
+  it('lists ids through submenus', () => {
+    expect(menuIds([{ id: 'a', label: 'A', children: [{ id: 'b', label: 'B' }] }, { id: 'c', label: 'C' }])).toEqual(['a', 'b', 'c'])
+  })
+
+  it('recognises the keys that open a context menu', () => {
+    const key = (init: { key: string; shiftKey?: boolean }) => ({ shiftKey: false, ...init }) as KeyboardEvent
+
+    expect(isMenuKey(key({ key: 'F10', shiftKey: true }))).toBe(true)
+    expect(isMenuKey(key({ key: 'ContextMenu' }))).toBe(true)
+    expect(isMenuKey(key({ key: 'F10' }))).toBe(false)
+  })
+})
+
+describe('target menu', () => {
+  it('offers re-scan and the browser only when they apply', () => {
+    expect(menuIds(targetMenu(target(), { scanned: false, openable: false }))).toEqual(['open', 'scan', 'copy', 'link', 'attach', 'archive', 'delete'])
+    expect(menuIds(targetMenu(target(), { scanned: true, openable: true }))).toContain('rescan')
+    expect(menuIds(targetMenu(target(), { scanned: true, openable: true }))).toContain('browse')
+  })
+
+  it('restores an archived target and confirms deletion in the row', () => {
+    const items = targetMenu(target({ status: 'ARCHIVED' }), { scanned: false, openable: false })
+
+    expect(menuIds(items)).toContain('restore')
+    expect(items.at(-1)).toMatchObject({ id: 'delete', danger: true, handoff: true })
+  })
+})

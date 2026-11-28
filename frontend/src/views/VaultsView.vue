@@ -2,7 +2,8 @@
 /**
  * Vaults: the program list, and the overview of the active vault, which
  * is the hub that connects its scope, targets, findings, captured traffic
- * and payloads. Every figure comes from the backend.
+ * and payloads. Every figure comes from the backend. Each vault row has a
+ * right-click menu (`PVaultNavRow`).
  */
 
 import { computed } from 'vue'
@@ -10,13 +11,11 @@ import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
-import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
-import PNavRow from '@/components/molecules/PNavRow.vue'
-import PPlatformGlyph from '@/components/molecules/PPlatformGlyph.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PVaultActivity from '@/components/vaults/PVaultActivity.vue'
 import PVaultHero from '@/components/vaults/PVaultHero.vue'
+import PVaultNavRow from '@/components/vaults/PVaultNavRow.vue'
 import PVaultPulse from '@/components/vaults/PVaultPulse.vue'
 import PVaultScope from '@/components/vaults/PVaultScope.vue'
 import PVaultTraffic from '@/components/vaults/PVaultTraffic.vue'
@@ -48,22 +47,7 @@ const footer = computed<string>(() => {
       </PIconButton>
     </template>
 
-    <PNavRow
-      v-for="vault in vaults.items"
-      :key="vault.id"
-      :active="vault.id === vaults.activeId"
-      :label="vault.name"
-      :sub="vault.target_domain"
-      @click="vaults.setActive(vault.id)"
-    >
-      <template #leading>
-        <PPlatformGlyph :platform="vault.platform" />
-      </template>
-
-      <template v-if="vault.stats.scans_running > 0" #trailing>
-        <PRunningPulse />
-      </template>
-    </PNavRow>
+    <PVaultNavRow v-for="vault in vaults.items" :key="vault.id" :vault="vault" :active="vault.id === vaults.activeId" />
   </PSecondaryNav>
 
   <PMainPanel>

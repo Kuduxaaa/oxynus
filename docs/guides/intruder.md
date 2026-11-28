@@ -257,7 +257,11 @@ Intruder is a Proxy tool next to Repeater (`components/proxy/intruder/`).
   flow with `flow_id` and Auto marking) and of Repeater (the tab's raw
   request, escaped, to the endpoint the tab resolves to). The vault's
   attacks are listed in the Proxy sidebar with a status dot and progress;
-  "Blank attack" starts one from scratch.
+  "Blank attack" starts one from scratch. Right click an attack in the
+  sidebar (or Shift+F10 on it) to open it, rename it in place (F2),
+  duplicate it as a draft, pause, resume or cancel it, copy its link
+  (`[[attack:<id>]]`), attach it to the agent conversation, or delete it
+  after a confirmation in the row (Delete).
 - **Setup (drafts):** the endpoint and the template, with positions
   highlighted in the accent colour. Select text and press `§` (or Add §)
   to mark it; Auto replaces the marks with the backend's suggestions;

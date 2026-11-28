@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Report, ReportView } from '@/api/reportTypes'
 import { useReportExport, type ReportExportKind } from '@/composables/useReportExport'
+import { EXPORT_FORMATS } from '@/utils/reports/kinds'
 import type { IssueTarget } from '@/utils/reports/validation'
 import PReportConfirm from './PReportConfirm.vue'
 
@@ -57,9 +58,7 @@ async function anyway(): Promise<void> {
 
     <DropdownMenuContent align="end" :side-offset="6" class="w-64">
       <DropdownMenuLabel class="p-report-export__label">{{ view === 'executive' ? 'Executive view' : 'Technical view' }}</DropdownMenuLabel>
-      <DropdownMenuItem @select="run('markdown')">Markdown (.md)</DropdownMenuItem>
-      <DropdownMenuItem @select="run('html')">HTML page (.html)</DropdownMenuItem>
-      <DropdownMenuItem @select="run('pdf')">PDF (print dialog)</DropdownMenuItem>
+      <DropdownMenuItem v-for="format in EXPORT_FORMATS" :key="format.kind" @select="run(format.kind)">{{ format.label }}</DropdownMenuItem>
 
       <DropdownMenuSeparator class="bg-hair" />
       <DropdownMenuCheckboxItem v-if="exporter.canReveal.value" v-model="exporter.reveal.value" @select.prevent>Include credentials</DropdownMenuCheckboxItem>

@@ -60,6 +60,10 @@ change is saved on the backend and reaches other windows as an event.
 
 The findings list is ordered most severe first, and can be filtered by
 severity, status and target and searched by title and affected URL.
+Right click a finding row (Findings page or a target's findings, or
+Shift+F10 on it) to open it, set its status or severity, re-test it with a
+new scan, copy its link (`[[finding:id]]`) or URL, attach it to the agent
+conversation, or delete it (Del), confirmed in the row.
 
 ## Evidence
 

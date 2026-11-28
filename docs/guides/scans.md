@@ -67,6 +67,12 @@ again and a scan that was running is failed with the reason. Deleting a scan kee
 
 Pausing and resuming scans is not available.
 
+Right click a scan in the history (or on a target's Scans tab, or
+Shift+F10 on it) to open it, cancel it while it runs, run it again with the
+same engines, show its target, copy its link (`[[scan:id]]`), attach it to
+the agent conversation, or delete it once finished (Del), confirmed in the
+row.
+
 ## Signature library
 
 The **Signatures** page lists the built-in signatures shipped in
@@ -74,6 +80,10 @@ The **Signatures** page lists the built-in signatures shipped in
 change it); your own can be written in the editor, validated by the
 backend parser and enabled or disabled. Only the backend parses and validates signatures, so the
 interface, REST and agents always agree on what is valid.
+
+Right-click a signature in the catalogue (or Shift+F10) to open it,
+duplicate it as a custom copy, enable or disable it, copy its id, or (for
+your own) delete it after a confirmation in the row.
 
 ## REST and MCP
 

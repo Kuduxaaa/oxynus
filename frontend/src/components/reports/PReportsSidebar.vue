@@ -4,15 +4,21 @@
  * "+" for a new report, and the reports grouped by status (Draft, In
  * review, Final) with their template, finding count, open comments and
  * last change. Up/Down move between reports, Enter opens; the down
- * arrow in the search moves into the list.
+ * arrow in the search moves into the list. Each row has a right-click
+ * menu; its exports (technical view) run here, so a refusal because of
+ * blocking errors can offer "Export anyway".
  */
 
 import { computed, ref } from 'vue'
+import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSearchInput from '@/components/atoms/PSearchInput.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import { useReportsStore } from '@/stores/reports'
 import { groupReports } from '@/utils/reports/grouping'
+import type { ReportSummary } from '@/api/reportTypes'
+import { useReportExport, type ReportExportKind } from '@/composables/useReportExport'
+import PReportConfirm from './PReportConfirm.vue'
 import PReportRow from './PReportRow.vue'
 
 const emit = defineEmits<{ new: [] }>()
@@ -25,6 +31,24 @@ const list = ref<HTMLElement | null>(null)
 const groups = computed(() => groupReports(reports.reports, search.value))
 const shown = computed<number>(() => groups.value.reduce((total, group) => total + group.items.length, 0))
 const footer = computed<string>(() => `${reports.reports.length} ${reports.reports.length === 1 ? 'report' : 'reports'}`)
+
+const exporter = useReportExport()
+
+const refused = computed<boolean>({
+  get: () => exporter.refusal.value !== null,
+  set: (open) => !open && (exporter.refusal.value = null),
+})
+
+function exportReport(report: ReportSummary, kind: ReportExportKind): void {
+  void exporter.run(kind, { report, view: 'technical' })
+}
+
+async function anyway(): Promise<void> {
+  const retry = exporter.refusal.value?.retry
+
+  exporter.refusal.value = null
+  await retry?.()
+}
 
 function focusFirst(): void {
   list.value?.querySelector<HTMLButtonElement>('button.p-nav-row')?.focus()
@@ -70,12 +94,24 @@ function focusFirst(): void {
 
           <ul>
             <li v-for="item in group.items" :key="item.id">
-              <PReportRow :report="item" :active="reports.active?.id === item.id" :query="search" @open="reports.open(item.id)" />
+              <PReportRow :report="item" :active="reports.active?.id === item.id" :query="search" @open="reports.open(item.id)" @export="(kind) => exportReport(item, kind)" />
             </li>
           </ul>
         </section>
       </div>
     </div>
+
+    <PReportConfirm
+      v-model:open="refused"
+      title="Export refused"
+      description="The report has blocking problems. Open it to fix them, or export it as it is."
+      :issues="exporter.refusal.value?.errors ?? []"
+    >
+      <template #actions>
+        <PButton variant="ghost" size="md" @click="anyway">Export anyway</PButton>
+        <PButton variant="primary" size="md" @click="refused = false">Close</PButton>
+      </template>
+    </PReportConfirm>
   </PSecondaryNav>
 </template>
 

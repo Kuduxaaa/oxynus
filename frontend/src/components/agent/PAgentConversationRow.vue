@@ -1,18 +1,21 @@
 <script setup lang="ts">
 /**
  * One conversation in the Agent sidebar: title, agent and last activity;
- * right-click to rename in place, pin, archive or restore, and pause or
- * resume context sharing.
+ * right-click (or Shift+F10) to open it, rename it in place (also F2),
+ * pin it, pause or resume context sharing, and archive or restore it
+ * (`conversationMenu`).
  */
 
 import { computed, nextTick, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PNavRow from '@/components/molecules/PNavRow.vue'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
+import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { Conversation } from '@/api/bridgeTypes'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentRosterStore } from '@/stores/agentRoster'
 import { relative } from '@/utils/connections/expiry'
+import { conversationMenu, type ConversationAction } from '@/utils/menus/conversation'
 import PAgentMonogram from './PAgentMonogram.vue'
 
 interface Props {
@@ -37,6 +40,25 @@ async function rename(): Promise<void> {
 
   await nextTick()
   field.value?.select()
+}
+
+function run(action: ConversationAction): void {
+  const conversation = props.conversation
+
+  switch (action) {
+    case 'open':    conversations.select(conversation.id); break
+    case 'rename':  void rename(); break
+    case 'pin':     void conversations.update(conversation.id, { pinned: !conversation.pinned }); break
+    case 'share':   void conversations.update(conversation.id, { share_context: !conversation.share_context }); break
+    case 'archive': void conversations.update(conversation.id, { archived: !conversation.archived_at }); break
+  }
+}
+
+function onKey(event: KeyboardEvent): void {
+  if (event.key === 'F2') {
+    event.preventDefault()
+    void rename()
+  }
 }
 
 function commit(): void {
@@ -65,7 +87,7 @@ function commit(): void {
 
   <ContextMenu v-else :modal="false">
     <ContextMenuTrigger as-child>
-      <PNavRow :label="conversation.title" :sub="sub" :active="conversations.activeId === conversation.id" @click="conversations.select(conversation.id)">
+      <PNavRow :label="conversation.title" :sub="sub" :active="conversations.activeId === conversation.id" @click="conversations.select(conversation.id)" @keydown="onKey">
         <template #leading>
           <PAgentMonogram :name="agent?.display_name ?? '?'" :status="agent?.status ?? null" :size="20" />
         </template>
@@ -76,19 +98,7 @@ function commit(): void {
       </PNavRow>
     </ContextMenuTrigger>
 
-    <ContextMenuContent class="w-56">
-      <ContextMenuItem @select="rename"><PIcon name="note" :size="14" />Rename</ContextMenuItem>
-      <ContextMenuItem @select="conversations.update(conversation.id, { pinned: !conversation.pinned })">
-        <PIcon name="star" :size="14" />{{ conversation.pinned ? 'Unpin' : 'Pin' }}
-      </ContextMenuItem>
-      <ContextMenuItem @select="conversations.update(conversation.id, { share_context: !conversation.share_context })">
-        <PIcon :name="conversation.share_context ? 'lock' : 'eye'" :size="14" />{{ conversation.share_context ? 'Pause context sharing' : 'Share this view again' }}
-      </ContextMenuItem>
-      <ContextMenuSeparator class="bg-hair" />
-      <ContextMenuItem @select="conversations.update(conversation.id, { archived: !conversation.archived_at })">
-        <PIcon name="archive" :size="14" />{{ conversation.archived_at ? 'Restore' : 'Archive' }}
-      </ContextMenuItem>
-    </ContextMenuContent>
+    <PObjectMenu :items="conversationMenu(conversation)" :label="conversation.title" @pick="run" />
   </ContextMenu>
 </template>
 

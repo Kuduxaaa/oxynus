@@ -3,13 +3,14 @@
  * Payload library sidebar: search, inline creation of a collection (in
  * this vault or the global library), and the collections grouped by
  * owner with their item counts. Archived collections appear on request.
+ * Each row has a right-click menu (`PPayloadNavRow`).
  */
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PNavRow from '@/components/molecules/PNavRow.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PPayloadCreateForm from './PPayloadCreateForm.vue'
+import PPayloadNavRow from './PPayloadNavRow.vue'
 import type { PayloadCollection } from '@/api/payloadTypes'
 import { usePayloadsStore } from '@/stores/payloads'
 
@@ -70,19 +71,7 @@ function startCreate(): void {
         <section v-for="group in groups" :key="group.label" class="p-payside__group">
           <h3>{{ group.label }}</h3>
 
-          <PNavRow
-            v-for="collection in group.items"
-            :key="collection.id"
-            :label="collection.name"
-            :sub="collection.category ?? undefined"
-            :active="store.activeId === collection.id"
-            :class="{ 'is-archived': collection.archived }"
-            @click="store.open(collection.id)"
-          >
-            <template #trailing>
-              <span class="p-payside__count">{{ collection.item_count.toLocaleString() }}</span>
-            </template>
-          </PNavRow>
+          <PPayloadNavRow v-for="collection in group.items" :key="collection.id" :collection="collection" :active="store.activeId === collection.id" />
 
           <p v-if="!group.items.length" class="p-payside__empty">{{ search ? 'No match' : 'None yet' }}</p>
         </section>
@@ -158,12 +147,6 @@ function startCreate(): void {
   color: var(--fg-faint);
 }
 
-.p-payside__count {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
 .p-payside__empty,
 .p-payside__error {
   margin: 0;
@@ -174,10 +157,6 @@ function startCreate(): void {
 
 .p-payside__error {
   color: var(--err);
-}
-
-.is-archived {
-  opacity: 0.55;
 }
 
 .p-payside__loading {

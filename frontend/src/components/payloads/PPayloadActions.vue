@@ -1,27 +1,24 @@
 <script setup lang="ts">
 /**
- * Collection actions: import, export (format and separator), and a menu
- * with duplicate (here, into this vault, into the global library),
+ * Collection actions: import, export (format and separator), and the ⋯
+ * menu, the same items as the collection's right-click menu in the
+ * sidebar (`collectionMenu`): duplicate, export, copy link, attach,
  * archive or restore, and delete with an in-place confirmation.
  */
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { PayloadCollection, PayloadFormat, PayloadSeparator } from '@/api/payloadTypes'
-import { usePayloadActions } from '@/composables/usePayloadActions'
-import { usePayloadsStore } from '@/stores/payloads'
-import { exportUrl } from '@/utils/payloads'
+import type { PayloadCollection } from '@/api/payloadTypes'
+import { usePayloadCollectionMenu } from '@/composables/usePayloadCollectionMenu'
+import { collectionMenu, PAYLOAD_EXPORTS } from '@/utils/menus/payloads'
 
 interface Props {
   collection: PayloadCollection
@@ -31,26 +28,11 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{ import: [] }>()
 
-const store = usePayloadsStore()
-const actions = usePayloadActions()
+const collectionActions = usePayloadCollectionMenu()
 
 const confirming = ref<boolean>(false)
 
-const EXPORTS: { label: string; format: PayloadFormat; separator?: PayloadSeparator }[] = [
-  { label: 'Text, one per line',  format: 'txt', separator: 'newline' },
-  { label: 'Text, comma separated', format: 'txt', separator: 'comma' },
-  { label: 'Text, tab separated', format: 'txt', separator: 'tab' },
-  { label: 'JSON (re-importable)', format: 'json' },
-  { label: 'CSV with sources',    format: 'csv', separator: 'comma' },
-]
-
-function download(format: PayloadFormat, separator: PayloadSeparator = 'newline'): void {
-  const link = document.createElement('a')
-
-  link.href = exportUrl(store.requireVault(), props.collection.id, format, separator)
-  link.download = ''
-  link.click()
-}
+const items = computed(() => collectionMenu(props.collection, false))
 </script>
 
 <template>
@@ -58,7 +40,7 @@ function download(format: PayloadFormat, separator: PayloadSeparator = 'newline'
     <template v-if="confirming">
       <span class="p-payacts__warn">Delete {{ collection.item_count.toLocaleString() }} items for good?</span>
       <button type="button" class="p-payacts__button" @click="confirming = false">Cancel</button>
-      <button type="button" class="p-payacts__button is-danger" @click="actions.remove(collection); confirming = false">Delete</button>
+      <button type="button" class="p-payacts__button is-danger" @click="collectionActions.actions.remove(collection); confirming = false">Delete</button>
     </template>
 
     <template v-else>
@@ -77,7 +59,7 @@ function download(format: PayloadFormat, separator: PayloadSeparator = 'newline'
 
         <DropdownMenuContent align="end" :side-offset="6" class="w-56">
           <DropdownMenuLabel class="p-payacts__label">Export {{ collection.item_count.toLocaleString() }} items</DropdownMenuLabel>
-          <DropdownMenuItem v-for="item in EXPORTS" :key="item.label" @select="download(item.format, item.separator)">
+          <DropdownMenuItem v-for="item in PAYLOAD_EXPORTS" :key="item.key" @select="collectionActions.download(collection, item)">
             {{ item.label }}
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -90,31 +72,7 @@ function download(format: PayloadFormat, separator: PayloadSeparator = 'newline'
           </button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" :side-offset="6" class="w-56">
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <PIcon name="copy" :size="14" />
-              Duplicate
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent class="w-52">
-              <DropdownMenuItem @select="actions.duplicate(collection, 'same')">Next to this one</DropdownMenuItem>
-              <DropdownMenuItem v-if="collection.scope === 'global'" @select="actions.duplicate(collection, 'vault')">Into this vault</DropdownMenuItem>
-              <DropdownMenuItem v-else @select="actions.duplicate(collection, 'global')">Into the global library</DropdownMenuItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-
-          <DropdownMenuItem @select="actions.archive(collection, !collection.archived)">
-            <PIcon name="archive" :size="14" />
-            {{ collection.archived ? 'Restore' : 'Archive' }}
-          </DropdownMenuItem>
-
-          <DropdownMenuSeparator class="bg-hair" />
-
-          <DropdownMenuItem class="p-payacts__danger" @select="confirming = true">
-            <PIcon name="trash" :size="14" />
-            Delete collection
-          </DropdownMenuItem>
-        </DropdownMenuContent>
+        <PObjectMenu variant="dropdown" :items="items" :label="collection.name" @pick="(action) => collectionActions.run(collection, action, () => (confirming = true))" />
       </DropdownMenu>
     </template>
   </div>
@@ -194,10 +152,6 @@ function download(format: PayloadFormat, separator: PayloadSeparator = 'newline'
 .p-payacts__label {
   font-size: 11px;
   color: var(--fg-faint);
-}
-
-.p-payacts__danger {
-  color: var(--err);
 }
 
 @keyframes p-payacts-in {

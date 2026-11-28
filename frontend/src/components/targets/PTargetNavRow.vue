@@ -1,0 +1,134 @@
+<script setup lang="ts">
+/**
+ * One target in the Targets sidebar: type glyph, identifier, when it was
+ * last scanned and its finding count. Click opens it; right click (or
+ * Shift+F10) opens its menu (`utils/menus/target.ts`); Delete asks to
+ * delete it in the row.
+ */
+
+import { computed, nextTick, ref } from 'vue'
+import PNavRow from '@/components/molecules/PNavRow.vue'
+import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
+import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { targetUrl, useTargetDetail } from '@/composables/useTargetDetail'
+import { useObjectMenu } from '@/composables/useObjectMenu'
+import { useTargetsStore } from '@/stores/targets'
+import type { Target } from '@/types'
+import { targetMenu, type TargetAction } from '@/utils/menus/target'
+import { fmtRel } from '@/utils/time'
+
+interface Props {
+  target: Target
+  active: boolean
+}
+
+const props = defineProps<Props>()
+
+const targets = useTargetsStore()
+const menu = useObjectMenu()
+const detail = useTargetDetail(computed(() => props.target))
+
+const confirming = ref<boolean>(false)
+const busy = ref<boolean>(false)
+const root = ref<HTMLElement | null>(null)
+
+const items = computed(() => targetMenu(props.target, {
+  scanned:  detail.targetScans.value.length > 0,
+  openable: targetUrl(props.target.identifier, props.target.is_wildcard) !== null,
+}))
+
+function refocus(): void {
+  void nextTick(() => root.value?.querySelector<HTMLElement>('.p-nav-row')?.focus())
+}
+
+async function setStatus(status: 'ACTIVE' | 'ARCHIVED'): Promise<void> {
+  try {
+    await targets.update(props.target.id, { status })
+    menu.ui.notify(status === 'ARCHIVED' ? `Archived ${props.target.identifier}` : `Restored ${props.target.identifier}`)
+  } catch (error) {
+    menu.ui.fail(error)
+  }
+}
+
+async function remove(): Promise<void> {
+  const identifier = props.target.identifier
+
+  busy.value = true
+
+  try {
+    await targets.remove(props.target.id)
+    menu.ui.notify(`Target ${identifier} deleted`)
+  } catch (error) {
+    menu.ui.fail(error)
+    confirming.value = false
+    refocus()
+  } finally {
+    busy.value = false
+  }
+}
+
+function run(action: TargetAction): void {
+  const target = props.target
+
+  switch (action) {
+    case 'open':    targets.setActive(target.id); break
+    case 'scan':    detail.runScan(); break
+    case 'rescan':  detail.rescan(); break
+    case 'browse':  detail.openInBrowser(); break
+    case 'copy':    void menu.copy(target.identifier, 'Identifier copied'); break
+    case 'link':    void menu.copyLink('target', target.id); break
+    case 'attach':  menu.attach('target', target.id, target.identifier); break
+    case 'archive': void setStatus('ARCHIVED'); break
+    case 'restore': void setStatus('ACTIVE'); break
+    case 'delete':  confirming.value = true; break
+  }
+}
+
+function onKey(event: KeyboardEvent): void {
+  if (event.key === 'Delete' && !confirming.value) {
+    event.preventDefault()
+    confirming.value = true
+  }
+}
+
+function keep(): void {
+  confirming.value = false
+  refocus()
+}
+</script>
+
+<template>
+  <div ref="root">
+    <PRowConfirm v-if="confirming" :message="`Delete ${target.identifier} and its findings?`" :busy="busy" @keep="keep" @confirm="remove" />
+
+    <ContextMenu v-else :modal="false">
+      <ContextMenuTrigger as-child>
+        <PNavRow
+          :active="active"
+          :label="target.identifier"
+          :sub="target.last_scanned_at ? `scanned ${fmtRel(target.last_scanned_at)}` : 'never scanned'"
+          :class="{ 'is-archived': target.status === 'ARCHIVED' }"
+          @click="targets.setActive(target.id)"
+          @keydown="onKey"
+        >
+          <template #leading>
+            <PTargetTypeGlyph :type="target.target_type" />
+          </template>
+          <template v-if="target.findings_count > 0" #trailing>
+            <span class="tabular">{{ target.findings_count }}</span>
+          </template>
+        </PNavRow>
+      </ContextMenuTrigger>
+
+      <PObjectMenu :items="items" :label="target.identifier" mono @pick="run" />
+    </ContextMenu>
+  </div>
+</template>
+
+<style scoped>
+.is-archived {
+  opacity: 0.6;
+}
+</style>

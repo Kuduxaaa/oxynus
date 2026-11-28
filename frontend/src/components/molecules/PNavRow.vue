@@ -4,8 +4,11 @@
  *
  * Selection state is purely visual; routing/selection logic lives in the parent.
  * A label or sub line cut off by the sidebar width shows in full on hover.
+ * Shift+F10 or the menu key opens the row's right-click menu, when the
+ * row sits in one.
  */
 
+import { onMenuKey } from '@/utils/menuKey'
 import { vOverflowTitle } from '@/utils/overflowTitle'
 
 interface Props {
@@ -27,6 +30,7 @@ defineEmits<{ click: [] }>()
     class="p-nav-row"
     :class="{ 'is-active': active }"
     @click="$emit('click')"
+    @keydown="onMenuKey"
   >
     <span v-if="$slots.leading" class="p-nav-row__leading">
       <slot name="leading" />

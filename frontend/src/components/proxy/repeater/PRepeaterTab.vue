@@ -2,14 +2,20 @@
 /**
  * One Repeater tab: status dot (spinning while sending), method, and the
  * custom name or the path. Double-click renames in place (Enter or blur
- * commits, Escape cancels); middle click or the hover × closes; the
- * right-click menu renames, duplicates or closes.
+ * commits, Escape cancels, F2 too); middle click or the hover × closes;
+ * the right-click menu (or Shift+F10, `tabMenu`) renames, duplicates,
+ * copies its link, attaches it to the agent conversation, closes it or
+ * reopens the last closed tab.
  */
 
-import { computed } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
+import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { TabSummary } from '@/api/repeaterTypes'
+import { useObjectMenu } from '@/composables/useObjectMenu'
+import { onMenuKey } from '@/utils/menuKey'
+import { tabMenu, type TabAction } from '@/utils/menus/proxy'
 import { maskUrl } from '@/utils/secrets'
 import { tabInfo, tabStatusClass } from '@/utils/repeater'
 
@@ -30,15 +36,57 @@ const emit = defineEmits<{
   cancelRename: []
   duplicate:    []
   close:        []
+  reopen:       []
 }>()
+
+const menu = useObjectMenu()
+const items = tabMenu()
 
 const info = computed(() => tabInfo(props.tab))
 const status = computed<string>(() => tabStatusClass(props.tab.last_send, props.error))
+const label = computed<string>(() => props.tab.name ?? `${info.value.method} ${info.value.host ?? ''}`.trim())
+
+function run(action: TabAction): void {
+  switch (action) {
+    case 'rename':    emit('rename'); break
+    case 'duplicate': emit('duplicate'); break
+    case 'link':      void menu.copyLink('repeater', props.tab.id); break
+    case 'attach':    menu.attach('repeater_tab', props.tab.id, label.value); break
+    case 'close':     emit('close'); break
+    case 'reopen':    emit('reopen'); break
+  }
+}
+
+/**
+ * Focus the name field once a rename starts, after the menu that may
+ * have started it has closed.
+ */
+watch(() => props.renaming, async (on) => {
+  if (on) {
+    await nextTick()
+    requestAnimationFrame(() => {
+      const field = document.querySelector<HTMLInputElement>(`[data-rename="${props.tab.id}"]`)
+
+      field?.focus()
+      field?.select()
+    })
+  }
+})
+
+function onKey(event: KeyboardEvent): void {
+  if (event.key === 'F2' && event.target === event.currentTarget) {
+    event.preventDefault()
+    emit('rename')
+  } else {
+    onMenuKey(event)
+  }
+}
+
 const title = computed<string | undefined>(() => (info.value.host ? `${info.value.method} ${info.value.host}${maskUrl(info.value.path)}` : undefined))
 </script>
 
 <template>
-  <ContextMenu>
+  <ContextMenu :modal="false">
     <ContextMenuTrigger as-child>
       <div
         class="p-repeater__tab"
@@ -51,6 +99,7 @@ const title = computed<string | undefined>(() => (info.value.host ? `${info.valu
         @dblclick="emit('rename')"
         @auxclick.middle="emit('close')"
         @keydown.enter="emit('select')"
+        @keydown="onKey"
       >
         <span class="p-repeater__dot" :class="status">
           <span v-if="sending" class="p-repeater__spin" />
@@ -79,146 +128,8 @@ const title = computed<string | undefined>(() => (info.value.host ? `${info.valu
       </div>
     </ContextMenuTrigger>
 
-    <ContextMenuContent class="w-48">
-      <ContextMenuItem @select="emit('rename')">Rename</ContextMenuItem>
-      <ContextMenuItem @select="emit('duplicate')">Duplicate</ContextMenuItem>
-      <ContextMenuSeparator class="bg-hair" />
-      <ContextMenuItem @select="emit('close')">Close <span class="ml-auto text-[11px] opacity-60">Alt W</span></ContextMenuItem>
-    </ContextMenuContent>
+    <PObjectMenu :items="items" :label="label" mono @pick="run" />
   </ContextMenu>
 </template>
 
-<style scoped>
-.p-repeater__tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  max-width: 240px;
-  padding: 0 6px 0 10px;
-  flex-shrink: 0;
-  border-radius: var(--r-3);
-  color: var(--fg-subtle);
-  cursor: pointer;
-  outline: none;
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur-fast) var(--ease),
-    box-shadow var(--dur) var(--ease);
-}
-
-.p-repeater__tab:hover {
-  background: var(--hover);
-  color: var(--fg-muted);
-}
-
-.p-repeater__tab:focus-visible {
-  box-shadow: 0 0 0 2px var(--focus);
-}
-
-.p-repeater__tab.is-active {
-  background: var(--surface-3);
-  color: var(--fg);
-  box-shadow:
-    0 0 0 1px var(--line-strong),
-    0 2px 6px rgba(0, 0, 0, 0.35);
-}
-
-.p-repeater__dot {
-  position: relative;
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--fg-faint);
-  opacity: 0.6;
-}
-
-.p-repeater__dot.is-2 { background: var(--ok); opacity: 1; }
-.p-repeater__dot.is-3 { background: var(--fg-muted); opacity: 1; }
-.p-repeater__dot.is-4 { background: var(--warn); opacity: 1; }
-.p-repeater__dot.is-5,
-.p-repeater__dot.is-err { background: var(--err); opacity: 1; }
-
-.p-repeater__spin {
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 1.5px solid transparent;
-  border-top-color: var(--accent);
-  animation: p-repeater-spin 0.8s linear infinite;
-}
-
-.p-repeater__method {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-}
-
-.p-repeater__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
-}
-
-.p-repeater__count {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--fg-faint);
-}
-
-.p-repeater__rename {
-  width: 140px;
-  height: 24px;
-  padding: 0 6px;
-  border: 0;
-  outline: none;
-  border-radius: 6px;
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--focus);
-  font-size: 12.5px;
-  color: var(--fg);
-}
-
-.p-repeater__close {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: 6px;
-  color: var(--fg-faint);
-  opacity: 0;
-  transition:
-    opacity var(--dur-fast) var(--ease),
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-  position: relative;
-}
-
-.p-repeater__close::after {
-  content: '';
-  position: absolute;
-  inset: -1px -1px;
-}
-
-.p-repeater__tab:hover .p-repeater__close,
-.p-repeater__tab.is-active .p-repeater__close {
-  opacity: 1;
-}
-
-.p-repeater__close:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-@keyframes p-repeater-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-</style>
+<style scoped src="./repeater-tab.css"></style>

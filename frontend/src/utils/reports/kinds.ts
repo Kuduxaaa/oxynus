@@ -77,6 +77,16 @@ export const UNVALIDATED_STATUSES: ReadonlySet<string> = new Set(['new', 'triagi
 /**
  * Tabs of the studio's side panel.
  */
+/**
+ * Export formats of a report, in menu order, shared by the header's
+ * Export menu and the sidebar row menu.
+ */
+export const EXPORT_FORMATS: { kind: 'markdown' | 'html' | 'pdf'; label: string }[] = [
+  { kind: 'markdown', label: 'Markdown (.md)' },
+  { kind: 'html',     label: 'HTML page (.html)' },
+  { kind: 'pdf',      label: 'PDF (print dialog)' },
+]
+
 export type PanelTab = 'validation' | 'comments' | 'details'
 
 /**

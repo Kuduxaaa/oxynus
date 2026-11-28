@@ -2,28 +2,26 @@
 /**
  * A tag's page: everything in the vault that carries it (captured
  * requests, targets and findings) as one line of inquiry. The sidebar
- * lists every tag of the vault; the page follows annotation and tag
- * changes live.
+ * lists every tag of the vault, each with a right-click menu
+ * (`PTagNavRow`); the page follows annotation and tag changes live.
  */
 
 import { computed, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PNavRow from '@/components/molecules/PNavRow.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PTagHero from '@/components/tags/PTagHero.vue'
+import PTagNavRow from '@/components/tags/PTagNavRow.vue'
 import PTagSections from '@/components/tags/PTagSections.vue'
 import { useTagPage } from '@/composables/useTagPage'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useUiStore } from '@/stores/ui'
-import { tagHex } from '@/utils/tagColors'
-import { idParam, tagPath } from '@/utils/tagPage'
+import { idParam } from '@/utils/tagPage'
 
 const route = useRoute()
-const router = useRouter()
 const annotations = useAnnotationsStore()
 const ui = useUiStore()
 
@@ -53,18 +51,7 @@ watch(state.tag, (tag) => {
       </button>
     </template>
 
-    <PNavRow
-      v-for="tag in sorted"
-      :key="tag.id"
-      :active="tag.id === tagId"
-      :label="tag.name"
-      :sub="`${tag.count.toLocaleString()} tagged`"
-      @click="router.push(tagPath(tag.id))"
-    >
-      <template #leading>
-        <span class="p-tag-view__dot" :style="{ background: tagHex(tag.color) }" />
-      </template>
-    </PNavRow>
+    <PTagNavRow v-for="tag in sorted" :key="tag.id" :tag="tag" :active="tag.id === tagId" />
 
     <p v-if="!annotations.tags.length" class="p-tag-view__none">No tags in this vault yet. Press T on a request in History to add one.</p>
   </PSecondaryNav>
@@ -116,13 +103,6 @@ watch(state.tag, (tag) => {
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-}
-
-.p-tag-view__dot {
-  width: 9px;
-  height: 9px;
-  margin: 0 6px;
-  border-radius: 50%;
 }
 
 .p-tag-view__manage {

@@ -8,6 +8,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
+import { signatureCopy } from '@/utils/menus/signature'
 import { summarizeSignature, type SignatureSummary } from '@/utils/signatureSummary'
 import { errorsOf } from '@/utils/signatureValidation'
 import { useSignatureValidation } from './useSignatureValidation'
@@ -104,10 +105,8 @@ export function useSignatureEditor() {
   }
 
   /**
-   * Create an editable user copy of the active signature.
-   *
-   * Only the top-level `id` and `name` lines are rewritten; the backend
-   * parses and validates the result.
+   * Create an editable user copy of the active signature
+   * (`signatureCopy`).
    */
   async function duplicate(): Promise<void> {
     const template = templates.active
@@ -116,9 +115,7 @@ export function useSignatureEditor() {
       return
     }
 
-    const copy = loadedYaml.value
-      .replace(/^id:.*$/m, `id: ${template.signature_id}-copy`)
-      .replace(/^name:.*$/m, `name: ${JSON.stringify(`${template.name} (copy)`)}`)
+    const copy = signatureCopy(loadedYaml.value, template.signature_id, template.name)
 
     duplicating.value = true
 

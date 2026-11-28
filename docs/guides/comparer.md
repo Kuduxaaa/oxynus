@@ -133,9 +133,10 @@ Proxy → Comparer (`frontend/src/components/proxy/comparer/`, state in
 - **Keys**: N / P or F7 / Shift+F7 move to the next / previous change
   (in every view), S swaps A and B.
 - **Sidebar**: "Comparisons" lists the working comparison and the saved
-  ones; right-click a saved one to open, rename in place, pin, edit its
-  note in the side panel, copy its note reference or delete it (confirmed
-  in place).
+  ones; right-click a saved one (or Shift+F10 on it) to open, rename in
+  place (F2), pin, edit its note in the side panel, copy its note
+  reference, attach it to the agent conversation or delete it (Delete;
+  confirmed in place).
 
 Pure helpers are tested in `frontend/src/utils/__tests__/comparer.spec.ts`
 (text, folding, cells) and `comparerViews.spec.ts` (unified lines and

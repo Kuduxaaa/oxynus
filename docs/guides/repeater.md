@@ -165,8 +165,10 @@ Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
 
 - **Tabs** are the vault's open tabs in order; they survive reloads and
   follow `repeater.updated` from other windows and agents. Drag a tab to
-  reorder it; double-click (or the tab menu) to rename; the tab menu also
-  duplicates and closes. Alt+T opens a tab, Alt+W closes the active one,
+  reorder it; double-click, F2 or the tab menu renames; the tab menu
+  (right click, or Shift+F10 on the tab) also duplicates, copies the
+  tab's link (`[[repeater:<id>]]`), attaches it to the agent conversation,
+  closes it and reopens the last closed tab. Alt+T opens a tab, Alt+W closes the active one,
   Alt+Shift+T reopens the last closed one, and the clock-arrow menu lists
   recently closed tabs (the browser keeps Ctrl+T and Ctrl+W for itself).
 - **Draft**: edits are kept locally and saved shortly after typing stops

@@ -2,7 +2,8 @@
 /**
  * Tab strip of the Repeater. Tabs are dragged to reorder (the order is
  * saved on the backend); a thin accent line marks where a dragged tab
- * will land. Each tab handles its own rename, duplicate and close.
+ * will land. Each tab handles its own rename, duplicate, close and
+ * reopen-last-closed from its menu.
  */
 
 import { ref } from 'vue'
@@ -26,6 +27,7 @@ const emit = defineEmits<{
   cancelRename: []
   duplicate:    [id: number]
   close:        [id: number]
+  reopen:       []
   move:         [id: number, before: number | null]
 }>()
 
@@ -86,6 +88,7 @@ function drop(before: number | null): void {
         @cancel-rename="emit('cancelRename')"
         @duplicate="emit('duplicate', tab.id)"
         @close="emit('close', tab.id)"
+        @reopen="emit('reopen')"
       />
     </div>
   </TransitionGroup>

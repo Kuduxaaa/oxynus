@@ -298,7 +298,8 @@ opens a note.
   itself (Enter deletes, Escape keeps).
 - **Folders.** All notes, Unfiled, then the folder tree: create, rename
   by double click, delete with an in-place confirmation that says notes
-  move up; right click a folder for Rename, New subfolder and Delete.
+  move up; right click a folder (or Shift+F10 on it) for Show its notes,
+  Rename (F2), New subfolder and Delete (Delete).
   Drag a note or a folder onto a folder, or onto Unfiled for the top
   level; a folder never moves into its own subtree. "+" starts a blank
   note or one of the templates; the empty page shows them as a gallery.

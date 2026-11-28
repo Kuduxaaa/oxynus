@@ -4,16 +4,23 @@
  *
  * Click selects, Ctrl/Cmd+click toggles, Shift+click extends, Ctrl+A
  * selects the whole collection (loaded or not) and Delete removes the
- * selection. More items load as the list nears its end.
+ * selection. Right click (or Shift+F10 on the list) opens the payload
+ * menu (`payloadItemMenu`), selecting the row first when it was not
+ * selected. More items load as the list nears its end.
  */
 
 import { computed, ref, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
+import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import PPayloadBulkBar from './PPayloadBulkBar.vue'
 import PPayloadRow from './PPayloadRow.vue'
 import type { PayloadCollection, PayloadSelection } from '@/api/payloadTypes'
+import { useObjectMenu } from '@/composables/useObjectMenu'
 import { usePayloadActions } from '@/composables/usePayloadActions'
 import { usePayloadsStore } from '@/stores/payloads'
+import { payloadItemMenu, type PayloadItemAction } from '@/utils/menus/payloads'
+import { isMenuKey, onMenuKey } from '@/utils/menuKey'
 import { nextSelection, toSelection } from '@/utils/payloads'
 
 interface Props {
@@ -26,11 +33,14 @@ const ROW_HEIGHT = 34
 
 const store = usePayloadsStore()
 const actions = usePayloadActions()
+const menu = useObjectMenu()
 
 const scroller = ref<HTMLElement | null>(null)
 const selected = ref<Set<number>>(new Set())
 const anchor = ref<number | null>(null)
 const all = ref<boolean>(false)
+const menuRow = ref<number | null>(null)
+const editors = new Map<number, { edit: () => void }>()
 
 const virtualizer = useVirtualizer(
   computed(() => ({
@@ -43,6 +53,8 @@ const virtualizer = useVirtualizer(
 
 const rows = computed(() => virtualizer.value.getVirtualItems())
 const count = computed<number>(() => (all.value ? props.collection.item_count : selected.value.size))
+
+const menuItems = computed(() => payloadItemMenu(Math.max(count.value, 1), props.collection.archived))
 
 const selection = computed<PayloadSelection>(() => (all.value ? { all: true } : toSelection(selected.value, props.collection.item_count)))
 
@@ -78,6 +90,17 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
 
+  if (isMenuKey(event)) {
+    if (!count.value && store.items.length) {
+      onRowMenu(0)
+    }
+
+    menuRow.value = anchor.value ?? [...selected.value][0] ?? null
+    onMenuKey(event)
+
+    return
+  }
+
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
     event.preventDefault()
     all.value = true
@@ -96,6 +119,45 @@ async function remove(): Promise<void> {
   }
 }
 
+/**
+ * Right click on a row: select it unless it is already selected.
+ */
+function onRowMenu(index: number): void {
+  menuRow.value = index
+
+  if (!all.value && !selected.value.has(index)) {
+    selected.value = new Set([index])
+    anchor.value = index
+  }
+}
+
+function copyValues(): void {
+  const indices = all.value ? store.items.map((_item, index) => index) : [...selected.value].sort((a, b) => a - b)
+  const values = indices.map((index) => store.items[index]?.value).filter((value): value is string => value !== undefined)
+
+  void menu.copy(values.join('\n'), values.length === 1 ? 'Payload copied' : `${values.length.toLocaleString()} payloads copied`)
+}
+
+function runMenu(action: PayloadItemAction): void {
+  switch (action) {
+    case 'edit':       editors.get(menuRow.value ?? -1)?.edit(); break
+    case 'copy':       copyValues(); break
+    case 'all':        all.value = true; selected.value = new Set(store.items.map((_item, index) => index)); break
+    case 'trim':       void normalize({ trim: true }); break
+    case 'drop_empty': void normalize({ drop_empty: true }); break
+    case 'dedupe':     void normalize({ dedupe: true }); break
+    case 'delete':     void remove(); break
+  }
+}
+
+function setEditor(index: number, row: unknown): void {
+  if (row) {
+    editors.set(index, row as { edit: () => void })
+  } else {
+    editors.delete(index)
+  }
+}
+
 async function normalize(options: { trim?: boolean; drop_empty?: boolean; dedupe?: boolean }): Promise<void> {
   await actions.normalize(props.collection.id, { ...options, selection: selection.value })
   clear()
@@ -104,28 +166,36 @@ async function normalize(options: { trim?: boolean; drop_empty?: boolean; dedupe
 
 <template>
   <div class="p-paylist">
-    <div ref="scroller" class="p-paylist__scroll" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Payloads" @keydown="onKeydown">
-      <div class="p-paylist__space" :style="{ height: `${virtualizer.getTotalSize()}px` }">
-        <div
-          v-for="row in rows"
-          :key="store.items[row.index]?.id ?? row.index"
-          class="p-paylist__row"
-          :style="{ transform: `translateY(${row.start}px)`, height: `${ROW_HEIGHT}px` }"
-        >
-          <PPayloadRow
-            v-if="store.items[row.index]"
-            :item="store.items[row.index]!"
-            :number="store.start + row.index + 1"
-            :selected="all || selected.has(row.index)"
-            :readonly="collection.archived"
-            @select="select(row.index, $event)"
-            @save="(value) => actions.editItem(collection.id, store.items[row.index]!.id, value)"
-          />
-        </div>
-      </div>
+    <ContextMenu :modal="false">
+      <ContextMenuTrigger as-child :disabled="!store.items.length">
+        <div ref="scroller" class="p-paylist__scroll" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Payloads" @keydown="onKeydown">
+          <div class="p-paylist__space" :style="{ height: `${virtualizer.getTotalSize()}px` }">
+            <div
+              v-for="row in rows"
+              :key="store.items[row.index]?.id ?? row.index"
+              class="p-paylist__row"
+              :style="{ transform: `translateY(${row.start}px)`, height: `${ROW_HEIGHT}px` }"
+              @contextmenu="onRowMenu(row.index)"
+            >
+              <PPayloadRow
+                v-if="store.items[row.index]"
+                :ref="(element) => setEditor(row.index, element)"
+                :item="store.items[row.index]!"
+                :number="store.start + row.index + 1"
+                :selected="all || selected.has(row.index)"
+                :readonly="collection.archived"
+                @select="select(row.index, $event)"
+                @save="(value) => actions.editItem(collection.id, store.items[row.index]!.id, value)"
+              />
+            </div>
+          </div>
 
-      <p v-if="store.nextCursor" class="p-paylist__more">Loading more…</p>
-    </div>
+          <p v-if="store.nextCursor" class="p-paylist__more">Loading more…</p>
+        </div>
+      </ContextMenuTrigger>
+
+      <PObjectMenu :items="menuItems" :label="count > 1 ? `${count.toLocaleString()} payloads` : 'Payload'" @pick="runMenu" />
+    </ContextMenu>
 
     <PPayloadBulkBar
       :count="count"

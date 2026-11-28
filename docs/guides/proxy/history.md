@@ -103,6 +103,12 @@ bookmarks and saved views; `GET /api/v1/vaults/{vault_id}/flows/hosts`
 lists the hosts seen. Tags, bookmarks, notes and saved views are described
 in [Annotations](../annotations.md).
 
+In the Proxy sidebar, right click a host (or Shift+F10 on it) to show only
+its requests (or every host again), scan it, open it in the browser, add
+it to, remove it from or exclude it from scope, or copy it. A saved view's
+menu opens, renames (F2), pins and deletes it (Delete, confirmed in the
+row).
+
 ## Body download
 
 `GET /api/v1/vaults/{vault_id}/flows/{flow_id}/body/{request|response}`

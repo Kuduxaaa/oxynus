@@ -4,7 +4,7 @@
  * (a line shows where it lands), or use Alt+Up/Down on the row; Up/Down
  * move between rows. Each row toggles inclusion and deletes in place.
  * In the executive view the sections it leaves out are faded. Read-only
- * while the report is final.
+ * while the report is final. Right click a row for its menu.
  */
 
 import { computed, nextTick, ref } from 'vue'
@@ -64,6 +64,15 @@ async function move(id: number, delta: number): Promise<void> {
 
 async function include(id: number, included: boolean): Promise<void> {
   await reports.updateSection(id, { included }).catch(ui.fail)
+}
+
+async function refresh(id: number): Promise<void> {
+  try {
+    await reports.refreshSection(id)
+    ui.notify('Refreshed from the finding')
+  } catch (failure) {
+    ui.fail(failure)
+  }
 }
 
 async function remove(id: number): Promise<void> {
@@ -189,12 +198,15 @@ defineExpose({ add })
           :locked="report.locked"
           :faded="view === 'executive' && !inExecutive(section.kind)"
           :confirming="confirming === section.id"
+          :first="index === 0"
+          :last="index === report.sections.length - 1"
           @select="emit('select', section.id)"
           @include="include(section.id, !section.included)"
           @move="(delta) => move(section.id, delta)"
           @step="(delta) => step(section.id, delta)"
           @confirm="(start) => ((confirming = start ? section.id : null), !start && focusRow(section.id))"
           @remove="remove(section.id)"
+          @refresh="refresh(section.id)"
         />
       </li>
     </ol>

@@ -22,6 +22,10 @@ captures into it, and History, Repeater, Intruder, notes, findings and
 reports all show that vault's objects. Each vault reports its number of
 targets, findings by severity, active scans and last activity.
 
+Right-click a vault in the list (or Shift+F10) to switch to it, rename it
+in place (F2), copy its domain, open its program page, attach it to the
+agent conversation, or delete it after a confirmation in the row.
+
 Deleting a vault deletes everything it owns: targets, scans, findings,
 captured traffic, notes, annotations, payload collections of the vault,
 Repeater tabs, comparisons, assets and reports. Global payload

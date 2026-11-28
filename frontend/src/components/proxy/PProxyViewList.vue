@@ -1,24 +1,23 @@
 <script setup lang="ts">
 /**
  * Saved history views in the proxy sidebar: pinned views right under the
- * traffic scopes, the others in their own group. Right-click a view to
- * rename it in place, pin or unpin it, or delete it (with an in-place
- * confirmation). Picking a view emits `pick` with its id.
+ * traffic scopes, the others in their own group. Right-click a view (or
+ * Shift+F10 on it) to open it, rename it in place (also F2), pin or unpin
+ * it, or delete it after a confirmation in the row (also Delete); the
+ * items come from `viewMenu`. Picking a view emits `pick` with its id.
  */
 
 import { nextTick, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import type { SavedView } from '@/api/annotationTypes'
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useUiStore } from '@/stores/ui'
 import { viewFilterCount } from '@/utils/historyQuery'
+import { onMenuKey } from '@/utils/menuKey'
+import { viewMenu, type ViewAction } from '@/utils/menus/proxy'
 
 interface Props {
   views:  SavedView[]
@@ -61,6 +60,27 @@ function pin(view: SavedView): void {
   annotations.updateView(view.id, { pinned: !view.pinned }).catch(ui.fail)
 }
 
+function run(view: SavedView, action: ViewAction): void {
+  switch (action) {
+    case 'open':   emit('pick', view.id); break
+    case 'rename': void startRename(view); break
+    case 'pin':    pin(view); break
+    case 'delete': confirming.value = view.id; break
+  }
+}
+
+function onKey(event: KeyboardEvent, view: SavedView): void {
+  if (event.key === 'F2') {
+    event.preventDefault()
+    void startRename(view)
+  } else if (event.key === 'Delete') {
+    event.preventDefault()
+    confirming.value = view.id
+  } else {
+    onMenuKey(event)
+  }
+}
+
 async function remove(view: SavedView): Promise<void> {
   confirming.value = null
 
@@ -82,13 +102,9 @@ async function remove(view: SavedView): Promise<void> {
           <input ref="field" v-model="draft" maxlength="64" aria-label="View name" @blur="rename(view)" @keydown.esc="renaming = null" />
         </form>
 
-        <div v-else-if="confirming === view.id" class="p-view__confirm">
-          <span>Delete {{ view.name }}?</span>
-          <button type="button" @click="confirming = null">Keep</button>
-          <button type="button" class="is-danger" @click="remove(view)">Delete</button>
-        </div>
+        <PRowConfirm v-else-if="confirming === view.id" :message="`Delete ${view.name}?`" @keep="confirming = null" @confirm="remove(view)" />
 
-        <button v-else type="button" class="p-view__item" :title="`${viewFilterCount(view.query)} ${viewFilterCount(view.query) === 1 ? 'filter' : 'filters'}`" @click="emit('pick', view.id)">
+        <button v-else type="button" class="p-view__item" :title="`${viewFilterCount(view.query)} ${viewFilterCount(view.query) === 1 ? 'filter' : 'filters'}`" @click="emit('pick', view.id)" @keydown="onKey($event, view)">
           <PIcon name="filter" :size="13" />
           <span class="p-view__name">{{ view.name }}</span>
           <PIcon v-if="view.pinned" name="dot" :size="10" class="p-view__pin" />
@@ -96,12 +112,7 @@ async function remove(view: SavedView): Promise<void> {
       </div>
     </ContextMenuTrigger>
 
-    <ContextMenuContent class="w-48">
-      <ContextMenuItem @select="startRename(view)">Rename</ContextMenuItem>
-      <ContextMenuItem @select="pin(view)">{{ view.pinned ? 'Unpin' : 'Pin to Traffic' }}</ContextMenuItem>
-      <ContextMenuSeparator class="bg-hair" />
-      <ContextMenuItem class="p-view__danger" @select="confirming = view.id">Delete view</ContextMenuItem>
-    </ContextMenuContent>
+    <PObjectMenu :items="viewMenu(view.pinned)" :label="view.name" @pick="(action: ViewAction) => run(view, action)" />
   </ContextMenu>
 </template>
 
@@ -158,51 +169,5 @@ async function remove(view: SavedView): Promise<void> {
   box-shadow: inset 0 0 0 1px var(--focus);
   font-size: 13px;
   color: var(--fg);
-}
-
-.p-view__confirm {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 4px 0 8px;
-  font-size: 12px;
-  color: var(--fg-muted);
-  animation: p-view-in var(--dur) var(--ease-out);
-}
-
-.p-view__confirm span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.p-view__confirm button {
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--r-1);
-  font-size: 12px;
-  color: var(--fg-muted);
-}
-
-.p-view__confirm button:hover {
-  background: var(--hover);
-  color: var(--fg);
-}
-
-.p-view__confirm .is-danger {
-  color: var(--err);
-}
-
-.p-view__danger {
-  color: var(--err);
-}
-
-@keyframes p-view-in {
-  from {
-    opacity: 0;
-  }
 }
 </style>

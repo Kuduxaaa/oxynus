@@ -2,7 +2,8 @@
 /**
  * The objects that carry a tag, by kind: captured requests (open in
  * History with the request selected), targets (open the target page)
- * and findings (open the finding inspector).
+ * and findings (open the finding inspector). Each row has a right-click
+ * menu (`PTagObjectRow`).
  */
 
 import { useRouter } from 'vue-router'
@@ -51,6 +52,8 @@ function openFinding(id: number): void {
 
       <PTagObjectRow
         v-for="row in state.flowRows.value"
+        kind="flow"
+        :object-id="row.annotation.object_id"
         :key="`flow-${row.annotation.object_id}`"
         :title="row.object ? `${row.object.host}${row.object.path}` : ''"
         :detail="row.object ? `${row.object.error ? 'Failed' : row.object.status || '—'} · #${row.object.id}` : ''"
@@ -67,6 +70,8 @@ function openFinding(id: number): void {
       <PTagSection title="Targets" :count="state.targetRows.value.length" empty="No target carries this tag.">
         <PTagObjectRow
           v-for="row in state.targetRows.value"
+          kind="target"
+          :object-id="row.annotation.object_id"
           :key="`target-${row.annotation.object_id}`"
           :title="row.object?.identifier ?? ''"
           :detail="row.object ? `${row.object.status.toLowerCase()} · ${row.object.findings_count} ${row.object.findings_count === 1 ? 'finding' : 'findings'}` : ''"
@@ -82,6 +87,8 @@ function openFinding(id: number): void {
       <PTagSection title="Findings" :count="state.findingRows.value.length" empty="No finding carries this tag.">
         <PTagObjectRow
           v-for="row in state.findingRows.value"
+          kind="finding"
+          :object-id="row.annotation.object_id"
           :key="`finding-${row.annotation.object_id}`"
           :title="row.object?.title ?? ''"
           :detail="row.object ? `${row.object.status.toLowerCase()} · ${row.object.target_identifier ?? ''}` : ''"

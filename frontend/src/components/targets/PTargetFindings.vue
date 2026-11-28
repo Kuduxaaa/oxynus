@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
  * A target's findings as rows (severity, title, status, signature, age).
- * A row opens the finding inspector. `limit` shows only the newest rows
- * with a link to the full list.
+ * A row opens the finding inspector; right click opens its menu
+ * (`PFindingRowMenu`). `limit` shows only the newest rows with a link to
+ * the full list.
  */
 
 import { computed } from 'vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PStatusPill from '@/components/atoms/PStatusPill.vue'
+import PFindingRowMenu from '@/components/findings/PFindingRowMenu.vue'
 import type { Finding } from '@/types'
 import { fmtRel } from '@/utils/time'
 
@@ -44,13 +46,15 @@ const hidden = computed<number>(() => props.findings.length - shown.value.length
 
     <TransitionGroup tag="ol" name="p-target-row">
       <li v-for="finding in shown" :key="finding.id">
-        <button type="button" class="p-target-findings__row" @click="emit('inspect', finding.id)">
-          <span><PSeverityBadge :level="finding.severity" /></span>
-          <span class="p-target-findings__title">{{ finding.title }}</span>
-          <span><PStatusPill :status="finding.status" /></span>
-          <span class="p-target-findings__mono">{{ finding.signature_id ?? '—' }}</span>
-          <span class="p-target-findings__age">{{ fmtRel(finding.created_at) }}</span>
-        </button>
+        <PFindingRowMenu v-slot="{ onKey }" :finding="finding" :height="40" @open="emit('inspect', finding.id)">
+          <button type="button" class="p-target-findings__row" @click="emit('inspect', finding.id)" @keydown="onKey">
+            <span><PSeverityBadge :level="finding.severity" /></span>
+            <span class="p-target-findings__title">{{ finding.title }}</span>
+            <span><PStatusPill :status="finding.status" /></span>
+            <span class="p-target-findings__mono">{{ finding.signature_id ?? '—' }}</span>
+            <span class="p-target-findings__age">{{ fmtRel(finding.created_at) }}</span>
+          </button>
+        </PFindingRowMenu>
       </li>
     </TransitionGroup>
 

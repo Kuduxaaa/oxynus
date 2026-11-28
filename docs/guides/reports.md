@@ -224,6 +224,11 @@ opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
   when final, "Agent" when an agent wrote last, and the relative time
   (exact on hover). Search matches every word over title, template,
   client, program, tester and organisation. "+" starts a new report.
+  Right click a report (or Shift+F10): Open, Rename in place (F2; not
+  when final), the status move that needs no validation (Submit for
+  review, Back to draft, Reopen as draft; Finalize stays in the header),
+  Export technical view (Markdown, HTML, PDF), Attach to conversation,
+  and Delete (Del), confirmed in the row.
 - **Empty page.** What Report Studio does and the templates as cards
   (sections in order, required ones marked, excluded ones faded, the
   details each needs); a card starts a report from it.
@@ -253,7 +258,10 @@ opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
   between rows. Each row includes or excludes its section and deletes it
   in place (Delete key too; Enter deletes, Escape keeps). "+" adds a
   section of any kind, or a finding not yet in the report, after the
-  selected one and opens it.
+  selected one and opens it. Right click a section (or Shift+F10): Open,
+  Attach to conversation, Include or Exclude, Refresh from the finding
+  (finding sections), Move up or down, Delete; a final report offers
+  only Open and Attach.
 - **Section.** The focus of the page: kind, title and body. The body is
   the notes' live Markdown editor (`[[` link suggestions, `/` blocks,
   selection toolbar); edits save 0.7 s after typing stops (only changed

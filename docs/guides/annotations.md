@@ -283,8 +283,13 @@ captured request, a target and a finding read as one line of inquiry.
 - Data: `GET /annotations?tag=<id>` (all kinds, keyset pages of 1,000,
   up to 5,000) joined with `GET /flows?tag=<id>` and the loaded targets
   and findings; an object that is gone keeps a "No longer available" row.
-  Reloads on `annotation.updated` and `tag.updated`.
-- The sidebar lists every tag of the vault with its count.
+  Reloads on `annotation.updated` and `tag.updated`. Right-click an
+  object to open it, copy its link (`[[kind:id]]`) or attach it to the
+  agent conversation.
+- The sidebar lists every tag of the vault with its count. Right-click a
+  tag (or Shift+F10) to open it, show it in History, rename it in place
+  (F2), recolour it, or delete it after a confirmation in the row that
+  says how many objects carry it.
 
 ## Not yet
 

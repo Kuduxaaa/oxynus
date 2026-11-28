@@ -3,7 +3,8 @@
  * One payload in the list: its line number, the value in mono (line
  * breaks and tabs made visible, surrounding spaces marked), size and
  * where it came from. Double-click edits it in place: Enter saves,
- * Shift+Enter adds a line, Escape cancels.
+ * Shift+Enter adds a line, Escape cancels. `edit` is exposed for the
+ * list's right-click menu.
  */
 
 import { computed, nextTick, ref } from 'vue'
@@ -57,6 +58,8 @@ function commit(): void {
 
   editing.value = false
 }
+
+defineExpose({ edit })
 </script>
 
 <template>

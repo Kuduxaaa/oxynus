@@ -2,26 +2,34 @@
 /**
  * Comparisons in the proxy sidebar: the working comparison, then saved
  * ones, pinned first. Picking one opens it in the Comparer. Right-click a
- * saved comparison to open it, rename it in place, pin or unpin it, edit
- * its title and note in the side panel, copy its note reference
- * (`[[comparison:id]]`) or delete it (with an in-place confirmation).
+ * saved comparison (or Shift+F10 on it) to open it, rename it in place
+ * (also F2), pin or unpin it, edit its title and note in the side panel,
+ * copy its note reference (`[[comparison:id]]`), attach it to the agent
+ * conversation, or delete it after a confirmation in the row (also
+ * Delete). The items come from `comparisonMenu`.
  */
 
 import { nextTick, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import PRowConfirm from '@/components/molecules/PRowConfirm.vue'
 import PComparisonPanel from './PComparisonPanel.vue'
 import type { Comparison } from '@/api/comparerTypes'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useComparerStore } from '@/stores/comparer'
 import { useComparisonsStore } from '@/stores/comparisons'
 import { useUiStore } from '@/stores/ui'
 import { sideLabel } from '@/utils/comparerOptions'
+import { onMenuKey } from '@/utils/menuKey'
+import { comparisonMenu, type ComparisonAction } from '@/utils/menus/proxy'
 
 const emit = defineEmits<{ pick: [] }>()
 
 const comparer = useComparerStore()
 const comparisons = useComparisonsStore()
 const ui = useUiStore()
+const menu = useObjectMenu()
 
 const renaming = ref<number | null>(null)
 const confirming = ref<number | null>(null)
@@ -60,8 +68,28 @@ function details(item: Comparison): void {
   panel.value = true
 }
 
-function copyRef(item: Comparison): void {
-  navigator.clipboard.writeText(`[[comparison:${item.id}]]`).then(() => ui.notify('Note reference copied')).catch(ui.fail)
+function run(item: Comparison, action: ComparisonAction): void {
+  switch (action) {
+    case 'open':   pick(item.id); break
+    case 'rename': void startRename(item); break
+    case 'pin':    pin(item); break
+    case 'note':   details(item); break
+    case 'link':   void menu.copyLink('comparison', item.id); break
+    case 'attach': menu.attach('comparison', item.id, item.title ?? `Comparison #${item.id}`); break
+    case 'delete': confirming.value = item.id; break
+  }
+}
+
+function onKey(event: KeyboardEvent, item: Comparison): void {
+  if (event.key === 'F2') {
+    event.preventDefault()
+    void startRename(item)
+  } else if (event.key === 'Delete') {
+    event.preventDefault()
+    confirming.value = item.id
+  } else {
+    onMenuKey(event)
+  }
 }
 
 async function remove(item: Comparison): Promise<void> {
@@ -95,13 +123,9 @@ async function remove(item: Comparison): Promise<void> {
             <input ref="field" v-model="draft" maxlength="200" aria-label="Comparison title" @blur="rename(item)" @keydown.esc="renaming = null" />
           </form>
 
-          <div v-else-if="confirming === item.id" class="p-cmp-row__confirm">
-            <span>Delete {{ item.title }}?</span>
-            <button type="button" @click="confirming = null">Keep</button>
-            <button type="button" class="is-danger" @click="remove(item)">Delete</button>
-          </div>
+          <PRowConfirm v-else-if="confirming === item.id" :message="`Delete ${item.title}?`" :height="30" @keep="confirming = null" @confirm="remove(item)" />
 
-          <button v-else type="button" class="p-cmp-item" :title="`A: ${sideLabel(item.left)}\nB: ${sideLabel(item.right)}${item.note ? `\n\n${item.note}` : ''}`" @click="pick(item.id)">
+          <button v-else type="button" class="p-cmp-item" :title="`A: ${sideLabel(item.left)}\nB: ${sideLabel(item.right)}${item.note ? `\n\n${item.note}` : ''}`" @click="pick(item.id)" @keydown="onKey($event, item)">
             <span class="p-cmp-item__dot" :class="{ 'is-gone': item.left?.missing || item.right?.missing }" />
             <span class="p-cmp-item__name">{{ item.title }}</span>
             <PIcon v-if="item.note" name="note" :size="11" class="p-cmp-item__meta" />
@@ -110,15 +134,7 @@ async function remove(item: Comparison): Promise<void> {
         </div>
       </ContextMenuTrigger>
 
-      <ContextMenuContent class="w-52">
-        <ContextMenuItem @select="pick(item.id)">Open</ContextMenuItem>
-        <ContextMenuItem @select="startRename(item)">Rename</ContextMenuItem>
-        <ContextMenuItem @select="pin(item)">{{ item.pinned ? 'Unpin' : 'Pin to top' }}</ContextMenuItem>
-        <ContextMenuItem @select="details(item)">Edit note…</ContextMenuItem>
-        <ContextMenuItem @select="copyRef(item)">Copy note reference</ContextMenuItem>
-        <ContextMenuSeparator class="bg-hair" />
-        <ContextMenuItem class="p-cmp-row__danger" @select="confirming = item.id">Delete comparison</ContextMenuItem>
-      </ContextMenuContent>
+      <PObjectMenu :items="comparisonMenu(item.pinned)" :label="item.title ?? ''" @pick="(action: ComparisonAction) => run(item, action)" />
     </ContextMenu>
 
     <PComparisonPanel v-model:open="panel" :edit="editing" />

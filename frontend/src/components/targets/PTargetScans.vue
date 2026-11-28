@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
  * Scans run against a target, newest first. A row opens the scan console;
- * a failed scan shows its error on hover.
+ * a failed scan shows its error on hover; right click opens its menu
+ * (`PScanRowMenu`).
  */
 
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PScanStatusPill from '@/components/molecules/PScanStatusPill.vue'
+import PScanRowMenu from '@/components/scans/PScanRowMenu.vue'
 import { formatDuration } from '@/composables/useTargetDetail'
 import type { ScanRecord } from '@/types'
 import { fmtRel } from '@/utils/time'
@@ -46,14 +48,16 @@ const emit = defineEmits<{
 
     <ol>
       <li v-for="scan in scans" :key="scan.id">
-        <button type="button" class="p-target-scans__row" :title="scan.error_message ?? undefined" @click="emit('open', scan.id)">
-          <span class="p-target-scans__mono">#{{ scan.id }}</span>
-          <span class="p-target-scans__engines">{{ scan.engines.length ? scan.engines.join(', ') : '—' }}</span>
-          <span><PScanStatusPill :status="scan.status" /></span>
-          <span class="p-target-scans__mono">{{ formatDuration(scan.duration_seconds) }}</span>
-          <span class="p-target-scans__mono is-right" :class="{ 'has-findings': scan.findings_count > 0 }">{{ scan.findings_count }}</span>
-          <span class="p-target-scans__age">{{ scan.started_at ? fmtRel(scan.started_at) : 'not started' }}</span>
-        </button>
+        <PScanRowMenu v-slot="{ onKey }" :scan="scan" in-target @open="emit('open', scan.id)">
+          <button type="button" class="p-target-scans__row" :title="scan.error_message ?? undefined" @click="emit('open', scan.id)" @keydown="onKey">
+            <span class="p-target-scans__mono">#{{ scan.id }}</span>
+            <span class="p-target-scans__engines">{{ scan.engines.length ? scan.engines.join(', ') : '—' }}</span>
+            <span><PScanStatusPill :status="scan.status" /></span>
+            <span class="p-target-scans__mono">{{ formatDuration(scan.duration_seconds) }}</span>
+            <span class="p-target-scans__mono is-right" :class="{ 'has-findings': scan.findings_count > 0 }">{{ scan.findings_count }}</span>
+            <span class="p-target-scans__age">{{ scan.started_at ? fmtRel(scan.started_at) : 'not started' }}</span>
+          </button>
+        </PScanRowMenu>
       </li>
     </ol>
   </div>

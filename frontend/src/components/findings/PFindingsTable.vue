@@ -2,12 +2,14 @@
 /**
  * Findings table: severity, title with URL or target, status, CWE,
  * signature and age; most severe first. A row opens the inspector; the
- * inspected row is marked.
+ * inspected row is marked. Right click (or Shift+F10) opens the row's
+ * menu (`PFindingRowMenu`); Delete asks to delete it in the row.
  */
 
 import { computed } from 'vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PStatusPill from '@/components/atoms/PStatusPill.vue'
+import PFindingRowMenu from './PFindingRowMenu.vue'
 import type { Finding } from '@/types'
 import { sortFindings } from '@/utils/findingView'
 import { maskUrl } from '@/utils/secrets'
@@ -39,26 +41,27 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
     </div>
 
     <TransitionGroup name="p-findings-row" tag="div">
-      <button
-        v-for="finding in rows"
-        :key="finding.id"
-        type="button"
-        role="row"
-        class="p-findings-table__row"
-        :class="{ 'is-active': finding.id === activeId }"
-        :style="{ '--sev': `var(--sev-${finding.severity.toLowerCase()})` }"
-        @click="emit('select', finding)"
-      >
-        <span role="cell"><PSeverityBadge :level="finding.severity" /></span>
-        <span role="cell" class="p-findings-table__title">
-          <strong>{{ finding.title }}</strong>
-          <small>{{ finding.affected_url ? maskUrl(finding.affected_url) : finding.target_identifier || '—' }}</small>
-        </span>
-        <span role="cell"><PStatusPill :status="finding.status" /></span>
-        <span role="cell" class="p-findings-table__mono">{{ finding.cwe_id || '—' }}</span>
-        <span role="cell" class="p-findings-table__mono">{{ finding.signature_id || 'manual' }}</span>
-        <span role="cell" class="p-findings-table__mono is-end">{{ fmtRel(finding.created_at) }}</span>
-      </button>
+      <PFindingRowMenu v-for="finding in rows" :key="finding.id" v-slot="{ onKey }" :finding="finding" :height="54" @open="emit('select', finding)">
+        <button
+          type="button"
+          role="row"
+          class="p-findings-table__row"
+          :class="{ 'is-active': finding.id === activeId }"
+          :style="{ '--sev': `var(--sev-${finding.severity.toLowerCase()})` }"
+          @click="emit('select', finding)"
+          @keydown="onKey"
+        >
+          <span role="cell"><PSeverityBadge :level="finding.severity" /></span>
+          <span role="cell" class="p-findings-table__title">
+            <strong>{{ finding.title }}</strong>
+            <small>{{ finding.affected_url ? maskUrl(finding.affected_url) : finding.target_identifier || '—' }}</small>
+          </span>
+          <span role="cell"><PStatusPill :status="finding.status" /></span>
+          <span role="cell" class="p-findings-table__mono">{{ finding.cwe_id || '—' }}</span>
+          <span role="cell" class="p-findings-table__mono">{{ finding.signature_id || 'manual' }}</span>
+          <span role="cell" class="p-findings-table__mono is-end">{{ fmtRel(finding.created_at) }}</span>
+        </button>
+      </PFindingRowMenu>
     </TransitionGroup>
   </div>
 </template>

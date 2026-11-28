@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
  * Targets view: secondary nav with search and status filter, the active
- * target's page, and the finding inspector.
+ * target's page, and the finding inspector. Each target row has a
+ * right-click menu (`PTargetNavRow`).
  */
 import { computed, ref } from 'vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PTargetPage from '@/components/targets/PTargetPage.vue'
 import PFindingInspector from '@/components/findings/PFindingInspector.vue'
-import PNavRow from '@/components/molecules/PNavRow.vue'
-import PTargetTypeGlyph from '@/components/molecules/PTargetTypeGlyph.vue'
+import PTargetNavRow from '@/components/targets/PTargetNavRow.vue'
 import PSearchInput from '@/components/atoms/PSearchInput.vue'
 import PIconButton from '@/components/atoms/PIconButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -19,7 +19,6 @@ import PFilterChip from '@/components/atoms/PFilterChip.vue'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
-import { fmtRel } from '@/utils/time'
 
 type FilterKey = 'all' | 'active' | 'vulnerable' | 'archived'
 
@@ -67,21 +66,7 @@ const filtered = computed(() => {
       </div>
     </div>
 
-    <PNavRow
-      v-for="t in filtered"
-      :key="t.id"
-      :active="t.id === targets.activeId"
-      :label="t.identifier"
-      :sub="t.last_scanned_at ? `scanned ${fmtRel(t.last_scanned_at)}` : 'never scanned'"
-      @click="targets.setActive(t.id)"
-    >
-      <template #leading>
-        <PTargetTypeGlyph :type="t.target_type" />
-      </template>
-      <template v-if="t.findings_count > 0" #trailing>
-        <span class="tabular">{{ t.findings_count }}</span>
-      </template>
-    </PNavRow>
+    <PTargetNavRow v-for="t in filtered" :key="t.id" :target="t" :active="t.id === targets.activeId" />
   </PSecondaryNav>
 
   <PMainPanel>

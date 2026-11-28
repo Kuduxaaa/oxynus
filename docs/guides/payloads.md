@@ -223,6 +223,10 @@ The Payloads page (rail, or `G` then `L`) is the library:
 - The sidebar lists this vault's collections and the global ones with
   their counts, filters them, and creates a collection inline (in this
   vault or in the global library). Archived collections show on request.
+  Right-click a collection (or Shift+F10) for the same actions as its ⋯
+  menu plus Open and Rename (F2, in place): Duplicate, Export, Copy link
+  (`[[payloads:id]]`), Attach to conversation, Archive or Restore, and
+  Delete (asked in the row; Delete asks too).
 - A collection's header renames it in place and holds category (with the
   backend's suggestions), tags and description. Its actions: Import,
   Export (one per line, comma or tab separated, JSON, CSV), Duplicate
@@ -234,6 +238,10 @@ The Payloads page (rail, or `G` then `L`) is the library:
   removes the selection; the floating bar also trims, drops empty values
   and removes duplicates. Double-click edits an item in place. The box
   above the list adds values by hand, one per line or as one value.
+  Right-click a payload (it is selected first unless it already is) to
+  edit it, copy it (or the selected values), select all, trim, drop
+  empty values, remove duplicates or delete the selection; an archived
+  collection only copies and selects.
 - Import opens in the docked panel: paste or a file (encoding detected
   by the backend), format, separator (custom delimiters take the escapes
   below), clean-up options, append or replace, and a live preview from
