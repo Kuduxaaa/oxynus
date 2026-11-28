@@ -53,11 +53,12 @@ modes and is documented separately when it does.
 
 ## What the agent sees of the page
 
-The side panel can share **the current view** with the conversation: the
-module, the vault and references to the objects selected there (`flow:12`,
-`finding:4`, `file:9`). Only references are sent, and only while the
-"Share this view" switch is on. The agent resolves each reference through
-its own grants, so seeing the page never bypasses permissions.
+The Workspace Context Service (`design/workspace-context.md`) keeps a
+structured description of what the user is looking at: vault, module,
+open resources, selection, visible data, filters and recent navigation.
+Each agent receives only the part its grants allow, redacted and as
+references, so the user never has to explain what is on screen and seeing
+the page never bypasses permissions.
 
 ## Documents
 
@@ -66,3 +67,4 @@ its own grants, so seeing the page never bypasses permissions.
 - `agent-protocol.md`: Bridge API, messages, events, tasks, approvals.
 - `cloud-providers.md`: adapters, secrets, egress guard, usage.
 - `design/agent-workspace.md`: the Agent page and the global panel.
+- `design/workspace-context.md`: the Workspace Context Service.

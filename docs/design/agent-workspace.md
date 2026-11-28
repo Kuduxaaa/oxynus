@@ -51,10 +51,14 @@ the palette). It holds one conversation at a time with the same message
 list and composer in a narrower measure, and is resizable and remembered
 like other panels.
 
-- **Share this view** switch in the panel header: when on, the panel tells
-  the agent which module is open and which objects are selected there,
-  as references. Off by default per conversation; the header shows what is
-  shared ("History · request #812 · 3 selected").
+- **Workspace context** (`workspace-context.md`): the assistant always
+  knows the vault, module, open resources, selection, visible data and
+  filters, as references filtered by the agent's grants and redacted. The
+  header shows what it sees ("History · request #812 · 3 selected"); one
+  click pauses sharing for the conversation.
+- **One conversation, two views**: the Agent page and the panel share the
+  same store; switching between them or navigating never interrupts a
+  stream, a task or the composer draft.
 - **Attach to conversation**: a shared contextual action in the text
   selection menu, the History row menu, the request panel, the note row
   menu, the finding inspector, Report Studio and Files. It adds a reference

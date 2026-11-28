@@ -48,11 +48,18 @@ credentials; a test asserts it.
 
 Custom endpoints are validated before every request:
 
-- `https` only, except for providers the user explicitly marks as local
-  (Ollama, LM Studio, a local OpenAI-compatible server);
-- every resolved address is checked; loopback, private, link-local
-  (including cloud metadata addresses), carrier-grade NAT, multicast and
-  unspecified addresses are refused unless the provider is marked local;
+- a provider is either **remote** (the default) or **local**, chosen by the
+  user per provider. Ollama and LM Studio presets are local, pointing at
+  their usual addresses (`http://127.0.0.1:11434`, `http://127.0.0.1:1234`).
+- **Remote** providers: `https` only; every resolved address must be
+  public, so loopback, private, link-local (including cloud metadata
+  addresses), carrier-grade NAT, multicast and unspecified addresses are
+  refused.
+- **Local** providers: `http` or `https` to exactly the host and port the
+  user authorised (a loopback or private-network address they typed and
+  confirmed). The authorisation is bound to that host and port: a redirect,
+  a DNS answer pointing elsewhere or any other port is refused. Link-local
+  and cloud metadata addresses are refused even for local providers.
 - Phantom's own API and proxy ports are always refused;
 - redirects are not followed, environment proxies are ignored and provider
   traffic never goes through Phantom's own interception proxy;

@@ -32,6 +32,12 @@ A token also carries the **vaults** it may touch. A tool with a `vault_id`
 argument checks it; tools without one filter their results (for example
 `vault_list` and `phantom://vaults` list only permitted vaults).
 
+Grants are **user-managed**: Settings → Connections → Permissions shows the
+resource × action matrix per token or provider agent, with presets
+(Read only, Research assistant, Report drafting, Full research) and
+per-capability "allowed without asking" switches. Changes apply at once
+and are audited.
+
 **Defaults for a new token:** `read` on `vault_meta`, `http_evidence`,
 `notes`, `files`, `findings`, `reports`, and `bridge` read/create. Nothing
 on `sensitive` or `testing`.
