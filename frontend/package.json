@@ -46,7 +46,7 @@
   "devDependencies": {
     "@tsconfig/node24": "^24.0.4",
     "@types/d3-force": "^3.0.10",
-    "@types/node": "^24.12.0",
+    "@types/node": "^26.6.7",
     "@vitejs/plugin-vue": "^6.0.4",
     "@vue/tsconfig": "^0.9.0",
     "npm-run-all2": "^8.0.4",
