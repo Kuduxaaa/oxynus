@@ -229,6 +229,22 @@ the externally authored detection templates keep their own licenses
 
 ---
 
+## Support Phantom
+
+Phantom is free for individual security researchers. If it helps your
+research, donations keep it moving. Send only the asset and network named
+for each address.
+
+| Asset | Network | Address |
+|---|---|---|
+| USDT | Tron (TRC-20) | `TGNZUGsTb5PLCPVyN9Tc22QrFa1M69ZDJ5` |
+| SOL | Solana | `5q6dVaKN6rh8haGVkYF8iZvg6aiXSzdkNzjbeRcPS4gM` |
+| ETH | Ethereum (ERC-20) | `0x2cf277dd62d803f094426bc42ecaa426e9695f97` |
+
+More on the [Support page](https://kuduxaaa.github.io/phantom-framework/support).
+
+---
+
 ## Disclaimer
 
 **For Educational and Authorized Testing Only**

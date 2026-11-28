@@ -105,6 +105,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       },
       { text: 'Accessibility', link: '/reference/accessibility' },
       { text: 'License',       link: '/reference/license' },
+      { text: 'Support',       link: '/support' },
     ],
   },
   {
