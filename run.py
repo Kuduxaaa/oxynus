@@ -483,7 +483,7 @@ def build_services(args: argparse.Namespace) -> List[Service]:
         if not args.no_reload:
             command += ['--reload', '--reload-dir', 'app']
 
-        services.append(Service('api', command, BACKEND, {'CORS_ORIGINS': json.dumps(origins)}))
+        services.append(Service('api', command, BACKEND, {'CORS_ORIGINS': json.dumps(origins), 'API_PORT': str(args.backend_port)}))
 
     if not args.no_frontend:
         npm = find_npm()
