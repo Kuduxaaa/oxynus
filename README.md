@@ -1,6 +1,6 @@
 # Phantom Framework
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: PCL-1.0 (source-available)](https://img.shields.io/badge/license-PCL--1.0%20source--available-f0553a.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-async-009688.svg)](https://fastapi.tiangolo.com)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883.svg)](https://vuejs.org)
@@ -204,11 +204,28 @@ Contributions are welcome! This project is in early development, and we're build
 - Share detection templates
 - Test on different environments
 
+Contributions require a signed [Contributor License Agreement](CLA.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, code style and tests.
+
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+**Free for individual researchers, licensed for business.**
+
+Phantom Framework is source-available under the
+[Phantom Community License 1.0](LICENSE) (PCL-1.0). Personal use,
+individual security research, individual bug bounty hunting (including
+rewards), education, academic research and CTFs are free. Use by
+companies and other organizations, paid consulting and penetration
+testing, commercial deployments and integrations need a
+[commercial license](COMMERCIAL_LICENSE.md). There are no license keys,
+no activation and no telemetry. See the [Licensing FAQ](LICENSING_FAQ.md).
+
+Every commit up to and including `c1138dd` (2026-11-28) was released under
+the MIT License and remains available under it. Third-party components and
+the externally authored detection templates keep their own licenses
+([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ---
 

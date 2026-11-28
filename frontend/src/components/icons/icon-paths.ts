@@ -3,6 +3,14 @@
  *
  * Each entry is the raw markup placed inside a 24x24 viewBox <svg>. Icons are
  * monochrome single-stroke (1.5px) and inherit `currentColor`. No fills.
+ *
+ * Third-party geometry: several icons (for example sun, moon, close,
+ * arrow-right, command, settings, upload, download, eye, search and
+ * external) follow Lucide paths, some of which Lucide derives from Feather.
+ * Those paths remain under their own licenses, not the Phantom Community
+ * License: Lucide, ISC License, Copyright (c) 2026 Lucide Icons and
+ * Contributors; Feather, MIT License, Copyright (c) 2013-present Cole Bemis.
+ * Full texts: public/licenses/LICENSE-Lucide.txt and THIRD_PARTY_NOTICES.md.
  */
 
 export type IconName =

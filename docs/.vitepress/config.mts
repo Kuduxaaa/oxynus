@@ -93,6 +93,7 @@ export default defineConfig({
     },
 
     footer: {
+      message  : `Source-available under the <a href="${repository}/blob/main/LICENSE">Phantom Community License 1.0</a>. Versions up to c1138dd remain MIT.`,
       copyright: 'In umbris vigemus.',
     },
   },

@@ -1,0 +1,30 @@
+Phantom Framework interface: bundled third-party fonts and icons
+
+Phantom Framework is Copyright (c) 2026 Nika Kudukhashvili and is
+source-available under the Phantom Community License 1.0
+(https://github.com/Kuduxaaa/phantom-framework/blob/main/LICENSE).
+The components below are not covered by that license. Each keeps its own
+license, reproduced in this directory. The full list of third-party
+components is in THIRD_PARTY_NOTICES.md
+(https://github.com/Kuduxaaa/phantom-framework/blob/main/THIRD_PARTY_NOTICES.md).
+
+Fonts (SIL Open Font License, Version 1.1)
+
+The interface bundles these typefaces unmodified, through the Fontsource
+packages, as WOFF2 files in assets/. They keep their original names and are
+not sold on their own.
+
+  Syne               Copyright 2019 The Syne Project Authors               OFL-Syne.txt
+  Plus Jakarta Sans  Copyright 2020 The Plus Jakarta Sans Project Authors  OFL-PlusJakartaSans.txt
+  IBM Plex Mono      Copyright 2017 IBM Corp.                               OFL-IBMPlexMono.txt
+
+"IBM Plex" is a trademark of IBM Corp.
+
+Icons (ISC License and MIT License)
+
+The interface uses Lucide icons through @lucide/vue, and its own icon set
+(src/components/icons/icon-paths.ts) contains paths derived from Lucide and,
+through Lucide, from Feather.
+
+  Lucide   Copyright (c) 2026 Lucide Icons and Contributors   ISC   LICENSE-Lucide.txt
+  Feather  Copyright (c) 2013-present Cole Bemis              MIT   LICENSE-Lucide.txt (second part)

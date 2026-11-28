@@ -18,5 +18,5 @@
 - [ ] Measure real cost per user and task, storage, provider usage and support burden.
 - [ ] Provide metering, explicit quotas, usage visibility and cancellation controls before any paid beta.
 - [ ] Document data handling, retention, acceptable use, support and refund policies.
-- [ ] Keep the existing open-source core available; separately review licensing for new components and dependencies.
+- [ ] Keep the core source-available and free for individual researchers under PCL-1.0 (versions up to `c1138dd` stay MIT); review licensing for new components and dependencies.
 - [ ] Introduce subscriptions only after usage economics, reliability and security requirements have been validated.
