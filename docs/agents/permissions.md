@@ -3,7 +3,7 @@
 Status: **implemented for MCP** (Phase A, `25b7c50`) and **for the Bridge
 API** (Phase B, `590b515`: `bridge` grants checked per route and vault,
 [Agent Bridge protocol](bridge-protocol.md)) and **for model providers**
-(Phase D, uncommitted: function calls run through the same wrapper under
+(Phase D, `6ba2743`: function calls run through the same wrapper under
 a provider principal, gated by approvals, see "Provider agents").
 
 One permission system for every way an agent reaches Phantom. Tool

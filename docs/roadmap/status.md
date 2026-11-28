@@ -180,7 +180,7 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   selections, notes, findings and Report Studio; the interface publishes
   the Workspace Context of each window and shows what the agent sees with
   a pause switch. See `docs/design/agent-workspace.md`.
-- Model providers (Agent Bridge Phase D, uncommitted, migration
+- Model providers (Agent Bridge Phase D, `6ba2743`, migration
   `e2a7c9f4b6d1`): Settings → AI providers (OpenAI, Anthropic, DeepSeek,
   Gemini, OpenAI-compatible, Ollama, LM Studio; local host:port
   confirmation; encrypted credential, never returned; model discovery;

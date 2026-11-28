@@ -1,6 +1,6 @@
 # Cloud and local model providers
 
-Status: **implemented** (Agent Bridge Phase D, uncommitted; migration
+Status: **implemented** (Agent Bridge Phase D, `6ba2743`; migration
 `e2a7c9f4b6d1`).
 
 Phantom can talk to a model provider directly, stream its answers into a
