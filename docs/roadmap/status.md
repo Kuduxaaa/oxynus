@@ -129,6 +129,17 @@
   reviewer comments; export redaction policy; MCP drafting and comment
   tools (finalise and export stay with the user). Interface not built.
   See `docs/reports.md`.
+- Asset Intelligence (backend, `c58c34e`): typed assets per vault
+  (domain, subdomain, ip, service, endpoint, api, technology,
+  certificate, websocket and more) deduplicated on canonical keys,
+  observations with provenance and confidence, review separate from the
+  computed scope state, typed relations (contains, serves, exposes, uses,
+  affected_by, belongs_to...), bounded history; incremental sync from
+  flows (headers only, never bodies), targets, scans and findings with a
+  per-vault watermark and rebuild; CSV / JSON / OpenAPI imports with dry
+  run; JSON / CSV export under the export policy; bounded read-only graph
+  endpoint; `[[asset:id]]` notes; 7 MCP tools (review and deletion stay
+  with the user). Interface not built. See `docs/assets.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -203,10 +214,10 @@
 - [ ] Subdomain enumeration (passive + active)
 - [ ] DNS resolution and record enumeration
 - [ ] Port scanning and service detection
-- [ ] Technology fingerprinting
+- [ ] Technology fingerprinting (passive header fingerprints from history done, `docs/assets.md`; active probing open)
 - [ ] JavaScript analysis (endpoints, secrets)
 - [ ] API discovery (REST, GraphQL, WebSocket)
-- [ ] Asset inventory and change tracking
+- [ ] Asset inventory and change tracking (backend done, uncommitted, `docs/assets.md`; interface and monitoring open)
 
 ### Research workflow
 - [ ] Research Object Model: provenance-linked assets, traffic, tests,

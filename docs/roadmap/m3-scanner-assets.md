@@ -16,23 +16,23 @@
 
 ### ASSET — Inventory & reconnaissance [P1/P2]
 
-- [ ] Normalize domains, subdomains, IP addresses, services, URLs, APIs, repositories and technology observations as typed assets.
-- [ ] Import owned inventory from CSV, JSON, DNS records, OpenAPI, GraphQL schemas and authorized scanner outputs.
+- [ ] Normalize domains, subdomains, IP addresses, services, URLs, APIs, repositories and technology observations as typed assets. — *Progress (backend, `c58c34e`):* 13 typed assets per vault (`research_assets`, migration `b7e5c3a9d2f8`) with canonical keys: lower-case IDNA hosts, compressed IPv6, `host:port/protocol` services, `METHOD scheme://host:port/{id}` endpoint templates, APIs, header-fingerprinted technologies, certificates, e-mail, repositories (`docs/assets.md`, `test_assets_keys.py`, `test_assets_fingerprints.py`). Interface open.
+- [ ] Import owned inventory from CSV, JSON, DNS records, OpenAPI, GraphQL schemas and authorized scanner outputs. — *Progress (backend, `c58c34e`):* CSV / JSON inventories and OpenAPI 3 / Swagger 2 (JSON, YAML with aliases refused) with dry run, per-row errors, size and row limits, content-addressed idempotent apply; targets, scans and findings ingested by sync (`test_assets_imports.py`). DNS records and GraphQL schemas open.
 - [ ] Integrate permitted passive data providers with credential isolation, attribution and quotas.
-- [ ] Record asset provenance, first/last observed timestamps, confidence and ownership verification status.
-- [ ] Keep discovery separate from testing permission; support manual review of newly discovered assets.
-- [ ] Track historical asset changes, DNS changes, service changes and approved technology observations.
-- [ ] Provide asset search, deduplication, tags, custom fields and scoped inventory exports.
-- [ ] Link assets to findings, HTTP evidence, scans, notes and bounty scope records.
+- [ ] Record asset provenance, first/last observed timestamps, confidence and ownership verification status. — *Progress (backend, `c58c34e`):* observations per source record (proxy_flow, scan, crawler, signature, finding, target, import, manual, agent) with confidence, first / last seen, counts and aggregated confidence; ownership verification open.
+- [ ] Keep discovery separate from testing permission; support manual review of newly discovered assets. — *Progress (backend, `c58c34e`):* review `discovered` / `accepted` / `ignored` (user-only, bulk), scope state computed from the vault scope and recomputed on scope change; agents only propose (`test_assets_api.py`, `test_mcp_assets.py`).
+- [ ] Track historical asset changes, DNS changes, service changes and approved technology observations. — *Progress (backend, `c58c34e`):* bounded history (created, observed, changed with technology versions per host, reviewed, scoped, edited, removed, restored); DNS history open (no DNS source yet).
+- [ ] Provide asset search, deduplication, tags, custom fields and scoped inventory exports. — *Progress (backend, `c58c34e`):* filters (type, review, scope, tag, source, search, seen since, findings, host) with keyset paging, dedup per (vault, type, key), tags / notes / bookmarks via annotations (kind `asset`), custom fields, JSON / CSV export under the export redaction policy (`test_assets_export.py`).
+- [ ] Link assets to findings, HTTP evidence, scans, notes and bounty scope records. — *Progress (backend, `c58c34e`):* `affected_by` findings, `belongs_to` targets, flow and scan observations, `[[asset:id]]` note references and backlink counts (`test_assets_isolation.py`); bounty scope records open.
 
 ### GRAPH — Attack surface visualization [P2]
 
-- [ ] Provide interactive relationship graphs with domain, host, service, endpoint and finding nodes.
-- [ ] Show typed edges, provenance, confidence, timestamps and relationship direction.
+- [ ] Provide interactive relationship graphs with domain, host, service, endpoint and finding nodes. — *Progress (backend, `c58c34e`):* graph endpoint and `asset_graph`: focus walk (depth ≤ 3) or filtered view, finding and target nodes, level and group hints (`test_assets_graph.py`). Interface open.
+- [ ] Show typed edges, provenance, confidence, timestamps and relationship direction. — *Progress (backend, `c58c34e`):* edges carry relation, direction, origin, per-source counts, confidence, first / last seen and details.
 - [ ] Add pan/zoom, layout selection, grouping, filtering and graph search.
-- [ ] Expand from existing authorized research data; never start active testing merely by expanding a node.
+- [ ] Expand from existing authorized research data; never start active testing merely by expanding a node. — *Progress (backend, `c58c34e`):* graph reads stored relations only; a test asserts no outbound connection.
 - [ ] Support saved graph views and exportable investigation snapshots.
-- [ ] Add large-graph virtualization or clustering and reproducible layout tests.
+- [ ] Add large-graph virtualization or clustering and reproducible layout tests. — *Progress (backend, `c58c34e`):* server bounds (500 nodes, 2,000 edges, `truncated`) and `groups` cluster hints; virtualization and layout open.
 
 ### MONITOR — Continuous authorized monitoring [P2]
 
