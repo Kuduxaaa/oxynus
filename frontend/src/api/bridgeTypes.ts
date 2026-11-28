@@ -15,7 +15,7 @@ export interface Participant {
 export type BridgeRefKind =
   | 'vault' | 'target' | 'scan' | 'flow' | 'ws_session' | 'ws_frame' | 'repeater_send' | 'note' | 'note_folder'
   | 'file' | 'finding' | 'report' | 'report_section' | 'payload_collection' | 'asset' | 'comparison' | 'repeater'
-  | 'repeater_tab' | 'tag' | 'view' | 'attack' | 'conversation' | 'message' | 'task'
+  | 'repeater_tab' | 'tag' | 'view' | 'attack' | 'conversation' | 'message' | 'task' | 'skill'
 
 export interface BridgeRef {
   kind:         BridgeRefKind

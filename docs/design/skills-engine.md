@@ -2,8 +2,8 @@
 
 Status: **phase 1 in place** (backend registry, data, REST, read-only
 MCP, the built-in seed and three built-in skills) and **the Skills page**
-of phase 2. Still to come: the composer picker and the chips of skills in
-use. See [Phase 1 as built](#phase-1-as-built) and
+and the composer picker of phase 2. Still to come: a line in
+conversations showing which skill parts an agent loaded (`/usage`). See [Phase 1 as built](#phase-1-as-built) and
 [The Skills page](#the-skills-page).
 
 ## Why
@@ -247,6 +247,18 @@ to save it as a version instead). Frontend: `views/SkillsView.vue`,
 `components/skills/*`, `stores/skills.ts`, `composables/useSkillDraft.ts`,
 `composables/useSkillActions.ts`, `utils/skills/*`, `utils/menus/skill.ts`;
 `skillsApi` and `vaultSkillsApi` in `api/resources.ts`.
+
+## The composer picker
+
+The composer's Skills menu calls `/vaults/{id}/skills/suggest` with the
+view's module and its open and selected objects (numeric ids, no status),
+then lists the other enabled skills. A pick is a Bridge reference
+`{kind: 'skill', id}` (resource `skills`, read), shown as a chip like any
+attachment. Nothing of the skill is inlined: the Claude Code channel adds
+a line asking the agent to load the attached skills with `skill_get`, and
+a model provider's user turn carries the id and the same request
+(`services/providers/turns/framing.py`). An agent without `skills.read`
+does not see the reference. A skill chip opens `/skills?skill=<id>`.
 
 ## Related
 

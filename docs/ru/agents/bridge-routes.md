@@ -12,8 +12,10 @@
 `scan`, `flow`, `ws_session`, `ws_frame`, `repeater_send`, `note`,
 `note_folder`, `file`, `finding`, `report`, `report_section`,
 `payload_collection`, `asset`, `comparison`, `repeater`, `repeater_tab`,
-`tag`, `view`, `attack`, `conversation`, `message`, `task`; `id` — число
-или строка длиной от 1 до 64 символов.
+`tag`, `view`, `attack`, `conversation`, `message`, `task`, `skill`; `id` —
+число или строка длиной от 1 до 64 символов. Ссылка `skill` (`skills.read`) —
+навык, выбранный пользователем для сообщения; агент загружает его через
+`skill_get`.
 
 **Conversation**
 

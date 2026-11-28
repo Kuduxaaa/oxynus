@@ -57,6 +57,7 @@ const ICONS: Partial<Record<BridgeRefKind, IconName>> = {
   tag:                'tag',
   conversation:       'comment',
   message:            'comment',
+  skill:              'skill',
 }
 
 /**

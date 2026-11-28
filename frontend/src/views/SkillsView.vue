@@ -9,6 +9,7 @@
  */
 
 import { useLocalStorage } from '@vueuse/core'
+import { useRoute } from 'vue-router'
 import { computed, onMounted, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
@@ -72,11 +73,34 @@ async function remove(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  if (!skills.loaded) {
-    skills.load().catch(ui.fail)
+const route = useRoute()
+
+/**
+ * Open the skill a link names (`/skills?skill=<id>`, e.g. from a chip in a
+ * conversation) once the library is loaded.
+ */
+async function openLinked(): Promise<void> {
+  const wanted = typeof route.query.skill === 'string' ? route.query.skill : ''
+
+  if (wanted && skills.items.some((item) => item.id === wanted) && skills.activeId !== wanted) {
+    tab.value = 'overview'
+    await skills.select(wanted)
+  }
+}
+
+onMounted(async () => {
+  try {
+    if (!skills.loaded) {
+      await skills.load()
+    }
+
+    await openLinked()
+  } catch (error) {
+    ui.fail(error)
   }
 })
+
+watch(() => route.query.skill, () => void openLinked().catch(ui.fail))
 
 watch(() => skills.activeId, () => {
   confirming.value = false

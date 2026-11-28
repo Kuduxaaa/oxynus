@@ -3,7 +3,8 @@
  * The composer under a conversation: attached references as chips over
  * one rounded field that starts a single line tall and grows with the
  * draft (to 40% of the window), with + on the left (starts a `[[`
- * mention of a request, finding, note or target) and the agent, the
+ * mention of a request, finding, note or target) and the skills picked
+ * for the message, the agent, the
  * model of a provider, Stop (Escape) while work runs and Send (Enter)
  * on the right of the same row. Sharing lives in the header's chips.
  * On the page (not `compact`) one faint line under it says how to read
@@ -23,6 +24,7 @@ import PAgentComposerEditor from './PAgentComposerEditor.vue'
 import PAgentModelPick from './PAgentModelPick.vue'
 import PAgentPicker from './PAgentPicker.vue'
 import PAgentRefChip from './PAgentRefChip.vue'
+import PAgentSkillPick from './PAgentSkillPick.vue'
 import './agent-composer.css'
 
 interface Props {
@@ -100,6 +102,7 @@ defineExpose({ focus: () => editor.value?.focus() })
         <PAgentComposerEditor :key="`${composer.key}-${agentName}-${activeLocale()}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
 
         <span class="p-composer__tools">
+          <PAgentSkillPick :compact="compact" />
           <PAgentPicker />
           <PAgentModelPick v-if="provider && agent" :agent="agent" />
 

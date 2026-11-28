@@ -29,6 +29,16 @@ const composer: AgentComposerMessages = {
     line:         '{status} · {limits}',
   },
 
+  skills: {
+    button:    'Навыки',
+    aria:      'Выбрать навыки для сообщения',
+    suggested: 'Подходят к этому экрану',
+    all:       'Включённые навыки',
+    none:      'В этом хранилище нет включённых навыков.',
+    loading:   'Загрузка навыков…',
+    manage:    'Управление навыками…',
+  },
+
   model: {
     aria:         'Модель: {name}',
     notChosen:    'не выбрана',
@@ -65,6 +75,7 @@ const composer: AgentComposerMessages = {
     wsFrame:           'Фрейм',
     task:              'Задача',
     vault:             'Хранилище',
+    skill:             'Навык',
   },
 
   pages: {

@@ -12,8 +12,9 @@ live in `backend/app/schemas/bridge/`.
 `flow`, `ws_session`, `ws_frame`, `repeater_send`, `note`, `note_folder`,
 `file`, `finding`, `report`, `report_section`, `payload_collection`,
 `asset`, `comparison`, `repeater`, `repeater_tab`, `tag`, `view`, `attack`,
-`conversation`, `message`, `task`; `id` a number or a string of 1 to 64
-characters.
+`conversation`, `message`, `task`, `skill`; `id` a number or a string of 1
+to 64 characters. A `skill` reference (`skills.read`) is a skill the user
+picked for the message; agents load it with `skill_get`.
 
 **Conversation**
 

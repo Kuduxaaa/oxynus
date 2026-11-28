@@ -30,6 +30,16 @@ const composer = {
     line:         '{status} · {limits}',
   },
 
+  skills: {
+    button:    'Skills',
+    aria:      'Pick skills for this message',
+    suggested: 'Suggested for this view',
+    all:       'Skills that are on',
+    none:      'No skills are on in this vault.',
+    loading:   'Loading skills…',
+    manage:    'Manage skills…',
+  },
+
   model: {
     aria:         'Model: {name}',
     notChosen:    'not chosen',
@@ -66,6 +76,7 @@ const composer = {
     wsFrame:           'Frame',
     task:              'Task',
     vault:             'Vault',
+    skill:             'Skill',
   },
 
   pages: {

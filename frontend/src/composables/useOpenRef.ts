@@ -1,7 +1,7 @@
 /**
  * Open a research reference from a conversation in its own module: the
  * kinds a note link opens go through `useOpenObject`, reports through
- * Report Studio; anything Phantom cannot show yet says so.
+ * Report Studio, skills through the Skills page; anything Phantom cannot show yet says so.
  */
 
 import { useRouter } from 'vue-router'
@@ -28,6 +28,12 @@ export function useOpenRef() {
 
     if (ref.kind === 'report' && Number.isInteger(id)) {
       void router.push({ path: '/reports', query: { report: String(id) } })
+
+      return
+    }
+
+    if (ref.kind === 'skill') {
+      void router.push({ path: '/skills', query: { skill: String(ref.id) } })
 
       return
     }

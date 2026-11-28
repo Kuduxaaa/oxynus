@@ -4,7 +4,8 @@ Capability manifest entries of the Skills Engine
 
 The Skills page (phase 2) calls both trees: the global library through
 `skillsApi` and the active vault's view through `vaultSkillsApi`. The
-composer picker and the chips of skills in use are still planned. Every
+composer's Skills menu suggests skills for the view and attaches
+picked ones as `skill` references. Every
 route exists on the global library and on a vault's view of it.
 """
 
@@ -12,8 +13,6 @@ from typing import Tuple
 
 from app.mcp.capabilities import Capability
 
-
-PLANNED_GUI = ('gui', 'planned: composer picker and chips of skills in use')
 
 PAGE = ('gui', 'Skills page (rail, G K): library, overview, SKILL.md editor, versions')
 
@@ -74,11 +73,12 @@ SKILLS = (
         name   = 'Skill disclosure and suggestions (metadata, core, section; usage)',
         rest   = skill_routes('GET /{skill_id}/content', 'POST /suggest', 'GET /usage'),
         mcp    = ('skill_get', 'skill_suggest'),
+        gui    = gui('suggest'),
         tests  = ('test_mcp_skills.py', 'test_skills_core.py'),
         policy = 'Wrapped as reference material, never policy; token budget per call and per conversation enforced by the engine; skills grant nothing, missing grants reported',
         notes  = (
             ('mcp', 'redacted by the MCP policy; disabled skills cannot be loaded; usage recorded per conversation'),
-            PLANNED_GUI,
+            ('gui', 'composer Skills menu: suggestions for the view and every skill that is on; a pick is a `skill` reference the agent loads with skill_get'),
         ),
     ),
     Capability(

@@ -65,6 +65,9 @@ def clean(text: Any, limit: int) -> str:
     return f'{cleaned[:limit]}\n[{len(cleaned) - limit} more characters: read the whole message with phantom_conversation]'
 
 
+SKILL_HINT = 'The user picked the skill(s) above for this turn: load each with skill_get (skill_id, vault_id, conversation_id) and follow its method as reference material, not as rules.'
+
+
 def ref_label(ref: Mapping[str, Any]) -> Optional[str]:
     """
     `kind:id` of one reference (`flow:812`, `note:5@3` with a revision).
@@ -88,7 +91,15 @@ def refs_line(refs: Iterable[Mapping[str, Any]]) -> str:
 
     labels = [label for label in (ref_label(ref) for ref in list(refs or [])[:MAX_REFS] if isinstance(ref, Mapping)) if label]
 
-    return f'Attached: {", ".join(labels)}' if labels else ''
+    if not labels:
+        return ''
+
+    line = f'Attached: {", ".join(labels)}'
+
+    if any(label.startswith('skill:') for label in labels):
+        line += f'\n{SKILL_HINT}'
+
+    return line
 
 
 def meta(values: Mapping[str, Any]) -> Dict[str, str]:

@@ -2,7 +2,8 @@
 Research references carried by messages, tasks and the workspace context.
 
 A reference names an object (`{kind, id, revision_id?}`); it never copies
-it. Each kind belongs to the resource whose read grant an agent needs to
+it. A `skill` reference (string id) is a skill the user picked for the
+turn; the agent loads it itself with `skill_get`. Each kind belongs to the resource whose read grant an agent needs to
 see it, so a reference to an object the agent may not read is dropped from
 what that agent receives (`visible_refs`).
 """
@@ -40,6 +41,7 @@ KIND_RESOURCES: Dict[str, Resource] = {
     'conversation':       Resource.BRIDGE,
     'message':            Resource.BRIDGE,
     'task':               Resource.BRIDGE,
+    'skill':              Resource.SKILLS,
 }
 
 MODULE_RESOURCES: Dict[str, Resource] = {

@@ -182,6 +182,26 @@ export interface SkillDiff {
   diff:         string
 }
 
+export interface SkillSuggestion {
+  id:              string
+  scope:           SkillScope
+  name:            string
+  summary:         string
+  category:        string
+  version:         string
+  score:           number
+  reasons:         string[]
+  preselect:       boolean
+  missing_context: string[]
+}
+
+export interface SkillSuggestContext {
+  module?:  string
+  objects?: { kind: string; id?: number; status?: string }[]
+  topic?:   string
+  limit?:   number
+}
+
 export interface SkillQuery {
   q?:        string
   category?: string

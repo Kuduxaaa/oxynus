@@ -52,6 +52,7 @@ const LABELS: Partial<Record<BridgeRefKind, MessageKey>> = {
   ws_frame:           'agent.kinds.wsFrame',
   task:               'agent.kinds.task',
   vault:              'agent.kinds.vault',
+  skill:              'agent.kinds.skill',
 }
 
 const KINDS = new Set<string>([...Object.keys(LABELS), 'note_folder', 'repeater_send', 'tag', 'view', 'conversation', 'message'])

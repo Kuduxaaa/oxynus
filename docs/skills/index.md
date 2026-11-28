@@ -1,7 +1,8 @@
 # Skills
 
-Status: **Skills page available** (registry, REST, read-only MCP, three
-built-in skills, the Skills page); the composer picker is planned
+Status: **available in the interface** (registry, REST, read-only MCP, three
+built-in skills, the Skills page, the composer picker); a line in
+conversations showing loaded skills is planned
 ([Skills Engine](../design/skills-engine.md)).
 
 Skills are Phantom's research method, written down. Each skill describes
@@ -52,8 +53,13 @@ permissions.
   save to your library or to the vault, **Import** (the arrow in the
   library header) reads a `SKILL.md` file into your library, and
   **Export** downloads one. Every row has the same actions on right-click.
-- **In the Agent composer.** Pick skills for the conversation; the chips
-  above the composer show which are in use.
+- **In the Agent composer.** The **Skills** button next to the agent
+  name lists the skills that fit what is on screen (on Findings, for
+  example, finding validation and severity assessment) and every skill
+  that is on. A picked skill becomes a chip above the field, like any
+  attached object; click it to open the skill, or remove it. The agent
+  receives only the skill's id with the message and loads the text itself,
+  within its own permissions; nothing is pasted into the prompt.
 - **In conversations.** A quiet line shows when an agent loads a skill or
   one of its sections.
 
