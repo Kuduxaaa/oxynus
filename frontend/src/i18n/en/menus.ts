@@ -137,6 +137,15 @@ const menus = {
     copy:      'Copy signature id',
   },
 
+  skill: {
+    customize:   'Customize (copy to my library)',
+    copyToVault: 'Copy to this vault',
+    enable:      'Turn on',
+    disable:     'Turn off',
+    export:      'Export SKILL.md',
+    copyId:      'Copy skill id',
+  },
+
   tag: {
     history: 'Show in History',
     colour:  'Colour',

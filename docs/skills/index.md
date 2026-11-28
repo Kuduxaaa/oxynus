@@ -1,7 +1,7 @@
 # Skills
 
-Status: **backend available** (registry, REST, read-only MCP, three
-built-in skills); the Skills page and the composer picker are planned
+Status: **Skills page available** (registry, REST, read-only MCP, three
+built-in skills, the Skills page); the composer picker is planned
 ([Skills Engine](../design/skills-engine.md)).
 
 Skills are Phantom's research method, written down. Each skill describes
@@ -32,9 +32,26 @@ permissions.
 
 ## Using skills
 
-- **Skills page.** Browse by category, read the instructions and the
-  checklist, see what a skill expects (context, permissions, other skills),
-  enable or disable it, and look at its history.
+- **Skills page.** Open it from the rail or with `G` then `K`. The
+  library on the left follows the active vault: that vault's skills, your
+  own and the built-in ones, by category, with a filter for each kind.
+  A skill opens on three tabs:
+  - **Overview**: the checklist, the method, the sections an agent loads
+    on demand, and beside them where the skill is offered, the grants it
+    expects, what it works with, its dependencies, references and
+    provenance. Instructions the scanner flagged are shown first.
+  - **SKILL.md**: the source. Your own skills are edited here and checked
+    as you type; Save adds a version. Built-in skills are read-only:
+    **Customize** copies one into your library under the same id, and your
+    copy takes its place.
+  - **Versions**: every saved version, what changed since an older one,
+    and Restore, which saves the old text again as a new version.
+
+  The switch in the head turns a skill on or off; in a vault it applies
+  to that vault only. **New** starts from a valid template and lets you
+  save to your library or to the vault, **Import** (the arrow in the
+  library header) reads a `SKILL.md` file into your library, and
+  **Export** downloads one. Every row has the same actions on right-click.
 - **In the Agent composer.** Pick skills for the conversation; the chips
   above the composer show which are in use.
 - **In conversations.** A quiet line shows when an agent loads a skill or

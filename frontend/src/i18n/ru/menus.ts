@@ -138,6 +138,15 @@ const menus: MenusMessages = {
     copy:      'Копировать id сигнатуры',
   },
 
+  skill: {
+    customize:   'Настроить (копия в мою библиотеку)',
+    copyToVault: 'Копировать в это хранилище',
+    enable:      'Включить',
+    disable:     'Выключить',
+    export:      'Экспорт SKILL.md',
+    copyId:      'Копировать id навыка',
+  },
+
   tag: {
     history: 'Показать в истории',
     colour:  'Цвет',

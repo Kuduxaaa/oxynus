@@ -1,9 +1,10 @@
 # Design: Skills Engine
 
 Status: **phase 1 in place** (backend registry, data, REST, read-only
-MCP, the built-in seed and three built-in skills). Phase 2 is the
-interface: the Skills page, the composer picker and the chips of skills in
-use. See [Phase 1 as built](#phase-1-as-built).
+MCP, the built-in seed and three built-in skills) and **the Skills page**
+of phase 2. Still to come: the composer picker and the chips of skills in
+use. See [Phase 1 as built](#phase-1-as-built) and
+[The Skills page](#the-skills-page).
 
 ## Why
 
@@ -226,6 +227,26 @@ secure code review, asset classification and ownership confidence,
 evidence collection and integrity, duplicate review, remediation
 guidance, regression verification, research documentation and memory,
 professional reporting.
+
+## The Skills page
+
+`/skills` (rail, `G K`). The library is the active vault's view
+(`/vaults/{id}/skills`), or the global one without a vault; changes go to
+the library a skill lives in, so editing a global skill from a vault saves
+it in the global library. Tabs: Overview (checklist, core, folded sections
+with their token size, facts: applies to, expected grants in the
+permission matrix's words, capabilities, dependencies with their check,
+references, settings, provenance; flags and warnings first), SKILL.md
+(edited in place with validation as the user types, debounced against
+`/validate` of the target library) and Versions (history, diff against
+the current version, restore). Customize copies a built-in skill into the
+global library under the same id; Copy to vault does the same into the
+vault. The switch is per vault in a vault's view. New starts from a valid
+starter; Import sends a file to the global library (a 409 tells the user
+to save it as a version instead). Frontend: `views/SkillsView.vue`,
+`components/skills/*`, `stores/skills.ts`, `composables/useSkillDraft.ts`,
+`composables/useSkillActions.ts`, `utils/skills/*`, `utils/menus/skill.ts`;
+`skillsApi` and `vaultSkillsApi` in `api/resources.ts`.
 
 ## Related
 

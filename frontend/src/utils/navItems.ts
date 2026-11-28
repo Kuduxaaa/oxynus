@@ -30,6 +30,7 @@ export const PRIMARY: NavItem[] = [
   item('scans',      'scan',      'shell.nav.scans',      '/scans',      'G S'),
   item('findings',   'bug',       'shell.nav.findings',   '/findings',   'G F'),
   item('signatures', 'signature', 'shell.nav.signatures', '/signatures', 'G I'),
+  item('skills',     'skill',     'shell.nav.skills',     '/skills',     'G K'),
   item('payloads',   'payload',   'shell.nav.payloads',   '/payloads',   'G L'),
   item('notes',      'note',      'shell.nav.notes',      '/notes',      'G N'),
   item('reports',    'report',    'shell.nav.reports',    '/reports',    'G R'),

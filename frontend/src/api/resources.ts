@@ -29,6 +29,9 @@ import type {
 } from './providerTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
+import type {
+  Skill, SkillCategory, SkillDiff, SkillPage, SkillQuery, SkillScope, SkillValidation, SkillVersion, SkillVersionSummary,
+} from './skillTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
 import type {
   Annotation, AnnotationBatchInput, AnnotationBatchResult, AnnotationInput, AnnotationKind, SavedView,
@@ -368,4 +371,54 @@ export const bridgeApi = {
   resumeTask: (id: number) => http.post<Task>(`/bridge/tasks/${id}/resume`),
   approvals: (vaultId: number) => http.get<Approval[]>('/bridge/approvals', { vault_id: vaultId, limit: 200 }),
   decide: (id: number, decision: 'approve' | 'deny', note?: string) => http.post<Approval>(`/bridge/approvals/${id}`, { decision, note }),
+}
+
+/**
+ * The global skill library (built-in and the user's own skills). Content
+ * travels as `SKILL.md` text; `scope` reads one layer instead of the
+ * visible skill.
+ */
+export const skillsApi = {
+  list: (query: SkillQuery = {}) => http.get<SkillPage>('/skills', { ...query }),
+  categories: () => http.get<SkillCategory[]>('/skills/categories'),
+  get: (id: string, scope?: SkillScope) => http.get<Skill>(`/skills/${id}`, { scope }),
+  create: (markdown: string) => http.post<Skill>('/skills', { markdown }),
+  save: (id: string, markdown: string) => http.put<Skill>(`/skills/${id}`, { markdown }),
+  remove: (id: string) => http.delete(`/skills/${id}`),
+  enable: (id: string, scope?: SkillScope) => http.post<Skill>(`/skills/${id}/enable`, {}, { scope }),
+  disable: (id: string, scope?: SkillScope) => http.post<Skill>(`/skills/${id}/disable`, {}, { scope }),
+  copy: (id: string, scope?: SkillScope) => http.post<Skill>(`/skills/${id}/copy`, { scope }),
+  validate: (markdown: string) => http.post<SkillValidation>('/skills/validate', { markdown }),
+  import: (markdown: string, replace = false) => http.post<Skill>('/skills/import', { markdown, replace }),
+  versions: (id: string, scope?: SkillScope) => http.get<SkillVersionSummary[]>(`/skills/${id}/versions`, { scope }),
+  version: (id: string, number: number, scope?: SkillScope) => http.get<SkillVersion>(`/skills/${id}/versions/${number}`, { scope }),
+  diff: (id: string, from: number, to?: number, scope?: SkillScope) => http.get<SkillDiff>(`/skills/${id}/diff`, { from, to, scope }),
+  restore: (id: string, number: number) => http.post<Skill>(`/skills/${id}/versions/${number}/restore`),
+}
+
+/**
+ * A vault's view of the skill library: its own skills first, then the
+ * library's, which can be switched off for this vault alone.
+ */
+export const vaultSkillsApi = {
+  list: (vaultId: number, query: SkillQuery = {}) => http.get<SkillPage>(`/vaults/${vaultId}/skills`, { ...query }),
+  categories: (vaultId: number) => http.get<SkillCategory[]>(`/vaults/${vaultId}/skills/categories`),
+  get: (vaultId: number, id: string, scope?: SkillScope) =>
+    http.get<Skill>(`/vaults/${vaultId}/skills/${id}`, { scope, reader_vault_id: vaultId }),
+  create: (vaultId: number, markdown: string) => http.post<Skill>(`/vaults/${vaultId}/skills`, { markdown }),
+  save: (vaultId: number, id: string, markdown: string) => http.put<Skill>(`/vaults/${vaultId}/skills/${id}`, { markdown }),
+  remove: (vaultId: number, id: string) => http.delete(`/vaults/${vaultId}/skills/${id}`),
+  enable: (vaultId: number, id: string, scope?: SkillScope) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/enable`, {}, { scope }),
+  disable: (vaultId: number, id: string, scope?: SkillScope) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/disable`, {}, { scope }),
+  copy: (vaultId: number, id: string, scope?: SkillScope) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/copy`, { scope }),
+  validate: (vaultId: number, markdown: string) => http.post<SkillValidation>(`/vaults/${vaultId}/skills/validate`, { markdown }),
+  import: (vaultId: number, markdown: string, replace = false) =>
+    http.post<Skill>(`/vaults/${vaultId}/skills/import`, { markdown, replace }),
+  versions: (vaultId: number, id: string, scope?: SkillScope) =>
+    http.get<SkillVersionSummary[]>(`/vaults/${vaultId}/skills/${id}/versions`, { scope }),
+  version: (vaultId: number, id: string, number: number, scope?: SkillScope) =>
+    http.get<SkillVersion>(`/vaults/${vaultId}/skills/${id}/versions/${number}`, { scope }),
+  diff: (vaultId: number, id: string, from: number, to?: number, scope?: SkillScope) =>
+    http.get<SkillDiff>(`/vaults/${vaultId}/skills/${id}/diff`, { from, to, scope }),
+  restore: (vaultId: number, id: string, number: number) => http.post<Skill>(`/vaults/${vaultId}/skills/${id}/versions/${number}/restore`),
 }

@@ -2,10 +2,10 @@
 Capability manifest entries of the Skills Engine
 (`docs/design/skills-engine.md`).
 
-Phase 1 is the backend registry with REST and read-only MCP; the Skills
-page and the composer picker are phase 2, so no interface call is
-declared yet and the GUI column says so. Every route exists on the
-global library and on a vault's view of it.
+The Skills page (phase 2) calls both trees: the global library through
+`skillsApi` and the active vault's view through `vaultSkillsApi`. The
+composer picker and the chips of skills in use are still planned. Every
+route exists on the global library and on a vault's view of it.
 """
 
 from typing import Tuple
@@ -13,7 +13,23 @@ from typing import Tuple
 from app.mcp.capabilities import Capability
 
 
-PLANNED_GUI = ('gui', 'planned: Skills page and composer picker (phase 2)')
+PLANNED_GUI = ('gui', 'planned: composer picker and chips of skills in use')
+
+PAGE = ('gui', 'Skills page (rail, G K): library, overview, SKILL.md editor, versions')
+
+
+def gui(*functions: str) -> Tuple[str, ...]:
+    """
+    One set of interface calls on both libraries.
+
+    Args:
+        *functions: Function names shared by `skillsApi` and `vaultSkillsApi`.
+
+    Returns:
+        The calls of both groups.
+    """
+
+    return tuple(f'{group}.{function}' for group in ('skillsApi', 'vaultSkillsApi') for function in functions)
 
 TREES = ('/skills', '/vaults/{vault_id}/skills')
 
@@ -46,11 +62,12 @@ SKILLS = (
         name   = 'Skill library (list, search, categories, read, checks)',
         rest   = skill_routes('GET', 'GET /categories', 'GET /{skill_id}'),
         mcp    = ('skill_list', 'phantom://skills', 'phantom://skills/{skill_id}'),
+        gui    = gui('list', 'categories', 'get'),
         tests  = ('test_skills_api.py', 'test_mcp_skills.py'),
         policy = 'Read-only for agents (skills.read); vault skills need the vault; references resolved through the reader\'s grants',
         notes  = (
             ('mcp', 'metadata; resources cover built-in and global skills, vault skills through the tools'),
-            PLANNED_GUI,
+            PAGE,
         ),
     ),
     Capability(
@@ -70,11 +87,12 @@ SKILLS = (
             'POST', 'PUT /{skill_id}', 'DELETE /{skill_id}',
             'POST /{skill_id}/enable', 'POST /{skill_id}/disable', 'POST /{skill_id}/copy',
         ),
+        gui    = gui('create', 'save', 'remove', 'enable', 'disable', 'copy'),
         tests  = ('test_skills_api.py', 'test_mcp_skills.py'),
         policy = 'User only (agent transports and agent calls refused); built-in skills read-only; every save a new immutable version',
         notes  = (
             ('mcp', 'user actions; no tool'),
-            PLANNED_GUI,
+            ('gui', 'New, Customize (copy a built-in skill into the library), Copy to vault, the on switch (per vault in a vault view), delete in the row or head'),
         ),
     ),
     Capability(
@@ -83,21 +101,23 @@ SKILLS = (
             'GET /{skill_id}/versions', 'GET /{skill_id}/versions/{number}',
             'GET /{skill_id}/diff', 'POST /{skill_id}/versions/{number}/restore',
         ),
+        gui    = gui('versions', 'version', 'diff', 'restore'),
         tests  = ('test_skills_api.py',),
         policy = 'Versions immutable; restore copies forward as a new version; restore is a user action',
         notes  = (
             ('mcp', 'not exposed; agents read the current version'),
-            PLANNED_GUI,
+            ('gui', 'Versions tab: history, diff against the current version, restore'),
         ),
     ),
     Capability(
         name   = 'Skill validation, import and export (SKILL.md)',
         rest   = skill_routes('POST /validate', 'POST /import', 'GET /{skill_id}/export'),
+        gui    = (*gui('validate', 'import'), 'link:library:/skills/{}/export', 'link:library:/vaults/{}/skills/{}/export'),
         tests  = TESTS,
         policy = 'Imports untrusted: schema, limits, references, active content and instruction scanning; critical flags refused; no executable content',
         notes  = (
             ('mcp', 'user actions; no tool'),
-            PLANNED_GUI,
+            ('gui', 'SKILL.md tab validates while typing; Import in the library header; Export in the head and row menu'),
         ),
     ),
 )

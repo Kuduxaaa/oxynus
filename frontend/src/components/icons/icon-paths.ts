@@ -19,6 +19,7 @@ export type IconName =
   | 'finding'
   | 'scan'
   | 'signature'
+  | 'skill'
   | 'proxy'
   | 'workflow'
   | 'note'
@@ -80,6 +81,7 @@ export const ICON_PATHS: Record<IconName, string> = {
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   finding: '<path d="M12 3v3"/><path d="M12 18v3"/><path d="M5 12H2"/><path d="M22 12h-3"/><circle cx="12" cy="12" r="5"/>',
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M3 12h18"/>',
+  skill: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="m12 7 .9 1.9 1.9.9-1.9.9L12 12.6l-.9-1.9-1.9-.9 1.9-.9z"/>',
   signature: '<path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h7"/><path d="M16 14l4 4-4 4"/>',
   proxy: '<path d="M3 12h6"/><path d="M15 12h6"/><circle cx="12" cy="12" r="3"/><path d="M9 9 6 6"/><path d="M18 18l-3-3"/>',
   workflow: '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6h8"/><path d="M7 8l4 8"/><path d="M17 8l-4 8"/>',

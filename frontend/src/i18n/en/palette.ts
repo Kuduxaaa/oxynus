@@ -26,6 +26,7 @@ const palette = {
     findings:   'Go to Findings',
     scans:      'Go to Scans',
     signatures: 'Go to Signatures',
+    skills:     'Go to Skills',
     payloads:   'Go to Payloads',
     notes:      'Go to Notes',
     reports:    'Go to Reports',
