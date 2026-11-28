@@ -66,9 +66,10 @@ def settings(tmp_path: Path) -> Settings:
     """
 
     return Settings(
-        DATABASE_URL = f'sqlite+aiosqlite:///{(tmp_path / "test.db").as_posix()}',
-        PROXY_PORT   = free_port(),
-        PROXY_CA_DIR = tmp_path / 'ca',
+        DATABASE_URL    = f'sqlite+aiosqlite:///{(tmp_path / "test.db").as_posix()}',
+        PROXY_PORT      = free_port(),
+        PROXY_CA_DIR    = tmp_path / 'ca',
+        CONFIG_KEY_FILE = tmp_path / 'config.key',
     )
 
 

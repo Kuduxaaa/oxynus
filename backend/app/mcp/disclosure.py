@@ -9,14 +9,19 @@ the interface; agents can read that policy's effect but have no tool that
 changes it.
 
 Tools that return captured data in detail accept `reveal_secrets`. It is
-honoured only when the user allowed the argument; otherwise the call is
-refused with `permission_denied`, never silently downgraded.
+honoured only when the user allowed the argument and the token holds
+`sensitive.read`; otherwise the call is refused with `permission_denied`,
+never silently downgraded.
 """
 
 from dataclasses import dataclass
 from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
+
+from app.core.agents.permissions import Action, Resource
+from app.core.agents.principal import denial
+from app.core.exceptions import PermissionDeniedError
 
 from app.core.redaction import (
     mcp_reveals,
@@ -52,13 +57,19 @@ class Disclosure:
     reveal: bool
 
     @classmethod
-    def resolve(cls, policy: McpRedactionPolicy, reveal_secrets: Optional[bool] = None) -> 'Disclosure':
+    def resolve(cls, policy: McpRedactionPolicy, reveal_secrets: Optional[bool] = None, sensitive: bool = True) -> 'Disclosure':
         """
         Decide how one call discloses captured data.
+
+        Revealing needs both the user's policy and the token's
+        `sensitive.read` grant: the policy is the ceiling a grant never
+        exceeds. Without the grant, a policy that reveals everything still
+        redacts, and an explicit `reveal_secrets` is refused.
 
         Args:
             policy: MCP redaction policy.
             reveal_secrets: The agent's per-call request, if any.
+            sensitive: The principal holds `sensitive.read`.
 
         Returns:
             Disclosure for the call.
@@ -67,7 +78,15 @@ class Disclosure:
             PermissionDeniedError: Reveal was requested but is not allowed.
         """
 
-        return cls(mcp_reveals(policy.mode, policy.allow_reveal_argument, reveal_secrets))
+        reveal = mcp_reveals(policy.mode, policy.allow_reveal_argument, reveal_secrets)
+
+        if reveal and not sensitive and reveal_secrets:
+            raise PermissionDeniedError(
+                'This token is not granted sensitive.read; captured credentials stay masked',
+                details = denial(Resource.SENSITIVE, Action.READ, None, 'grant'),
+            )
+
+        return cls(reveal and sensitive)
 
     @property
     def marker(self) -> Dict[str, Any]:

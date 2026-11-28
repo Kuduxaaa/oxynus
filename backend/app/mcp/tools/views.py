@@ -10,6 +10,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.annotation_params import ViewId
 from app.mcp.tools.params import VaultId
@@ -36,7 +37,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('view_list', read_only=True)
+    @toolkit.tool('view_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def view_list(
         vault_id: VaultId,
         module:   Annotated[Optional[ViewModule], Field(description='Only views of this module.')] = None,
@@ -51,7 +52,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.annotations.views.list(vault_id, module)
 
-    @toolkit.tool('view_create')
+    @toolkit.tool('view_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def view_create(
         vault_id: VaultId,
         name:     Annotated[str, Field(description='Name, up to 64 characters, unique per vault and module.')],
@@ -72,7 +73,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.annotations.views.create(vault_id, payload)
 
-    @toolkit.tool('view_update', idempotent=True)
+    @toolkit.tool('view_update', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def view_update(
         vault_id: VaultId,
         view_id:  ViewId,
@@ -93,7 +94,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.annotations.views.update(vault_id, view_id, payload)
 
-    @toolkit.tool('view_delete', destructive=True)
+    @toolkit.tool('view_delete', requires=(Resource.WORKSPACE, Action.DELETE), destructive=True)
     async def view_delete(vault_id: VaultId, view_id: ViewId) -> Dict[str, Any]:
         """
         Delete a saved view.

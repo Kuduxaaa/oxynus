@@ -11,6 +11,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.websocket import opcode_number
 from app.core.websocket.limits import MCP_PAGE_MAX, MCP_PAYLOAD_CHARS, MCP_PAYLOAD_CHARS_MAX, MCP_PREVIEW_CHARS, SEARCH_MAX
 from app.mcp.disclosure import RevealSecrets
@@ -53,7 +54,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('ws_frames_list', read_only=True)
+    @toolkit.tool('ws_frames_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def ws_frames_list(
         vault_id:          VaultId,
         flow_id:           Annotated[int, Field(description='Flow id of a WebSocket session (flow_list with kind "websocket").')],
@@ -103,7 +104,7 @@ def register(toolkit: Toolkit) -> None:
             **disclosure.marker,
         }
 
-    @toolkit.tool('ws_frame_get', read_only=True)
+    @toolkit.tool('ws_frame_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def ws_frame_get(
         vault_id:          VaultId,
         flow_id:           FlowId,

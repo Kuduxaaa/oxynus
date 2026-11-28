@@ -107,3 +107,19 @@ class PermissionDeniedError(PhantomError):
     """
 
     code = 'permission_denied'
+
+
+class AuthenticationError(PhantomError):
+    """
+    Raised when a credential is missing, malformed, unknown, expired or
+    revoked. `code` names which, so clients can tell a typo from a
+    revocation: `unauthenticated`, `invalid_token`, `token_expired`,
+    `token_revoked`.
+    """
+
+    code = 'unauthenticated'
+
+    def __init__(self, message: str, code: str = 'unauthenticated', details: Optional[Any] = None):
+        super().__init__(message, details)
+
+        self.code = code

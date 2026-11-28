@@ -14,7 +14,7 @@ import asyncio
 import re
 import tempfile
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterator, Set, Tuple
 
@@ -53,11 +53,13 @@ class Interfaces:
         rest: Route keys such as `GET /vaults/{vault_id}`.
         mcp: Tool names, resource URIs and resource URI templates.
         gui: Interface call id -> route shape (`GET /vaults/{}`).
+        requires: MCP entry -> the grant it needs (`notes.read`).
     """
 
-    rest: Set[str]
-    mcp:  Set[str]
-    gui:  Dict[str, str]
+    rest:     Set[str]
+    mcp:      Set[str]
+    gui:      Dict[str, str]
+    requires: Dict[str, str] = field(default_factory=dict)
 
 
 def shape(route: str) -> str:
@@ -220,9 +222,10 @@ def collect() -> Tuple[Interfaces, Settings]:
         app = create_app(settings)
 
         interfaces = Interfaces(
-            rest = rest_routes(settings.API_V1_PREFIX, app),
-            mcp  = asyncio.run(mcp_entries(app.state.mcp)),
-            gui  = gui_calls(),
+            rest     = rest_routes(settings.API_V1_PREFIX, app),
+            mcp      = asyncio.run(mcp_entries(app.state.mcp)),
+            gui      = gui_calls(),
+            requires = {name: need.label for name, need in app.state.mcp_requirements.items()},
         )
 
     return interfaces, settings

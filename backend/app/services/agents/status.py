@@ -1,0 +1,87 @@
+"""
+Token and agent status, derived from stored facts and the clock.
+
+An agent is `connected` only after real requests, never because a token
+exists: `initialize` alone makes it `connecting`, any later request
+`connected`. Without a request for `AGENT_INACTIVE_SECONDS` it reads as
+`disconnected`, as it does after the user disconnects it until it sends
+the next request. Three failed or refused operations in a row make it
+`degraded`. A revoked or expired token wins over everything else.
+"""
+
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+from app.models import Agent, AgentToken
+
+
+DEGRADED_AFTER = 3
+
+
+def utc_now() -> datetime:
+    """
+    The current time in UTC.
+    """
+
+    return datetime.now(timezone.utc)
+
+
+def aware(value: Optional[datetime]) -> Optional[datetime]:
+    """
+    A stored time as UTC-aware (SQLite returns naive values).
+    """
+
+    if value is None or value.tzinfo is not None:
+        return value
+
+    return value.replace(tzinfo=timezone.utc)
+
+
+def token_status(token: AgentToken, now: datetime) -> str:
+    """
+    `revoked`, `expired` or `active`.
+    """
+
+    if token.revoked_at is not None:
+        return 'revoked'
+
+    expires = aware(token.expires_at)
+
+    if expires is not None and expires <= now:
+        return 'expired'
+
+    return 'active'
+
+
+def agent_status(agent: Agent, token: AgentToken, now: datetime, inactive_seconds: int) -> str:
+    """
+    The status shown for an agent.
+
+    Args:
+        agent: Agent row.
+        token: Its token.
+        now: Current time.
+        inactive_seconds: Idle time after which it is disconnected.
+
+    Returns:
+        One of disconnected, connecting, connected, degraded, expired,
+        revoked.
+    """
+
+    state = token_status(token, now)
+
+    if state != 'active':
+        return state
+
+    seen = aware(agent.last_seen_at)
+
+    if agent.status == 'disconnected' or seen is None or now - seen > timedelta(seconds=inactive_seconds):
+        return 'disconnected'
+
+    if agent.status == 'connecting':
+        return 'connecting'
+
+    if (agent.consecutive_failures or 0) >= DEGRADED_AFTER:
+        return 'degraded'
+
+    return 'connected'

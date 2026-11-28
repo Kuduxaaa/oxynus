@@ -13,6 +13,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.redaction import redact_text
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.intruder_views import attack_result, refuse_masked
@@ -47,7 +48,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('attack_create')
+    @toolkit.tool('attack_create', requires=(Resource.TESTING, Action.CREATE))
     async def attack_create(
         vault_id:     VaultId,
         flow_id:      Annotated[Optional[FlowId], Field(description='Build the template from this request in history (its stored, unmasked request).')] = None,
@@ -108,7 +109,7 @@ def register(toolkit: Toolkit) -> None:
 
         return attack_result(attack, disclosure)
 
-    @toolkit.tool('attack_estimate', read_only=True)
+    @toolkit.tool('attack_estimate', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def attack_estimate(vault_id: VaultId, attack_id: AttackId) -> Dict[str, Any]:
         """
         Exact number of requests an attack would send, under the agent quota.
@@ -132,7 +133,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**record, **disclosure.marker}
 
-    @toolkit.tool('attack_start', open_world=True)
+    @toolkit.tool('attack_start', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def attack_start(vault_id: VaultId, attack_id: AttackId) -> Dict[str, Any]:
         """
         Start a draft attack: requests are sent in the background within the scope and rate limits.
@@ -156,7 +157,7 @@ def register(toolkit: Toolkit) -> None:
 
         return attack_result(attack, disclosure)
 
-    @toolkit.tool('attack_pause', idempotent=True)
+    @toolkit.tool('attack_pause', requires=(Resource.TESTING, Action.EXECUTE), idempotent=True)
     async def attack_pause(vault_id: VaultId, attack_id: AttackId) -> Dict[str, Any]:
         """
         Pause a running attack: no new requests; those in flight finish. The user can resume it.
@@ -172,7 +173,7 @@ def register(toolkit: Toolkit) -> None:
 
         return attack_result(attack, disclosure)
 
-    @toolkit.tool('attack_cancel', destructive=True)
+    @toolkit.tool('attack_cancel', requires=(Resource.TESTING, Action.EXECUTE), destructive=True)
     async def attack_cancel(vault_id: VaultId, attack_id: AttackId) -> Dict[str, Any]:
         """
         Cancel a running or paused attack for good; results so far are kept.
@@ -188,7 +189,7 @@ def register(toolkit: Toolkit) -> None:
 
         return attack_result(attack, disclosure)
 
-    @toolkit.tool('attack_get', read_only=True)
+    @toolkit.tool('attack_get', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def attack_get(vault_id: VaultId, attack_id: AttackId) -> Dict[str, Any]:
         """
         One attack: status (draft, running, paused, completed, cancelled, failed), counters and configuration.

@@ -6,110 +6,41 @@ container as the REST API: one database session per call, the same
 services, the same event bus. A change made by an agent is therefore
 announced to the interface exactly like a change made in the interface.
 
-Every call runs marked as an agent call (`app.core.redaction.channel`), so
-code that must stay out of an agent's reach, such as changing redaction
-policies, refuses it. Captured data passes through `disclosure()`.
-
-Tools return compact JSON text. Domain errors are not raised to the SDK;
-they become an `isError` result carrying the same body as the REST API:
-
-    {"error": {"code": "...", "message": "...", "details": ...}}
+Every tool declares `requires=(Resource, Action)`. Before it runs, the
+call's principal (set from the authenticated token by
+`app.mcp.principal`) is checked against the vault and the grant
+(`app.mcp.enforcement`), and an audit row is written in its own session
+after the call, so the tool's own transaction is untouched. Code that
+must stay out of an agent's reach whatever its grants, such as changing
+redaction policies, still refuses through `in_agent_call`. Captured data
+passes through `disclosure()`.
 """
 
 import functools
 import inspect
-import json
 
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator, Awaitable, Callable, Optional
+from typing import Any, AsyncIterator, Awaitable, Callable, Dict, Mapping, Optional, Tuple
 
 from mcp.server.mcpserver import MCPServer
-from mcp.types import CallToolResult, TextContent, ToolAnnotations
-from pydantic import BaseModel, ValidationError
+from mcp.types import ToolAnnotations
+from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
-from app.api.errors import error_body
+from app.core.agents.context import current_principal
+from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import PhantomError
-from app.core.redaction import agent_call
 from app.mcp.disclosure import Disclosure
+from app.mcp.audit import record_call
+from app.mcp.enforcement import Requirement, VaultSource, authorize, requirement
+from app.mcp.results import encode, failure, jsonable, validation_details
 from app.mcp.services import Services
 from app.runtime.container import Container
 
 
 ToolFunction = Callable[..., Awaitable[Any]]
 
-
-def jsonable(value: Any) -> Any:
-    """
-    Convert schemas and containers of schemas into JSON-compatible data.
-
-    Args:
-        value: Tool result.
-
-    Returns:
-        Plain JSON-compatible data.
-    """
-
-    if isinstance(value, BaseModel):
-        return value.model_dump(mode='json')
-
-    if isinstance(value, dict):
-        return {key: jsonable(item) for key, item in value.items()}
-
-    if isinstance(value, (list, tuple)):
-        return [jsonable(item) for item in value]
-
-    return value
-
-
-def encode(value: Any) -> str:
-    """
-    Serialise a tool result as compact JSON.
-
-    Args:
-        value: Tool result.
-
-    Returns:
-        JSON text without insignificant whitespace.
-    """
-
-    return json.dumps(jsonable(value), separators=(',', ':'), ensure_ascii=False, default=str)
-
-
-def failure(code: str, message: str, details: Any = None) -> CallToolResult:
-    """
-    Build an error result with the REST API error body.
-
-    Args:
-        code: Machine-readable code.
-        message: Human readable message.
-        details: Optional structured context.
-
-    Returns:
-        CallToolResult flagged as an error.
-    """
-
-    return CallToolResult(
-        content  = [TextContent(type='text', text=encode(error_body(code, message, details)))],
-        is_error = True,
-    )
-
-
-def validation_details(error: ValidationError) -> list:
-    """
-    Describe a validation error without echoing the rejected input.
-
-    Args:
-        error: Pydantic validation error.
-
-    Returns:
-        List of {field, message} entries.
-    """
-
-    return [
-        {'field': '.'.join(str(part) for part in item['loc']), 'message': item['msg']}
-        for item in error.errors(include_url=False, include_context=False, include_input=False)
-    ]
+__all__ = ['Toolkit', 'encode', 'failure', 'jsonable', 'validation_details']
 
 
 class Toolkit:
@@ -119,11 +50,13 @@ class Toolkit:
     Attributes:
         server: MCP server the tools are registered on.
         container: Runtime container shared with the REST API.
+        requirements: Requirement of every tool and resource, by name.
     """
 
     def __init__(self, server: MCPServer, container: Container):
         self.server = server
         self.container = container
+        self.requirements: Dict[str, Requirement] = {}
 
     @asynccontextmanager
     async def services(self) -> AsyncIterator[Services]:
@@ -139,13 +72,8 @@ class Toolkit:
 
     async def disclosure(self, reveal_secrets: Optional[bool] = None) -> Disclosure:
         """
-        How this call discloses captured data, from the saved MCP policy.
-
-        Args:
-            reveal_secrets: The agent's per-call request, if any.
-
-        Returns:
-            Disclosure for the call.
+        How this call discloses captured data: the saved MCP policy,
+        capped by the token's `sensitive.read` grant.
 
         Raises:
             PermissionDeniedError: Reveal was requested but is not allowed.
@@ -154,11 +82,73 @@ class Toolkit:
         async with self.services() as services:
             policy = (await services.settings.redaction()).mcp
 
-        return Disclosure.resolve(policy, reveal_secrets)
+        principal = current_principal()
+        sensitive = principal is None or principal.allows(Resource.SENSITIVE, Action.READ)
+
+        return Disclosure.resolve(policy, reveal_secrets, sensitive)
+
+    @staticmethod
+    def permitted(vault_id: Optional[int]) -> bool:
+        """
+        Whether the current principal may see a vault (for listings).
+        """
+
+        principal = current_principal()
+
+        return principal is None or principal.reaches(vault_id)
+
+    def register(self, name: str, requires: Optional[Tuple[Resource, Action]], vault: VaultSource) -> Requirement:
+        """
+        Record the requirement of a capability.
+
+        Raises:
+            TypeError: `requires` is missing.
+        """
+
+        found = requirement(requires, vault)
+        self.requirements[name] = found
+
+        return found
+
+    async def guarded(self, operation: str, need: Requirement, arguments: Mapping[str, Any], call: Callable[[], Awaitable[Any]]) -> Any:
+        """
+        Authorize, run and audit one capability call.
+
+        Raises:
+            PhantomError: Refused, or raised by the capability.
+        """
+
+        principal = current_principal()
+
+        try:
+            vault_id = authorize(principal, need, arguments, self.container)
+
+        except PhantomError as error:
+            await record_call(self.container, principal, operation, need, None, 'denied', error.code, arguments)
+            raise
+
+        try:
+            result = await call()
+
+        except PhantomError as error:
+            outcome = 'denied' if error.code == 'permission_denied' else 'error'
+            await record_call(self.container, principal, operation, need, vault_id, outcome, error.code, arguments)
+            raise
+
+        except (ValidationError, IntegrityError) as error:
+            code = 'invalid_value' if isinstance(error, ValidationError) else 'conflict'
+            await record_call(self.container, principal, operation, need, vault_id, 'error', code, arguments)
+            raise
+
+        await record_call(self.container, principal, operation, need, vault_id, 'ok', None, arguments)
+
+        return result
 
     def tool(
         self,
         name:        str,
+        requires:    Optional[Tuple[Resource, Action]] = None,
+        vault:       VaultSource = 'argument',
         read_only:   bool = False,
         destructive: bool = False,
         idempotent:  bool = False,
@@ -173,6 +163,8 @@ class Toolkit:
 
         Args:
             name: Tool name.
+            requires: (Resource, Action) the tool needs; mandatory.
+            vault: Where the call's vault comes from (`app.mcp.enforcement`).
             read_only: The tool does not change any state.
             destructive: The tool deletes or discards data.
             idempotent: Repeating the call has no further effect.
@@ -180,7 +172,12 @@ class Toolkit:
 
         Returns:
             Decorator returning the original function.
+
+        Raises:
+            TypeError: `requires` is missing.
         """
+
+        need = self.register(name, requires, vault)
 
         annotations = ToolAnnotations(
             read_only_hint   = read_only,
@@ -201,8 +198,7 @@ class Toolkit:
                 """
 
                 try:
-                    with agent_call():
-                        return encode(await function(*args, **kwargs))
+                    return await self.guarded(name, need, kwargs, lambda: self.encoded(function, args, kwargs))
 
                 except PhantomError as error:
                     return failure(error.code, error.message, error.details)
@@ -218,9 +214,18 @@ class Toolkit:
                 name              = name,
                 description       = inspect.cleandoc(function.__doc__ or ''),
                 annotations       = annotations,
+                meta              = {'phantom/requires': need.label},
                 structured_output = False,
             )
 
             return function
 
         return decorator
+
+    @staticmethod
+    async def encoded(function: ToolFunction, args: Tuple[Any, ...], kwargs: Dict[str, Any]) -> str:
+        """
+        Run a tool function and serialise its result.
+        """
+
+        return encode(await function(*args, **kwargs))

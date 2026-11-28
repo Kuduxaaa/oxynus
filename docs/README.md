@@ -14,7 +14,11 @@
 | [decoder.md](decoder.md) | The offline Decoder (encodings, compression, hashes, step chain) and Token Inspector (JWT claims and expiry, signatures never verified) |
 | [accessibility.md](accessibility.md) | What the interface does for keyboard, screen reader, contrast and motion, how to test it, known gaps. |
 | [proxy-protocols.md](proxy-protocols.md) | Protocol-level proxy behaviour (HTTP/1.x, CONNECT, WebSocket, HTTP/2 and HTTP/3 gaps) and the full intercept reference |
-| [mcp.md](mcp.md) | The built-in MCP server at `/mcp`: connecting agents, the stdio bridge, the tools it exposes and its safety model |
+| [agent-bridge.md](agent-bridge.md) | The Agent Bridge: components, connection modes and phases (A implemented, B to D design) |
+| [agent-authentication.md](agent-authentication.md) | MCP personal access tokens (format, hashing, rotation, revocation), the user-only Connections API, agent identity and status, development mode |
+| [agent-permissions.md](agent-permissions.md) | Resources, actions, presets, the requirement of every MCP tool, vault isolation, secret reveal, hard rules and the audit trail |
+| [agent-protocol.md](agent-protocol.md) | Bridge API, messages, events, tasks, approvals (design, Phase B) |
+| [mcp.md](mcp.md) | The built-in MCP server at `/mcp`: connecting agents with a token, migrating existing setups, the stdio bridge, the tools it exposes and its safety model |
 | [models.md](models.md) | Every database model, with fields, relationships, enums, and whether it is exposed through the API yet |
 | [Template_Development_Guide.md](Template_Development_Guide.md) | Writing YAML detection templates (signatures): requests, matchers, extractors, variables and DSL, payload attacks |
 | [roadmap/](roadmap/) | The roadmap split by area: status, verification log, parity matrix, milestones M0–M9; [ROADMAP.md](../ROADMAP.md) is the index |

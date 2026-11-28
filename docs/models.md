@@ -27,6 +27,7 @@ Each model is marked with how it is exposed today:
 | [Workflow](#workflow) | `workflows` | Schema only, not exposed yet |
 | [Note, NoteFolder, NoteRevision, NoteLink](#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/vaults/{id}/notes` ([notes.md](notes.md)) |
 | Comparison | `comparisons` | API: `/vaults/{id}/comparisons` ([comparer.md](comparer.md)) |
+| [AgentToken, Agent, AgentAudit](#agenttoken-agent-agentaudit) | `agent_tokens`, `agent_token_vaults`, `agents`, `agent_audit` | API: `/connections/...` (user only; [agent-authentication.md](agent-authentication.md)) |
 | [SystemConfig](#systemconfig) | `system_configs` | Not in the schema: no migration creates the table |
 
 ---
@@ -534,6 +535,68 @@ longer mapped, and is ignored by `alembic check` (`RETIRED_TABLES` in
 
 ---
 
+## AgentToken, Agent, AgentAudit
+
+**File:** `agent.py` · **Tables:** `agent_tokens`, `agent_token_vaults`,
+`agents`, `agent_audit` · **Migration:** `c4e9a7f2b1d3` · **Exposure:**
+REST `/api/v1/connections/...`, user only; never through MCP
+
+Agent identity of Phase A ([agent-authentication.md](agent-authentication.md),
+[agent-permissions.md](agent-permissions.md)).
+
+`AgentToken`: a local personal access token. Tokens are revoked, never
+deleted.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name`, `description` | String(120), Text | User's labels |
+| `lookup` | String(12) | Unique, indexed; the `phm_pat_<lookup>` part |
+| `digest` | String(64) | `HMAC-SHA256(pepper, secret)` hex; the secret is never stored |
+| `grants` | JSON | `{resource: [action, ...]}`, validated by `GrantSet.parse` |
+| `all_vaults` | Boolean | Default false; otherwise `agent_token_vaults` lists the vaults |
+| `expires_at` | DateTime (tz) | Null: never expires |
+| `last_used_at`, `last_used_ip` | DateTime (tz), String(64) | Recorded at most every 15 s per address |
+| `revoked_at`, `revoked_reason` | DateTime (tz), String(32) | `user` or `rotated` |
+| `rotated_from_id` | FK `agent_tokens.id` | `SET NULL` |
+
+`agent_token_vaults`: (`token_id`, `vault_id`) primary key, both `CASCADE`
+(deleting a vault removes it from every token).
+
+`Agent`: one client using one token, unique per (`token_id`,
+`client_key`); `client_key` is the `clientInfo.name` of `initialize`, empty
+when the client sent none.
+
+| Field | Type | Notes |
+|---|---|---|
+| `public_id` | String(24) | Unique, `agt_<16 base32>`; the id the API uses |
+| `token_id` | FK `agent_tokens.id` | `CASCADE`; moves to the new token on rotation |
+| `display_name` | String(120) | From `clientInfo.title` / name at first sight; user may rename |
+| `implementation`, `implementation_version` | String(160), String(64) | Declared by the client |
+| `connection_type` | String(16) | `mcp` (Bridge, provider, remote later) |
+| `protocol_version` | String(32) | Declared in `initialize` |
+| `declared_capabilities` | JSON | Client capabilities as declared (bounded to 4 KB) |
+| `status` | String(16) | Last recorded state (`connecting`, `connected`, `disconnected`); the shown status is computed (`services/agents/status.py`) |
+| `first_seen_at`, `last_seen_at`, `last_ip`, `disconnected_at` | DateTime (tz), String(64) | Activity |
+| `consecutive_failures` | Integer | Failed or refused operations in a row; 3+ shows `degraded` |
+
+`AgentAudit`: one audited operation. `vault_id` is a plain integer (no
+foreign key) so the trail survives a deleted vault; `agent_id` and
+`token_id` are `SET NULL`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `actor` | String(8) | `agent`, `dev` or `user` |
+| `transport` | String(16) | `mcp`, `rest`, `in-process` |
+| `operation` | String(64) | Tool name, resource URI template, `initialize`, `authenticate`, `token.create`… |
+| `resource`, `action` | String(24), String(16) | The grant checked |
+| `outcome`, `error_code` | String(8), String(48) | `ok`, `denied`, `error` and the error code |
+| `object_refs` | JSON | `*_id` / `*_ids` arguments only; never other arguments or content |
+
+Indexes: `(created_at, id)`, `(agent_id, id)`, `(vault_id, id)`. Bounded to
+the newest 20 000 rows and 90 days.
+
+---
+
 ## SystemConfig
 
 **File:** `system_config.py` · **Table:** `system_configs` · **Exposure:**
@@ -587,6 +650,9 @@ Module ──── Scan
 Signature ── Finding
 Finding ──── (self: duplicate_of_id, FK only)
 AppSetting   (standalone key/value)
+AgentToken ──┬── agent_token_vaults ── Vault
+             ├── Agent
+             └── AgentAudit (agent, token SET NULL; vault by id)
 SystemConfig (standalone, not migrated)
 ```
 

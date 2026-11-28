@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import (
+    AuthenticationError,
     ConflictError,
     InvalidStateError,
     InvalidValueError,
@@ -28,6 +29,7 @@ from app.engines.registry import UnknownEngineError
 
 
 STATUS_BY_ERROR: Dict[Type[PhantomError], int] = {
+    AuthenticationError:     status.HTTP_401_UNAUTHORIZED,
     NotFoundError:           status.HTTP_404_NOT_FOUND,
     ConflictError:           status.HTTP_409_CONFLICT,
     PermissionDeniedError:   status.HTTP_403_FORBIDDEN,

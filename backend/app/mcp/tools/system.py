@@ -4,6 +4,7 @@ System tools.
 
 from typing import Any, Dict
 
+from app.core.agents.permissions import Action, Resource
 from app.mcp.toolkit import Toolkit
 
 
@@ -17,7 +18,7 @@ def register(toolkit: Toolkit) -> None:
 
     container = toolkit.container
 
-    @toolkit.tool('system_info', read_only=True)
+    @toolkit.tool('system_info', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
     async def system_info() -> Dict[str, Any]:
         """
         Product version, available scan engines and the live proxy status.

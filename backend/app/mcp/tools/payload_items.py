@@ -13,6 +13,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.payloads.limits import MAX_BATCH_ITEMS, MAX_PAGE_SIZE, MAX_SELECTION_RANGES
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
@@ -64,7 +65,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('payload_items_list', read_only=True)
+    @toolkit.tool('payload_items_list', requires=(Resource.PAYLOADS, Action.READ), read_only=True)
     async def payload_items_list(
         collection_id:  CollectionId,
         vault_id:       ScopeVaultId = None,
@@ -95,7 +96,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**record, **disclosure.marker}
 
-    @toolkit.tool('payload_items_append')
+    @toolkit.tool('payload_items_append', requires=(Resource.PAYLOADS, Action.CREATE))
     async def payload_items_append(
         collection_id: CollectionId,
         items:         Annotated[List[str], Field(min_length=1, max_length=MAX_BATCH_ITEMS, description='Values, stored exactly as given.')],
@@ -124,7 +125,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.items.append(scope, collection_id, payload)
 
-    @toolkit.tool('payload_items_update', idempotent=True)
+    @toolkit.tool('payload_items_update', requires=(Resource.PAYLOADS, Action.UPDATE), idempotent=True)
     async def payload_items_update(
         collection_id: CollectionId,
         edits:         Annotated[List[Edit], Field(min_length=1, max_length=MAX_BATCH_ITEMS, description='[{id, value}] changes.')],
@@ -146,7 +147,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.items.edit(scope, collection_id, payload)
 
-    @toolkit.tool('payload_items_delete', destructive=True)
+    @toolkit.tool('payload_items_delete', requires=(Resource.PAYLOADS, Action.DELETE), destructive=True)
     async def payload_items_delete(
         collection_id: CollectionId,
         vault_id:      ScopeVaultId = None,
@@ -168,7 +169,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.items.delete(scope, collection_id, chosen)
 
-    @toolkit.tool('payload_items_normalize', destructive=True)
+    @toolkit.tool('payload_items_normalize', requires=(Resource.PAYLOADS, Action.UPDATE), destructive=True)
     async def payload_items_normalize(
         collection_id: CollectionId,
         vault_id:      ScopeVaultId = None,

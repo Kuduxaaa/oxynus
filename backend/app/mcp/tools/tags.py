@@ -9,6 +9,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.annotation_params import Color, TagId
 from app.mcp.tools.params import VaultId
@@ -28,7 +29,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('tag_list', read_only=True)
+    @toolkit.tool('tag_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def tag_list(vault_id: VaultId) -> List[Dict[str, Any]]:
         """
         The vault's tags by name, with how many objects carry each.
@@ -40,7 +41,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.annotations.tags.list(vault_id)
 
-    @toolkit.tool('tag_create')
+    @toolkit.tool('tag_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def tag_create(vault_id: VaultId, name: TagName, color: Color = TagColor.GRAY) -> Dict[str, Any]:
         """
         Create a tag in the vault.
@@ -54,7 +55,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.annotations.tags.create(vault_id, payload)
 
-    @toolkit.tool('tag_update', idempotent=True)
+    @toolkit.tool('tag_update', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def tag_update(
         vault_id: VaultId,
         tag_id:   TagId,
@@ -73,7 +74,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.annotations.tags.update(vault_id, tag_id, payload)
 
-    @toolkit.tool('tag_delete', destructive=True)
+    @toolkit.tool('tag_delete', requires=(Resource.WORKSPACE, Action.DELETE), destructive=True)
     async def tag_delete(vault_id: VaultId, tag_id: TagId) -> Dict[str, Any]:
         """
         Delete a tag. It leaves every flow, target, finding and saved view that used it.

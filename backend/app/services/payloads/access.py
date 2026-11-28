@@ -7,11 +7,16 @@ a `PayloadScope`: the global library (`vault_id` None), or one vault. A
 vault scope reaches its own collections and the global ones; the global
 scope reaches only global collections. A collection outside the scope is
 reported as not found, so ids of other vaults' collections reveal nothing.
+
+Changing a global collection affects every vault, so an agent needs the
+`payloads_global` grant for it even when it reaches the collection from a
+vault (`guard_global`); the user is never restricted.
 """
 
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
+from app.core.agents import Action, Resource, require
 from app.core.exceptions import InvalidStateError, NotFoundError
 from app.core.redaction import in_agent_call
 from app.models import PayloadActor, PayloadCollection
@@ -125,22 +130,39 @@ class PayloadAccess(BaseService):
 
         return collection
 
-    async def writable(self, scope: PayloadScope, collection_id: int) -> PayloadCollection:
+    @staticmethod
+    def guard_global(collection: PayloadCollection, action: Action) -> None:
+        """
+        Refuse an agent without `payloads_global` changing a global
+        collection.
+
+        Raises:
+            PermissionDeniedError: The grant is missing.
+        """
+
+        if collection.vault_id is None:
+            require(Resource.PAYLOADS_GLOBAL, action)
+
+    async def writable(self, scope: PayloadScope, collection_id: int, action: Action = Action.UPDATE) -> PayloadCollection:
         """
         Fetch a collection whose items may change.
 
         Args:
             scope: Context of the call.
             collection_id: Collection primary key.
+            action: The change, for the global-collection grant.
 
         Returns:
             The collection.
 
         Raises:
             InvalidStateError: The collection is archived.
+            PermissionDeniedError: A global collection and no grant.
         """
 
         collection = await self.collection(scope, collection_id)
+
+        self.guard_global(collection, action)
 
         if collection.archived_at is not None:
             raise InvalidStateError(

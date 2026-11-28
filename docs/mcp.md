@@ -20,37 +20,84 @@ Start the backend first (`python run.py`, or `docker compose up`).
 `/api/v1/mcp` is the same endpoint under the API prefix. It exists for
 deployments that only forward `/api/`.
 
+**Every request needs a token.** Create one in Settings → Connections →
+MCP tokens: choose the vaults, a grant preset (Read only by default) and an
+expiry. The token (`phm_pat_…`) is shown once, together with these
+configurations ready to copy. Requests without a valid token get `401`
+(see [agent-authentication.md](agent-authentication.md)).
+
 Claude Code:
 
 ```bash
-claude mcp add --transport http phantom http://127.0.0.1:8000/mcp
+claude mcp add --transport http phantom http://127.0.0.1:8000/mcp   --header "Authorization: Bearer phm_pat_…"
 # Docker
-claude mcp add --transport http phantom http://127.0.0.1:3000/api/v1/mcp
+claude mcp add --transport http phantom http://127.0.0.1:3000/api/v1/mcp   --header "Authorization: Bearer phm_pat_…"
 ```
 
-Any client that supports Streamable HTTP takes the same URL, for example:
+Any client that supports Streamable HTTP with custom headers takes the same
+URL and header, for example:
 
 ```json
-{ "mcpServers": { "phantom": { "type": "http", "url": "http://127.0.0.1:8000/mcp" } } }
+{
+  "mcpServers": {
+    "phantom": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp",
+      "headers": { "Authorization": "Bearer phm_pat_…" }
+    }
+  }
+}
 ```
 
 Clients that can only launch a local command can use the stdio bridge. It
-relays stdio to the running backend and has no tools of its own:
+relays stdio to the running backend, sends `$PHANTOM_MCP_TOKEN` as the
+bearer token and has no tools of its own:
 
 ```json
 {
   "mcpServers": {
     "phantom": {
       "command": "python",
-      "args": ["/absolute/path/to/phantom-framework/backend/mcp_server.py", "http://127.0.0.1:8000/mcp"]
+      "args": ["/absolute/path/to/phantom-framework/backend/mcp_server.py", "http://127.0.0.1:8000/mcp"],
+      "env": { "PHANTOM_MCP_TOKEN": "phm_pat_…" }
     }
   }
 }
 ```
 
 The URL argument is optional. Without it the bridge reads `$PHANTOM_MCP_URL`,
-then falls back to `http://127.0.0.1:8000/mcp`. If the backend is not running,
-the bridge exits with an error.
+then falls back to `http://127.0.0.1:8000/mcp`. If the backend is not running
+or the token is refused, the bridge exits with an error.
+
+Token authentication has been verified with curl and with the Python MCP
+SDK client (the same transport the stdio bridge uses). Claude Code, Codex
+and other clients that send custom headers should work the same way but
+have not been tested against this version.
+
+### Migrating an existing setup
+
+Before Phase A the endpoint accepted any local client. After upgrading
+(`alembic upgrade head` creates the token tables), existing MCP clients get
+`401 unauthenticated` until they send a token:
+
+1. Settings → Connections → MCP tokens → New token. Pick the vaults and a
+   preset; Full research matches what agents could do before, Read only is
+   safer.
+2. Copy the configuration for your client from the result view (the token
+   is not shown again) and replace the old entry, e.g.
+   `claude mcp remove phantom` then the `claude mcp add … --header` line.
+3. For the stdio bridge, add `PHANTOM_MCP_TOKEN` to its environment.
+4. The agent appears under External agents once it sends a request.
+
+For local experiments only, `PHANTOM_MCP_AUTH=dev` restores token-free
+access on loopback (refused when `API_HOST` is not loopback, warned on every
+start, shown as a banner in the interface, hard rules still apply).
+
+What a token may do is set by its grants and vaults
+([agent-permissions.md](agent-permissions.md)): a tool outside them fails
+with `permission_denied` and `details {resource, action, vault_id, reason}`.
+Each tool's requirement is published in `tools/list` as
+`_meta["phantom/requires"]`.
 
 Transport details: stateless Streamable HTTP with JSON responses. Clients
 never have to re-establish a session, even after a backend restart.
@@ -304,7 +351,9 @@ returns data as stored (the interface masks it on screen).
 Agents cannot change the policy. No tool reads or writes it. The settings
 service refuses policy writes made during an MCP call. The REST route
 refuses requests that carry MCP transport headers (`MCP-Protocol-Version`,
-`Mcp-Session-Id`). `flow_replay`, `repeater_send` and `intercept_forward` refuse URLs on
+`Mcp-Session-Id`) or an `Authorization` header. Revealing also needs the
+token's `sensitive.read` grant: without it `reveal_secrets` is refused and
+the `reveal` mode still returns redacted results. `flow_replay`, `repeater_send` and `intercept_forward` refuse URLs on
 the workstation's own `/api/v1/settings` and MCP endpoints on loopback.
 Limits: the API itself is unauthenticated on loopback, so a local process
 with shell access can still call it. History search and intercept rules
@@ -317,8 +366,11 @@ the client.
 
 ## Safety
 
-- **Loopback only.** The backend binds to 127.0.0.1 and the endpoint has no
-  authentication, the same as the REST API. Do not expose port 8000.
+- **Tokens and loopback.** Every MCP request needs a personal access token,
+  checked on every request; grants and vaults limit what it may do, and
+  revocation applies to the next request. The backend still binds to
+  127.0.0.1 and the REST API used by the interface has no authentication.
+  Do not expose port 8000.
 - **Browsers cannot drive it.** The endpoint sits behind the trusted-host
   check, which guards against DNS rebinding. An origin guard covers every
   HTTP method, GET included, and refuses any foreign `Origin` header and any

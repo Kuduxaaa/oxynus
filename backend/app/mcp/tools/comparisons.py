@@ -12,6 +12,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.comparer.limits import MAX_NOTE_CHARS, MAX_SAVED, MAX_TITLE_CHARS
 from app.core.redaction import redact_text
 from app.mcp.disclosure import Disclosure
@@ -53,7 +54,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('comparison_list', read_only=True)
+    @toolkit.tool('comparison_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def comparison_list(
         vault_id: VaultId,
         limit:    Annotated[int, Field(ge=1, le=MAX_SAVED, description='Most comparisons returned.')] = 100,
@@ -75,7 +76,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'comparisons': [comparison_result(item, disclosure) for item in items], **disclosure.marker}
 
-    @toolkit.tool('comparison_get', read_only=True)
+    @toolkit.tool('comparison_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def comparison_get(vault_id: VaultId, comparison_id: ComparisonId) -> Dict[str, Any]:
         """
         One comparison: its two flows (summaries, no bodies) and how they are compared.
@@ -93,7 +94,7 @@ def register(toolkit: Toolkit) -> None:
 
         return comparison_result(item, disclosure)
 
-    @toolkit.tool('comparison_create')
+    @toolkit.tool('comparison_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def comparison_create(
         vault_id:      VaultId,
         left_flow_id:  Annotated[FlowId, Field(description='Flow shown as A (from flow_list).')],

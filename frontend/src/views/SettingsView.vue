@@ -1,65 +1,106 @@
 <script setup lang="ts">
 /**
- * Workstation settings that are not tied to one module: today, who sees
- * captured secrets (AI agents over MCP, downloads and exports). Proxy
- * listener and TLS settings stay in the Proxy module.
+ * Workstation settings that are not tied to one module, in sections
+ * chosen with `?section=`: Privacy (who sees captured secrets) and
+ * Connections (MCP tokens, external agents, permissions, activity).
+ * Proxy listener and TLS settings stay in the Proxy module.
  */
 
-import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
-import PSettingsAgents from '@/components/settings/PSettingsAgents.vue'
-import PSettingsExports from '@/components/settings/PSettingsExports.vue'
-import PSettingsIntruder from '@/components/settings/PSettingsIntruder.vue'
-import { useRedactionStore } from '@/stores/redaction'
+import PSettingsPrivacy from '@/components/settings/PSettingsPrivacy.vue'
+import PConnSection from '@/components/settings/connections/PConnSection.vue'
+import { SECTIONS, type SettingsSection, sectionOf } from '@/utils/settingsSections'
 
-const redaction = useRedactionStore()
+const route = useRoute()
 const router = useRouter()
 
-onMounted(() => {
-  void redaction.load()
-})
+const section = computed<SettingsSection>(() => sectionOf(route.query.section))
+const entry = computed(() => SECTIONS.find((item) => item.key === section.value)!)
+const create = computed<boolean>(() => route.query.new === '1')
+
+/**
+ * Open a section, optionally with the new-token composer.
+ */
+function go(next: SettingsSection, withComposer = false): void {
+  void router.push({ path: '/settings', query: next === 'privacy' ? {} : { section: next, ...(withComposer ? { new: '1' } : {}) } })
+}
+
+/**
+ * Drop the one-shot `new` flag once the composer opened.
+ */
+function created(): void {
+  void router.replace({ path: '/settings', query: { section: section.value } })
+}
 </script>
 
 <template>
   <PSecondaryNav title="Settings" footer="Saved on the backend">
-    <PNavRow label="Privacy" sub="Agents, downloads" active />
-    <PNavRow label="Proxy and TLS" sub="Listener, CA, upstream" @click="router.push({ path: '/proxy', query: { tool: 'settings' } })" />
+    <nav class="p-settings-nav" aria-label="Settings sections">
+      <template v-for="group in ['General', 'Connections']" :key="group">
+        <h3 class="p-settings-nav__group">{{ group }}</h3>
+
+        <PNavRow
+          v-for="item in SECTIONS.filter((candidate) => candidate.group === group)"
+          :key="item.key"
+          :label="item.label"
+          :sub="item.sub"
+          :active="section === item.key"
+          :aria-current="section === item.key ? 'page' : undefined"
+          @click="go(item.key)"
+        />
+
+        <PNavRow
+          v-if="group === 'General'"
+          label="Proxy and TLS"
+          sub="Listener, CA, upstream"
+          @click="router.push({ path: '/proxy', query: { tool: 'settings' } })"
+        />
+      </template>
+    </nav>
   </PSecondaryNav>
 
   <PMainPanel>
     <div class="p-settings-view">
       <header class="p-settings-view__head">
-        <h1>Settings</h1>
-        <p>Phantom masks captured credentials on screen. Here you decide what leaves the screen.</p>
+        <h1>{{ entry.group === 'Connections' ? 'Connections' : 'Settings' }}</h1>
+        <p v-if="entry.group === 'General'">Phantom masks captured credentials on screen. Here you decide what leaves the screen.</p>
+        <p v-else>How external AI agents reach this workstation, what each may do, and what they did.</p>
       </header>
 
       <section class="p-settings-view__section">
-        <h2>Privacy</h2>
+        <h2 v-if="section === 'privacy'">{{ entry.label }}</h2>
 
-        <template v-if="redaction.policy">
-          <PSettingsAgents />
-          <PSettingsExports />
-          <PSettingsIntruder />
-        </template>
-
-        <div v-else-if="redaction.loadError" class="p-settings-view__error">
-          Could not load the redaction policies: {{ redaction.loadError }}
-          <button type="button" @click="redaction.load()">Retry</button>
-        </div>
-
-        <div v-else class="p-settings-view__loading" role="status" aria-busy="true" aria-label="Loading">
-          <span class="phantom-skeleton" aria-hidden="true" />
-          <span class="phantom-skeleton" aria-hidden="true" />
-        </div>
+        <PSettingsPrivacy v-if="section === 'privacy'" />
+        <PConnSection v-else :section="section" :create="create" @go="go" @created="created" />
       </section>
     </div>
   </PMainPanel>
 </template>
 
 <style scoped>
+.p-settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p-settings-nav__group {
+  margin: 12px 8px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-settings-nav__group:first-child {
+  margin-top: 2px;
+}
+
 .p-settings-view {
   flex: 1;
   min-height: 0;
@@ -68,7 +109,7 @@ onMounted(() => {
 
 .p-settings-view__head,
 .p-settings-view__section {
-  max-width: 760px;
+  max-width: 880px;
   margin: 0 auto;
   padding: 0 28px;
 }
@@ -100,35 +141,12 @@ onMounted(() => {
   padding-bottom: 120px;
 }
 
-.p-settings-view__section h2 {
+.p-settings-view__section > h2 {
   margin: 0;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--fg-faint);
-}
-
-.p-settings-view__error {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 12.5px;
-  color: var(--err);
-}
-
-.p-settings-view__error button {
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.p-settings-view__loading {
-  display: grid;
-  gap: 16px;
-}
-
-.p-settings-view__loading span {
-  height: 220px;
-  border-radius: var(--r-4);
 }
 </style>

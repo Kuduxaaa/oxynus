@@ -1,0 +1,125 @@
+/*
+ * Shared layout of the Settings → Connections pages: page head, cards,
+ * list rows, meta lines, empty and error states. Values come from
+ * tokens.css only.
+ */
+
+.p-conn-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.p-conn-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.p-conn-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+.p-conn-head p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-faint);
+  max-width: 560px;
+}
+
+.p-conn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-conn-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-3);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.p-conn-list > * + * {
+  box-shadow: inset 0 1px 0 var(--line-soft);
+}
+
+.p-conn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-conn-meta b {
+  font-weight: 500;
+  color: var(--fg-subtle);
+}
+
+.p-conn-mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.p-conn-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 22px 20px;
+  border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-faint);
+}
+
+.p-conn-empty strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-conn-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--err);
+}
+
+.p-conn-loading {
+  height: 140px;
+  border-radius: var(--r-3);
+}
+
+.p-conn-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.p-conn-danger {
+  color: var(--err);
+}
+
+.p-conn-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}

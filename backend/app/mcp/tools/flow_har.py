@@ -11,6 +11,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_QUERY_TAGS
 from app.core.har.limits import MAX_HAR_BYTES, MAX_MCP_EXPORT_ENTRIES, MCP_BODY_BYTES, MCP_BODY_BYTES_MAX
 from app.core.redaction import redact_url
@@ -35,7 +36,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('flow_export_har', read_only=True)
+    @toolkit.tool('flow_export_har', requires=(Resource.HTTP_EVIDENCE, Action.EXPORT), read_only=True)
     async def flow_export_har(
         vault_id:       VaultId,
         ids:            Annotated[Optional[List[int]], Field(description='Export these flows (ids of other vaults are ignored).', max_length=MAX_MCP_EXPORT_ENTRIES)] = None,
@@ -87,7 +88,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'har': har, **disclosure.marker}
 
-    @toolkit.tool('flow_import_har')
+    @toolkit.tool('flow_import_har', requires=(Resource.HTTP_EVIDENCE, Action.CREATE))
     async def flow_import_har(
         vault_id:      VaultId,
         content:       HarText,

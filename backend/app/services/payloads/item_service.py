@@ -5,6 +5,7 @@ captured message), edit and bulk delete.
 
 from typing import Dict, Optional
 
+from app.core.agents import Action
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.payloads import Cursor
 from app.models import PayloadItem, PayloadSource
@@ -132,7 +133,7 @@ class PayloadItemService(PayloadAccess):
             Number of items added and the collection.
         """
 
-        collection = await self.writable(scope, collection_id)
+        collection = await self.writable(scope, collection_id, Action.CREATE)
         origin = await self._provenance(scope, payload)
         added = await self.writer.add(collection, payload.values, origin, payload.before_id)
 
@@ -180,7 +181,7 @@ class PayloadItemService(PayloadAccess):
             NotFoundError: An id is not an item of the collection.
         """
 
-        collection = await self.writable(scope, collection_id)
+        collection = await self.writable(scope, collection_id, Action.UPDATE)
         wanted: Dict[int, str] = {edit.id: edit.value for edit in payload.items}
         found = {item.id: item for item in await self.items.in_collection(collection.id, list(wanted))}
         missing = [identifier for identifier in wanted if identifier not in found]
@@ -217,7 +218,7 @@ class PayloadItemService(PayloadAccess):
             Number of items deleted and the collection.
         """
 
-        collection = await self.writable(scope, collection_id)
+        collection = await self.writable(scope, collection_id, Action.DELETE)
 
         if selection.all:
             removed = collection.item_count or 0

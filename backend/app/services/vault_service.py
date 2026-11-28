@@ -1,12 +1,16 @@
 """
 Vault use cases.
+
+An agent may read a vault's scope but never change it: widening or
+narrowing scope is a user decision (`docs/agent-permissions.md`).
 """
 
 import ipaddress
 
 from typing import List
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError, PermissionDeniedError
+from app.core.redaction import in_agent_call
 from app.models import Vault
 from app.repositories import ProxyFlowRepository, VaultRepository, rescope_assets
 from app.schemas.vault import VaultCreate, VaultRead, VaultStats, VaultUpdate
@@ -133,7 +137,17 @@ class VaultService(BaseService):
 
         Returns:
             The updated vault.
+
+        Raises:
+            PermissionDeniedError: An agent tried to change the scope; only
+                the user widens or narrows a vault's scope.
         """
+
+        if payload.scope_rules is not None and in_agent_call():
+            raise PermissionDeniedError(
+                "Agents cannot change a vault's scope; the user changes it in the interface",
+                details = {'field': 'scope_rules', 'vault_id': vault_id},
+            )
 
         vault = await self.get(vault_id)
         changes = payload.model_dump(exclude_unset=True, exclude={'scope_rules', 'program_url'})

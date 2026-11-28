@@ -11,6 +11,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.models import ScanStatus
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
@@ -26,7 +27,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('engine_list', read_only=True)
+    @toolkit.tool('engine_list', requires=(Resource.TESTING, Action.READ), vault='none', read_only=True)
     async def engine_list() -> List[EngineInfo]:
         """
         List the scan engines that can be used in a scan pipeline.
@@ -41,7 +42,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return services.scans.engines()
 
-    @toolkit.tool('scan_list', read_only=True)
+    @toolkit.tool('scan_list', requires=(Resource.VAULT_META, Action.READ), read_only=True)
     async def scan_list(
         vault_id:  VaultId,
         target_id: Annotated[Optional[int], Field(description='Only scans of this target.')] = None,
@@ -60,7 +61,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.scans(await services.scans.list(vault_id, target_id, status))
 
-    @toolkit.tool('scan_start', open_world=True)
+    @toolkit.tool('scan_start', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def scan_start(
         vault_id:  VaultId,
         target_id: TargetId,
@@ -94,7 +95,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.scan(await services.scans.create(vault_id, payload))
 
-    @toolkit.tool('scan_get', read_only=True)
+    @toolkit.tool('scan_get', requires=(Resource.VAULT_META, Action.READ), read_only=True)
     async def scan_get(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
         """
         Status and live progress of a scan, without its log.
@@ -116,7 +117,7 @@ def register(toolkit: Toolkit) -> None:
 
         return result
 
-    @toolkit.tool('scan_logs', read_only=True)
+    @toolkit.tool('scan_logs', requires=(Resource.VAULT_META, Action.READ), read_only=True)
     async def scan_logs(
         vault_id:       VaultId,
         scan_id:        ScanId,
@@ -144,7 +145,7 @@ def register(toolkit: Toolkit) -> None:
             **disclosure.marker,
         }
 
-    @toolkit.tool('scan_cancel')
+    @toolkit.tool('scan_cancel', requires=(Resource.TESTING, Action.EXECUTE))
     async def scan_cancel(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
         """
         Cancel a queued or running scan.
@@ -160,7 +161,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.scan(await services.scans.cancel(vault_id, scan_id))
 
-    @toolkit.tool('scan_delete', destructive=True)
+    @toolkit.tool('scan_delete', requires=(Resource.TESTING, Action.DELETE), destructive=True)
     async def scan_delete(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
         """
         Delete a finished scan; its findings are kept.

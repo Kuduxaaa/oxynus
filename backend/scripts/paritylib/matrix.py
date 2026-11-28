@@ -4,7 +4,7 @@ parity matrix.
 """
 
 from pathlib import Path
-from typing import Iterable, List
+from typing import Dict, Iterable, List
 
 from app.mcp.capabilities import CAPABILITIES, EXEMPT_GUI, EXEMPT_MCP, EXEMPT_REST, Capability
 from scripts.paritylib.sources import BACKEND, FRONTEND_SRC, REPOSITORY, Interfaces, shape
@@ -55,6 +55,7 @@ def problems(interfaces: Interfaces) -> List[str]:
     found += [f'GUI call not in the manifest: {call}' for call in sorted(set(interfaces.gui) - gui - set(EXEMPT_GUI))]
     found += [f'Manifest names a missing GUI call: {call}' for call in sorted((gui | set(EXEMPT_GUI)) - set(interfaces.gui))]
     found += [f'GUI call {call} has no REST route: {route}' for call, route in sorted(interfaces.gui.items()) if route not in shapes]
+    found += [f'MCP entry declares no requirement: {entry}' for entry in sorted(interfaces.mcp - set(interfaces.requires))]
 
     for capability in CAPABILITIES:
         found += [f'{capability.name}: test module not found: {module}' for module in capability.tests if not test_exists(module)]
@@ -137,14 +138,25 @@ def code(entries: Iterable[str]) -> str:
     return '<br>'.join(items) if items else '-'
 
 
-def detail_table() -> List[str]:
+def requirements(capability: Capability, requires: Dict[str, str]) -> str:
     """
-    The entry points behind every available capability.
+    The grants an agent needs for a capability's MCP entries.
+    """
+
+    labels = sorted({requires[entry] for entry in capability.mcp if entry in requires})
+
+    return code(labels)
+
+
+def detail_table(requires: Dict[str, str]) -> List[str]:
+    """
+    The entry points behind every available capability, with the grant
+    each MCP entry needs (`docs/agent-permissions.md`).
     """
 
     lines = [
-        '| Capability | REST | MCP | GUI (`resources.ts` / links) | Tests |',
-        '|---|---|---|---|---|',
+        '| Capability | REST | MCP | Requires (agent grant) | GUI (`resources.ts` / links) | Tests |',
+        '|---|---|---|---|---|---|',
     ]
 
     for capability in CAPABILITIES:
@@ -155,6 +167,7 @@ def detail_table() -> List[str]:
             capability.name,
             code(capability.rest),
             code((*capability.mcp, *capability.protocol)),
+            requirements(capability, requires),
             code(capability.gui),
             code(capability.tests),
         )) + ' |')
@@ -204,7 +217,7 @@ def generated(interfaces: Interfaces) -> str:
         '',
         f'Checked against the code: {counts}. Every one is named below or exempted.',
         '',
-        *detail_table(),
+        *detail_table(interfaces.requires),
         '',
         '## Exemptions',
         '',

@@ -12,6 +12,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.reports.kinds import RenderFormat, SectionKind
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
@@ -33,7 +34,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('report_section_add')
+    @toolkit.tool('report_section_add', requires=(Resource.REPORTS, Action.CREATE))
     async def report_section_add(
         vault_id:          VaultId,
         report_id:         ReportId,
@@ -70,7 +71,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.reports(section), **disclosure.marker}
 
-    @toolkit.tool('report_section_update')
+    @toolkit.tool('report_section_update', requires=(Resource.REPORTS, Action.UPDATE))
     async def report_section_update(
         vault_id:          VaultId,
         report_id:         ReportId,
@@ -98,7 +99,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.reports(section), **disclosure.marker}
 
-    @toolkit.tool('report_comment_add')
+    @toolkit.tool('report_comment_add', requires=(Resource.REPORTS, Action.CREATE))
     async def report_comment_add(
         vault_id:   VaultId,
         report_id:  ReportId,
@@ -122,7 +123,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.reports(comment), **disclosure.marker}
 
-    @toolkit.tool('report_validate', read_only=True)
+    @toolkit.tool('report_validate', requires=(Resource.REPORTS, Action.READ), read_only=True)
     async def report_validate(vault_id: VaultId, report_id: ReportId) -> Dict[str, Any]:
         """
         Check a report before the user exports it: required sections, metadata, findings and their status, broken references and evidence, credentials in the text, open comments.
@@ -138,7 +139,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.reports(result), **disclosure.marker}
 
-    @toolkit.tool('report_render', read_only=True)
+    @toolkit.tool('report_render', requires=(Resource.REPORTS, Action.READ), read_only=True)
     async def report_render(
         vault_id:       VaultId,
         report_id:      ReportId,

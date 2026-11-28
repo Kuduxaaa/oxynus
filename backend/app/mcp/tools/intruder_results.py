@@ -10,6 +10,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.intruder.limits import MCP_PAGE_MAX, SEARCH_MAX
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
@@ -29,7 +30,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('attack_results', read_only=True)
+    @toolkit.tool('attack_results', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def attack_results(
         vault_id:       VaultId,
         attack_id:      AttackId,
@@ -78,7 +79,7 @@ def register(toolkit: Toolkit) -> None:
             **disclosure.marker,
         }
 
-    @toolkit.tool('attack_result_get', read_only=True)
+    @toolkit.tool('attack_result_get', requires=(Resource.TESTING, Action.READ), read_only=True)
     async def attack_result_get(
         vault_id:       VaultId,
         attack_id:      AttackId,

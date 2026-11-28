@@ -10,6 +10,7 @@ on these URIs (`app.mcp.realtime`); every other client polls them.
 
 from typing import Any, Dict, List
 
+from app.core.agents.permissions import Action, Resource
 from app.mcp.resources.registry import identifier, resource
 from app.mcp.toolkit import Toolkit
 from app.repositories import FindingFilter, FlowFilter
@@ -44,16 +45,19 @@ def register(toolkit: Toolkit) -> None:
 
     runtime = toolkit.container.proxy
 
-    @resource(toolkit, VAULTS, 'vaults', 'Every vault with scope rules and statistics. Changes when a vault is created, edited or deleted.')
+    @resource(
+        toolkit, VAULTS, 'vaults', 'Every vault the token may use, with scope rules and statistics. Changes when a vault is created, edited or deleted.',
+        requires=(Resource.VAULT_META, Action.READ), vault='none',
+    )
     async def vaults() -> List[Any]:
         """
-        Vault list.
+        Vault list, only the permitted vaults.
         """
 
         async with toolkit.services() as services:
-            return await services.vaults.list()
+            return [vault for vault in await services.vaults.list() if toolkit.permitted(vault.id)]
 
-    @resource(toolkit, VAULT, 'vault', 'One vault with scope rules and live statistics (targets, findings, active scans).')
+    @resource(toolkit, VAULT, 'vault', 'One vault with scope rules and live statistics (targets, findings, active scans).', requires=(Resource.VAULT_META, Action.READ))
     async def vault(vault_id: str) -> Any:
         """
         Vault detail.
@@ -62,7 +66,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.vaults.read(await services.vaults.get(identifier(vault_id, 'vault_id')))
 
-    @resource(toolkit, VAULT_FLOWS, 'recent flows', f'The {RECENT_FLOWS} newest HTTP history entries of a vault, credentials masked.')
+    @resource(toolkit, VAULT_FLOWS, 'recent flows', f'The {RECENT_FLOWS} newest HTTP history entries of a vault, credentials masked.', requires=(Resource.HTTP_EVIDENCE, Action.READ))
     async def recent_flows(vault_id: str) -> Dict[str, Any]:
         """
         Newest flow summaries.
@@ -75,7 +79,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'flows': disclosure.flows(flows), **disclosure.marker}
 
-    @resource(toolkit, VAULT_FINDINGS, 'findings', 'Findings of a vault, most severe first, evidence and PoC masked.')
+    @resource(toolkit, VAULT_FINDINGS, 'findings', 'Findings of a vault, most severe first, evidence and PoC masked.', requires=(Resource.FINDINGS, Action.READ))
     async def findings(vault_id: str) -> Dict[str, Any]:
         """
         Finding list.
@@ -88,7 +92,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'findings': disclosure.findings(rows), **disclosure.marker}
 
-    @resource(toolkit, VAULT_SCAN, 'scan', f'Status, progress and the last {RECENT_LOG_LINES} log lines of a scan.')
+    @resource(toolkit, VAULT_SCAN, 'scan', f'Status, progress and the last {RECENT_LOG_LINES} log lines of a scan.', requires=(Resource.VAULT_META, Action.READ))
     async def scan(vault_id: str, scan_id: str) -> Dict[str, Any]:
         """
         Scan status and log tail.
@@ -106,7 +110,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**result, **disclosure.marker}
 
-    @resource(toolkit, PROXY_STATUS, 'proxy status', 'Proxy listener state, capture vault, intercept switch and held count.')
+    @resource(toolkit, PROXY_STATUS, 'proxy status', 'Proxy listener state, capture vault, intercept switch and held count.', requires=(Resource.VAULT_META, Action.READ), vault='none')
     async def proxy_status() -> Any:
         """
         Proxy status.
@@ -114,7 +118,7 @@ def register(toolkit: Toolkit) -> None:
 
         return runtime.status()
 
-    @resource(toolkit, INTERCEPT_QUEUE, 'intercept queue', 'Intercept switch, options and held messages (URLs masked), oldest first.')
+    @resource(toolkit, INTERCEPT_QUEUE, 'intercept queue', 'Intercept switch, options and held messages (URLs masked), oldest first.', requires=(Resource.HTTP_EVIDENCE, Action.READ), vault='proxy')
     async def intercept_queue() -> Dict[str, Any]:
         """
         Intercept state.

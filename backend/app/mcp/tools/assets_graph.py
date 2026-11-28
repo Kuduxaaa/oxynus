@@ -11,6 +11,7 @@ from typing import Annotated, Any, Dict, Literal, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.assets.limits import DEFAULT_GRAPH_NODES, MAX_GRAPH_DEPTH, MAX_GRAPH_NODES, MAX_IMPORT_BYTES
 from app.core.redaction import redact_data, redact_text
 from app.mcp.toolkit import Toolkit
@@ -27,7 +28,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('asset_graph', read_only=True)
+    @toolkit.tool('asset_graph', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_graph(
         vault_id:         VaultId,
         focus:            Annotated[Optional[int], Field(description='Asset id to centre on; omit for the filtered inventory.')] = None,
@@ -65,7 +66,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**record, **disclosure.marker}
 
-    @toolkit.tool('asset_sync', idempotent=True)
+    @toolkit.tool('asset_sync', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def asset_sync(vault_id: VaultId) -> Dict[str, Any]:
         """
         Add what the vault's stored research data shows to the inventory: hosts, services,
@@ -82,7 +83,7 @@ def register(toolkit: Toolkit) -> None:
 
         return result.model_dump(mode='json')
 
-    @toolkit.tool('asset_import_preview', read_only=True)
+    @toolkit.tool('asset_import_preview', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_import_preview(
         vault_id: VaultId,
         format:   Annotated[Literal['csv', 'json', 'openapi'], Field(description='csv (type,value,... header), json (list of {type, value}) or openapi (JSON/YAML).')],

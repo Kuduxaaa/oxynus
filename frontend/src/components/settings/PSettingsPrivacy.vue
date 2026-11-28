@@ -1,0 +1,61 @@
+<script setup lang="ts">
+/**
+ * The Privacy section of Settings: what AI agents, downloads and exports
+ * receive of captured secrets, and what agents may do with Intruder.
+ */
+
+import { onMounted } from 'vue'
+import { useRedactionStore } from '@/stores/redaction'
+import PSettingsAgents from './PSettingsAgents.vue'
+import PSettingsExports from './PSettingsExports.vue'
+import PSettingsIntruder from './PSettingsIntruder.vue'
+
+const redaction = useRedactionStore()
+
+onMounted(() => {
+  void redaction.load()
+})
+</script>
+
+<template>
+  <template v-if="redaction.policy">
+    <PSettingsAgents />
+    <PSettingsExports />
+    <PSettingsIntruder />
+  </template>
+
+  <div v-else-if="redaction.loadError" class="p-settings-privacy__error">
+    Could not load the redaction policies: {{ redaction.loadError }}
+    <button type="button" @click="redaction.load()">Retry</button>
+  </div>
+
+  <div v-else class="p-settings-privacy__loading" role="status" aria-busy="true" aria-label="Loading">
+    <span class="phantom-skeleton" aria-hidden="true" />
+    <span class="phantom-skeleton" aria-hidden="true" />
+  </div>
+</template>
+
+<style scoped>
+.p-settings-privacy__error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--err);
+}
+
+.p-settings-privacy__error button {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-settings-privacy__loading {
+  display: grid;
+  gap: 16px;
+}
+
+.p-settings-privacy__loading span {
+  height: 220px;
+  border-radius: var(--r-4);
+}
+</style>

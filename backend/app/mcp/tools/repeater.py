@@ -14,6 +14,7 @@ from typing import Annotated, Any, Dict, Literal, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.repeater.limits import DEFAULT_CLOSED_LIST, MAX_CLOSED_LIST, MAX_TIMEOUT, MIN_TIMEOUT
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
@@ -43,7 +44,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('repeater_tab_list', read_only=True)
+    @toolkit.tool('repeater_tab_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def repeater_tab_list(
         vault_id: VaultId,
         closed:   Annotated[bool, Field(description='List recently closed tabs instead of open ones.')] = False,
@@ -64,7 +65,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'tabs': [tab_result(tab, disclosure) for tab in tabs], **disclosure.marker}
 
-    @toolkit.tool('repeater_tab_get', read_only=True)
+    @toolkit.tool('repeater_tab_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def repeater_tab_get(vault_id: VaultId, tab_id: TabId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         One Repeater tab with its draft request, target and settings.
@@ -80,7 +81,7 @@ def register(toolkit: Toolkit) -> None:
 
         return tab_result(tab, disclosure)
 
-    @toolkit.tool('repeater_tab_create')
+    @toolkit.tool('repeater_tab_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def repeater_tab_create(
         vault_id:              VaultId,
         flow_id:               Annotated[Optional[FlowId], Field(description='Open the stored (unmasked) request of this flow.')] = None,
@@ -127,7 +128,7 @@ def register(toolkit: Toolkit) -> None:
 
         return tab_result(tab, disclosure)
 
-    @toolkit.tool('repeater_tab_update')
+    @toolkit.tool('repeater_tab_update', requires=(Resource.WORKSPACE, Action.UPDATE))
     async def repeater_tab_update(
         vault_id:              VaultId,
         tab_id:                TabId,

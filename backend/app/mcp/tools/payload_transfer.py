@@ -12,6 +12,7 @@ from typing import Annotated, Any, Dict, Literal, Optional, Union
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.payloads import ExportFormat, ImportFormat, SeparatorName
 from app.core.payloads.limits import MAX_PREVIEW_ITEMS
 from app.mcp.disclosure import RevealSecrets
@@ -70,7 +71,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('payload_import_preview', read_only=True)
+    @toolkit.tool('payload_import_preview', requires=(Resource.PAYLOADS, Action.READ), read_only=True)
     async def payload_import_preview(
         content:       PayloadText,
         vault_id:      ScopeVaultId = None,
@@ -104,7 +105,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.imports.preview(scope, payload)
 
-    @toolkit.tool('payload_import')
+    @toolkit.tool('payload_import', requires=(Resource.PAYLOADS, Action.CREATE))
     async def payload_import(
         collection_id: CollectionId,
         content:       PayloadText,
@@ -138,7 +139,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.imports.run(scope, collection_id, payload)
 
-    @toolkit.tool('payload_export', read_only=True)
+    @toolkit.tool('payload_export', requires=(Resource.PAYLOADS, Action.EXPORT), read_only=True)
     async def payload_export(
         collection_id:  CollectionId,
         vault_id:       ScopeVaultId = None,

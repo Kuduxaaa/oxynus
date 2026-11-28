@@ -13,6 +13,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_QUERY_TAGS
 from app.core.exceptions import PermissionDeniedError
 from app.core.redaction import redact_bytes
@@ -37,7 +38,7 @@ def register(toolkit: Toolkit) -> None:
 
     api_prefix = toolkit.container.settings.API_V1_PREFIX
 
-    @toolkit.tool('flow_list', read_only=True)
+    @toolkit.tool('flow_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def flow_list(
         vault_id:       VaultId,
         before_id:      Annotated[Optional[int], Field(description='Cursor: only flows with a smaller id (use next_before_id).')] = None,
@@ -98,7 +99,7 @@ def register(toolkit: Toolkit) -> None:
             **disclosure.marker,
         }
 
-    @toolkit.tool('flow_hosts', read_only=True)
+    @toolkit.tool('flow_hosts', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def flow_hosts(vault_id: VaultId) -> List[HostSummary]:
         """
         Hosts seen in the vault's HTTP history with request counts.
@@ -110,7 +111,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.proxy.hosts(vault_id)
 
-    @toolkit.tool('flow_get', read_only=True)
+    @toolkit.tool('flow_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def flow_get(
         vault_id:       VaultId,
         flow_id:        FlowId,
@@ -141,7 +142,7 @@ def register(toolkit: Toolkit) -> None:
 
         return flow_result(flow, disclosure, max_body_chars)
 
-    @toolkit.tool('flow_body', read_only=True)
+    @toolkit.tool('flow_body', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def flow_body(
         vault_id:       VaultId,
         flow_id:        FlowId,
@@ -198,7 +199,7 @@ def register(toolkit: Toolkit) -> None:
             **disclosure.marker,
         }
 
-    @toolkit.tool('flow_replay', open_world=True)
+    @toolkit.tool('flow_replay', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def flow_replay(
         vault_id:       VaultId,
         method:         Annotated[str, Field(description='HTTP method, e.g. "GET".')],
@@ -259,7 +260,7 @@ def register(toolkit: Toolkit) -> None:
 
         return flow_result(flow, disclosure, max_body_chars)
 
-    @toolkit.tool('flow_clear', destructive=True)
+    @toolkit.tool('flow_clear', requires=(Resource.HTTP_EVIDENCE, Action.DELETE), destructive=True)
     async def flow_clear(vault_id: VaultId) -> Dict[str, Any]:
         """
         Delete the whole HTTP history of a vault.

@@ -12,6 +12,7 @@ from typing import Annotated, Any, Dict, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.assets.limits import MAX_PAGE, MAX_VALUE_CHARS
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.asset_params import AssetId, Reviews, Scopes, TypeName, Types, asset_result, criteria
@@ -27,7 +28,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('asset_list', read_only=True)
+    @toolkit.tool('asset_list', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_list(
         vault_id:     VaultId,
         types:        Types = None,
@@ -58,7 +59,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'items': items, 'total': page.total, 'next_cursor': page.next_cursor, **disclosure.marker}
 
-    @toolkit.tool('asset_search', read_only=True)
+    @toolkit.tool('asset_search', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_search(
         vault_id: VaultId,
         query:    Annotated[str, Field(min_length=1, max_length=255, description='Text in the asset value or key, e.g. a host or path.')],
@@ -79,7 +80,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'items': [asset_result(item.model_dump(mode='json'), disclosure) for item in page.items], 'total': page.total, **disclosure.marker}
 
-    @toolkit.tool('asset_get', read_only=True)
+    @toolkit.tool('asset_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def asset_get(vault_id: VaultId, asset_id: AssetId) -> Dict[str, Any]:
         """
         One asset: attributes, latest observations (with whether their flow, finding or
@@ -97,7 +98,7 @@ def register(toolkit: Toolkit) -> None:
 
         return asset_result(item.model_dump(mode='json'), disclosure)
 
-    @toolkit.tool('asset_create')
+    @toolkit.tool('asset_create', requires=(Resource.WORKSPACE, Action.CREATE))
     async def asset_create(
         vault_id: VaultId,
         type:     Annotated[TypeName, Field(description='Asset type; host types are decided by the host itself.')],

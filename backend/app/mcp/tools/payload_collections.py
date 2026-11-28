@@ -12,6 +12,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.payloads.limits import MAX_CATEGORY_LENGTH, MAX_TAG_LENGTH, SUGGESTED_CATEGORIES
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.payload_params import CollectionId, ScopeVaultId, optional
@@ -32,7 +33,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('payload_collection_list', read_only=True)
+    @toolkit.tool('payload_collection_list', requires=(Resource.PAYLOADS, Action.READ), read_only=True)
     async def payload_collection_list(
         vault_id:   ScopeVaultId = None,
         visibility: Annotated[Literal['all', 'vault', 'global'], Field(description='In a vault: all, only its own, or only global.')] = 'all',
@@ -57,7 +58,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.collections.list(scope, criteria)
 
-    @toolkit.tool('payload_collection_get', read_only=True)
+    @toolkit.tool('payload_collection_get', requires=(Resource.PAYLOADS, Action.READ), read_only=True)
     async def payload_collection_get(collection_id: CollectionId, vault_id: ScopeVaultId = None) -> Dict[str, Any]:
         """
         Get one payload collection's metadata and counts.
@@ -71,7 +72,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.collections.read(scope, collection_id)
 
-    @toolkit.tool('payload_categories', read_only=True)
+    @toolkit.tool('payload_categories', requires=(Resource.PAYLOADS, Action.READ), read_only=True)
     async def payload_categories(vault_id: ScopeVaultId = None) -> Dict[str, Any]:
         """
         Suggested collection categories and the ones in use. Any short text is accepted.
@@ -85,7 +86,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.collections.categories(scope)
 
-    @toolkit.tool('payload_collection_create')
+    @toolkit.tool('payload_collection_create', requires=(Resource.PAYLOADS, Action.CREATE))
     async def payload_collection_create(
         name:        Annotated[str, Field(description='Name, unique per owner (case-insensitive).')],
         vault_id:    ScopeVaultId = None,
@@ -109,7 +110,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.collections.create(scope, payload)
 
-    @toolkit.tool('payload_collection_update', idempotent=True)
+    @toolkit.tool('payload_collection_update', requires=(Resource.PAYLOADS, Action.UPDATE), idempotent=True)
     async def payload_collection_update(
         collection_id: CollectionId,
         vault_id:      ScopeVaultId = None,
@@ -132,7 +133,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.collections.update(scope, collection_id, payload)
 
-    @toolkit.tool('payload_collection_duplicate')
+    @toolkit.tool('payload_collection_duplicate', requires=(Resource.PAYLOADS, Action.CREATE))
     async def payload_collection_duplicate(
         collection_id: CollectionId,
         vault_id:      ScopeVaultId = None,
@@ -155,7 +156,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.collections.duplicate(scope, collection_id, payload)
 
-    @toolkit.tool('payload_collection_archive', idempotent=True)
+    @toolkit.tool('payload_collection_archive', requires=(Resource.PAYLOADS, Action.UPDATE), idempotent=True)
     async def payload_collection_archive(
         collection_id: CollectionId,
         vault_id:      ScopeVaultId = None,
@@ -173,7 +174,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.payloads.collections.set_archived(scope, collection_id, archived)
 
-    @toolkit.tool('payload_collection_delete', destructive=True)
+    @toolkit.tool('payload_collection_delete', requires=(Resource.PAYLOADS, Action.DELETE), destructive=True)
     async def payload_collection_delete(collection_id: CollectionId, vault_id: ScopeVaultId = None) -> Dict[str, Any]:
         """
         Delete a collection and all of its items.

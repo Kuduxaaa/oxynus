@@ -140,6 +140,19 @@
   run; JSON / CSV export under the export policy; bounded read-only graph
   endpoint; `[[asset:id]]` notes; 7 MCP tools (review and deletion stay
   with the user). Interface not built. See `docs/assets.md`.
+- **Agent Bridge Phase A** (uncommitted): MCP requires a local personal
+  access token (`phm_pat_…`, HMAC-SHA256 with a pepper derived from the
+  configuration key, constant-time checks, shown once, rotate, revoke with
+  open listen streams closed); a backend-assigned agent registry (declared
+  vs granted, status from real requests); one permission system with
+  resources × actions, presets (Read only default, Research assistant,
+  Report drafting, Full research), vault limits and `requires` on all 131
+  tools and 7 resources; reveal needs the policy and `sensitive.read`;
+  new hard rule: agents cannot change a vault's scope; bounded audit
+  trail without content; RFC 9728 metadata; development mode
+  (`PHANTOM_MCP_AUTH=dev`, loopback only); Settings → Connections
+  (Overview, External agents, MCP tokens, Permissions, Activity). See
+  `docs/agent-authentication.md`, `docs/agent-permissions.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -157,13 +170,19 @@
       bytes), and Intruder results not saved to history are compared for
       the session only; comparisons themselves are kept by the backend
       (`docs/comparer.md`, `edfb9b9`).
-- [ ] MCP redaction relies on the loopback-only, unauthenticated API: a
-      local process with shell access can still change the policy through
-      REST. History search and intercept rules match stored values, so an
-      agent can test guesses against them.
+- [ ] Trust boundary: MCP is token-authenticated, but the REST API used
+      by the interface is not: a request without a token is the user. A
+      local process running as the same user can therefore still act as
+      the user through REST, including changing the redaction policy or
+      creating a token. Requests that carry `Authorization` or MCP headers
+      are refused on the user-only routes, and browsers cannot send
+      `Authorization` cross-origin. History search and intercept rules
+      match stored values, so an agent can test guesses against them.
 - [ ] MCP change notifications reach only 2026-07-28 clients
       (`subscriptions/listen`); 2025-era clients poll resources or tools.
-- [ ] The backend has no authentication (local, single-user, loopback only).
+- [ ] The REST API and the realtime WebSocket have no authentication
+      (local, single-user, loopback only); only MCP requires tokens.
+      Standard OAuth for remote MCP is planned with Remote Access.
 - [ ] Docker images and the PostgreSQL path are not yet covered by CI.
 - [ ] The CA private key is protected by file permissions only (0600 in a
       0700 directory on POSIX; the profile ACL on Windows), not encrypted

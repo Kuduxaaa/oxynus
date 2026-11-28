@@ -5,8 +5,9 @@ The redaction policies decide what agents and exports may see, and the
 Intruder agent policy what attacks agents may run, so only the user may
 change them. MCP tools have no way to write them, the
 service refuses writes made on an agent's behalf, and this router refuses
-requests that arrive with MCP transport headers (a client that tunnels
-MCP traffic, or an agent replaying its own session against the API).
+requests that arrive with MCP transport headers or a bearer token (a
+client that tunnels MCP traffic, or an agent replaying its own session
+against the API).
 """
 
 from fastapi import APIRouter, Request
@@ -21,10 +22,15 @@ router = APIRouter(prefix='/settings', tags=['settings'])
 
 MCP_HEADERS = ('mcp-protocol-version', 'mcp-session-id')
 
+AGENT_HEADERS = (*MCP_HEADERS, 'authorization')
+
 
 def refuse_agent_transport(request: Request, setting: str = 'redaction', label: str = 'Redaction policies') -> None:
     """
-    Refuse a policy change that comes through the MCP transport.
+    Refuse a user-only change that comes through an agent transport: MCP
+    headers, or any `Authorization` header (the interface never sends
+    one, and browsers cannot send it cross-origin since CORS allows only
+    `Content-Type`; agent tokens always act as agents).
 
     Args:
         request: Incoming request.
@@ -32,10 +38,10 @@ def refuse_agent_transport(request: Request, setting: str = 'redaction', label: 
         label: The policy, for the message.
 
     Raises:
-        PermissionDeniedError: The request carries MCP transport headers.
+        PermissionDeniedError: The request carries agent transport headers.
     """
 
-    if any(header in request.headers for header in MCP_HEADERS):
+    if any(header in request.headers for header in AGENT_HEADERS):
         raise PermissionDeniedError(
             f'{label} can only be changed by the user in the interface',
             details = {'setting': setting},

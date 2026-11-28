@@ -13,6 +13,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.reports.kinds import ReportTemplate, ReportView
 from app.core.reports.limits import MAX_FINDINGS_PER_REPORT, MAX_NOTES_PER_REPORT
 from app.mcp.disclosure import RevealSecrets
@@ -32,7 +33,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('report_templates', read_only=True)
+    @toolkit.tool('report_templates', requires=(Resource.REPORTS, Action.READ), read_only=True)
     async def report_templates(vault_id: VaultId) -> Dict[str, Any]:
         """
         The built-in report templates (bug_bounty, pentest, executive, custom) with their sections, required ones and starter text.
@@ -46,7 +47,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'templates': [item.model_dump(mode='json') for item in services.reports.reports.templates()]}
 
-    @toolkit.tool('report_list', read_only=True)
+    @toolkit.tool('report_list', requires=(Resource.REPORTS, Action.READ), read_only=True)
     async def report_list(vault_id: VaultId) -> Dict[str, Any]:
         """
         The vault's reports without sections, most recently changed first.
@@ -62,7 +63,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'items': disclosure.reports(items), **disclosure.marker}
 
-    @toolkit.tool('report_get', read_only=True)
+    @toolkit.tool('report_get', requires=(Resource.REPORTS, Action.READ), read_only=True)
     async def report_get(vault_id: VaultId, report_id: ReportId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         One report with its sections in order: Markdown bodies, resolved [[references]], and each finding section's live finding.
@@ -78,7 +79,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.reports(report), **disclosure.marker}
 
-    @toolkit.tool('report_create')
+    @toolkit.tool('report_create', requires=(Resource.REPORTS, Action.CREATE))
     async def report_create(
         vault_id:      VaultId,
         template:      Annotated[ReportTemplate, Field(description='bug_bounty, pentest, executive or custom; see report_templates.')],

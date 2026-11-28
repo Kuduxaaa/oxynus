@@ -7,10 +7,13 @@ http://127.0.0.1:8000/mcp; connect HTTP-capable clients there directly.
 This command is a bridge for clients that can only launch a local process:
 it relays stdio to the endpoint of the running backend.
 
+The backend requires a personal access token (Settings > Connections >
+MCP tokens); put it in PHANTOM_MCP_TOKEN.
+
 Usage:
-    python mcp_server.py                                   # http://127.0.0.1:8000/mcp
-    python mcp_server.py http://127.0.0.1:3000/api/v1/mcp  # Docker
-    PHANTOM_MCP_URL=... python mcp_server.py
+    PHANTOM_MCP_TOKEN=phm_pat_... python mcp_server.py
+    PHANTOM_MCP_TOKEN=phm_pat_... python mcp_server.py http://127.0.0.1:3000/api/v1/mcp
+    PHANTOM_MCP_URL=... PHANTOM_MCP_TOKEN=... python mcp_server.py
 """
 
 import sys
@@ -48,7 +51,7 @@ def main() -> None:
         anyio.run(serve, url)
 
     except Exception as error:
-        print(f'Phantom MCP bridge: cannot use {url} ({root_cause(error)!r}). Is the backend running?', file=sys.stderr)
+        print(f'Phantom MCP bridge: cannot use {url} ({type(root_cause(error)).__name__}: {root_cause(error)}). Is the backend running, and is PHANTOM_MCP_TOKEN set to a valid token?', file=sys.stderr)
 
         sys.exit(1)
 

@@ -2,6 +2,9 @@
 Data access layer.
 """
 
+from app.repositories.agent import AgentRepository
+from app.repositories.agent_audit import AgentAuditRepository, AuditFilter
+from app.repositories.agent_token import AgentTokenRepository
 from app.repositories.annotation import AnnotationFilter, AnnotationRepository
 from app.repositories.annotation_mark import AnnotationMark, AnnotationMarkRepository
 from app.repositories.annotation_object import AnnotationObjectRepository, findings_of_target
@@ -45,6 +48,10 @@ from app.repositories.ws_session import WsSessionRepository
 
 
 __all__ = [
+    'AgentAuditRepository',
+    'AgentRepository',
+    'AgentTokenRepository',
+    'AuditFilter',
     'AnnotationFilter',
     'AnnotationMark',
     'AnnotationMarkRepository',

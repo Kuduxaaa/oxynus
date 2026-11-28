@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.api.agent_auth import check_mode
 from app.api.errors import register_error_handlers
 from app.api.security import OriginGuardMiddleware
 from app.api.trusted_hosts import TrustedHosts
@@ -42,8 +43,11 @@ def create_app(
     """
 
     settings = settings or default_settings
+
+    check_mode(settings)
+
     container = Container.build(settings, session_factory or SessionFactory)
-    mcp_server = build_mcp_server(container)
+    mcp_server, requirements = build_mcp_server(container)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -71,6 +75,7 @@ def create_app(
 
     app.state.container = container
     app.state.mcp = mcp_server
+    app.state.mcp_requirements = requirements
 
     app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.CORS_ORIGINS)
     app.add_middleware(TrustedHosts, allowed=settings.ALLOWED_HOSTS)
@@ -85,7 +90,7 @@ def create_app(
 
     register_error_handlers(app)
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
-    mount_mcp(app, mcp_server, settings)
+    mount_mcp(app, mcp_server, container)
 
     return app
 

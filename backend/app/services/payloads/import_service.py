@@ -13,6 +13,7 @@ import binascii
 from dataclasses import dataclass, field
 from typing import List, Optional, Set, Tuple
 
+from app.core.agents import Action
 from app.core.exceptions import InvalidValueError
 from app.core.payloads import CsvOptions, TransformOptions, check_size, decode, fingerprint, overlong, parse, resolve, transform
 from app.core.payloads.limits import MAX_ITEMS_PER_COLLECTION
@@ -162,7 +163,7 @@ class PayloadImportService(PayloadAccess):
             Counts and the collection afterwards.
         """
 
-        collection = await self.writable(scope, collection_id)
+        collection = await self.writable(scope, collection_id, Action.CREATE)
         replaced = 0
 
         if payload.mode == 'replace':

@@ -534,6 +534,57 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'MCP tokens (local personal access tokens)',
+        rest   = (
+            'GET /connections/tokens',
+            'POST /connections/tokens',
+            'GET /connections/tokens/{token_id}',
+            'PATCH /connections/tokens/{token_id}',
+            'POST /connections/tokens/{token_id}/rotate',
+            'POST /connections/tokens/{token_id}/revoke',
+        ),
+        gui    = (
+            'connectionsApi.tokens', 'connectionsApi.createToken', 'connectionsApi.token',
+            'connectionsApi.updateToken', 'connectionsApi.rotateToken', 'connectionsApi.revokeToken',
+        ),
+        tests  = ('test_agent_tokens.py', 'test_agent_token_format.py', 'test_mcp_streams.py', 'test_mcp_auth.py', 'connections.spec.ts'),
+        cli    = 'N/A: issued by the user in the interface',
+        policy = 'User only: refused with Authorization or MCP headers and inside agent calls; plaintext shown once',
+        notes  = (
+            ('mcp', 'deliberately absent: an agent can never mint, widen, extend or revoke a token'),
+            ('gui', 'Settings > Connections > MCP tokens: composer with vaults, grants, expiry; token shown once with client configs'),
+        ),
+    ),
+    Capability(
+        name   = 'Agent registry (external agents)',
+        rest   = (
+            'GET /connections/agents',
+            'GET /connections/agents/{agent_id}',
+            'PATCH /connections/agents/{agent_id}',
+            'POST /connections/agents/{agent_id}/disconnect',
+        ),
+        gui    = ('connectionsApi.agents', 'connectionsApi.agent', 'connectionsApi.renameAgent', 'connectionsApi.disconnectAgent'),
+        tests  = ('test_mcp_auth.py', 'test_mcp_streams.py'),
+        cli    = 'N/A: managed by the user in the interface',
+        policy = 'User only; identity assigned by the backend per token and client name, never from client claims',
+        notes  = (
+            ('mcp', 'deliberately absent: agents are registered by authenticating, not by tools'),
+            ('gui', 'Settings > Connections > External agents: declared vs granted, status from real activity, rename, disconnect'),
+        ),
+    ),
+    Capability(
+        name   = 'Agent permissions, activity and connection status',
+        rest   = ('GET /connections/permissions', 'GET /connections/activity', 'GET /connections/status'),
+        gui    = ('connectionsApi.permissions', 'connectionsApi.activity', 'connectionsApi.status'),
+        tests  = ('test_agent_permissions.py', 'test_mcp_auth.py', 'connections.spec.ts'),
+        cli    = 'N/A: shown in the interface',
+        policy = 'Every MCP tool and resource declares requires=(resource, action); audit rows never hold arguments or content',
+        notes  = (
+            ('mcp', 'enforced on every tool and resource (Requires column below); not readable by agents'),
+            ('gui', 'Settings > Connections > Overview (dev mode banner), Permissions (grant matrix, hard rules), Activity (filtered audit timeline)'),
+        ),
+    ),
+    Capability(
         name   = 'Payload collections',
         rest   = payload_routes(
             'GET /collections',

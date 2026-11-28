@@ -12,6 +12,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.annotations.limits import MAX_BATCH_IDS, MAX_QUERY_TAGS
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
@@ -31,7 +32,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('annotation_get', read_only=True)
+    @toolkit.tool('annotation_get', requires=(Resource.WORKSPACE, Action.READ), read_only=True)
     async def annotation_get(
         vault_id:       VaultId,
         kind:           Annotated[Optional[AnnotationKind], Field(description='Only this object kind; required with ids.')] = None,
@@ -74,7 +75,7 @@ def register(toolkit: Toolkit) -> None:
             **disclosure.marker,
         }
 
-    @toolkit.tool('annotation_set', idempotent=True)
+    @toolkit.tool('annotation_set', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def annotation_set(
         vault_id:   VaultId,
         kind:       Kind,
@@ -102,7 +103,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.annotations([result])[0], **disclosure.marker}
 
-    @toolkit.tool('annotation_batch', idempotent=True)
+    @toolkit.tool('annotation_batch', requires=(Resource.WORKSPACE, Action.UPDATE), idempotent=True)
     async def annotation_batch(
         vault_id:       VaultId,
         kind:           Kind,

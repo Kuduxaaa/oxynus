@@ -9,6 +9,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.models import PlatformType, TargetStatus, TargetType
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import TargetId, VaultId
@@ -51,10 +52,11 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('vault_list', read_only=True)
+    @toolkit.tool('vault_list', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
     async def vault_list() -> List[VaultRead]:
         """
-        List every vault with its scope rules and statistics.
+        List every vault this token may use, with its scope rules and
+        statistics.
 
         Use it to find the vault id that every other tool needs.
 
@@ -65,9 +67,9 @@ def register(toolkit: Toolkit) -> None:
         """
 
         async with toolkit.services() as services:
-            return await services.vaults.list()
+            return [vault for vault in await services.vaults.list() if toolkit.permitted(vault.id)]
 
-    @toolkit.tool('vault_get', read_only=True)
+    @toolkit.tool('vault_get', requires=(Resource.VAULT_META, Action.READ), read_only=True)
     async def vault_get(vault_id: VaultId) -> VaultRead:
         """
         Get one vault with its scope rules and statistics.
@@ -79,7 +81,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.vaults.read(await services.vaults.get(vault_id))
 
-    @toolkit.tool('vault_create')
+    @toolkit.tool('vault_create', requires=(Resource.VAULT_META, Action.CREATE), vault='all')
     async def vault_create(
         name:          Annotated[str, Field(description='Display name of the program or engagement.')],
         target_domain: Annotated[str, Field(description='Primary domain or IP of the program, e.g. "example.com".')],
@@ -110,7 +112,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.vaults.create(payload)
 
-    @toolkit.tool('vault_update', idempotent=True)
+    @toolkit.tool('vault_update', requires=(Resource.VAULT_META, Action.UPDATE), idempotent=True)
     async def vault_update(
         vault_id:      VaultId,
         name:          Annotated[Optional[str], Field(description='New name.')] = None,
@@ -121,11 +123,12 @@ def register(toolkit: Toolkit) -> None:
         scope_out:     ScopePatterns = None,
     ) -> VaultRead:
         """
-        Change a vault; omitted arguments keep their value.
+        Change a vault's name, platform, domain or program URL; omitted
+        arguments keep their value.
 
-        scope_in and scope_out each replace that whole list; giving only one
-        keeps the other. Scope changes apply to future actions only: existing
-        targets are not removed.
+        Agents cannot change a vault's scope: scope_in and scope_out are
+        refused with "permission_denied" (only the user widens or narrows
+        scope, in the interface). Read the scope with vault_get.
 
         Returns:
             The updated vault.
@@ -149,7 +152,7 @@ def register(toolkit: Toolkit) -> None:
 
             return await services.vaults.update(vault_id, VaultUpdate.model_validate(changes))
 
-    @toolkit.tool('vault_delete', destructive=True)
+    @toolkit.tool('vault_delete', requires=(Resource.VAULT_META, Action.DELETE), destructive=True)
     async def vault_delete(vault_id: VaultId) -> Dict[str, Any]:
         """
         Delete a vault with all of its targets, scans, findings and HTTP history.
@@ -165,7 +168,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {'deleted': vault_id}
 
-    @toolkit.tool('target_list', read_only=True)
+    @toolkit.tool('target_list', requires=(Resource.VAULT_META, Action.READ), read_only=True)
     async def target_list(
         vault_id: VaultId,
         status:   Annotated[Optional[TargetStatus], Field(description='Only targets with this status.')] = None,
@@ -182,7 +185,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.targets.list(vault_id, status, search)
 
-    @toolkit.tool('target_get', read_only=True)
+    @toolkit.tool('target_get', requires=(Resource.VAULT_META, Action.READ), read_only=True)
     async def target_get(vault_id: VaultId, target_id: TargetId) -> TargetRead:
         """
         Get one target of a vault.
@@ -194,7 +197,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.targets.read(await services.targets.get(vault_id, target_id))
 
-    @toolkit.tool('target_create')
+    @toolkit.tool('target_create', requires=(Resource.VAULT_META, Action.CREATE))
     async def target_create(
         vault_id:    VaultId,
         identifier:  Annotated[str, Field(description='Host, URL or wildcard ("api.example.com", "https://x.example.com/a", "*.example.com"); stored as the host.')],
@@ -221,7 +224,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.targets.create(vault_id, payload)
 
-    @toolkit.tool('target_update', idempotent=True)
+    @toolkit.tool('target_update', requires=(Resource.VAULT_META, Action.UPDATE), idempotent=True)
     async def target_update(
         vault_id:    VaultId,
         target_id:   TargetId,
@@ -251,7 +254,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return await services.targets.update(vault_id, target_id, TargetUpdate.model_validate(changes))
 
-    @toolkit.tool('target_delete', destructive=True)
+    @toolkit.tool('target_delete', requires=(Resource.VAULT_META, Action.DELETE), destructive=True)
     async def target_delete(vault_id: VaultId, target_id: TargetId) -> Dict[str, Any]:
         """
         Delete a target together with its scans and findings.

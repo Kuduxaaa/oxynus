@@ -16,6 +16,9 @@ import type {
   ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, SnapshotSummary,
 } from './reportTypes'
 import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
+import type {
+  AgentRead, AuditPage, AuditQuery, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate,
+} from './connectionsTypes'
 import type { CancelResult, SendPage, SendRead, SendResult, TabCreate, TabRead, TabSummary, TabUpdate } from './repeaterTypes'
 import type { WsFrame, WsFramePage, WsFrameQuery } from './websocketTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
@@ -299,4 +302,20 @@ export const reportsApi = {
   snapshots: (vaultId: number, id: number) => http.get<SnapshotSummary[]>(`/vaults/${vaultId}/reports/${id}/snapshots`),
   createSnapshot: (vaultId: number, id: number, label: string | null) =>
     http.post<Snapshot>(`/vaults/${vaultId}/reports/${id}/snapshots`, label ? { label } : {}),
+}
+
+export const connectionsApi = {
+  status: () => http.get<ConnectionsStatus>('/connections/status'),
+  permissions: () => http.get<PermissionModel>('/connections/permissions'),
+  tokens: () => http.get<TokenRead[]>('/connections/tokens'),
+  createToken: (input: TokenCreate) => http.post<TokenIssued>('/connections/tokens', input),
+  token: (id: number) => http.get<TokenRead>(`/connections/tokens/${id}`),
+  updateToken: (id: number, input: TokenUpdate) => http.patch<TokenRead>(`/connections/tokens/${id}`, input),
+  rotateToken: (id: number) => http.post<TokenIssued>(`/connections/tokens/${id}/rotate`),
+  revokeToken: (id: number) => http.post<TokenRead>(`/connections/tokens/${id}/revoke`),
+  agents: () => http.get<AgentRead[]>('/connections/agents'),
+  agent: (id: string) => http.get<AgentRead>(`/connections/agents/${id}`),
+  renameAgent: (id: string, displayName: string) => http.patch<AgentRead>(`/connections/agents/${id}`, { display_name: displayName }),
+  disconnectAgent: (id: string) => http.post<AgentRead>(`/connections/agents/${id}/disconnect`),
+  activity: (query: AuditQuery = {}) => http.get<AuditPage>('/connections/activity', { ...query }),
 }

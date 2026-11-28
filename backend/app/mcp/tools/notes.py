@@ -13,6 +13,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.annotations.limits import MAX_QUERY_TAGS
 from app.core.notes.limits import DEFAULT_PAGE, MAX_PAGE, MAX_SEARCH_CHARS
 from app.core.notes.templates import NoteTemplate
@@ -44,7 +45,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('note_list', read_only=True)
+    @toolkit.tool('note_list', requires=(Resource.NOTES, Action.READ), read_only=True)
     async def note_list(
         vault_id:  VaultId,
         search:    Optional[SearchText] = None,
@@ -82,7 +83,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.notes(page), **disclosure.marker}
 
-    @toolkit.tool('note_get', read_only=True)
+    @toolkit.tool('note_get', requires=(Resource.NOTES, Action.READ), read_only=True)
     async def note_get(vault_id: VaultId, note_id: NoteId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         One note with its Markdown body, its references resolved ({kind, id, label, exists}) and the notes that reference it.
@@ -99,7 +100,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.notes(note), **disclosure.marker}
 
-    @toolkit.tool('note_create')
+    @toolkit.tool('note_create', requires=(Resource.NOTES, Action.CREATE))
     async def note_create(
         vault_id:  VaultId,
         title:     Optional[TitleText] = None,
@@ -126,7 +127,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.notes(note), **disclosure.marker}
 
-    @toolkit.tool('note_update')
+    @toolkit.tool('note_update', requires=(Resource.NOTES, Action.UPDATE))
     async def note_update(
         vault_id:  VaultId,
         note_id:   NoteId,

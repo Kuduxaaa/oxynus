@@ -16,6 +16,7 @@ from mcp import Client
 from mcp.shared.subscriptions import ResourceUpdated
 
 from app.config import Settings
+from app.core.agents import GrantSet, Principal, PrincipalKind, acting_as
 from app.core.events import Event, InMemoryEventBus
 from app.mcp.realtime import EventBridge, resource_uris
 from tests.test_mcp import rpc, tool
@@ -141,6 +142,9 @@ def test_domain_events_map_to_resource_uris() -> None:
     assert resource_uris(Event('signature.updated', {'id': 1})) == set()
 
 
+FULL_AGENT = Principal(PrincipalKind.AGENT, grants=GrantSet.everything(), vault_ids=None, transport='in-process')
+
+
 def test_listen_stream_notifies_resource_updates(client: TestClient) -> None:
     """
     A 2026-07-28 client listening on resource URIs is told when they
@@ -155,30 +159,31 @@ def test_listen_stream_notifies_resource_updates(client: TestClient) -> None:
 
         received: List[str] = []
 
-        async with Client(client.app.state.mcp) as session:
-            capabilities = session.session.server_capabilities
+        with acting_as(FULL_AGENT):
+            async with Client(client.app.state.mcp) as session:
+                capabilities = session.session.server_capabilities
 
-            assert capabilities.resources.subscribe is True
+                assert capabilities.resources.subscribe is True
 
-            async with session.listen(resource_subscriptions=['phantom://vaults', 'phantom://proxy/status']) as stream:
-                assert set(stream.honored.resource_subscriptions) == {'phantom://vaults', 'phantom://proxy/status'}
+                async with session.listen(resource_subscriptions=['phantom://vaults', 'phantom://proxy/status']) as stream:
+                    assert set(stream.honored.resource_subscriptions) == {'phantom://vaults', 'phantom://proxy/status'}
 
-                for name in ('One', 'Two', 'Three'):
-                    await session.call_tool('vault_create', {'name': name, 'target_domain': f'{name.lower()}.test'})
+                    for name in ('One', 'Two', 'Three'):
+                        await session.call_tool('vault_create', {'name': name, 'target_domain': f'{name.lower()}.test'})
 
-                with anyio.fail_after(5):
-                    event = await anext(aiter(stream))
+                    with anyio.fail_after(5):
+                        event = await anext(aiter(stream))
 
-                assert isinstance(event, ResourceUpdated)
-                received.append(event.uri)
+                    assert isinstance(event, ResourceUpdated)
+                    received.append(event.uri)
 
-                result = await session.read_resource('phantom://vaults')
+                    result = await session.read_resource('phantom://vaults')
 
-                assert len(json.loads(result.contents[0].text)) == 3
+                    assert len(json.loads(result.contents[0].text)) == 3
 
-                with anyio.move_on_after(0.6):
-                    async for event in stream:
-                        received.append(event.uri)
+                    with anyio.move_on_after(0.6):
+                        async for event in stream:
+                            received.append(event.uri)
 
         return received
 

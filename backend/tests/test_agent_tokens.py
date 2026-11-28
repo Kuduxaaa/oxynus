@@ -1,0 +1,225 @@
+"""
+Personal access tokens through the user-only Connections API: shown once,
+validation, user-only guard, expiry, rotation, revocation and edits.
+"""
+
+import re
+import sqlite3
+
+from datetime import datetime, timedelta, timezone
+
+from fastapi.testclient import TestClient
+
+from app.core.exceptions import PermissionDeniedError
+from app.core.redaction import agent_call
+from app.schemas.connections import TokenCreate
+from app.services.agents import AgentServices
+from tests.agent_support import bearer, issue_token
+from tests.test_mcp import rpc
+
+
+FORMAT = re.compile(r'^phm_pat_[a-z2-7]{12}_[A-Za-z0-9_-]{43}$')
+
+API = '/api/v1/connections/tokens'
+
+
+def database(client: TestClient) -> sqlite3.Connection:
+    """
+    A plain connection to the test application's database.
+    """
+
+    return sqlite3.connect(client.app.state.container.settings.DATABASE_URL.split('///', 1)[1])
+
+
+def test_create_shows_the_token_once_and_stores_only_a_digest(client: TestClient, vault: dict) -> None:
+    """
+    The plaintext is in the create response only (no-store); lists, reads
+    and the database never hold it.
+    """
+
+    response = client.post(API, json={'name': 'Claude Code', 'description': 'laptop', 'vault_ids': [vault['id']]})
+    issued = response.json()
+    secret = issued['plaintext'][len('phm_pat_') + 13:]
+
+    assert response.status_code == 201
+    assert len(secret) == 43
+    assert response.headers['cache-control'] == 'no-store'
+    assert FORMAT.match(issued['plaintext'])
+    assert issued['token']['preset'] == 'read_only'
+    assert issued['token']['vault_ids'] == [vault['id']] and issued['token']['all_vaults'] is False
+    assert issued['token']['status'] == 'active' and issued['token']['expires_at'] is None
+
+    listed = client.get(API).text + client.get(f'{API}/{issued["token"]["id"]}').text
+
+    assert secret not in listed and issued['plaintext'] not in listed
+    assert issued['token']['prefix'] in listed
+
+    with database(client) as connection:
+        rows = repr(connection.execute('SELECT * FROM agent_tokens').fetchall())
+
+    assert secret not in rows and issued['plaintext'] not in rows
+
+
+def test_create_validates_grants_vaults_and_expiry(client: TestClient, vault: dict) -> None:
+    """
+    Unknown grants, inapplicable actions, no vault, unknown vaults and a
+    past expiry are refused.
+    """
+
+    past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+
+    for body in (
+        {'name': 'x', 'all_vaults': True, 'grants': {'sensitive': ['create']}},
+        {'name': 'x', 'all_vaults': True, 'grants': {'shell': ['execute']}},
+        {'name': 'x', 'all_vaults': True, 'preset': 'root'},
+        {'name': 'x'},
+        {'name': 'x', 'vault_ids': [vault['id'] + 99]},
+        {'name': 'x', 'all_vaults': True, 'expires_at': past},
+    ):
+        assert client.post(API, json=body).status_code == 422, body
+
+
+def test_connections_api_is_user_only(client: TestClient) -> None:
+    """
+    Requests with a bearer token or MCP headers are refused, and the
+    services refuse inside an agent call.
+    """
+
+    plaintext, token = issue_token(client)
+
+    for headers in (bearer(plaintext), {'Authorization': 'Basic eDp5'}, {'Mcp-Protocol-Version': '2025-06-18'}):
+        for method, path in (('GET', API), ('POST', API), ('POST', f'{API}/{token["id"]}/revoke'), ('GET', '/api/v1/connections/activity')):
+            response = client.request(method, path, headers=headers, json={'name': 'mine', 'all_vaults': True})
+
+            assert response.status_code == 403
+            assert response.json()['error']['details'] == {'setting': 'connections'}
+
+    async def as_agent() -> list:
+        """
+        Every management use case, called on an agent's behalf.
+        """
+
+        container = client.app.state.container
+        refused = []
+
+        async with container.session_factory() as session:
+            services = AgentServices(session, container.bus, container.agents)
+
+            with agent_call():
+                for call in (
+                    lambda: services.tokens.create(TokenCreate(name='x', all_vaults=True)),
+                    lambda: services.tokens.revoke(token['id']),
+                    lambda: services.tokens.rotate(token['id']),
+                ):
+                    try:
+                        await call()
+
+                    except PermissionDeniedError as error:
+                        refused.append(error.code)
+
+        return refused
+
+    assert client.portal.call(as_agent) == ['permission_denied'] * 3
+    assert client.get(f'{API}/{token["id"]}').json()['status'] == 'active'
+
+
+def test_expired_token_is_refused(client: TestClient) -> None:
+    """
+    A token past its expiry gets 401 token_expired.
+    """
+
+    soon = datetime.now(timezone.utc) + timedelta(days=7)
+    plaintext, token = issue_token(client, expires_at=soon)
+
+    assert rpc(client, 'tools/list', token=plaintext).status_code == 200
+
+    with database(client) as connection:
+        connection.execute('UPDATE agent_tokens SET expires_at = ? WHERE id = ?', ('2020-01-01 00:00:00', token['id']))
+
+    response = rpc(client, 'tools/list', token=plaintext)
+
+    assert response.status_code == 401
+    assert response.json()['error']['code'] == 'token_expired'
+    assert client.get(f'{API}/{token["id"]}').json()['status'] == 'expired'
+
+
+def test_rotate_revokes_the_old_secret_and_keeps_the_agent(client: TestClient) -> None:
+    """
+    Rotation issues a new secret with the same grants; the old one is
+    refused at once and the agent moves to the new token.
+    """
+
+    plaintext, token = issue_token(client, preset='research_assistant')
+
+    assert rpc(client, 'initialize', {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 'codex'}}, token=plaintext).status_code == 200
+
+    response = client.post(f'{API}/{token["id"]}/rotate')
+    rotated = response.json()
+
+    assert response.headers['cache-control'] == 'no-store'
+    assert rotated['plaintext'] != plaintext and rotated['token']['rotated_from_id'] == token['id']
+    assert rotated['token']['grants'] == token['grants'] and rotated['token']['preset'] == 'research_assistant'
+
+    old = rpc(client, 'tools/list', token=plaintext)
+
+    assert old.status_code == 401 and old.json()['error']['code'] == 'token_revoked'
+    assert rpc(client, 'tools/list', token=rotated['plaintext']).status_code == 200
+
+    agents = client.get('/api/v1/connections/agents').json()
+
+    assert [(agent['implementation'], agent['token_id']) for agent in agents] == [('codex', rotated['token']['id'])]
+    assert client.get(f'{API}/{token["id"]}').json()['revoked_reason'] == 'rotated'
+    assert client.post(f'{API}/{token["id"]}/rotate').status_code == 409
+
+
+def test_revoke_applies_to_the_next_request(client: TestClient) -> None:
+    """
+    Revocation is immediate, idempotent and audited; a revoked token
+    cannot be edited.
+    """
+
+    plaintext, token = issue_token(client)
+
+    assert rpc(client, 'tools/list', token=plaintext).status_code == 200
+    assert client.post(f'{API}/{token["id"]}/revoke').json()['status'] == 'revoked'
+    assert client.post(f'{API}/{token["id"]}/revoke').json()['revoked_reason'] == 'user'
+
+    response = rpc(client, 'tools/list', token=plaintext)
+
+    assert response.status_code == 401
+    assert 'error="invalid_token"' in response.headers['www-authenticate']
+    assert client.patch(f'{API}/{token["id"]}', json={'name': 'again'}).status_code == 409
+
+    operations = [row['operation'] for row in client.get('/api/v1/connections/activity').json()['items']]
+
+    assert 'token.revoke' in operations and 'authenticate' in operations
+
+
+def test_edit_changes_grants_vaults_and_expiry(client: TestClient, vault: dict) -> None:
+    """
+    Name, description, grants, vaults and expiry change; the next request
+    uses the new grants.
+    """
+
+    other = client.post('/api/v1/vaults', json={'name': 'Other', 'target_domain': 'other.test'}).json()
+    plaintext, token = issue_token(client, all_vaults=False, vault_ids=[vault['id']])
+
+    changed = client.patch(f'{API}/{token["id"]}', json={
+        'name':        'Renamed',
+        'description': 'notes only',
+        'grants':      {'notes': ['read', 'create']},
+        'vault_ids':   [vault['id'], other['id']],
+        'expires_at':  None,
+    }).json()
+
+    assert changed['name'] == 'Renamed' and changed['description'] == 'notes only'
+    assert changed['grants'] == {'notes': ['read', 'create']} and changed['preset'] is None
+    assert changed['vault_ids'] == sorted([vault['id'], other['id']])
+
+    listed = rpc(client, 'tools/call', {'name': 'note_list', 'arguments': {'vault_id': other['id']}}, token=plaintext).json()['result']
+
+    assert not listed.get('isError')
+
+    refused = rpc(client, 'tools/call', {'name': 'finding_list', 'arguments': {'vault_id': vault['id']}}, token=plaintext).json()['result']
+
+    assert refused['isError'] and 'findings.read' in refused['content'][0]['text']

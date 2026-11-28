@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from mcp import Client
 
 from app.config import Settings
+from tests.agent_support import bearer, default_token
 from tests.test_api import VALID_TEMPLATE
 from tests.test_proxy_intercept import EchoServer, browse, echo, pool, wait_until  # noqa: F401
 
@@ -64,7 +65,17 @@ EXPECTED_TOOLS = {
 }
 
 
-def rpc(client: TestClient, method: str, params: Optional[dict] = None, path: str = '/mcp', **headers: str) -> Any:
+DEFAULT = 'default'
+
+
+def rpc(
+    client:    TestClient,
+    method:    str,
+    params:    Optional[dict] = None,
+    path:      str = '/mcp',
+    token:     Optional[str] = DEFAULT,
+    **headers: str,
+) -> Any:
     """
     Send one JSON-RPC request to the MCP endpoint.
 
@@ -73,6 +84,8 @@ def rpc(client: TestClient, method: str, params: Optional[dict] = None, path: st
         method: JSON-RPC method.
         params: Request parameters.
         path: Endpoint path.
+        token: Bearer token: the application's Full research token by
+            default, None to send no Authorization header.
         **headers: Extra HTTP headers.
 
     Returns:
@@ -80,8 +93,10 @@ def rpc(client: TestClient, method: str, params: Optional[dict] = None, path: st
     """
 
     message = {'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params or {}}
+    credential = default_token(client) if token == DEFAULT else token
+    auth = bearer(credential) if credential else {}
 
-    return client.post(path, headers={**HEADERS, **headers}, json=message)
+    return client.post(path, headers={**HEADERS, **auth, **headers}, json=message)
 
 
 def call(client: TestClient, name: str, /, **arguments: Any) -> Tuple[bool, Any]:
@@ -192,9 +207,10 @@ def test_http_endpoint_handshake_and_origin_guard(client: TestClient) -> None:
     assert client.get('/mcp', headers={'Origin': 'https://attacker.example'}).status_code == 403
     assert rpc(client, 'tools/list', Host='attacker.example').status_code == 400
 
-    form = client.post('/mcp', content=b'x=1', headers={'Content-Type': 'application/x-www-form-urlencoded'})
+    form = client.post('/mcp', content=b'x=1', headers={'Content-Type': 'application/x-www-form-urlencoded', **bearer(default_token(client))})
 
     assert form.status_code == 400
+    assert client.post('/mcp', content=b'x=1', headers={'Content-Type': 'application/x-www-form-urlencoded'}).status_code == 401
 
 
 def test_vault_target_finding_workflow_matches_rest(client: TestClient) -> None:
@@ -207,9 +223,11 @@ def test_vault_target_finding_workflow_matches_rest(client: TestClient) -> None:
 
     assert vault['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': []}
 
-    updated = tool(client, 'vault_update', vault_id=vault['id'], scope_out=['localhost'])
+    assert tool_error(client, 'vault_update', vault_id=vault['id'], scope_out=['localhost'])['code'] == 'permission_denied'
 
-    assert updated['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': ['localhost']}
+    updated = tool(client, 'vault_update', vault_id=vault['id'], name='Lab')
+
+    assert updated['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': []}
     assert tool(client, 'vault_get', vault_id=vault['id'])['name'] == 'Lab'
     assert [item['id'] for item in tool(client, 'vault_list')] == [vault['id']]
 

@@ -17,6 +17,7 @@ from app.core.events import EventBus, InMemoryEventBus
 from app.core.proxy.config import ProxySettings
 from app.engines import engine_registry
 from app.engines.registry import EngineRegistry
+from app.runtime.agents import AgentRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
@@ -39,6 +40,7 @@ class Container:
         proxy: Proxy runtime.
         intruder: Intruder executor.
         repeater: Repeater sends in flight.
+        agents: Token pepper, MCP authentication mode, open agent streams.
     """
 
     settings:        Settings
@@ -49,6 +51,7 @@ class Container:
     proxy:           ProxyRuntime
     intruder:        IntruderRuntime
     repeater:        RepeaterRuntime
+    agents:          AgentRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -103,6 +106,7 @@ class Container:
             proxy           = proxy,
             intruder        = intruder,
             repeater        = RepeaterRuntime(settings.API_V1_PREFIX),
+            agents          = AgentRuntime(settings),
         )
 
     async def start(self) -> None:

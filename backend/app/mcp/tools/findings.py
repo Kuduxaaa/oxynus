@@ -9,6 +9,7 @@ from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.models import FindingStatus, Severity
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
@@ -28,7 +29,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('finding_list', read_only=True)
+    @toolkit.tool('finding_list', requires=(Resource.FINDINGS, Action.READ), read_only=True)
     async def finding_list(
         vault_id:  VaultId,
         severity:  Annotated[Optional[List[Severity]], Field(description='Only these severities.')] = None,
@@ -58,7 +59,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.findings(await services.findings.list(vault_id, criteria))
 
-    @toolkit.tool('finding_get', read_only=True)
+    @toolkit.tool('finding_get', requires=(Resource.FINDINGS, Action.READ), read_only=True)
     async def finding_get(vault_id: VaultId, finding_id: FindingId, reveal_secrets: RevealSecrets = None) -> Dict[str, Any]:
         """
         Get one finding with its evidence.
@@ -74,7 +75,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.finding(finding), **disclosure.marker}
 
-    @toolkit.tool('finding_create')
+    @toolkit.tool('finding_create', requires=(Resource.FINDINGS, Action.CREATE))
     async def finding_create(
         vault_id:           VaultId,
         target_id:          TargetId,
@@ -121,7 +122,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.finding(await services.findings.create(vault_id, payload))
 
-    @toolkit.tool('finding_update', idempotent=True)
+    @toolkit.tool('finding_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_update(
         vault_id:      VaultId,
         finding_id:    FindingId,
@@ -161,7 +162,7 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.finding(await services.findings.update(vault_id, finding_id, FindingUpdate.model_validate(changes)))
 
-    @toolkit.tool('finding_delete', destructive=True)
+    @toolkit.tool('finding_delete', requires=(Resource.FINDINGS, Action.DELETE), destructive=True)
     async def finding_delete(vault_id: VaultId, finding_id: FindingId) -> Dict[str, Any]:
         """
         Delete a finding.

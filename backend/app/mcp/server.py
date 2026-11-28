@@ -16,13 +16,21 @@ which needs no session either, and everyone else polls them.
 Captured data reaches agents through the MCP redaction policy, which only
 the user can change (`app.mcp.disclosure`).
 
+Authentication: every request needs `Authorization: Bearer <token>` for a
+personal access token (`app.api.agent_auth`); the token's principal is set
+for each handler by `app.mcp.principal` and checked against every tool's
+requirement (`app.mcp.enforcement`). `PHANTOM_MCP_AUTH=dev` turns tokens
+off for local experiments, loopback only.
+
 Security: the endpoint sits behind the API's trusted-host check (DNS
 rebinding) and an origin guard applied to every method, so a web page in
-the user's browser cannot drive it. MCP clients such as Claude Code send no
-Origin header and are accepted, exactly like the REST API's non-browser
-clients. The SDK additionally requires `Content-Type: application/json` on
-POST, which a cross-site form cannot send.
+the user's browser cannot drive it; browsers cannot send `Authorization`
+cross-origin either, since CORS allows only `Content-Type`. The SDK
+additionally requires `Content-Type: application/json` on POST, which a
+cross-site form cannot send.
 """
+
+from typing import Dict, Tuple
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.streamable_http_manager import StreamableHTTPASGIApp
@@ -30,8 +38,11 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
 from starlette.routing import Route
 
+from app.api.agent_auth import McpAuthentication
 from app.api.security import OriginGuardMiddleware
-from app.config import Settings
+from app.api.well_known import mount as mount_well_known
+from app.mcp.enforcement import Requirement
+from app.mcp.principal import PrincipalMiddleware
 from app.mcp.realtime import EventBridge
 from app.mcp.resources import register_resources
 from app.mcp.toolkit import Toolkit
@@ -66,7 +77,7 @@ Typical flows:
 Captured credentials (auth headers, cookies, tokens, secret fields) are
 masked as "•••••••• (<kind>, <n> chars)" by the user's redaction policy;
 results that can hold them carry "redacted". You cannot change that
-policy. To resend a captured request, copy it from flow_get and pass
+policy, and unmasked values also need the sensitive.read grant. To resend a captured request, copy it from flow_get and pass
 from_flow_id to flow_replay; masked values are sent as stored. Forwarding
 masked headers or a masked body unchanged in intercept_forward does the same.
 
@@ -76,12 +87,15 @@ phantom://intercept/queue) are snapshots for polling or listening.
 
 Results are compact JSON. Errors come back as
 {"error": {"code", "message", "details"}}; "permission_denied" means the
-user's policy does not allow it. Ask the user before destructive tools
+user's policy or your token's grants do not allow it (details name the
+resource, action and vault). Your token may be limited to some vaults:
+vault_list shows only those. You cannot change a vault's scope, settings
+or your own token. Ask the user before destructive tools
 (vault_delete, target_delete, flow_clear, ...).
 """.strip()
 
 
-def build_server(container: Container) -> MCPServer:
+def build_server(container: Container) -> Tuple[MCPServer, Dict[str, Requirement]]:
     """
     Create the MCP server with every tool bound to a runtime container.
 
@@ -89,7 +103,8 @@ def build_server(container: Container) -> MCPServer:
         container: Runtime container of the API application.
 
     Returns:
-        MCPServer whose Streamable HTTP session manager is ready to run.
+        The MCPServer, whose Streamable HTTP session manager is ready to
+        run, and the requirement of every tool and resource by name.
     """
 
     server = MCPServer(
@@ -99,6 +114,7 @@ def build_server(container: Container) -> MCPServer:
         instructions  = INSTRUCTIONS,
         log_level     = 'WARNING',
         subscriptions = EventBridge(container.bus),
+        middleware    = [PrincipalMiddleware(container)],
     )
 
     toolkit = Toolkit(server, container)
@@ -112,28 +128,34 @@ def build_server(container: Container) -> MCPServer:
         transport_security = TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
 
-    return server
+    return server, toolkit.requirements
 
 
-def mount(app: Starlette, server: MCPServer, settings: Settings) -> None:
+def mount(app: Starlette, server: MCPServer, container: Container) -> None:
     """
     Serve the MCP endpoint from the API application.
 
     The endpoint is available at `/mcp` and, for deployments that only
-    forward the API prefix (the Docker interface), at `<API prefix>/mcp`.
-    The caller must run `server.session_manager.run()` in its lifespan.
+    forward the API prefix (the Docker interface), at `<API prefix>/mcp`,
+    with its protected resource metadata under `/.well-known/`. The
+    caller must run `server.session_manager.run()` in its lifespan.
 
     Args:
         app: API application.
         server: MCP server from `build_server`.
-        settings: Application settings (API prefix, allowed origins).
+        container: Runtime container (settings, sessions, agent runtime).
     """
 
+    settings = container.settings
+    paths = (MCP_PATH, f'{settings.API_V1_PREFIX}{MCP_PATH}')
+
     endpoint = OriginGuardMiddleware(
-        StreamableHTTPASGIApp(server.session_manager),
+        McpAuthentication(StreamableHTTPASGIApp(server.session_manager), container),
         allowed_origins = settings.CORS_ORIGINS,
         safe_methods    = (),
     )
 
-    for path in (MCP_PATH, f'{settings.API_V1_PREFIX}{MCP_PATH}'):
+    for path in paths:
         app.router.routes.append(Route(path, endpoint=endpoint, include_in_schema=False))
+
+    mount_well_known(app, settings, paths)

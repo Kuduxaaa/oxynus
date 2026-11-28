@@ -13,6 +13,7 @@ from typing import Annotated, Any, Dict, Optional
 
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.core.repeater.limits import DEFAULT_SEND_PAGE, MAX_SEND_PAGE
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
@@ -30,7 +31,7 @@ def register(toolkit: Toolkit) -> None:
         toolkit: Tool registry bound to the runtime.
     """
 
-    @toolkit.tool('repeater_send', open_world=True)
+    @toolkit.tool('repeater_send', requires=(Resource.TESTING, Action.EXECUTE), open_world=True)
     async def repeater_send(
         vault_id:       VaultId,
         tab_id:         TabId,
@@ -76,7 +77,7 @@ def register(toolkit: Toolkit) -> None:
             **disclosure.marker,
         }
 
-    @toolkit.tool('repeater_sends_list', read_only=True)
+    @toolkit.tool('repeater_sends_list', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def repeater_sends_list(
         vault_id:  VaultId,
         tab_id:    TabId,
@@ -102,7 +103,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**record, **disclosure.marker}
 
-    @toolkit.tool('repeater_send_get', read_only=True)
+    @toolkit.tool('repeater_send_get', requires=(Resource.HTTP_EVIDENCE, Action.READ), read_only=True)
     async def repeater_send_get(
         vault_id:       VaultId,
         tab_id:         TabId,

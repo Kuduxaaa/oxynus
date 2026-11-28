@@ -13,6 +13,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from pydantic import Field
 
+from app.core.agents.permissions import Action, Resource
 from app.mcp.toolkit import Toolkit
 from app.schemas.proxy import ProxyListenSettings, ProxyListenUpdate, ProxyStatus
 
@@ -59,7 +60,7 @@ def register(toolkit: Toolkit) -> None:
 
     runtime = toolkit.container.proxy
 
-    @toolkit.tool('proxy_status', read_only=True)
+    @toolkit.tool('proxy_status', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
     async def proxy_status() -> ProxyStatus:
         """
         Current state of the intercepting proxy.
@@ -72,7 +73,7 @@ def register(toolkit: Toolkit) -> None:
 
         return runtime.status()
 
-    @toolkit.tool('proxy_start', idempotent=True)
+    @toolkit.tool('proxy_start', requires=(Resource.TESTING, Action.EXECUTE), idempotent=True)
     async def proxy_start(vault_id: Annotated[int, Field(description='Vault that receives captured traffic.')]) -> ProxyStatus:
         """
         Start the proxy listener capturing into a vault (or switch the vault if it already runs).
@@ -86,7 +87,7 @@ def register(toolkit: Toolkit) -> None:
 
         return await runtime.start(vault_id)
 
-    @toolkit.tool('proxy_stop', idempotent=True)
+    @toolkit.tool('proxy_stop', requires=(Resource.TESTING, Action.EXECUTE), vault='proxy', idempotent=True)
     async def proxy_stop() -> ProxyStatus:
         """
         Stop the proxy listener. History is kept; held intercept messages are forwarded unchanged.
@@ -97,7 +98,7 @@ def register(toolkit: Toolkit) -> None:
 
         return await runtime.stop()
 
-    @toolkit.tool('proxy_set_vault', idempotent=True)
+    @toolkit.tool('proxy_set_vault', requires=(Resource.TESTING, Action.EXECUTE), idempotent=True)
     async def proxy_set_vault(vault_id: Annotated[int, Field(description='Vault that receives future captured traffic.')]) -> ProxyStatus:
         """
         Route future captured traffic to another vault (the active capture vault).
@@ -108,7 +109,7 @@ def register(toolkit: Toolkit) -> None:
 
         return await runtime.set_vault(vault_id)
 
-    @toolkit.tool('proxy_settings_get', read_only=True)
+    @toolkit.tool('proxy_settings_get', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
     async def proxy_settings_get() -> ProxyListenSettings:
         """
         Listener address and the local interfaces it may bind to.
@@ -120,7 +121,7 @@ def register(toolkit: Toolkit) -> None:
 
         return runtime.listen_settings()
 
-    @toolkit.tool('proxy_settings_update', idempotent=True)
+    @toolkit.tool('proxy_settings_update', requires=(Resource.TESTING, Action.UPDATE), vault='all', idempotent=True)
     async def proxy_settings_update(
         host: Annotated[str, Field(description='One of the interface addresses from proxy_settings_get, e.g. "127.0.0.1".')],
         port: Annotated[int, Field(ge=1, le=65535, description='TCP port.')],
@@ -140,7 +141,7 @@ def register(toolkit: Toolkit) -> None:
 
         return await runtime.configure(payload.host, payload.port)
 
-    @toolkit.tool('proxy_ca_certificate', read_only=True)
+    @toolkit.tool('proxy_ca_certificate', requires=(Resource.VAULT_META, Action.READ), vault='none', read_only=True)
     async def proxy_ca_certificate(
         include_pem: Annotated[bool, Field(description='Include the PEM text of the certificate.')] = False,
     ) -> Dict[str, Any]:

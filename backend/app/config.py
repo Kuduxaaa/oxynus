@@ -9,9 +9,9 @@ binds to loopback unless explicitly configured otherwise.
 import secrets
 
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Literal, Optional
 
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -50,6 +50,14 @@ class Settings(BaseSettings):
             at rest. Takes precedence over CONFIG_KEY_FILE.
         CONFIG_KEY_FILE: Persisted Fernet key, created once (mode 0600)
             when PHANTOM_CONFIG_KEY is not set; never regenerated.
+        API_HOST: Address the API is served on (the launcher's bind
+            address; Docker sets 0.0.0.0). The development MCP mode is
+            refused unless it is a loopback address.
+        MCP_AUTH: `token` (default): MCP requires a personal access
+            token. `dev` (env PHANTOM_MCP_AUTH): every MCP request acts
+            with every grant, for local experiments only.
+        AGENT_INACTIVE_SECONDS: Seconds without a request after which a
+            connected agent is shown as disconnected.
     """
 
     model_config = SettingsConfigDict(
@@ -92,6 +100,10 @@ class Settings(BaseSettings):
 
     PHANTOM_CONFIG_KEY: Optional[SecretStr] = None
     CONFIG_KEY_FILE: Path = Path.home() / '.phantom' / 'config.key'
+
+    API_HOST: str = '127.0.0.1'
+    MCP_AUTH: Literal['token', 'dev'] = Field(default='token', validation_alias=AliasChoices('PHANTOM_MCP_AUTH', 'MCP_AUTH'))
+    AGENT_INACTIVE_SECONDS: int = Field(default=300, ge=10, le=86_400)
 
 
 settings = Settings()

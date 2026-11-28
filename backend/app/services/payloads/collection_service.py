@@ -6,6 +6,7 @@ and delete.
 from datetime import datetime, timezone
 from typing import List, Optional
 
+from app.core.agents import Action
 from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.payloads.limits import MAX_COLLECTIONS_PER_SCOPE, MAX_NAME_LENGTH, SUGGESTED_CATEGORIES
 from app.models import CollectionOrigin, PayloadCollection
@@ -115,6 +116,9 @@ class PayloadCollectionService(PayloadAccess):
         """
 
         collection = await self.collection(scope, collection_id)
+
+        self.guard_global(collection, Action.UPDATE)
+
         changes = payload.model_dump(exclude_unset=True)
 
         if changes.get('name') is None:
@@ -196,6 +200,8 @@ class PayloadCollectionService(PayloadAccess):
 
         collection = await self.collection(scope, collection_id)
 
+        self.guard_global(collection, Action.UPDATE)
+
         if archived and collection.archived_at is None:
             await self.collections.update(collection, {'archived_at': datetime.now(timezone.utc)})
 
@@ -219,6 +225,9 @@ class PayloadCollectionService(PayloadAccess):
         """
 
         collection = await self.collection(scope, collection_id)
+
+        self.guard_global(collection, Action.DELETE)
+
         result = self.serialize(collection)
 
         await self.collections.delete(collection)

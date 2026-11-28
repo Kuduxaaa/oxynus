@@ -7,21 +7,28 @@ the running backend and relays tool listings and tool calls unchanged, so
 the agent still works on the live workstation. It holds no state and
 implements no tools of its own; when the backend is not running it exits
 with an error instead of offering a disconnected copy.
+
+The endpoint requires a personal access token: the bridge sends
+`$PHANTOM_MCP_TOKEN` as `Authorization: Bearer`, and never logs it.
 """
 
 import os
 
-from typing import Optional
+from typing import Dict, Optional
 
 from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
+from mcp.shared._httpx_utils import create_mcp_http_client
 from mcp.types import CallToolRequestParams, CallToolResult, ListToolsResult, PaginatedRequestParams
 
 
 DEFAULT_URL = 'http://127.0.0.1:8000/mcp'
 
 URL_VARIABLE = 'PHANTOM_MCP_URL'
+
+TOKEN_VARIABLE = 'PHANTOM_MCP_TOKEN'
 
 
 def endpoint_url(argument: Optional[str] = None) -> str:
@@ -38,15 +45,34 @@ def endpoint_url(argument: Optional[str] = None) -> str:
     return argument or os.environ.get(URL_VARIABLE) or DEFAULT_URL
 
 
-async def serve(url: str) -> None:
+def auth_headers(token: Optional[str] = None) -> Dict[str, str]:
+    """
+    The Authorization header for the bridge's token.
+
+    Args:
+        token: Token, else $PHANTOM_MCP_TOKEN.
+
+    Returns:
+        The header, or nothing when no token is configured.
+    """
+
+    value = (token or os.environ.get(TOKEN_VARIABLE) or '').strip()
+
+    return {'Authorization': f'Bearer {value}'} if value else {}
+
+
+async def serve(url: str, token: Optional[str] = None) -> None:
     """
     Relay MCP over stdio to a backend endpoint until stdin closes.
 
     Args:
         url: Streamable HTTP endpoint of the running backend.
+        token: Personal access token, else $PHANTOM_MCP_TOKEN.
     """
 
-    async with Client(url, cache=None) as client:
+    transport = streamable_http_client(url, http_client=create_mcp_http_client(headers=auth_headers(token)))
+
+    async with Client(transport, cache=None) as client:
         info = client.server_info
 
         async def list_tools(_context, params: Optional[PaginatedRequestParams]) -> ListToolsResult:

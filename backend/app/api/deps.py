@@ -12,6 +12,7 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
+from app.services.agents import AgentServices
 from app.services.annotations import AnnotationServices
 from app.services.assets import AssetServices
 from app.services.capture import RetentionService
@@ -246,6 +247,14 @@ def asset_services(session: SessionDep, container: ContainerDep) -> AssetService
     return AssetServices(session, container.bus)
 
 
+def agent_services(session: SessionDep, container: ContainerDep) -> AgentServices:
+    """
+    Provide the connection services (tokens, agents, audit).
+    """
+
+    return AgentServices(session, container.bus, container.agents)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -268,3 +277,4 @@ Notes = Annotated[NoteServices, Depends(note_services)]
 Reports = Annotated[ReportServices, Depends(report_services)]
 Comparisons = Annotated[ComparerService, Depends(comparer_service)]
 Assets = Annotated[AssetServices, Depends(asset_services)]
+Connections = Annotated[AgentServices, Depends(agent_services)]

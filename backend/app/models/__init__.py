@@ -21,6 +21,7 @@ from app.models.report import Report, ReportComment, ReportSection, ReportSnapsh
 from app.models.comparison import Comparison
 from app.models.research_asset import AssetObservation, ResearchAsset
 from app.models.asset_graph import AssetEvent, AssetRelation, AssetSyncState
+from app.models.agent import Agent, AgentAudit, AgentToken, agent_token_vaults
 
 __all__ = [
     'BaseModel',
@@ -86,4 +87,8 @@ __all__ = [
     'AssetRelation',
     'AssetEvent',
     'AssetSyncState',
+    'Agent',
+    'AgentAudit',
+    'AgentToken',
+    'agent_token_vaults',
 ]
