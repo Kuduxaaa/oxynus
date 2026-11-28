@@ -20,6 +20,18 @@
   animation: p-agent-panel-in var(--dur-slow) var(--ease-out);
 }
 
+.p-agent-panel.is-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  max-width: calc(100vw - 80px);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    -24px 0 80px rgba(0, 0, 0, 0.6);
+}
+
 .p-agent-panel.is-dragging {
   transition: none;
 }

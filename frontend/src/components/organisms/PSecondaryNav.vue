@@ -7,15 +7,19 @@
  * list under a section title, with an optional `action` slot (usually a
  * "+" button) and footer text. Its width is dragged from the right edge;
  * dragging it narrow collapses it, and dragging the same edge back out
- * (or Ctrl+B) brings it back.
+ * (or Ctrl+B) brings it back. In a narrow window it is a drawer over the
+ * page instead: the rail or Ctrl+B opens it, and navigating, Escape or a
+ * click beside it closes it.
  */
 
 import PIcon from '../atoms/PIcon.vue'
 import PResizeHandle from '../atoms/PResizeHandle.vue'
 import PVaultSwitcher from '../molecules/PVaultSwitcher.vue'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
-import { useSidebarPanel } from '@/composables/usePanels'
+import { closeSidebarDrawer, useSidebarPanel } from '@/composables/usePanels'
+import { useViewport } from '@/composables/useViewport'
 import { useUiStore } from '@/stores/ui'
 
 interface Props {
@@ -27,10 +31,14 @@ defineProps<Props>()
 
 const ui = useUiStore()
 const panel = useSidebarPanel()
+const route = useRoute()
+const { narrow } = useViewport()
 
 const sidebarRoot = ref<HTMLElement | null>(null)
 
 useArrowNavigation(sidebarRoot, 'button.p-nav-row, button.p-proxy-nav__item')
+
+watch(() => route.fullPath, closeSidebarDrawer)
 
 const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 </script>
@@ -40,9 +48,12 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
     ref="sidebarRoot"
     class="p-sidebar"
     aria-label="Sidebar"
-    :class="{ 'is-collapsed': panel.collapsed.value, 'is-dragging': panel.dragging.value }"
+    :class="{ 'is-collapsed': panel.collapsed.value, 'is-dragging': panel.dragging.value, 'is-drawer': narrow }"
+    @keydown.esc="narrow && closeSidebarDrawer()"
     :style="{ width: `${panel.width.value}px` }"
   >
+    <div v-if="narrow && !panel.collapsed.value" class="p-sidebar__scrim" aria-hidden="true" @click="closeSidebarDrawer" />
+
     <div class="p-sidebar__clip" :inert="panel.collapsed.value && !panel.dragging.value">
       <div
         class="p-sidebar__inner"
@@ -76,6 +87,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
     </div>
 
     <PResizeHandle
+      v-if="!narrow"
       class="p-sidebar__handle"
       :panel="panel"
       edge="end"
@@ -90,6 +102,27 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   flex-shrink: 0;
   min-height: 0;
   transition: width 320ms var(--ease-out);
+}
+
+.p-sidebar.is-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 60px;
+  z-index: 40;
+  background: var(--bg);
+  box-shadow: 24px 0 60px rgba(0, 0, 0, 0.45);
+}
+
+.p-sidebar.is-drawer.is-collapsed {
+  box-shadow: none;
+}
+
+.p-sidebar__scrim {
+  position: fixed;
+  inset: 0 0 0 60px;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.35);
 }
 
 .p-sidebar__clip {

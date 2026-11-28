@@ -5,7 +5,8 @@
  * and draft as the Agent page, in a narrower measure, under a header
  * that says what the agent sees of this window with the switch that
  * pauses sharing, and the "Let agents navigate" switch of the open
- * conversation (its label hidden in this narrow header, kept as title). Resized from its left edge and remembered; the
+ * conversation (its label hidden in this narrow header, kept as title). Resized from its left edge and remembered; in a
+ * compact window it slides over the page instead of narrowing it; the
  * conversation keeps going while it is closed or while you navigate.
  */
 
@@ -15,6 +16,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAgentPanel } from '@/composables/usePanels'
+import { useViewport } from '@/composables/useViewport'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import PAgentNavigateSwitch from '@/components/uicontrol/PAgentNavigateSwitch.vue'
@@ -23,6 +25,7 @@ import PAgentWorkspace from './PAgentWorkspace.vue'
 import './agent-panel.css'
 
 const panel = useAgentPanel()
+const { compact } = useViewport()
 const conversations = useAgentConversationsStore()
 const composer = useAgentComposerStore()
 const router = useRouter()
@@ -49,7 +52,7 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
   <aside
     v-if="shown"
     class="p-agent-panel"
-    :class="{ 'is-dragging': panel.dragging.value }"
+    :class="{ 'is-dragging': panel.dragging.value, 'is-overlay': compact }"
     :style="{ width: `${panel.width.value}px`, opacity: panel.presence.value }"
     aria-label="Agent panel"
   >
