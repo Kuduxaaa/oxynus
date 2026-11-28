@@ -23,7 +23,7 @@
 
 ### MCP — Programmatic capability parity [P0 throughout, P2 expansion]
 
-- [ ] Maintain a machine-readable capability manifest and feature parity matrix for GUI, CLI, REST and MCP. — *Progress:* REST contract tests for every frontend call (`7fafb8f`, `tests/test_api_contract.py`); the generated matrix is in progress.
+- [ ] Maintain a machine-readable capability manifest and feature parity matrix for GUI, REST and MCP. — *Progress:* REST contract tests for every frontend call (`7fafb8f`, `tests/test_api_contract.py`); the generated matrix is in progress.
 - [ ] Expose typed research resources: authorized vault metadata, scope snapshots, asset inventory, findings, evidence references, job status and report drafts.
 - [x] Provide bounded operations through the same application services; separate read-only capabilities from operations with side effects (tool hints). Permission checks per actor remain open.
 - [ ] Return structured results, stable references, pagination and explicit unsupported/denied states.
@@ -32,6 +32,6 @@
 - [ ] Protect against prompt injection in captured messages, websites, reports and imported content by treating them as untrusted data.
 - [ ] Redact secrets from model-facing tool outputs; expose only necessary evidence and metadata.
 - [ ] Add interface contract and authorization parity tests; permissions may intentionally differ between human and agent interfaces.
-- [x] Document MCP setup, transport, capability discovery, configuration and errors (docs/mcp.md).
+- [x] Document MCP setup, transport, capability discovery, configuration and errors (docs/agents/mcp.md).
 
 **Exit gate:** The same supported read operation returns consistent canonical state across clients. Policy denials cannot be bypassed by switching interfaces. Plugins and workflows cannot silently gain new capabilities.

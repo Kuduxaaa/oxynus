@@ -1,6 +1,6 @@
 """
 Grant presets offered when a token is created or edited
-(`docs/agent-permissions.md`, "Presets").
+(`docs/agents/permissions.md`, "Presets").
 
 A preset is only a starting point: the token stores the resulting grant
 set, and the interface shows a token whose grants match no preset as

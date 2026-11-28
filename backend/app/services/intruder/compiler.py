@@ -3,7 +3,7 @@ Compile an attack's stored configuration against the database.
 
 The core compiles everything it can alone (`app.core.intruder.build_plan`);
 here the payload collections the sets name are looked up under the
-payload reachability rules (`docs/payloads.md`): an attack in a vault
+payload reachability rules (`docs/guides/payloads.md`): an attack in a vault
 reaches the vault's collections and the global ones, and a collection of
 another vault answers `not_found` exactly like one that does not exist.
 """

@@ -4,7 +4,7 @@ Revision ID: f3c9a7e5b2d4
 Revises: d8a4f6c2e1b3
 Create Date: 2026-11-27 12:17:17.628714
 
-Research annotations (docs/annotations.md): vault tags, one annotation per
+Research annotations (docs/guides/annotations.md): vault tags, one annotation per
 research object (bookmark, note, tags through annotation_tags) and saved
 views. Every table cascades from its vault, and annotation_tags from both
 sides. The downgrade drops the enum types again (PostgreSQL).

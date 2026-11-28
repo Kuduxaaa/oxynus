@@ -1,5 +1,5 @@
 """
-HAR export and import of HTTP history (`docs/har.md`).
+HAR export and import of HTTP history (`docs/guides/proxy/har.md`).
 
 Registered before the proxy router, so `/flows/export.har` is not read
 as a flow id.

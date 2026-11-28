@@ -1,5 +1,5 @@
 """
-Repeater schemas (`docs/repeater.md`).
+Repeater schemas (`docs/guides/repeater.md`).
 """
 
 from app.schemas.repeater.fields import TabSettings, TabSettingsUpdate

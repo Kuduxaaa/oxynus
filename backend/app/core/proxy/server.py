@@ -2,7 +2,7 @@
 Proxy server lifecycle.
 
 `ProxyServer` starts and stops the listener inside a running event loop, so
-the API can embed it. `run()` is the blocking entry point used by the CLI.
+the API can embed it. `run()` is the blocking entry point of the standalone proxy (`make proxy`).
 """
 
 import asyncio
@@ -153,7 +153,7 @@ def run(
     **kwargs,
 ) -> None:
     """
-    Start ph-proxy as a blocking standalone process (CLI entry point).
+    Start ph-proxy as a blocking standalone process (`make proxy`).
 
     Args:
         port: Listening port.

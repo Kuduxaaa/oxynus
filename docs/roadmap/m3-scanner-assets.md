@@ -4,7 +4,7 @@
 
 - [ ] Preserve the existing DSL, crawler, signature engine, matcher and extractor implementations.
 - [ ] Inventory supported template fields, matcher types, extractors, execution semantics and limits.
-- [ ] Add a documented compatibility matrix for Phantom templates versus supported Nuclei-style syntax; reject unsupported fields clearly.
+- [ ] Document exactly which signature syntax the engine supports; reject unsupported fields clearly.
 - [ ] Provide template schema validation, versioning, author metadata, tags and provenance.
 - [ ] Implement real scan configuration, scheduling options, resource budgets, progress, cancellation and result persistence.
 - [ ] Add signed or trusted template repository support with pinned versions and change review; never execute arbitrary imported code by default.
@@ -16,7 +16,7 @@
 
 ### ASSET — Inventory & reconnaissance [P1/P2]
 
-- [ ] Normalize domains, subdomains, IP addresses, services, URLs, APIs, repositories and technology observations as typed assets. — *Progress (backend, `c58c34e`):* 13 typed assets per vault (`research_assets`, migration `b7e5c3a9d2f8`) with canonical keys: lower-case IDNA hosts, compressed IPv6, `host:port/protocol` services, `METHOD scheme://host:port/{id}` endpoint templates, APIs, header-fingerprinted technologies, certificates, e-mail, repositories (`docs/assets.md`, `test_assets_keys.py`, `test_assets_fingerprints.py`). Interface open.
+- [ ] Normalize domains, subdomains, IP addresses, services, URLs, APIs, repositories and technology observations as typed assets. — *Progress (backend, `c58c34e`):* 13 typed assets per vault (`research_assets`, migration `b7e5c3a9d2f8`) with canonical keys: lower-case IDNA hosts, compressed IPv6, `host:port/protocol` services, `METHOD scheme://host:port/{id}` endpoint templates, APIs, header-fingerprinted technologies, certificates, e-mail, repositories (`docs/guides/assets.md`, `test_assets_keys.py`, `test_assets_fingerprints.py`). Interface open.
 - [ ] Import owned inventory from CSV, JSON, DNS records, OpenAPI, GraphQL schemas and authorized scanner outputs. — *Progress (backend, `c58c34e`):* CSV / JSON inventories and OpenAPI 3 / Swagger 2 (JSON, YAML with aliases refused) with dry run, per-row errors, size and row limits, content-addressed idempotent apply; targets, scans and findings ingested by sync (`test_assets_imports.py`). DNS records and GraphQL schemas open.
 - [ ] Integrate permitted passive data providers with credential isolation, attribution and quotas.
 - [ ] Record asset provenance, first/last observed timestamps, confidence and ownership verification status. — *Progress (backend, `c58c34e`):* observations per source record (proxy_flow, scan, crawler, signature, finding, target, import, manual, agent) with confidence, first / last seen, counts and aggregated confidence; ownership verification open.
@@ -42,4 +42,4 @@
 - [ ] Revalidate authorization and program policy before each scheduled execution.
 - [ ] Provide job history, change summaries and user-configurable retention.
 
-**Exit gate:** Publish a repeatable benchmark in controlled test environments. Report results honestly rather than claiming feature or quality parity with Burp based on checklist completion.
+**Exit gate:** Publish a repeatable benchmark in controlled test environments. Report results honestly rather than claiming quality based on checklist completion.

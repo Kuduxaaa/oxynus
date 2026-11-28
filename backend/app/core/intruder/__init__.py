@@ -1,5 +1,5 @@
 """
-Intruder as pure logic (`docs/intruder.md`).
+Intruder as pure logic (`docs/guides/intruder.md`).
 
 | Module | Concern |
 |---|---|

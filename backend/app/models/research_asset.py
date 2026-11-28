@@ -1,5 +1,5 @@
 """
-Assets and their observations (`docs/assets.md`).
+Assets and their observations (`docs/guides/assets.md`).
 
 An asset is a typed research object of a vault, identified by its type
 and canonical key (`app.core.assets.keys`); the pair is unique per

@@ -1,5 +1,5 @@
 """
-HAR import and export of HTTP history (`docs/har.md`).
+HAR import and export of HTTP history (`docs/guides/proxy/har.md`).
 """
 
 from app.services.har.exchange import HarOptions

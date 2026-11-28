@@ -1,0 +1,90 @@
+# Scans
+
+A scan runs a pipeline of engines against one target: the crawler maps
+the application, then the signature engine sends the checks described by
+signatures and records a finding for every match. Scans run inside the
+backend, stay inside the vault's scope and report their progress live.
+This guide covers starting a scan, its options and lifecycle, and the
+signature library it draws from.
+
+## Start a scan
+
+Start a scan from a target's page or the **Scans** page, or with
+`POST /api/v1/vaults/{vault_id}/scans`:
+
+```json
+{
+  "target_id": 4,
+  "url": "https://app.example.com/",
+  "config": {
+    "engines": ["crawler", "signature"],
+    "crawl": { "depth": 3, "max_pages": 100 },
+    "signatures": { "tags": ["sqli"], "severities": ["high", "critical"] },
+    "http": { "concurrency": 10, "timeout": 15, "follow_redirects": false }
+  }
+}
+```
+
+Before anything is queued the backend checks that the target belongs to
+the vault and is not a wildcard, that the start URL is in the vault's
+scope, and that every engine exists. Every request an engine sends is
+checked against the scope again, and upstream certificates are verified
+under the same policy as the proxy.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `engines` | `crawler`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed) |
+| `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
+| `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
+| `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
+| `http.concurrency` | `10` (1 to 200) | Parallel requests |
+| `http.timeout` | `15` s (1 to 300) | Per request |
+| `http.follow_redirects` | `false` | Follow redirects |
+| `http.headers` | none | Extra headers on every request, for example an authorization header |
+
+## Engines
+
+- **Crawler.** Same-origin discovery of links, parameters and forms.
+  Discovered parameters become injection points: payload-driven
+  signatures are also sent against the target's own inputs.
+- **Signature engine.** Runs YAML signatures: requests, matchers,
+  extractors, multi-step chains and payload attacks. Each match becomes a
+  [finding](./findings.md) with its evidence. Writing signatures is
+  covered in [Signature authoring](../reference/signatures/index.md).
+
+New engines plug into a registry and declare what they consume and
+produce.
+
+## Lifecycle
+
+A scan is `queued`, then `running`, and ends `completed`, `failed` or
+`cancelled`. Only the scan runner moves a scan between states, so the
+stored status always matches what is happening. While a scan runs, the
+interface shows its stages, progress and activity log from the
+`scan.updated`, `scan.progress` and `scan.log` events. A scan can be
+cancelled at any time. When the backend restarts, queued scans are queued
+again and a scan that was running is failed with the reason. Deleting a scan keeps its findings.
+
+Pausing and resuming scans is not available.
+
+## Signature library
+
+The **Signatures** page lists the built-in signatures shipped in
+`backend/templates/` and your own. Built-ins are read-only (duplicate one to
+change it); your own can be written in the editor, validated by the
+backend parser and enabled or disabled. Only the backend parses and validates signatures, so the
+interface, REST and agents always agree on what is valid.
+
+## REST and MCP
+
+| Operation | REST | MCP tool |
+|---|---|---|
+| Engines | `GET /api/v1/engines` | |
+| List, start | `GET`, `POST /api/v1/vaults/{vault_id}/scans` | `scan_list`, `scan_start` |
+| Read | `GET /api/v1/vaults/{vault_id}/scans/{scan_id}` | `scan_get`, `scan_logs` |
+| Cancel | `POST .../scans/{scan_id}/cancel` | `scan_cancel` |
+| Delete | `DELETE .../scans/{scan_id}` | `scan_delete` |
+
+Starting and cancelling scans needs the `testing` grant; reading them
+needs `vault_meta` ([Agent permissions](../agents/permissions.md)). Headers
+and logs returned to agents are redacted.

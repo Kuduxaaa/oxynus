@@ -26,11 +26,11 @@ class FlowSummary(ReadSchema):
 
     `intercepted` is True when a side of the exchange was held in intercept,
     `edited` when a held side was changed before it was sent. `bookmarked`
-    and `tag_ids` come from the flow's annotation (`docs/annotations.md`),
+    and `tag_ids` come from the flow's annotation (`docs/guides/annotations.md`),
     read for a whole page in one query. `import_batch` names the HAR import
     an imported flow (`source: import`) came from. `kind` is 'websocket'
     for a WebSocket handshake; `websocket` then summarises its session
-    (`docs/websocket.md`) where the history loads it.
+    (`docs/guides/proxy/websocket.md`) where the history loads it.
     """
 
     id:            int
@@ -150,7 +150,7 @@ class ProxyStatus(ReadSchema):
             while the listener runs).
         held: Number of messages waiting for a decision.
         skipped: Exchanges relayed but not recorded by the capture filter
-            since the backend started (`docs/capture.md`).
+            since the backend started (`docs/guides/proxy/capture.md`).
     """
 
     running:      bool

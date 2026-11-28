@@ -4,7 +4,7 @@ Injection point expansion.
 Fuzzing templates ship with generic parameter paths such as `/?id={{payload}}`.
 When the crawler discovers real parameters on the target, those paths are
 appended to every payload-driven request so templates test the target's own
-inputs. Shared by the CLI and the signature engine.
+inputs. Used by the signature engine.
 """
 
 from typing import Any, Dict, Iterable, List

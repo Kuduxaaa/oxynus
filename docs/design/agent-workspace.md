@@ -51,7 +51,7 @@ the palette). It holds one conversation at a time with the same message
 list and composer in a narrower measure, and is resizable and remembered
 like other panels.
 
-- **Workspace context** (`workspace-context.md`): the assistant always
+- **Workspace context** ([Design: Workspace Context Service](workspace-context.md)): the assistant always
   knows the vault, module, open resources, selection, visible data and
   filters, as references filtered by the agent's grants and redacted. The
   header shows what it sees ("History · request #812 · 3 selected"); one
@@ -89,8 +89,8 @@ selection", "Share this view".
 
 ## Backend contract (Phase B, implemented)
 
-What the interface builds on ([../agent-protocol.md](../agent-protocol.md),
-[../agent-protocol-routes.md](../agent-protocol-routes.md)):
+What the interface builds on ([Agent Bridge protocol](../agents/bridge-protocol.md),
+[Agent Bridge routes](../agents/bridge-routes.md)):
 
 - Sidebar: `GET /bridge/conversations?vault_id=&search=&pinned=&archived=`
   (pinned first, by last message); `POST /bridge/conversations`;
@@ -110,5 +110,5 @@ What the interface builds on ([../agent-protocol.md](../agent-protocol.md),
   and `GET /bridge/approvals?vault_id=&state=pending`, decided with
   `POST /bridge/approvals/{id}`.
 - Workspace context: publish with the WebSocket `context` op
-  ([workspace-context.md](workspace-context.md)); the header reads the
+  ([Design: Workspace Context Service](workspace-context.md)); the header reads the
   user's own view from `GET /bridge/context?window=`.

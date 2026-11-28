@@ -1,5 +1,5 @@
 """
-Asset Intelligence use cases (`docs/assets.md`), shared by REST and MCP.
+Asset Intelligence use cases (`docs/guides/assets.md`), shared by REST and MCP.
 
 | Module | Concern |
 |---|---|

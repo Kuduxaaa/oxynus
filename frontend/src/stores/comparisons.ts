@@ -1,6 +1,6 @@
 /**
  * Saved comparisons of the active vault, kept by the backend
- * (`docs/comparer.md`): listed pinned first, then most recently changed.
+ * (`docs/guides/comparer.md`): listed pinned first, then most recently changed.
  *
  * The Comparer store applies realtime events here; this store only holds
  * the list and its changes (save, rename, pin, note, delete).

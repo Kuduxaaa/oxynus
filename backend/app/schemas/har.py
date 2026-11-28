@@ -1,5 +1,5 @@
 """
-Schemas of HAR import results (`docs/har.md`).
+Schemas of HAR import results (`docs/guides/proxy/har.md`).
 """
 
 from datetime import datetime

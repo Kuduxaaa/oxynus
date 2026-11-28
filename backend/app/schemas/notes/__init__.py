@@ -1,5 +1,5 @@
 """
-Research notebook schemas (`docs/notes.md`).
+Research notebook schemas (`docs/guides/notes.md`).
 """
 
 from app.schemas.notes.folder import FolderCreate, FolderRead, FolderUpdate, RevisionRead, RevisionSummary

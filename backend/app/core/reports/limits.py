@@ -1,5 +1,5 @@
 """
-Fixed bounds of reports (`docs/reports.md`).
+Fixed bounds of reports (`docs/guides/reports.md`).
 
 Constants on purpose: the backend enforces each one whichever interface
 the request came through. Going over one fails with `invalid_value` and

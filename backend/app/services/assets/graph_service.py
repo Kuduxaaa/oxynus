@@ -1,5 +1,5 @@
 """
-Graph views of the inventory (`docs/assets.md`, Graph).
+Graph views of the inventory (`docs/guides/assets.md`, Graph).
 
 Two shapes, both bounded and both read-only: around a focus asset (a
 breadth-first walk over stored relations, both directions, up to depth

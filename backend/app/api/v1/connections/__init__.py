@@ -1,6 +1,6 @@
 """
 Connections endpoints: personal access tokens, agents, permissions and
-the audit trail (`docs/agent-authentication.md`).
+the audit trail (`docs/agents/authentication.md`).
 
 User-only. Every route refuses requests that carry an `Authorization`
 header or MCP transport headers (`guard.user_only`), and the services

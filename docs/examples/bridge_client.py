@@ -1,5 +1,5 @@
 """
-Reference client of the Phantom Agent Bridge (`docs/agent-protocol.md`).
+Reference client of the Phantom Agent Bridge (`docs/agents/bridge-protocol.md`).
 
 Standard library plus httpx only. It says hello, listens to the event
 stream (resuming after the last event id it saw, also across restarts

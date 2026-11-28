@@ -1,5 +1,5 @@
 """
-Comparison endpoints (`docs/comparer.md`): the working comparison and
+Comparison endpoints (`docs/guides/comparer.md`): the working comparison and
 saved comparisons of a vault.
 
 `/comparisons/working` is declared before `/comparisons/{comparison_id}`

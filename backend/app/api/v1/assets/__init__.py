@@ -1,5 +1,5 @@
 """
-Asset Intelligence endpoints (`docs/assets.md`).
+Asset Intelligence endpoints (`docs/guides/assets.md`).
 
 The transfer routes (sync, rebuild, import, export, graph) come first,
 so their static paths are never read as an asset id.

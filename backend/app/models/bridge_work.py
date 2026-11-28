@@ -1,5 +1,5 @@
 """
-Agent Bridge tasks and approvals (`docs/agent-protocol.md`).
+Agent Bridge tasks and approvals (`docs/agents/bridge-protocol.md`).
 
 A task moves through the state machine in `app.core.bridge.tasks`. A claim
 gives the agent a lease (`lease_id`, `lease_expires_at`); progress,

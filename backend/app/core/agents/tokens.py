@@ -1,5 +1,5 @@
 """
-Local personal access tokens (`docs/agent-authentication.md`).
+Local personal access tokens (`docs/agents/authentication.md`).
 
 A token reads `phm_pat_<lookup>_<secret>`: `lookup` is 12 random base32
 characters that identify the row, `secret` is 32 random bytes in

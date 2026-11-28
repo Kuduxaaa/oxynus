@@ -1,5 +1,5 @@
 """
-Repeater as pure logic (`docs/repeater.md`).
+Repeater as pure logic (`docs/guides/repeater.md`).
 
 | Module | Concern |
 |---|---|

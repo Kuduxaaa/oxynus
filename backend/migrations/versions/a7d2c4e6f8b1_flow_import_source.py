@@ -4,7 +4,7 @@ Revision ID: a7d2c4e6f8b1
 Revises: f3c9a7e5b2d4
 Create Date: 2026-11-27 20:00:00.000000
 
-HAR import (docs/har.md): flows read from a HAR file carry
+HAR import (docs/guides/proxy/har.md): flows read from a HAR file carry
 `source = IMPORT` and the id of their import in `import_batch`.
 PostgreSQL gets the new enum value; SQLite stores the enum as text and
 only needs the column type redeclared. The downgrade deletes imported

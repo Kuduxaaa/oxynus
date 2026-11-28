@@ -1,6 +1,6 @@
 """
 Relations between assets, asset history and the per-vault sync state
-(`docs/assets.md`).
+(`docs/guides/assets.md`).
 
 A relation is a typed, directed edge from an asset to another asset, a
 finding or a target, unique per (source asset, relation, peer kind, peer

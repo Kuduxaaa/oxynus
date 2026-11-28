@@ -1,5 +1,5 @@
 """
-Repeater tabs and their sends (`docs/repeater.md`).
+Repeater tabs and their sends (`docs/guides/repeater.md`).
 
 A tab belongs to a vault (ON DELETE CASCADE) and its sends to the tab.
 The flow a tab was opened from and the flow each send produced are

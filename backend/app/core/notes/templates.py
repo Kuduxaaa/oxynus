@@ -1,7 +1,7 @@
 """
 Built-in research templates: the Markdown a new note starts from.
 
-They follow the research lifecycle of `docs/research-framework.md`:
+They follow the research lifecycle of `docs/architecture.md`:
 a journal for the day's investigation, a hypothesis to test, a
 checklist, a timeline of events and a finding write-up. `{date}` is
 replaced with the creation date (UTC).

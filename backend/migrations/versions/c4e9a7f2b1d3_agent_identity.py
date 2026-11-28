@@ -4,7 +4,7 @@ Revision ID: c4e9a7f2b1d3
 Revises: b7e5c3a9d2f8
 Create Date: 2026-11-28 05:14:39.518532
 
-Agent Bridge Phase A (docs/agent-authentication.md): `agent_tokens`
+Agent Bridge Phase A (docs/agents/authentication.md): `agent_tokens`
 (lookup and keyed digest only, grants as JSON, expiry, last use,
 revocation, rotation link), `agent_token_vaults` (permitted vaults,
 cascading from the token and from the vault), `agents` (one client per

@@ -73,7 +73,7 @@ class SectionKind(str, enum.Enum):
 class RenderFormat(str, enum.Enum):
     """
     Formats a report renders to. PDF is printed by the interface from
-    the HTML page (`docs/reports.md`).
+    the HTML page (`docs/guides/reports.md`).
     """
 
     MARKDOWN = 'markdown'

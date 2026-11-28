@@ -1,5 +1,5 @@
 """
-Comparison schemas (`docs/comparer.md`).
+Comparison schemas (`docs/guides/comparer.md`).
 """
 
 from typing import Annotated, List, Literal, Optional

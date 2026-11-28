@@ -59,7 +59,7 @@ class PayloadCollection(BaseModel):
     only from its own vault. `item_count` and `total_bytes` are kept by the
     service in the same transaction as every item change, so listings
     never count rows. `tags` is a plain string list until the shared Tag
-    model of the research annotations lands (`docs/payloads.md`).
+    model of the research annotations lands (`docs/guides/payloads.md`).
     """
 
     __tablename__ = 'payload_collections'

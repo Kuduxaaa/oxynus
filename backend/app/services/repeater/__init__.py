@@ -1,5 +1,5 @@
 """
-Repeater use cases (`docs/repeater.md`), shared by REST and MCP.
+Repeater use cases (`docs/guides/repeater.md`), shared by REST and MCP.
 
 | Module | Concern |
 |---|---|

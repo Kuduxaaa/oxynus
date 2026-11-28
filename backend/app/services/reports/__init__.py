@@ -1,5 +1,5 @@
 """
-Report Studio use cases (`docs/reports.md`), shared by REST and MCP.
+Report Studio use cases (`docs/guides/reports.md`), shared by REST and MCP.
 
 | Module | Concern |
 |---|---|

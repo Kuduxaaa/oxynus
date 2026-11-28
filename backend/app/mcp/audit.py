@@ -1,5 +1,5 @@
 """
-The audit row of one MCP call (`docs/agent-permissions.md`, "Audit").
+The audit row of one MCP call (`docs/agents/permissions.md`, "Audit").
 
 Written in its own session after the call, so the capability's own
 transaction is untouched; a failure to audit is logged and never changes

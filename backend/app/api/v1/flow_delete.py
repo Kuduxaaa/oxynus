@@ -1,5 +1,5 @@
 """
-Deleting chosen flows from a vault's history (`docs/PhProxy_Guide.md`).
+Deleting chosen flows from a vault's history (`docs/guides/proxy/index.md`).
 
 Registered before the proxy router, so `POST /vaults/{id}/flows/delete`
 is never read as a flow id. The whole history is cleared with

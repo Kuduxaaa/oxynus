@@ -25,7 +25,7 @@ def main() -> int:
         Process exit code.
     """
 
-    parser = argparse.ArgumentParser(description='Generate the GUI / CLI / REST / MCP parity matrix.')
+    parser = argparse.ArgumentParser(description='Generate the GUI / REST / MCP parity matrix.')
     parser.add_argument('--check', action='store_true', help='fail instead of writing when the matrix is stale')
 
     options = parser.parse_args()

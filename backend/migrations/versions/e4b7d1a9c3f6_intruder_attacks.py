@@ -4,7 +4,7 @@ Revision ID: e4b7d1a9c3f6
 Revises: c6d2a8f4e1b9
 Create Date: 2026-11-28 09:00:00.000000
 
-Intruder (docs/intruder.md): `attacks` per vault and `attack_results`
+Intruder (docs/guides/intruder.md): `attacks` per vault and `attack_results`
 per attack, both cascading from their owner. Status, strategy and actor
 are plain strings, so no database enum types are created. Attack results
 saved to history are flows with `source = INTRUDER`: PostgreSQL gets the

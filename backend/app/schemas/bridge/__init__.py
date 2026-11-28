@@ -1,5 +1,5 @@
 """
-Agent Bridge API schemas (`docs/agent-protocol.md`).
+Agent Bridge API schemas (`docs/agents/bridge-protocol.md`).
 
 | Module | Concern |
 |---|---|

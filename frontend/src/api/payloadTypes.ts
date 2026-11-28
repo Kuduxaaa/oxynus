@@ -1,6 +1,6 @@
 /**
  * Payload library types, mirroring `backend/app/schemas/payloads/`
- * (reference: `docs/payloads.md`).
+ * (reference: `docs/guides/payloads.md`).
  */
 
 export type PayloadScope = 'vault' | 'global'

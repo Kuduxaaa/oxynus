@@ -2,7 +2,7 @@
 Resource limits of HAR import and export.
 
 Constants on purpose: a limit an agent or a stale client could raise is
-not a limit. `docs/har.md` documents them.
+not a limit. `docs/guides/proxy/har.md` documents them.
 """
 
 

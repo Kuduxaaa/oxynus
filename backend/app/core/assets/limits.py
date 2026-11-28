@@ -1,5 +1,5 @@
 """
-Fixed bounds of Asset Intelligence (`docs/assets.md`).
+Fixed bounds of Asset Intelligence (`docs/guides/assets.md`).
 
 They are constants on purpose: the backend enforces every value here,
 whichever interface the request came through.

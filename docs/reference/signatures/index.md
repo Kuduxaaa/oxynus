@@ -1,0 +1,165 @@
+# Signature authoring
+
+A signature is a YAML file that describes one detection: the requests we
+send to a target, the conditions that decide whether a response shows the
+problem, and the values worth keeping as evidence. The signature engine
+runs active signatures during a scan, and every signature that matches
+becomes one [finding](../../guides/findings.md) in the vault, with its
+matched requests attached as evidence.
+
+This guide covers the file format as the backend reads it today. Each page
+describes one part of a signature:
+
+| Page | Covers |
+|---|---|
+| [Requests](./requests.md) | Request blocks, raw requests, multi-step chains, stopping early, injection paths |
+| [Matchers](./matchers.md) | Word, regex, status, size, binary and DSL matchers, conditions and parts |
+| [Extractors](./extractors.md) | Regex, header, JSON, XPath and DSL extractors, internal values |
+| [Variables and DSL](./variables.md) | Placeholders, target context, functions and conditions |
+| [Payload attacks](./attacks.md) | Payload lists and the three ways of combining them |
+| [Examples](./examples.md) | Complete signatures to start from |
+
+## File anatomy
+
+```yaml
+id: admin-panel-exposed
+name: Exposed administration panel
+version: 1.0
+author: Your Name
+severity: medium
+description: >
+  The administration login page is reachable without network restrictions.
+
+tags:
+  - exposure
+  - admin
+
+references:
+  - https://example.com/advisory
+
+info:
+  cwe-id: CWE-284
+  remediation: Restrict the administration interface to trusted networks.
+
+requests:
+  - method: GET
+    path:
+      - "/admin/login"
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        words:
+          - "Administrator login"
+```
+
+## Top-level fields
+
+| Field | Required | Default | Meaning |
+|---|---|---|---|
+| `id` | Yes | | Unique identifier. Saving a second signature with the same `id` is refused. |
+| `name` | Yes | | Title shown in the library and used as the finding title. |
+| `severity` | No | `info` | One of `info`, `low`, `medium`, `high`, `critical` (lowercase). Anything else fails validation. |
+| `version` | No | `1.0` | Free-form version string. |
+| `author` | No | | Shown in the library. |
+| `description` | No | | Copied into the finding's description. |
+| `tags` | No | `[]` | A list or a single string. Scans can select signatures by tag. |
+| `references` | No | `[]` | A list or a single string of URLs. |
+| `info` | No | | Classification and remediation, see below. |
+| `variables` | No | `{}` | Named values for placeholders, see [Variables and DSL](./variables.md). |
+| `requests` | No | one `GET /` | The requests to send, see [Requests](./requests.md). |
+| `matchers`, `matchers-condition` | No | `or` | Signature-level matchers, used by requests that have none of their own. |
+| `extractors` | No | | Signature-level extractors, used by requests that have none of their own. |
+| `stop-at-first-match` | No | `false` | Stop after the first request block that matched. |
+
+## The info block
+
+`info` carries classification. We read these keys:
+
+| Key | Use |
+|---|---|
+| `cve-id` | Stored on the signature. |
+| `cwe-id` | Stored on the signature and copied to each finding. |
+| `cvss-score`, `cvss-metrics` | Stored with the signature's metadata. |
+| `classification` | A free-form mapping, stored with the metadata. |
+| `remediation` | Copied to each finding as its remediation. |
+
+Any other key under `info` (for example `owasp`) is kept as custom
+metadata. `cve_id`, `cwe_id` and `cvss_score` are also accepted at the top
+level of the file. A top-level `metadata:` key is not read; put these
+values under `info`.
+
+## How the backend reads a signature
+
+Every path that accepts a signature goes through one compiler
+(`backend/app/core/signatures/compiler.py`): the interface, the REST API,
+MCP tools, the built-in template sync and the scan runner. It parses the
+YAML, normalises it (single strings become lists, defaults are filled in)
+and validates it. The result is either a valid definition or a list of
+errors; there is no second, looser parser anywhere else.
+
+Validation checks:
+
+- `id` and `name` are present and `severity` is one of the five levels.
+- Each request has a `path` or a `raw` block, a known method (`GET`,
+  `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD`, `OPTIONS`), a known `attack`
+  mode and `payloads` given as a mapping.
+- Each matcher and extractor has a known `type`, the field its type needs
+  (for example `words` for a word matcher), a known `part` and a
+  `condition` of `and` or `or`.
+- `matchers-condition` is `and` or `or`, and `variables` is a mapping.
+
+Validation does not run the signature, so a valid file can still never
+match. Test new signatures against a target you are authorised to scan.
+
+## Built-in and custom signatures
+
+Built-in signatures live in `backend/templates`, one file per signature,
+grouped in folders. At startup the backend syncs that folder into the
+signature library: the first folder name becomes the category, files that
+fail to compile are skipped with a warning in the log, built-ins whose
+file was removed are dropped, and your choice to enable or disable a
+built-in is kept across syncs. Built-ins are read-only: duplicate one to
+change it, and disable it instead of deleting it.
+
+Custom signatures are created in the vault workspace's **Signatures**
+library. The editor validates the YAML with the backend as you write, and
+saving stores it as a user signature that you can edit, disable or delete.
+
+The same operations are available over REST, under `/api/v1`:
+
+| Route | Purpose |
+|---|---|
+| `POST /signatures/validate` | Validate `{"template": "..."}` without saving; answers `{valid, errors, metadata}` |
+| `GET /signatures` | List, filtered by `search`, `category`, `source` (`builtin` or `user`) and `active` |
+| `POST /signatures` | Create a user signature from `{"template": "..."}` |
+| `GET /signatures/{signature_pk}` | One signature with its template |
+| `PATCH /signatures/{signature_pk}` | Replace the template (user signatures only) or set `is_active` |
+| `DELETE /signatures/{signature_pk}` | Delete a user signature |
+
+Agents use the matching MCP tools: `signature_validate`, `signature_list`,
+`signature_get`, `signature_create`, `signature_update`,
+`signature_set_active` and `signature_delete`, under the grants described
+in the [MCP server](../../agents/mcp.md) guide.
+
+## How a scan runs signatures
+
+A scan that includes the signature engine selects the active signatures,
+narrowed by the scan's chosen ids, tags and severities, and compiles each
+one again; a signature that no longer compiles is skipped with a warning
+in the scan log. Requests go through the scan's HTTP client, so the
+vault's scope is enforced on every request and out-of-scope hosts are
+refused. Timeout, redirect following, concurrency and extra headers are
+scan settings shared by every signature.
+
+When a signature matches, we record one finding per signature with the
+signature's name, severity, description, remediation and CWE, the first
+matched URL without its query string, and evidence for up to 20 matched
+requests: URL, method, status, the payload or payloads used and the
+extracted values. The models behind signatures and findings are listed in
+[Data models](../models/index.md); where the engine sits in the backend is
+described in [Architecture](../../architecture.md).

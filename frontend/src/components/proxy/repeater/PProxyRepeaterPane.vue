@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Repeater: raw HTTP requests in tabs kept by the backend, each sent on
- * demand with every send kept as a revision (`docs/repeater.md`).
+ * demand with every send kept as a revision (`docs/guides/repeater.md`).
  *
  * The draft saves itself shortly after typing stops; Ctrl/⌘+Enter sends
  * from anywhere in the Repeater, Escape cancels a send in flight. Alt+T opens a tab, Alt+W closes the

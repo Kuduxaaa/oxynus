@@ -4,7 +4,7 @@ Revision ID: b9e3f1a7c5d2
 Revises: a7d2c4e6f8b1
 Create Date: 2026-11-27 22:00:00.000000
 
-History retention (docs/capture.md) prunes each vault's flows by
+History retention (docs/guides/proxy/capture.md) prunes each vault's flows by
 `created_at`; an index on (vault_id, created_at) keeps the age limit and
 the storage statistics from scanning a vault's whole history. Additive
 only: no data changes.

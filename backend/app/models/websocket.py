@@ -1,5 +1,5 @@
 """
-WebSocket sessions and their frames (`docs/websocket.md`).
+WebSocket sessions and their frames (`docs/guides/proxy/websocket.md`).
 
 A WebSocket session is the upgrade flow (`ProxyFlow.kind = 'websocket'`)
 plus one `WsSession` summary row and its `WsFrame` rows. Both cascade

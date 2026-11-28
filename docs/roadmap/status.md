@@ -1,5 +1,7 @@
 # Status: available, limitations, planned
 
+What Phantom can do today, its known limitations, and what is planned. Phantom is alpha software: everything under Available is backed by tests and recorded with commit references in the [verification log](./verification-log.md); everything else is marked as partial, backend only, design or planned.
+
 ## Available
 
 ### Engines and tooling
@@ -9,10 +11,9 @@
 - **26 built-in templates**: SQLi, XSS, SSTI, XXE, LFI, SSRF, CRLF, RCE,
   403 bypass, open redirect, host header injection, exposures.
 - **Crawler**: same-origin link, parameter and form discovery.
-- **CLI** (`ph scan`, `ph template list|validate|info`, `ph proxy`).
 - **MCP server** inside the backend with the same tools as the interface
-  (`docs/mcp.md`), read-only resources, and resource change notifications
-  for 2026-07-28 clients (`docs/mcp-realtime.md`).
+  (`docs/agents/mcp.md`), read-only resources, and resource change notifications
+  for 2026-07-28 clients (`docs/agents/mcp-realtime.md`).
 - **Server-side redaction** (`app/core/redaction`) mirroring the
   interface's masking, with shared test vectors. MCP results are redacted
   by a user-only policy (`GET/PUT /api/v1/settings/redaction`), with an
@@ -33,7 +34,7 @@
   switch is separate from starting the proxy, can be limited to in-scope
   hosts, and held messages continue unchanged after a timeout (5 minutes
   by default). History marks intercepted and edited flows and stores what
-  was actually sent. See `docs/proxy-protocols.md`.
+  was actually sent. See `docs/guides/proxy/protocols.md`.
 - Intercept filter rules (hold/skip by host, method, path, URL, query,
   header, body, status, type) with bounded regex.
 - Secret masking in every human-facing view, log and copy action.
@@ -52,7 +53,7 @@
   captured flow); import preview and import from TXT (any separator, escape
   sequences), CSV and JSON with optional trim / drop empty / dedupe; bulk
   edit and delete; TXT, JSON and CSV export; backend-enforced limits; REST
-  and MCP (redacted). Interface still to be built. See `docs/payloads.md`.
+  and MCP (redacted). Interface still to be built. See `docs/guides/payloads.md`.
 - Research annotations (`cd904ee`, backend): vault tags with a fixed
   palette, bookmarks, Markdown notes and tags on flows, targets and
   findings (single upsert and 1,000-object batch), saved history views
@@ -62,12 +63,12 @@
   redacted) and events. History interface: star column, tag chips,
   `B` / `T`, multi-select batch actions, request-panel note, Bookmarked
   and saved views in the sidebar, filters evaluated on the backend
-  (`7f20bab`, interface). See `docs/annotations.md`.
+  (`7f20bab`, interface). See `docs/guides/annotations.md`.
 - HAR import and export (`7f20bab`, backend): streamed HAR 1.2 export
   of filtered history or selected ids under the export redaction policy,
   and HAR import with a dry-run preview, per-entry validation, body-limit
   truncation and `source = import`; REST and MCP (redacted by the MCP
-  policy). Interface still to be built. See `docs/har.md`.
+  policy). Interface still to be built. See `docs/guides/proxy/har.md`.
 - Capture filters and retention (`15ce3c5`, backend): record only
   in-scope hosts, skip static assets, include/exclude rules with bounded
   regex (traffic still relayed, skips counted); `max_body_bytes` as a
@@ -76,7 +77,7 @@
   every few minutes and on demand with a dry run; vault storage
   statistics. REST and MCP (agents read and preview only). Interface in
   Proxy → Settings (`48866e8`): what gets recorded, memory, storage and
-  retention with a cleanup preview. See `docs/capture.md`.
+  retention with a cleanup preview. See `docs/guides/proxy/capture.md`.
 - WebSocket sessions (`48866e8`, backend): handshakes recorded as
   `websocket` flows on the tunnel and plain paths, every message with
   direction, opcode, sizes, truncation, masking, compression and close
@@ -84,7 +85,7 @@
   and by the capture memory budget, written in batches with throttled
   events; frame API with paging, filters, search and a redacted JSON
   lines export; MCP tools (redacted); HAR `_webSocketMessages`; frame
-  bytes in retention. Interface in progress. See `docs/websocket.md`.
+  bytes in retention. Interface in progress. See `docs/guides/proxy/websocket.md`.
 - Intruder (backend, `b17a509`): attacks per vault from a template or a
   history flow, four strategies as lazy generators with exact totals,
   collection, inline, number and null payloads with processing steps,
@@ -93,7 +94,7 @@
   pause/resume/cancel and restart recovery (paused, never resumed on its
   own); result pages, save to history, redacted exports; MCP tools with
   agent quotas and a user-only preview mode. Interface in progress. See
-  `docs/intruder.md`.
+  `docs/guides/intruder.md`.
 - Persistent Repeater (backend, `ced8cd7`): tabs per vault with order,
   rename, duplicate, close/reopen and per-tab settings (redirects,
   timeout, Content-Length); sends through the replay path (scope and
@@ -103,7 +104,7 @@
   delete, prune and clear keep tabs and sends; MCP tools (redacted,
   masked values restored). Interface (`da3c6d2`): tabs kept with the
   vault, autosaved drafts, send history, restore and compare. See
-  `docs/repeater.md`.
+  `docs/guides/repeater.md`.
 - Research notes (backend, `a3b2ba0`): Markdown notes per vault in
   folders, with vault tags, pins, built-in templates (journal, hypothesis,
   checklist, timeline, finding write-up), task counts, autosaved
@@ -116,7 +117,7 @@
   placeholders refused and append for journals. Interface (`4e07f34`):
   Notes page with folders, templates, an autosaving writer with `[[`
   link autocomplete, a safe reading view, revisions, export, and
-  backlinks on target, finding and request panels. See `docs/notes.md`.
+  backlinks on target, finding and request panels. See `docs/guides/notes.md`.
 - Report Studio (backend, `bc3614e`): reports per vault from the
   bug bounty, pentest, executive and custom templates, built from
   explicitly chosen findings (one live section each), their evidence
@@ -128,7 +129,7 @@
   draft / in review / final with lock, snapshots with checksums,
   reviewer comments; export redaction policy; MCP drafting and comment
   tools (finalise and export stay with the user). Interface not built.
-  See `docs/reports.md`.
+  See `docs/guides/reports.md`.
 - Asset Intelligence (backend, `c58c34e`): typed assets per vault
   (domain, subdomain, ip, service, endpoint, api, technology,
   certificate, websocket and more) deduplicated on canonical keys,
@@ -139,7 +140,7 @@
   per-vault watermark and rebuild; CSV / JSON / OpenAPI imports with dry
   run; JSON / CSV export under the export policy; bounded read-only graph
   endpoint; `[[asset:id]]` notes; 7 MCP tools (review and deletion stay
-  with the user). Interface not built. See `docs/assets.md`.
+  with the user). Interface not built. See `docs/guides/assets.md`.
 - **Agent Bridge Phase A** (`25b7c50`): MCP requires a local personal
   access token (`phm_pat_…`, HMAC-SHA256 with a pepper derived from the
   configuration key, constant-time checks, shown once, rotate, revoke with
@@ -152,7 +153,7 @@
   trail without content; RFC 9728 metadata; development mode
   (`PHANTOM_MCP_AUTH=dev`, loopback only); Settings → Connections
   (Overview, External agents, MCP tokens, Permissions, Activity). See
-  `docs/agent-authentication.md`, `docs/agent-permissions.md`.
+  `docs/agents/authentication.md`, `docs/agents/permissions.md`.
 - **Agent Bridge Phase B, backend** (`590b515`): `/api/v1/bridge` with
   protocol version 1 (hello, 426 on unknown versions); vault-scoped
   conversations (agent or provider, pin, archive, context sharing);
@@ -169,8 +170,8 @@
   Service backend (WebSocket `context` op, per-agent view filtered by
   grants and vaults, redacted, untrusted); 5 MCP tools and
   `phantom://bridge/inbox` (136 tools, 8 resources); reference client.
-  Agent page and panel are Phase C. See `docs/agent-protocol.md`,
-  `docs/agent-protocol-routes.md`, `docs/design/workspace-context.md`.
+  Agent page and panel are Phase C. See `docs/agents/bridge-protocol.md`,
+  `docs/agents/bridge-routes.md`, `docs/design/workspace-context.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -183,11 +184,11 @@
 - [ ] The live history keeps at most 5000 rows in memory; older pages load
       on scroll. Filters run on the backend, except "Failed requests",
       which filters the loaded rows (failures have no status code).
-- [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/proxy-protocols.md`.
+- [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/guides/proxy/protocols.md`.
 - [ ] Comparer byte comparison is positional (an insertion shifts later
       bytes), and Intruder results not saved to history are compared for
       the session only; comparisons themselves are kept by the backend
-      (`docs/comparer.md`, `edfb9b9`).
+      (`docs/guides/comparer.md`, `edfb9b9`).
 - [ ] Trust boundary: MCP is token-authenticated, but the REST API used
       by the interface is not: a request without a token is the user. A
       local process running as the same user can therefore still act as
@@ -204,7 +205,7 @@
 - [ ] Docker images and the PostgreSQL path are not yet covered by CI.
 - [ ] The CA private key is protected by file permissions only (0600 in a
       0700 directory on POSIX; the profile ACL on Windows), not encrypted
-      at rest; see `docs/PhProxy_Guide.md`.
+      at rest; see `docs/guides/proxy/index.md`.
 - [ ] A CA created by an older version has no Subject Key Identifier, so
       strict verifiers (Python 3.13+ clients) behind the proxy reject its
       leaf certificates; regenerate the CA directory to fix it.
@@ -221,13 +222,13 @@
       — backend `cd904ee`, interface `5c0de7f`, targets and findings
       `3973282`, tag page `204acd8`
 - [x] Automate / intruder-style fuzzing from a captured request — backend
-      `b17a509`, interface `f6748ac` (`docs/intruder.md`)
+      `b17a509`, interface `f6748ac` (`docs/guides/intruder.md`)
 - [x] HAR import and export, with optional redaction of cookies, tokens and
-      credentials — backend `7f20bab`, interface `8248c63` (`docs/har.md`)
+      credentials — backend `7f20bab`, interface `8248c63` (`docs/guides/proxy/har.md`)
 - [x] WebSocket message history — backend `48866e8`, interface `14873fe`
-      (`docs/websocket.md`); intercept, edit and replay of messages planned
+      (`docs/guides/proxy/websocket.md`); intercept, edit and replay of messages planned
 - [x] Capture size limits, retention policy and storage quota as settings
-      — backend `15ce3c5`, interface `bd08433` (Proxy → Settings, `docs/capture.md`)
+      — backend `15ce3c5`, interface `bd08433` (Proxy → Settings, `docs/guides/proxy/capture.md`)
 - [ ] CA management: regenerate the CA, show its fingerprint and expiry in
       the interface
 - [ ] HTTP/2 interception; HTTP/3 (QUIC) evaluation
@@ -236,7 +237,7 @@
 ### Security & programmatic access
 - [ ] Server-side redaction service with independent policies for MCP
       results and exports; agents cannot widen their own access
-- [ ] Generated GUI/CLI/REST/MCP parity matrix checked in CI
+- [ ] Generated GUI/REST/MCP parity matrix checked in CI
 - [ ] MCP resources with subscriptions and notifications; polling as the
       fallback
 
@@ -251,17 +252,17 @@
 - [ ] Subdomain enumeration (passive + active)
 - [ ] DNS resolution and record enumeration
 - [ ] Port scanning and service detection
-- [ ] Technology fingerprinting (passive header fingerprints from history done, `docs/assets.md`; active probing open)
+- [ ] Technology fingerprinting (passive header fingerprints from history done, `docs/guides/assets.md`; active probing open)
 - [ ] JavaScript analysis (endpoints, secrets)
 - [ ] API discovery (REST, GraphQL, WebSocket)
-- [ ] Asset inventory and change tracking (backend done `c58c34e`, `docs/assets.md`; interface and monitoring open)
+- [ ] Asset inventory and change tracking (backend done `c58c34e`, `docs/guides/assets.md`; interface and monitoring open)
 
 ### Research workflow
 - [ ] Research Object Model: provenance-linked assets, traffic, tests,
-      evidence and findings (`docs/research-framework.md`)
-- [ ] Notes interface (backend available: `docs/notes.md`)
+      evidence and findings (`docs/architecture.md`)
+- [ ] Notes interface (backend available: `docs/guides/notes.md`)
 - [ ] Workflows: chain engines and modules into reusable pipelines
-- [ ] Reporting interface (backend available: `docs/reports.md`); platform formats and DOCX
+- [ ] Reporting interface (backend available: `docs/guides/reports.md`); platform formats and DOCX
 - [ ] Bug bounty platform integration (scope import, report submission)
 - [ ] Settings screen for scanner defaults and the rest of the app (proxy
       settings are under Proxy → Settings)

@@ -1,6 +1,6 @@
 /**
  * Intruder attack shapes, as served by `/vaults/{id}/attacks`
- * (`docs/intruder.md`).
+ * (`docs/guides/intruder.md`).
  */
 
 import type { FlowDetail, MessageBody } from './types'

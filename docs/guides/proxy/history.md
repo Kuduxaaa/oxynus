@@ -1,0 +1,140 @@
+# HTTP history
+
+Every exchange the proxy captures, every request sent from Repeater or
+replay, every HAR entry imported and every Intruder result saved becomes
+one flow in the vault's HTTP history. This page describes what a flow
+stores, how bodies are decoded for display, the message viewer shared by
+every module, downloads, deletion and replay.
+
+What is recorded in the first place (scope, static assets, include and
+exclude rules) and how long it is kept is in [Capture and retention](./capture.md).
+
+## What is captured
+
+Each exchange is one `ProxyFlow` row (see [Data models](../../reference/models/traffic.md#proxyflow)).
+
+- **Raw bytes.** Bodies are stored as they crossed the wire after transfer
+  framing was removed. Content codings are kept: a gzip response is stored
+  gzipped. The stored messages are the ones actually sent, so a request
+  edited in Intercept is stored with the edit.
+- **Body limit.** Each body is stored up to `max_body_bytes` (the
+  `proxy.capture` setting, `PROXY_BODY_LIMIT` by default), and all bodies
+  in flight share a memory budget. `request_size` and `response_size`
+  record the full size seen; `request_truncated` and `response_truncated`
+  are set when bytes were discarded.
+- **Headers** are stored as ordered `[name, value]` pairs, so order and
+  duplicates (several `Set-Cookie`) are preserved.
+- **Metadata.** `mime_type` is the response `Content-Type` without
+  parameters. Each flow also stores `duration_ms`, `status_code`, `error`
+  (for example a timeout or `Dropped in intercept`), `in_scope`, `source`
+  (`proxy`, `replay`, `import` or `intruder`) and the `intercepted` and
+  `edited` flags.
+
+## Display decoding
+
+`GET /api/v1/vaults/{vault_id}/flows/{flow_id}` returns the flow with
+bodies prepared for display. The stored bytes are never changed.
+
+- Content codings `gzip`, `x-gzip`, `deflate` (zlib or raw), `br` and
+  `zstd`, including stacked codings, are removed on a copy capped at 8 MiB.
+  Output beyond the cap is cut and `decoded_truncated` is set, so a
+  decompression bomb cannot use more memory than that. `br` needs the
+  `brotli` package; `zstd` uses the standard library module or the
+  `zstandard` package. Without them the body is shown undecoded.
+- The media type comes from `Content-Type`, or is sniffed from magic
+  numbers when that header is missing. A body is returned as UTF-8 text
+  when its type is textual or unknown and it decodes; otherwise it is
+  returned as base64. `kind` is `text`, `image` or `binary`.
+
+## Message viewer
+
+Every request and response view in Phantom uses the same viewer:
+
+- **Modes:** Pretty, Raw, Headers (a table), Params (query, form and
+  top-level JSON fields of a request), Parts (multipart bodies), Hex and
+  a sandboxed Preview, offered only where they apply.
+- **Reading:** line numbers, folding of pretty JSON and markup, and
+  **Ctrl+F** inside a viewer to find text, with case and regular
+  expression options. Find searches what the view shows, so masked
+  secrets cannot be found until revealed. Regular expressions with nested
+  repetition are refused.
+- **Metadata row:** content type, size, the decoding pipeline (for example
+  `br → 853.6 KB decoded from 117.3 KB`), truncation and binary flags, and
+  image dimensions in Preview.
+- Long bodies are virtualized: only visible lines are rendered.
+
+## Listing and filtering
+
+`GET /api/v1/vaults/{vault_id}/flows` pages the history, newest first,
+with filters for scope, host, method, status class, search text, tags,
+bookmarks and saved views; `GET /api/v1/vaults/{vault_id}/flows/hosts`
+lists the hosts seen. Tags, bookmarks, notes and saved views are described
+in [Annotations](../annotations.md).
+
+## Body download
+
+`GET /api/v1/vaults/{vault_id}/flows/{flow_id}/body/{request|response}`
+returns the stored bytes as an attachment. With `?decoded=true` it returns
+the bounded decoded copy instead. Bytes that still carry a content coding
+are served as `application/octet-stream`. Every download has
+`X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox;
+default-src 'none'` and `Cache-Control: no-store`, so captured content
+cannot render in the workstation's origin.
+
+Downloads follow the export redaction policy (`GET` and `PUT
+/api/v1/settings/redaction`, `export.mode`):
+
+| Mode | Download |
+|---|---|
+| `redact` (default) | Credentials masked. A body that still carries a content coding is served decoded, because coded bytes cannot be masked. `?reveal=true` is refused with 403. |
+| `reveal` | The stored bytes. `?reveal=false` masks this one download. |
+| `ask` | 409 `conflict` until the request says `?reveal=true` or `?reveal=false`. |
+
+`X-Phantom-Redacted: true|false` tells which one was served.
+
+## HAR import and export
+
+The history can be exported as HAR 1.2 under the same export policy, and
+HAR files can be imported as flows with `source = import`. See
+[HAR import and export](./har.md).
+
+## Deleting flows
+
+`DELETE /api/v1/vaults/{vault_id}/flows/{flow_id}` deletes one flow (404
+when it is not in that vault). `POST /api/v1/vaults/{vault_id}/flows/delete`
+with `{"ids": [...]}` (1 to 1000 ids, repeats dropped) deletes the vault's
+flows among them; ids of other vaults and unknown ids are ignored. Both
+answer `{deleted, ids}` with the ids actually deleted, ascending.
+`DELETE /api/v1/vaults/{vault_id}/flows` clears the whole history
+(`proxy.cleared`).
+
+One transaction removes the flows, their annotations (notes, bookmarks,
+tag links), their WebSocket summaries and frames, and clears
+`source_flow_id` on Intruder attacks built from a deleted flow (the attack
+keeps its template and endpoint). A live WebSocket session whose flow is
+deleted stops recording. One `proxy.flows.deleted {vault_id, ids}` event
+follows a delete that removed something.
+
+Agents cannot delete chosen flows: flows do not record who created them,
+so an agent cannot be limited to its own replays or imports. The MCP tool
+`flow_delete` is listed (destructive) but always fails with
+`permission_denied`, and replay, Intercept edits and agent attacks cannot
+reach `/flows/delete` on the workstation's loopback address.
+
+In the interface, History deletes from the row menu ("Delete", or "Delete
+N selected" on a multi-selection), the bulk bar, the Delete or Backspace
+key on the selection, and the trash button in the request panel. Every
+path asks first ("Delete 2 requests? Their tags, notes and WebSocket
+messages go with them."): Enter deletes, Esc keeps them. There is no undo.
+The `proxy.flows.deleted` event, from this window or another, removes the
+rows from the history, the selection and the Comparer slots, opens the
+next row when the open one was deleted, and refreshes the host counts.
+
+## Replay
+
+`POST /api/v1/vaults/{vault_id}/replay` sends a request, checks it against
+the vault's scope and records it with `source = replay`. Header values are
+sent as UTF-8 bytes exactly as written, so non-ASCII values reach the
+target unchanged. Header names must be ASCII; anything else is refused
+with 422 `invalid_value`. For a persistent workspace of edited requests,
+use [Repeater](../repeater.md).

@@ -1,6 +1,6 @@
 """
 Attack endpoints: drafts, template parsing, estimates and the lifecycle
-(`docs/intruder.md`).
+(`docs/guides/intruder.md`).
 
 `/attacks/positions` is declared before `/attacks/{attack_id}` so it is
 not read as an id.

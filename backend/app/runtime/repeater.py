@@ -1,5 +1,5 @@
 """
-Repeater sends in flight (`docs/repeater.md`).
+Repeater sends in flight (`docs/guides/repeater.md`).
 
 A tab sends one request at a time. The service that sends it runs the
 network exchange as a task registered here, so a cancel request served

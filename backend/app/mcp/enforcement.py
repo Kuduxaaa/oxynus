@@ -1,6 +1,6 @@
 """
 The access decision made before every MCP capability
-(`docs/agent-permissions.md`, "Enforcement").
+(`docs/agents/permissions.md`, "Enforcement").
 
 Every tool and resource declares a `Requirement`: the resource and action
 it needs and where its vault comes from:

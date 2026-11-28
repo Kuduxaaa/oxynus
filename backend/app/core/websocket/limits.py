@@ -1,5 +1,5 @@
 """
-Fixed bounds of WebSocket capture, reading and export (`docs/websocket.md`).
+Fixed bounds of WebSocket capture, reading and export (`docs/guides/proxy/websocket.md`).
 
 The per-session frame and byte caps are user settings (`proxy.capture`,
 bounded in `app.core.capture.limits`); the values here are constants on

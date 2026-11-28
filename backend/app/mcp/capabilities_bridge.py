@@ -1,5 +1,5 @@
 """
-Capability manifest entries of the Agent Bridge (`docs/agent-protocol.md`).
+Capability manifest entries of the Agent Bridge (`docs/agents/bridge-protocol.md`).
 
 Part of `app.mcp.capabilities`, kept apart by concern. The Agent page and
 panel (Phase C) will add their interface calls here.
@@ -21,7 +21,6 @@ BRIDGE: Tuple[Capability, ...] = (
             'PATCH /bridge/conversations/{conversation_id}',
         ),
         tests  = ('test_bridge_protocol.py', 'test_bridge_client.py'),
-        cli    = 'N/A: agents connect with a token; the interface arrives with the Agent page (Phase C)',
         policy = 'bridge grants and permitted vaults; agents see only their own conversations; pin, archive, rename and context sharing are user-only',
         notes  = (
             ('mcp', 'MCP-only agents use the inbox tools below; hello is the Bridge API handshake'),
@@ -41,7 +40,6 @@ BRIDGE: Tuple[Capability, ...] = (
         ),
         mcp    = ('bridge_inbox', 'bridge_reply', 'phantom://bridge/inbox'),
         tests  = ('test_bridge_messages.py', 'test_bridge_streaming.py', 'test_mcp_bridge.py', 'test_bridge_client.py'),
-        cli    = 'N/A: agents connect with a token',
         policy = 'Sender from the principal only; Idempotency-Key per sender; gapless seq; queued until fetched or acknowledged',
         notes  = (
             ('mcp', 'MCP only: checks for messages, no push (inbox resource updates for 2026-07-28 clients)'),
@@ -68,7 +66,6 @@ BRIDGE: Tuple[Capability, ...] = (
         ),
         mcp    = ('task_claim', 'task_update'),
         tests  = ('test_bridge_tasks.py', 'test_bridge_approvals.py', 'test_mcp_bridge.py', 'test_bridge_client.py'),
-        cli    = 'N/A: agents connect with a token',
         policy = 'Leases by conditional update (409 on duplicate claim or stale lease); bounded retries; sensitive tasks paused on restart; approvals decided by the user only; authorization changes cancel open work',
         notes  = (
             ('mcp', 'claim and update under the lease; approvals over the Bridge API'),
@@ -79,7 +76,6 @@ BRIDGE: Tuple[Capability, ...] = (
         name   = 'Agent Bridge: event stream (SSE, long-poll)',
         rest   = ('GET /bridge/events', 'GET /bridge/events/poll'),
         tests  = ('test_bridge_events.py', 'test_bridge_client.py'),
-        cli    = 'N/A: agents connect with a token',
         policy = 'Durable ordered events written with the change; resume with Last-Event-ID; only events the reader may read; bounded retention',
         notes  = (
             ('mcp', 'inbox resource updates instead'),
@@ -91,7 +87,6 @@ BRIDGE: Tuple[Capability, ...] = (
         rest   = ('GET /bridge/context',),
         mcp    = ('workspace_context_get',),
         tests  = ('test_bridge_context.py', 'test_mcp_bridge.py'),
-        cli    = 'N/A: published by the interface',
         policy = 'References and light summaries only; filtered by grants and vaults; MCP redaction policy; untrusted data; per-conversation sharing switch',
         notes  = (
             ('mcp', 'redacted, untrusted, only with a sharing conversation'),

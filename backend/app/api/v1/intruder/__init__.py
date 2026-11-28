@@ -1,5 +1,5 @@
 """
-Intruder endpoints (`docs/intruder.md`): attacks and their results.
+Intruder endpoints (`docs/guides/intruder.md`): attacks and their results.
 """
 
 from typing import Tuple

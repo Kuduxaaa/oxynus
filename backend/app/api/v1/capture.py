@@ -1,6 +1,6 @@
 """
 Capture settings, history retention, pruning and storage statistics
-endpoints (`docs/capture.md`).
+endpoints (`docs/guides/proxy/capture.md`).
 
 Registered before the proxy router, so `/vaults/{id}/flows/stats` and
 `/vaults/{id}/flows/prune` are matched before `/vaults/{id}/flows/{flow_id}`.

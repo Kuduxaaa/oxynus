@@ -1,5 +1,5 @@
 """
-Repeater send endpoints (`docs/repeater.md`): send, cancel and the send
+Repeater send endpoints (`docs/guides/repeater.md`): send, cancel and the send
 history of a tab.
 """
 

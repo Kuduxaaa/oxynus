@@ -1,16 +1,15 @@
 # Design: Intruder
 
 Status: backend built (`b17a509`), interface in progress. Reference:
-`docs/intruder.md`. Roadmap M2 ("Intruder workspace"). Builds on payload
-collections (`docs/payloads.md`), scope, the upstream TLS policy and the
+`docs/guides/intruder.md`. Roadmap M2 ("Intruder workspace"). Builds on payload
+collections (`docs/guides/payloads.md`), scope, the upstream TLS policy and the
 redaction policies.
 
 ## Problem
 
 A researcher takes one captured request, marks where values go, picks
 payloads, and sends many variations to see which response is different.
-Burp's Intruder and Caido's Automate do this per tool. In Phantom an attack
-is a research object like any other: it belongs to a vault, it is bound by
+In Phantom an attack is a research object like any other: it belongs to a vault, it is bound by
 scope and rate limits enforced on the backend, its results can be
 annotated, sent to Repeater or the Comparer, and turned into findings, and
 an agent can run one through MCP within the same limits.

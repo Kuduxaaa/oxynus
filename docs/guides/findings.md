@@ -1,0 +1,108 @@
+# Findings
+
+A finding is a security issue you can stand behind: what is wrong, where,
+how severe it is, how to reproduce it, how to fix it and what proves it.
+Findings are recorded per target, triaged through a fixed set of states,
+and are the building blocks of every report. This guide covers how
+findings are created, triaged and connected to the rest of the research.
+
+## Where findings come from
+
+- **Manually**, on the **Findings** page or a target's page, or with
+  `POST /api/v1/vaults/{vault_id}/findings`. You choose the target and
+  write the title, severity, description, affected URL and parameter,
+  proof of concept, remediation, CVSS score, CWE and CVE.
+- **From a scan.** When a signature matches during a [scan](./scans.md),
+  the signature engine records a finding with the signature's name,
+  severity, description, remediation and CWE, the first matching URL
+  (without its query string) and the evidence described below. The
+  finding keeps a link to its scan and its signature; deleting the scan
+  keeps the finding.
+- **From an agent**, through the `finding_create` MCP tool, under the
+  `findings` grant.
+
+## Fields
+
+| Field | Notes |
+|---|---|
+| `target_id` | The target the finding is about; deleting the target deletes its findings |
+| `title`, `description` | What the issue is, where, and what an attacker can do with it |
+| `severity` | `info`, `low`, `medium`, `high` or `critical` |
+| `status` | Triage state, see below |
+| `affected_url`, `affected_parameter` | Where it is |
+| `poc` | Proof of concept: the steps or request that reproduce it |
+| `remediation` | Specific, testable steps to fix it |
+| `cvss_score`, `cwe_id`, `cve_id` | Classification |
+| `evidence` | Signature matches, for engine-produced findings |
+| `bounty_amount` | The reward, once known |
+| `scan_id`, `signature_id` | Origin, for engine-produced findings |
+| `reported_at` | Set the first time the finding is marked reported, and kept if it is reported again |
+
+## Triage
+
+| Status | Meaning |
+|---|---|
+| `new` | Recorded, not looked at yet |
+| `triaging` | Being investigated |
+| `validated` | Confirmed as real |
+| `reported` | Submitted to the program or client |
+| `accepted` | Accepted by the program or client |
+| `resolved` | Fixed |
+| `duplicate` | Already known |
+| `false_positive` | Not a real issue |
+| `wont_fix` | Real, but will not be fixed |
+
+The finding inspector on the Findings page has four tabs: **Overview**
+(triage actions, tags and notes, description, origin), **Evidence**,
+**Fix** (remediation) and **Timeline** (when the finding was created,
+updated and reported). Validate and Mark reported are one click; every
+change is saved on the backend and reaches other windows as an event.
+
+The findings list is ordered most severe first, and can be filtered by
+severity, status and target and searched by title and affected URL.
+
+## Evidence
+
+Engine-produced findings carry the signature's matches: up to 20, each
+with the URL, method, status code, the payload or payloads used and the
+values the signature extracted, plus the total number of matches and the
+signature id. The Evidence tab shows them.
+
+For findings you confirm by hand, the evidence is the traffic itself.
+Keep the requests that prove a finding in the vault's history, tag or
+bookmark them, and reference them from a note with `[[flow:812]]`. In
+[Report Studio](./reports.md) a finding section cites evidence requests by
+reference, so the report always shows the stored request and response,
+redacted under the export policy.
+
+## Connections
+
+- **Annotations.** Findings take tags, a bookmark and a Markdown note,
+  like flows and targets ([Annotations](./annotations.md)). Deleting a
+  finding deletes its annotation.
+- **References.** `[[finding:3]]` in a note or report body resolves to
+  the live finding and shows up as a backlink
+  ([Research notes](./notes.md#references)).
+- **Assets.** Findings feed the vault's asset inventory with their
+  affected hosts and URLs ([Asset Intelligence](./assets.md)).
+- **Reports.** A report section stores only the finding's id. Its title,
+  severity, status, classification, description, steps and remediation
+  are read live, so fixing a finding fixes every draft that shows it; a
+  final report freezes them in a snapshot ([Report Studio](./reports.md)).
+
+## REST, events and MCP
+
+| Operation | REST | MCP tool |
+|---|---|---|
+| List | `GET /api/v1/vaults/{vault_id}/findings` (`severity`, `status`, `target_id`, `search`) | `finding_list` |
+| Create | `POST /api/v1/vaults/{vault_id}/findings` | `finding_create` |
+| Read | `GET /api/v1/vaults/{vault_id}/findings/{finding_id}` | `finding_get` |
+| Triage or edit | `PATCH /api/v1/vaults/{vault_id}/findings/{finding_id}` | `finding_update` |
+| Delete | `DELETE /api/v1/vaults/{vault_id}/findings/{finding_id}` | `finding_delete` |
+
+Changes are announced as `finding.created`, `finding.updated` and
+`finding.deleted` on the vault's realtime channel. Agents need the
+`findings` grant for the matching action, and results pass the user's
+redaction policy ([Agent permissions](../agents/permissions.md)).
+
+See [Data models](../reference/models/workspace.md#finding) for every stored field.

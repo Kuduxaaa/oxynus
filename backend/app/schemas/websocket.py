@@ -1,5 +1,5 @@
 """
-WebSocket session and frame schemas (`docs/websocket.md`).
+WebSocket session and frame schemas (`docs/guides/proxy/websocket.md`).
 """
 
 from typing import List, Literal, Optional

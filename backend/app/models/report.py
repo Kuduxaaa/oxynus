@@ -1,5 +1,5 @@
 """
-Report Studio (`docs/reports.md`): reports, their sections, frozen
+Report Studio (`docs/guides/reports.md`): reports, their sections, frozen
 snapshots and reviewer comments, all owned by a vault (ON DELETE
 CASCADE).
 

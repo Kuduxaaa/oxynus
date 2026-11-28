@@ -4,7 +4,7 @@ Revision ID: d8f2a6c4e1b9
 Revises: c4e9a7f2b1d3
 Create Date: 2026-11-28 06:22:00.621226
 
-Agent Bridge Phase B (docs/agent-protocol.md): `agent_conversations`
+Agent Bridge Phase B (docs/agents/bridge-protocol.md): `agent_conversations`
 (vault-scoped, agent or provider participant, pinned, archived, context
 sharing, `last_seq` for gapless message numbers, `last_event_id`),
 `agent_messages` (unique `(conversation_id, seq)` and

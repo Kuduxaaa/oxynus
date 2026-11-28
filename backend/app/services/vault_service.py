@@ -2,7 +2,7 @@
 Vault use cases.
 
 An agent may read a vault's scope but never change it: widening or
-narrowing scope is a user decision (`docs/agent-permissions.md`).
+narrowing scope is a user decision (`docs/agents/permissions.md`).
 """
 
 import ipaddress

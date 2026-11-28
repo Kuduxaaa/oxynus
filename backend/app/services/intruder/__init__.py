@@ -1,5 +1,5 @@
 """
-Intruder use cases (`docs/intruder.md`), shared by REST and MCP.
+Intruder use cases (`docs/guides/intruder.md`), shared by REST and MCP.
 
 | Module | Concern |
 |---|---|

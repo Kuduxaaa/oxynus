@@ -1,6 +1,6 @@
 """
 Agent identity: personal access tokens, the agents that use them and the
-audit trail of what they did (`docs/agent-authentication.md`).
+audit trail of what they did (`docs/agents/authentication.md`).
 
 A token stores only its lookup and the keyed digest of its secret. Its
 permitted vaults live in `agent_token_vaults` (both sides cascade), unless

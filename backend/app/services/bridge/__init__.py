@@ -1,5 +1,5 @@
 """
-Agent Bridge use cases (`docs/agent-protocol.md`), shared by the Bridge
+Agent Bridge use cases (`docs/agents/bridge-protocol.md`), shared by the Bridge
 API, the MCP tools, the WebSocket and the runtime.
 
 | Module | Concern |

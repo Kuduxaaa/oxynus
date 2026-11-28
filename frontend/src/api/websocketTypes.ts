@@ -1,5 +1,5 @@
 /**
- * Types of WebSocket sessions and messages (`docs/websocket.md`).
+ * Types of WebSocket sessions and messages (`docs/guides/proxy/websocket.md`).
  */
 
 export type FlowKind = 'http' | 'websocket'

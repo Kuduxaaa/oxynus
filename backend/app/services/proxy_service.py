@@ -245,7 +245,7 @@ class ProxyService(BaseService):
         decoded body next to the original header, which is inconsistent.
         Decoding happens only for display. The whole response is read so the
         recorded size is exact; only the first `max_body_bytes` (capture
-        settings, `docs/capture.md`) are kept. Replayed flows are always
+        settings, `docs/guides/proxy/capture.md`) are kept. Replayed flows are always
         recorded: the capture filter applies to proxied traffic only.
 
         Args:

@@ -76,11 +76,6 @@
   white-space: pre;
 }
 
-.kuro-console__line.is-cmd::before {
-  content: '$ ';
-  color: var(--k-accent);
-}
-
 .kuro-console__line.is-note {
   color: var(--k-fg-faint);
 }

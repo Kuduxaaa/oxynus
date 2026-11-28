@@ -8,6 +8,6 @@ aside: false
 # Roadmap
 
 Progress across milestones M0 to M9, read from the milestone files in this
-folder when the site is built. See [status](./status.md) for what is
-available today and the [verification log](./verification-log.md) for
+folder when the site is built. See [status](status.md) for what is
+available today and the [verification log](verification-log.md) for
 what each commit delivered.

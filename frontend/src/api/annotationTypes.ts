@@ -1,6 +1,6 @@
 /**
  * Shapes of the research annotation API: tags, annotations (bookmark,
- * note, tags on one object) and saved views. See `docs/annotations.md`.
+ * note, tags on one object) and saved views. See `docs/guides/annotations.md`.
  */
 
 export type TagColor = 'gray' | 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'violet' | 'pink'

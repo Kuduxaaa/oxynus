@@ -1,5 +1,5 @@
 """
-Report Studio core (`docs/reports.md`): pure functions with no I/O.
+Report Studio core (`docs/guides/reports.md`): pure functions with no I/O.
 
 | Module | Concern |
 |---|---|

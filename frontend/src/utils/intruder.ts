@@ -2,7 +2,7 @@
  * Pure helpers for Intruder templates and estimates (result queries and
  * exports are in `intruderQuery.ts`).
  *
- * Template rules match the backend (`docs/intruder.md`): a position is
+ * Template rules match the backend (`docs/guides/intruder.md`): a position is
  * the text between two `§`, which is its base value; `§§` is an empty
  * insertion point; `\§` is a literal `§`. Backslashes are literal except
  * in a run that ends at a `§`, where `\\` is one backslash and an odd one

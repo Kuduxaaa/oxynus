@@ -1,5 +1,5 @@
 """
-Repeater tab endpoints (`docs/repeater.md`): the tab strip of a vault.
+Repeater tab endpoints (`docs/guides/repeater.md`): the tab strip of a vault.
 
 `/tabs/reorder` is declared before `/tabs/{tab_id}` so it is not read as
 an id.

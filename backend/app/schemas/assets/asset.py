@@ -1,5 +1,5 @@
 """
-Asset schemas (`docs/assets.md`): reads, pages, counts and changes.
+Asset schemas (`docs/guides/assets.md`): reads, pages, counts and changes.
 """
 
 from typing import Any, Dict, List, Optional

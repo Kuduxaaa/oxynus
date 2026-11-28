@@ -14,8 +14,7 @@ const copied = ref<boolean>(false)
 const current = computed(() => quickStart[active.value])
 
 /**
- * Copy the active tab's commands, without the prompt or comment lines.
- * The prompt is a CSS pseudo-element, so it is never part of the text.
+ * Copy the active tab's commands, without the comment lines.
  */
 async function copy(): Promise<void> {
   const text = current.value.lines

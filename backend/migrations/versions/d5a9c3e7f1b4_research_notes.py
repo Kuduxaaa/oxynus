@@ -4,7 +4,7 @@ Revision ID: d5a9c3e7f1b4
 Revises: b2f6c8d4a1e7
 Create Date: 2026-11-28 18:00:00.000000
 
-Research notebook (docs/notes.md): `note_folders`, `research_notes`,
+Research notebook (docs/guides/notes.md): `note_folders`, `research_notes`,
 `note_revisions`, `note_links` and `note_tags`, all cascading from their
 vault or note. References hold only a kind and an object id (no foreign
 key), so deleting an object never touches a note. The initial schema's

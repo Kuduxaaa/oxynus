@@ -7,7 +7,7 @@ path-suffixed form for each MCP path (`…/mcp`, `…/api/v1/mcp`), which the
 that the endpoint accepts locally issued personal access tokens in the
 `Authorization` header. These tokens are not OAuth: the document names
 no authorization server, and standard OAuth for remote deployments is
-planned with Remote Access (`docs/agent-bridge.md`).
+planned with Remote Access (`docs/agents/bridge.md`).
 """
 
 from typing import Any, Dict
@@ -21,7 +21,7 @@ from app.api.agent_auth import METADATA_PATH
 from app.config import Settings
 
 
-DOCUMENTATION = 'docs/agent-authentication.md in the Phantom repository'
+DOCUMENTATION = 'docs/agents/authentication.md in the Phantom repository'
 
 
 def metadata(request: Request, resource_path: str, settings: Settings) -> Dict[str, Any]:

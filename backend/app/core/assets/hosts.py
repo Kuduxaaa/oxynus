@@ -4,7 +4,7 @@ compressed form, and the registrable domain a name belongs to.
 
 The registrable domain is found with a small built-in suffix list (the
 common generic and country second-level suffixes such as `co.uk` or
-`com.au`), not the full Public Suffix List: `docs/assets.md` documents
+`com.au`), not the full Public Suffix List: `docs/guides/assets.md` documents
 the approximation. A name the list does not cover is split at its last
 two labels.
 """

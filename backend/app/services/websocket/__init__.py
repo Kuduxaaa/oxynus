@@ -1,6 +1,6 @@
 """
 WebSocket sessions in history: frame lists, single frames and exports
-(`docs/websocket.md`).
+(`docs/guides/proxy/websocket.md`).
 """
 
 from app.services.websocket.frame_service import FrameExport, WsFrameService

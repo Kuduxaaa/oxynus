@@ -3,7 +3,7 @@ Payload sources.
 
 A payload set takes its values from one source:
 
-- `collection`: a payload collection (`docs/payloads.md`), read page by
+- `collection`: a payload collection (`docs/guides/payloads.md`), read page by
   page by the runtime; its size comes from the collection;
 - `list`: values given inline, bounded;
 - `numbers`: an arithmetic range from `start` to `stop` inclusive with a

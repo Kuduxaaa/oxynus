@@ -1,6 +1,6 @@
 /**
  * Comparison shapes, as returned by `/vaults/{id}/comparisons`
- * (`docs/comparer.md`). The backend stores which flows are compared and
+ * (`docs/guides/comparer.md`). The backend stores which flows are compared and
  * how; the diff itself is computed in the interface.
  */
 

@@ -4,7 +4,7 @@ Revision ID: c8e2f4a6b9d1
 Revises: d5a9c3e7f1b4
 Create Date: 2026-11-28 12:00:00.000000
 
-Report Studio (docs/reports.md): `reports`, `report_sections`,
+Report Studio (docs/guides/reports.md): `reports`, `report_sections`,
 `report_snapshots` and `report_comments`, all cascading from their vault
 or report (a comment also from its section). Finding, note and evidence
 request ids carry no foreign key, like note references, so deleting an

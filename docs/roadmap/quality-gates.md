@@ -1,5 +1,7 @@
 # 5. Quality benchmarks & public release gates
 
+What we measure before a public release, so that quality is shown by results rather than by a list of features.
+
 | Area | What to measure |
 |---|---|
 | Proxy | Capture fidelity, supported protocol coverage, added latency, memory and disk growth |

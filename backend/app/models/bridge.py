@@ -1,5 +1,5 @@
 """
-Agent Bridge conversations and messages (`docs/agent-protocol.md`).
+Agent Bridge conversations and messages (`docs/agents/bridge-protocol.md`).
 
 A conversation belongs to one vault and has at most one counterpart: a
 registry agent or a model provider (Phase D). Messages are ordered by a

@@ -1,5 +1,5 @@
 """
-Pure parts of the Agent Bridge (`docs/agent-protocol.md`).
+Pure parts of the Agent Bridge (`docs/agents/bridge-protocol.md`).
 
 | Module | Concern |
 |---|---|

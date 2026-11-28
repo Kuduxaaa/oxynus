@@ -4,7 +4,7 @@ Revision ID: b7e5c3a9d2f8
 Revises: a4d7e2c9f1b6
 Create Date: 2026-11-28 21:00:00.000000
 
-Asset Intelligence (docs/assets.md): `research_assets` per vault with
+Asset Intelligence (docs/guides/assets.md): `research_assets` per vault with
 `asset_observations`, `asset_relations`, `asset_events` and one
 `asset_sync_states` row per vault, all cascading from the vault (and
 from the asset). Types and states are plain strings, so no database

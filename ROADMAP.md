@@ -5,7 +5,7 @@
 > A local-first, extensible security research workstation for authorized bug bounty,
 > penetration testing, application security and security teams.
 >
-> Burp-depth tooling, Obsidian-style research organization, visual intelligence,
+> Deep manual HTTP tooling, connected research memory, visual intelligence,
 > and first-class programmatic access for approved AI-assisted workflows.
 
 **Revision:** 2026-11-27 · **Status:** Proposed roadmap / living document
@@ -36,14 +36,14 @@ The roadmap is split by area. Each file is self-contained.
 | [Product direction](docs/roadmap/product-direction.md) | What Phantom is, status conventions, existing baseline |
 | [Status](docs/roadmap/status.md) | Available today, known limitations, planned work |
 | [Verification log](docs/roadmap/verification-log.md) | What each commit delivered and how it was verified |
-| [Parity matrix](docs/roadmap/parity-matrix.md) | GUI / CLI / REST / MCP coverage per capability |
+| [Parity matrix](docs/roadmap/parity-matrix.md) | GUI / REST / MCP coverage per capability |
 | [Definition of done](docs/roadmap/definition-of-done.md) | Checklist for every page, component and capability |
 | [Quality gates](docs/roadmap/quality-gates.md) | What to measure before public releases |
 | [References](docs/roadmap/references.md) | External documentation and integration constraints |
 | Milestones | M0–M9, linked in the release sequence above |
 
 The architectural direction behind all of it is in
-[docs/research-framework.md](docs/research-framework.md).
+[docs/architecture.md](docs/architecture.md).
 
 **Build for researchers. Ship complete workflows. Keep the core open.**
 

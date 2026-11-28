@@ -1,5 +1,5 @@
 """
-Intruder attacks and their results (`docs/intruder.md`).
+Intruder attacks and their results (`docs/guides/intruder.md`).
 
 An attack belongs to a vault (ON DELETE CASCADE) and its results to the
 attack. Status, strategy and actor are stored as their values, so the

@@ -39,7 +39,7 @@ export default defineConfig({
   cleanUrls       : true,
   lastUpdated     : true,
   appearance      : 'force-dark',
-  srcExclude      : ['**/node_modules/**', 'examples/**', 'research/**'],
+  srcExclude      : ['**/node_modules/**', 'examples/**'],
   head            : head(base),
 
   sitemap: {

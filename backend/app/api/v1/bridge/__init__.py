@@ -1,5 +1,5 @@
 """
-The Agent Bridge API (`docs/agent-protocol.md`), under `/bridge`.
+The Agent Bridge API (`docs/agents/bridge-protocol.md`), under `/bridge`.
 
 Agents call it with a bearer token holding `bridge` grants; Phantom's
 interface calls the same routes as the user (no token). Errors use the

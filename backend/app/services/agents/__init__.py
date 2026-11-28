@@ -1,5 +1,5 @@
 """
-Agent identity use cases (`docs/agent-authentication.md`).
+Agent identity use cases (`docs/agents/authentication.md`).
 
 | Module | Concern |
 |---|---|

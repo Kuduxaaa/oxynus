@@ -1,5 +1,5 @@
 """
-Bounds of the capture and retention settings (`docs/capture.md`).
+Bounds of the capture and retention settings (`docs/guides/proxy/capture.md`).
 
 Capture settings are read on the proxy's hot path and retention runs
 against whole vaults, so every value a client can set has a hard range.

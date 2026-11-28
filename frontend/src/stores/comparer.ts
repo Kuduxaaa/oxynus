@@ -1,6 +1,6 @@
 /**
  * The comparison open in the Comparer, kept by the backend
- * (`docs/comparer.md`).
+ * (`docs/guides/comparer.md`).
  *
  * Every vault has one working comparison that picking flows fills; it is
  * restored on reload. A saved comparison can be opened instead and its

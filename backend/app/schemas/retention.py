@@ -1,6 +1,6 @@
 """
 History retention, pruning and storage statistics schemas
-(`docs/capture.md`).
+(`docs/guides/proxy/capture.md`).
 """
 
 from typing import Dict, Optional

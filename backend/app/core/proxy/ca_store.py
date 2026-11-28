@@ -10,7 +10,7 @@ tightened when loaded. Only `ca.pem` is ever served or exported.
 The key is not encrypted at rest. Encrypting it with a key held by the same
 process (an environment variable or a file next to it) would not protect it
 from anyone who can read the CA directory, and would break the standalone
-`ph proxy`, which runs without the workstation's settings. Protection
+proxy (`make proxy`), which runs without the workstation's settings. Protection
 therefore relies on file permissions; see `app.core.secure_files` for the
 Windows behaviour.
 """

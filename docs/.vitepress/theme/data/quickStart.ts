@@ -1,10 +1,9 @@
 /**
- * One line of the quick start console. `cmd` starts a command and shows a
- * prompt, `cont` continues the previous command; both are copied. `note`
- * lines are comments shown for context only.
+ * One line of the quick start console. `cmd` lines are complete commands
+ * and are copied; `note` lines are comments shown for context only.
  */
 export interface ConsoleLine {
-  kind : 'cmd' | 'cont' | 'note'
+  kind : 'cmd' | 'note'
   text : string
 }
 
@@ -18,7 +17,8 @@ export interface ConsoleTab {
 }
 
 /**
- * Commands as documented in the repository README.
+ * Commands as documented in Getting started, one complete command per
+ * line, written without shell prompts so they paste as they are.
  */
 export const quickStart: ConsoleTab[] = [
   {
@@ -35,8 +35,7 @@ export const quickStart: ConsoleTab[] = [
     lines : [
       { kind: 'cmd',  text: 'pip install -r backend/requirements.txt' },
       { kind: 'cmd',  text: 'python run.py' },
-      { kind: 'note', text: '# ports, --no-frontend, --no-backend, --no-reload' },
-      { kind: 'cmd',  text: 'python run.py --help' },
+      { kind: 'note', text: '# python run.py --help lists ports and options' },
     ],
   },
   {
@@ -44,8 +43,7 @@ export const quickStart: ConsoleTab[] = [
     note  : 'Token-scoped agents use the same services as the interface',
     lines : [
       { kind: 'note', text: '# create a token in Settings → Connections' },
-      { kind: 'cmd',  text: 'claude mcp add --transport http phantom http://127.0.0.1:8000/mcp \\' },
-      { kind: 'cont', text: '  --header "Authorization: Bearer phm_pat_…"' },
+      { kind: 'cmd',  text: 'claude mcp add --transport http phantom http://127.0.0.1:8000/mcp --header "Authorization: Bearer phm_pat_…"' },
       { kind: 'note', text: '# Docker: http://127.0.0.1:3000/api/v1/mcp' },
     ],
   },

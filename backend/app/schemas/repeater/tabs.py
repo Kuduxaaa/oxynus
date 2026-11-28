@@ -1,5 +1,5 @@
 """
-Repeater tab schemas (`docs/repeater.md`).
+Repeater tab schemas (`docs/guides/repeater.md`).
 """
 
 from typing import List, Optional

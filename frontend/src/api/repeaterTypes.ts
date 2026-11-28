@@ -1,6 +1,6 @@
 /**
  * Persistent Repeater shapes, as returned by `/vaults/{id}/repeater`
- * (`docs/repeater.md`).
+ * (`docs/guides/repeater.md`).
  */
 
 import type { FlowDetail } from './proxyTypes'

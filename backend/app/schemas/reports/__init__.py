@@ -1,5 +1,5 @@
 """
-Report Studio schemas (`docs/reports.md`).
+Report Studio schemas (`docs/guides/reports.md`).
 """
 
 from app.schemas.reports.fields import Branding, ReportMeta

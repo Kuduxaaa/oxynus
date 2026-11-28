@@ -1,5 +1,5 @@
 """
-Report Studio endpoints (`docs/reports.md`).
+Report Studio endpoints (`docs/guides/reports.md`).
 
 `/reports/templates` is registered before `/reports/{report_id}`, and
 `/sections/order` before `/sections/{section_id}`.

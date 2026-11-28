@@ -34,8 +34,8 @@ RETIRED_TABLES = frozenset({'notes', 'assets'})
 Tables an earlier migration created that no model maps any more. They are
 kept in existing databases (migrations are additive) and ignored when
 comparing the models with the database. `notes` was an early draft that
-`research_notes` replaced (docs/notes.md); `assets` was a target-scoped
-draft that `research_assets` superseded (docs/assets.md).
+`research_notes` replaced (docs/guides/notes.md); `assets` was a target-scoped
+draft that `research_assets` superseded (docs/guides/assets.md).
 """
 
 

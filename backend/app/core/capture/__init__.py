@@ -1,5 +1,5 @@
 """
-What the proxy records in history (`docs/capture.md`).
+What the proxy records in history (`docs/guides/proxy/capture.md`).
 
 Pure capture filter logic: rules, the static asset preset and the filter
 that combines them with the vault scope. The module has no knowledge of

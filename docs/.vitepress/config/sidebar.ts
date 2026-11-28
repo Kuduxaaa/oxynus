@@ -1,81 +1,113 @@
 import type { DefaultTheme } from 'vitepress'
 
 /**
- * Sidebar groups, built from the current file layout of docs/.
- *
- * Links point at the files where they live today; the later content
- * restructure only has to update this list. Groups that are long or
- * secondary start collapsed so the primary reference stays in view.
+ * Sidebar groups, in the order of a research session: set up a vault,
+ * capture traffic, investigate it, document what was found, then the
+ * agent interfaces, the reference, design notes and the roadmap. Long or
+ * secondary groups start collapsed so the guides stay in view.
  */
 export const sidebar: DefaultTheme.Sidebar = [
   {
-    text  : 'Getting started',
+    text  : 'Introduction',
     items : [
-      { text: 'Introduction',      link: '/getting-started' },
+      { text: 'Getting started',   link: '/getting-started' },
+      { text: 'Concepts',          link: '/concepts' },
+      { text: 'Architecture',      link: '/architecture' },
       { text: 'Documentation map', link: '/README' },
     ],
   },
   {
-    text      : 'Proxy',
+    text      : 'Capture',
     collapsed : false,
     items     : [
-      { text: 'Intercepting proxy',    link: '/PhProxy_Guide' },
-      { text: 'Protocol support',      link: '/proxy-protocols' },
-      { text: 'Capture and retention', link: '/capture' },
-      { text: 'HAR import and export', link: '/har' },
-      { text: 'WebSocket sessions',    link: '/websocket' },
-      { text: 'Repeater',              link: '/repeater' },
-      { text: 'Intruder',              link: '/intruder' },
-      { text: 'Comparer',              link: '/comparer' },
-      { text: 'Decoder',               link: '/decoder' },
+      { text: 'Vaults and scope',        link: '/guides/vaults' },
+      { text: 'Proxy',                   link: '/guides/proxy/' },
+      { text: 'HTTP history',            link: '/guides/proxy/history' },
+      { text: 'Protocols and Intercept', link: '/guides/proxy/protocols' },
+      { text: 'Capture and retention',   link: '/guides/proxy/capture' },
+      { text: 'HAR import and export',   link: '/guides/proxy/har' },
+      { text: 'WebSocket sessions',      link: '/guides/proxy/websocket' },
     ],
   },
   {
-    text      : 'Research',
+    text      : 'Investigate',
     collapsed : false,
     items     : [
-      { text: 'Research framework',  link: '/research-framework' },
-      { text: 'Research notes',      link: '/notes' },
-      { text: 'Annotations',         link: '/annotations' },
-      { text: 'Payload collections', link: '/payloads' },
-      { text: 'Asset Intelligence',  link: '/assets' },
-      { text: 'Report Studio',       link: '/reports' },
-      { text: 'Data models',         link: '/models' },
+      { text: 'Repeater',            link: '/guides/repeater' },
+      { text: 'Intruder',            link: '/guides/intruder' },
+      { text: 'Payload collections', link: '/guides/payloads' },
+      { text: 'Comparer',            link: '/guides/comparer' },
+      { text: 'Decoder',             link: '/guides/decoder' },
+      { text: 'Scans',               link: '/guides/scans' },
     ],
   },
   {
-    text      : 'Agents & MCP',
+    text      : 'Document',
     collapsed : false,
     items     : [
-      { text: 'MCP server',               link: '/mcp' },
-      { text: 'MCP resources and events', link: '/mcp-realtime' },
-      { text: 'Agent Bridge',             link: '/agent-bridge' },
-      { text: 'Bridge protocol',          link: '/agent-protocol' },
-      { text: 'Bridge routes',            link: '/agent-protocol-routes' },
-      { text: 'Agent authentication',     link: '/agent-authentication' },
-      { text: 'Agent permissions',        link: '/agent-permissions' },
-      { text: 'Model providers',          link: '/cloud-providers' },
+      { text: 'Research notes',       link: '/guides/notes' },
+      { text: 'Annotations and tags', link: '/guides/annotations' },
+      { text: 'Findings',             link: '/guides/findings' },
+      { text: 'Asset Intelligence',   link: '/guides/assets' },
+      { text: 'Report Studio',        link: '/guides/reports' },
+    ],
+  },
+  {
+    text      : 'Agents and MCP',
+    collapsed : false,
+    items     : [
+      { text: 'MCP server',               link: '/agents/mcp' },
+      { text: 'MCP resources and events', link: '/agents/mcp-realtime' },
+      { text: 'Agent authentication',     link: '/agents/authentication' },
+      { text: 'Agent permissions',        link: '/agents/permissions' },
+      { text: 'Agent Bridge',             link: '/agents/bridge' },
+      { text: 'Bridge protocol',          link: '/agents/bridge-protocol' },
+      { text: 'Bridge routes',            link: '/agents/bridge-routes' },
+      { text: 'Model providers',          link: '/agents/model-providers' },
     ],
   },
   {
     text      : 'Files',
-    collapsed : false,
+    collapsed : true,
     items     : [
-      { text: 'Vault files',              link: '/vault-files' },
-      { text: 'File storage',             link: '/file-storage' },
-      { text: 'Markdown files and notes', link: '/file-notes-integration' },
+      { text: 'Vault files',              link: '/files/' },
+      { text: 'File storage',             link: '/files/storage' },
+      { text: 'Markdown files and notes', link: '/files/markdown-notes' },
     ],
   },
   {
     text      : 'Reference',
     collapsed : false,
     items     : [
-      { text: 'Template development', link: '/Template_Development_Guide' },
-      { text: 'Accessibility',        link: '/accessibility' },
+      {
+        text      : 'Data models',
+        link      : '/reference/models/',
+        collapsed : true,
+        items     : [
+          { text: 'Vaults, targets, scans, findings', link: '/reference/models/workspace' },
+          { text: 'Traffic and settings',             link: '/reference/models/traffic' },
+          { text: 'Research objects',                 link: '/reference/models/research' },
+          { text: 'Agents and system',                link: '/reference/models/agents' },
+        ],
+      },
+      {
+        text      : 'Signature authoring',
+        link      : '/reference/signatures/',
+        collapsed : true,
+        items     : [
+          { text: 'Requests',             link: '/reference/signatures/requests' },
+          { text: 'Matchers',             link: '/reference/signatures/matchers' },
+          { text: 'Extractors',           link: '/reference/signatures/extractors' },
+          { text: 'Variables and DSL',    link: '/reference/signatures/variables' },
+          { text: 'Payloads and attacks', link: '/reference/signatures/attacks' },
+          { text: 'Examples',             link: '/reference/signatures/examples' },
+        ],
+      },
+      { text: 'Accessibility', link: '/reference/accessibility' },
     ],
   },
   {
-    text      : 'Design',
+    text      : 'Design notes',
     collapsed : true,
     items     : [
       { text: 'Agent workspace',       link: '/design/agent-workspace' },

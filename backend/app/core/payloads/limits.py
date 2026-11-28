@@ -3,7 +3,7 @@ Resource limits of payload collections.
 
 The backend enforces every limit here, whichever interface the request
 came through (REST, MCP). They are constants on purpose: a limit that an
-agent or a stale client could raise is not a limit. `docs/payloads.md`
+agent or a stale client could raise is not a limit. `docs/guides/payloads.md`
 documents them.
 """
 

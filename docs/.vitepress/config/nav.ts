@@ -1,12 +1,13 @@
 import type { DefaultTheme } from 'vitepress'
 
 /**
- * Top navigation: the four areas a reader enters through, plus the roadmap.
+ * Top navigation: the introduction, the guides that follow a research
+ * session, agents, the reference and the roadmap.
  */
 export const nav: DefaultTheme.NavItem[] = [
-  { text: 'Guide',    link: '/getting-started',    activeMatch: '^/(getting-started|README)' },
-  { text: 'Proxy',    link: '/PhProxy_Guide',      activeMatch: '^/(PhProxy_Guide|proxy-protocols|capture|har|websocket|repeater|intruder|comparer|decoder)' },
-  { text: 'Research', link: '/research-framework', activeMatch: '^/(research-framework|notes|annotations|payloads|assets|reports|models)' },
-  { text: 'Agents',   link: '/mcp',                activeMatch: '^/(mcp|agent-|cloud-providers)' },
-  { text: 'Roadmap',  link: '/roadmap/',           activeMatch: '^/roadmap/' },
+  { text: 'Introduction', link: '/getting-started',   activeMatch: '^/(getting-started|concepts|architecture|README)' },
+  { text: 'Guides',       link: '/guides/vaults',     activeMatch: '^/guides/' },
+  { text: 'Agents',       link: '/agents/mcp',        activeMatch: '^/agents/' },
+  { text: 'Reference',    link: '/reference/models/', activeMatch: '^/(reference|files|design)/' },
+  { text: 'Roadmap',      link: '/roadmap/',          activeMatch: '^/roadmap/' },
 ]

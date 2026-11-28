@@ -1,5 +1,5 @@
 """
-Attack schemas (`docs/intruder.md`).
+Attack schemas (`docs/guides/intruder.md`).
 """
 
 from typing import Annotated, Any, Dict, List, Literal, Optional

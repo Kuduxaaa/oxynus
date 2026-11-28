@@ -1,6 +1,6 @@
 """
 Attack configuration schemas: payload sources, processing steps,
-matchers and run options (`docs/intruder.md`).
+matchers and run options (`docs/guides/intruder.md`).
 
 Text is never trimmed here: a payload, a prefix or a template is used
 exactly as given. The core (`app.core.intruder`) validates the semantics

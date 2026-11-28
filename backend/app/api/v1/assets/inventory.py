@@ -1,5 +1,5 @@
 """
-Asset inventory endpoints (`docs/assets.md`): list, counts, manual
+Asset inventory endpoints (`docs/guides/assets.md`): list, counts, manual
 entry, read, observations, change, bulk review and delete.
 
 Static paths (`/assets/counts`, `/assets/review`) are declared before

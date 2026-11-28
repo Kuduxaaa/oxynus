@@ -4,7 +4,7 @@ Revision ID: a4d7e2c9f1b6
 Revises: c8e2f4a6b9d1
 Create Date: 2026-11-28 18:00:00.000000
 
-Comparer (docs/comparer.md): `comparisons`, cascading from their vault.
+Comparer (docs/guides/comparer.md): `comparisons`, cascading from their vault.
 The two flow ids carry no foreign key, like note references, so deleting
 or pruning history never touches a comparison; each side keeps a small
 JSON reference of the flow it was given. Additive: no existing data

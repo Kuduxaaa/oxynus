@@ -1,5 +1,5 @@
 """
-Fixed bounds of the research notebook (`docs/notes.md`).
+Fixed bounds of the research notebook (`docs/guides/notes.md`).
 
 They are constants on purpose: the backend enforces every value here,
 whichever interface the request came through. Going over one fails with

@@ -1,5 +1,5 @@
 """
-Bearer authentication of the MCP endpoint (`docs/agent-authentication.md`).
+Bearer authentication of the MCP endpoint (`docs/agents/authentication.md`).
 
 Every request to `/mcp` and `/api/v1/mcp` must carry
 `Authorization: Bearer phm_pat_…` for a token that exists, is not revoked

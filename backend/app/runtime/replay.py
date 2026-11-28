@@ -1,6 +1,6 @@
 """
 Sending one replayed request: the exchange shared by `/replay` and the
-Repeater (`docs/repeater.md`).
+Repeater (`docs/guides/repeater.md`).
 
 The upstream certificate is checked under the saved upstream TLS policy
 (`proxy.tls`); a verification failure is recorded with the same message

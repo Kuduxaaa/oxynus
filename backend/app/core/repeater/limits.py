@@ -1,5 +1,5 @@
 """
-Fixed bounds of the Repeater (`docs/repeater.md`).
+Fixed bounds of the Repeater (`docs/guides/repeater.md`).
 
 They are constants on purpose: the backend enforces every value here,
 whichever interface the request came through.

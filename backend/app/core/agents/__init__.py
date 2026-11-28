@@ -1,6 +1,6 @@
 """
-Agent identity and authorization (`docs/agent-authentication.md`,
-`docs/agent-permissions.md`).
+Agent identity and authorization (`docs/agents/authentication.md`,
+`docs/agents/permissions.md`).
 
 | Module | Concern |
 |---|---|

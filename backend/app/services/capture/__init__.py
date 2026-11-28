@@ -1,6 +1,6 @@
 """
 Capture settings, history retention and storage statistics
-(`docs/capture.md`).
+(`docs/guides/proxy/capture.md`).
 """
 
 from app.services.capture.capture_service import CaptureService

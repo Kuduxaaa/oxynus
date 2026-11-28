@@ -4,7 +4,7 @@ Revision ID: c6d2a8f4e1b9
 Revises: b9e3f1a7c5d2
 Create Date: 2026-11-27 23:30:00.000000
 
-WebSocket capture (docs/websocket.md): `proxy_flows.kind` marks the
+WebSocket capture (docs/guides/proxy/websocket.md): `proxy_flows.kind` marks the
 handshake of a WebSocket session ('http' for every existing flow),
 `ws_sessions` holds one summary per session and `ws_frames` its messages,
 both cascading from the flow. `kind` is a plain string, so no database

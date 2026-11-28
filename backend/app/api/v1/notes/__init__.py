@@ -1,5 +1,5 @@
 """
-Research notebook endpoints (`docs/notes.md`).
+Research notebook endpoints (`docs/guides/notes.md`).
 
 Fixed paths (`/notes/folders`, `/notes/templates`, `/notes/backlinks`,
 `/notes/graph`, `/notes/export`) are registered before

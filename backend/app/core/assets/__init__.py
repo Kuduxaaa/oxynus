@@ -1,5 +1,5 @@
 """
-Asset Intelligence (`docs/assets.md`): pure logic with no I/O.
+Asset Intelligence (`docs/guides/assets.md`): pure logic with no I/O.
 
 | Module | Concern |
 |---|---|

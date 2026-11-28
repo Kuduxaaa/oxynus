@@ -1,5 +1,5 @@
 /**
- * HAR import and export shapes (`docs/har.md`).
+ * HAR import and export shapes (`docs/guides/proxy/har.md`).
  */
 
 export interface HarImportOptions {

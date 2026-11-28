@@ -1,5 +1,5 @@
 /**
- * Research notes as the backend returns them (`docs/notes.md`).
+ * Research notes as the backend returns them (`docs/guides/notes.md`).
  */
 
 export type NoteTemplateName = 'journal' | 'hypothesis' | 'checklist' | 'timeline' | 'finding'

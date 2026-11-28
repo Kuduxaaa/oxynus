@@ -2,7 +2,7 @@
 Regression tests for schema-only model defects: Finding.mark_reported,
 the SystemConfig encryption key and the unreachable Scan.PAUSED status.
 (The retired target-scoped `Asset` model and its hash are superseded by
-`ResearchAsset`, docs/assets.md.)
+`ResearchAsset`, docs/guides/assets.md.)
 """
 
 import os

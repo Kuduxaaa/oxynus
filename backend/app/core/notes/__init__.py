@@ -1,5 +1,5 @@
 """
-Pure logic of the research notebook (`docs/notes.md`): reference syntax,
+Pure logic of the research notebook (`docs/guides/notes.md`): reference syntax,
 Markdown facts, templates, export rendering and agent redaction. No I/O.
 """
 

@@ -3,7 +3,7 @@ Resource limits of tags, annotations and saved views.
 
 The backend enforces every limit here, whichever interface the request
 came through (REST, MCP). They are constants on purpose: a limit that an
-agent or a stale client could raise is not a limit. `docs/annotations.md`
+agent or a stale client could raise is not a limit. `docs/guides/annotations.md`
 documents them.
 """
 

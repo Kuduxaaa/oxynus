@@ -1,5 +1,5 @@
 """
-Asset sync, import, export and graph endpoints (`docs/assets.md`).
+Asset sync, import, export and graph endpoints (`docs/guides/assets.md`).
 
 Registered before the inventory routes, so `/assets/sync` or
 `/assets/graph` are never read as an asset id. `X-Phantom-Redacted`

@@ -7,7 +7,7 @@ What targets, scans and findings say about the attack surface.
   edges.
 - A scan names the URL it ran against: the host and service. The
   crawler and signature engines keep only counts, so the scan's URL is
-  all a scan contributes (`docs/assets.md`).
+  all a scan contributes (`docs/guides/assets.md`).
 - A finding names its affected URL (or, without one, its target's
   host): the host, the service and the endpoint, each `affected_by` the
   finding.

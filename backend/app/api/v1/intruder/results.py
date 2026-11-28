@@ -1,6 +1,6 @@
 """
 Attack result endpoints: keyset pages, single results, saving to history
-and exports (`docs/intruder.md`).
+and exports (`docs/guides/intruder.md`).
 
 `/results/export` is declared before `/results/{index}` so it is not read
 as an index.

@@ -1,5 +1,5 @@
 """
-Capture settings schemas (`docs/capture.md`).
+Capture settings schemas (`docs/guides/proxy/capture.md`).
 """
 
 from typing import Dict, List, Optional

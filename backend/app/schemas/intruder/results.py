@@ -1,5 +1,5 @@
 """
-Estimate and result schemas (`docs/intruder.md`).
+Estimate and result schemas (`docs/guides/intruder.md`).
 """
 
 from typing import List, Literal, Optional, Tuple

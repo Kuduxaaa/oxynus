@@ -5,7 +5,7 @@ interface.
 Each capability names its REST routes (`METHOD /path`, without the API
 prefix), MCP tools and resources, interface calls (`group.function` in
 `frontend/src/api/resources.ts`, or `link:<file>:<path>` for URLs built
-outside it), CLI command and policy. `scripts/parity.py` checks this
+outside it) and policy. `scripts/parity.py` checks this
 manifest against the live route table, the MCP registry and the
 interface source, and renders `docs/roadmap/parity-matrix.md` from it;
 `tests/test_parity.py` fails when an interface entry point is not
@@ -28,7 +28,6 @@ class Capability:
         protocol: MCP protocol methods that serve it without a tool, e.g.
             `subscriptions/listen`.
         gui: Interface calls (`vaultsApi.list`, `link:PProxyDetail:/vaults/{}/...`).
-        cli: CLI command, `No`, or `N/A: <reason>`.
         tests: Test modules that cover it (under backend/tests or
             frontend/src/**/__tests__).
         policy: Policy that applies across interfaces.
@@ -42,7 +41,6 @@ class Capability:
     mcp:      Tuple[str, ...] = ()
     protocol: Tuple[str, ...] = ()
     gui:      Tuple[str, ...] = ()
-    cli:      str = 'No'
     tests:    Tuple[str, ...] = ()
     policy:   str = 'Required'
     status:   str = 'available'
@@ -51,7 +49,7 @@ class Capability:
     @property
     def note(self) -> Dict[str, str]:
         """
-        Interface remarks keyed by column (gui, cli, rest, mcp).
+        Interface remarks keyed by column (gui, rest, mcp).
         """
 
         return dict(self.notes)
@@ -63,7 +61,7 @@ PAYLOAD_TREES = ('/payloads', '/vaults/{vault_id}/payloads')
 def payload_routes(*routes: str) -> Tuple[str, ...]:
     """
     One set of payload routes on both trees: the global library and a
-    vault's view (`docs/payloads.md`).
+    vault's view (`docs/guides/payloads.md`).
 
     Args:
         *routes: `METHOD /path` below the tree prefix.
@@ -149,7 +147,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'proxyApi.status', 'proxyApi.start', 'proxyApi.stop', 'proxyApi.setVault',
             'proxyApi.settings', 'proxyApi.saveSettings',
         ),
-        cli    = 'Standalone `ph proxy`',
         tests  = ('test_proxy_settings.py', 'test_mcp.py'),
         policy = 'Loopback default',
         notes  = (('gui', 'CA download via `ca_cert_url`'),),
@@ -159,7 +156,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = ('GET /proxy/tls', 'PUT /proxy/tls'),
         gui    = ('proxyApi.tls', 'proxyApi.saveTls'),
         tests  = ('test_upstream_tls.py', 'test_tls_policy.py', 'upstreamTls.spec.ts'),
-        cli    = '`ph proxy` / `ph scan`: --insecure-host, -k, --ca-bundle',
         policy = 'Verify by default; exceptions explicit',
         notes  = (
             ('mcp', 'not exposed: widening TLS exceptions stays a user decision'),
@@ -460,7 +456,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = ('POST /signatures/validate',),
         mcp    = ('signature_validate',),
         gui    = ('signaturesApi.validate',),
-        cli    = '`ph template validate`',
         tests  = ('test_api.py', 'test_mcp.py'),
     ),
     Capability(
@@ -474,7 +469,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         mcp    = ('signature_list', 'signature_get', 'signature_create', 'signature_update', 'signature_set_active', 'signature_delete'),
         gui    = ('signaturesApi.list', 'signaturesApi.get', 'signaturesApi.create', 'signaturesApi.update', 'signaturesApi.remove'),
-        cli    = '`ph template list`, `ph template info` (read-only)',
         tests  = ('test_api.py', 'test_mcp.py'),
         policy = 'Built-ins read-only',
     ),
@@ -493,7 +487,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'phantom://vault/{vault_id}/scan/{scan_id}',
         ),
         gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.cancel', 'scansApi.remove'),
-        cli    = 'Standalone `ph scan`',
         tests  = ('test_workflows.py', 'test_engines.py', 'test_mcp.py'),
         policy = 'Scope-checked',
         notes  = (('mcp', 'headers and logs redacted'),),
@@ -529,7 +522,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = ('GET /settings/redaction', 'PUT /settings/redaction'),
         gui    = ('settingsApi.redaction', 'settingsApi.saveRedaction'),
         tests  = ('test_redaction_settings.py', 'test_mcp_redaction.py', 'test_redaction.py', 'test_body_export.py'),
-        cli    = 'N/A: set by the user in the interface',
         policy = 'User only; refused for MCP',
         notes  = (
             ('mcp', 'deliberately absent: agents cannot widen their own access'),
@@ -551,7 +543,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'connectionsApi.updateToken', 'connectionsApi.rotateToken', 'connectionsApi.revokeToken',
         ),
         tests  = ('test_agent_tokens.py', 'test_agent_token_format.py', 'test_mcp_streams.py', 'test_mcp_auth.py', 'connections.spec.ts'),
-        cli    = 'N/A: issued by the user in the interface',
         policy = 'User only: refused with Authorization or MCP headers and inside agent calls; plaintext shown once',
         notes  = (
             ('mcp', 'deliberately absent: an agent can never mint, widen, extend or revoke a token'),
@@ -568,7 +559,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         gui    = ('connectionsApi.agents', 'connectionsApi.agent', 'connectionsApi.renameAgent', 'connectionsApi.disconnectAgent'),
         tests  = ('test_mcp_auth.py', 'test_mcp_streams.py'),
-        cli    = 'N/A: managed by the user in the interface',
         policy = 'User only; identity assigned by the backend per token and client name, never from client claims',
         notes  = (
             ('mcp', 'deliberately absent: agents are registered by authenticating, not by tools'),
@@ -580,7 +570,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
         rest   = ('GET /connections/permissions', 'GET /connections/activity', 'GET /connections/status'),
         gui    = ('connectionsApi.permissions', 'connectionsApi.activity', 'connectionsApi.status'),
         tests  = ('test_agent_permissions.py', 'test_mcp_auth.py', 'connections.spec.ts'),
-        cli    = 'N/A: shown in the interface',
         policy = 'Every MCP tool and resource declares requires=(resource, action); audit rows never hold arguments or content',
         notes  = (
             ('mcp', 'enforced on every tool and resource (Requires column below); not readable by agents'),
@@ -929,7 +918,6 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'External report submission',
-        cli    = 'Optional',
         policy = 'Explicit approval',
         status = 'planned',
         notes  = (('mcp', 'human handoff'),),

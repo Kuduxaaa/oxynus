@@ -1,6 +1,6 @@
 /**
  * Types for capture filters, body limits, retention and storage
- * statistics (`docs/capture.md`).
+ * statistics (`docs/guides/proxy/capture.md`).
  */
 
 export type CaptureRuleField = 'host' | 'method' | 'path' | 'extension' | 'mime'

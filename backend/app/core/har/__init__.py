@@ -4,7 +4,7 @@ HAR 1.2 import and export, as pure functions.
 Building turns prepared exchanges into HAR entries and frames them into a
 document that can be streamed; parsing checks a HAR file and turns each
 valid entry into the values of a stored flow. Nothing here reads or
-writes the database. `docs/har.md` describes the mapping and its limits.
+writes the database. `docs/guides/proxy/har.md` describes the mapping and its limits.
 """
 
 from app.core.har.body import EntryError, HarBody

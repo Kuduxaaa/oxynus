@@ -1,5 +1,5 @@
 """
-The Bridge protocol vocabulary (`docs/agent-protocol.md`): versions,
+The Bridge protocol vocabulary (`docs/agents/bridge-protocol.md`): versions,
 capabilities, message types and delivery states, event types and bounds.
 
 Every value is stored as its string, so a new type is a code change only.

@@ -1,5 +1,5 @@
 """
-Intruder schemas (`docs/intruder.md`).
+Intruder schemas (`docs/guides/intruder.md`).
 """
 
 from app.schemas.intruder.attack import (

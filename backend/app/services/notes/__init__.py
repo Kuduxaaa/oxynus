@@ -1,5 +1,5 @@
 """
-Research notebook use cases (`docs/notes.md`), shared by REST and MCP.
+Research notebook use cases (`docs/guides/notes.md`), shared by REST and MCP.
 
 | Module | Concern |
 |---|---|

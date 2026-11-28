@@ -1,5 +1,5 @@
 """
-Intruder executor (`docs/intruder.md`).
+Intruder executor (`docs/guides/intruder.md`).
 
 | Module | Concern |
 |---|---|

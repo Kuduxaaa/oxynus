@@ -1,5 +1,5 @@
 """
-Note schemas (`docs/notes.md`).
+Note schemas (`docs/guides/notes.md`).
 """
 
 from typing import List, Optional

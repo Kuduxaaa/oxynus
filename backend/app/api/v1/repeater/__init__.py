@@ -1,5 +1,5 @@
 """
-Repeater endpoints (`docs/repeater.md`): tabs and their sends.
+Repeater endpoints (`docs/guides/repeater.md`): tabs and their sends.
 """
 
 from typing import Tuple

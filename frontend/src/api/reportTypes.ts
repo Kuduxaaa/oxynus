@@ -1,5 +1,5 @@
 /**
- * Report Studio as the backend returns it (`docs/reports.md`).
+ * Report Studio as the backend returns it (`docs/guides/reports.md`).
  */
 
 import type { NoteLink } from './notesTypes'

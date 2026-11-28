@@ -19,7 +19,7 @@ const principles = computed<Principle[]>(() => frontmatter.value.principles ?? [
 const next = [
   { label: 'Status and limitations', link: '/roadmap/status' },
   { label: 'Verification log',       link: '/roadmap/verification-log' },
-  { label: 'Data models',            link: '/models' },
+  { label: 'Data models',            link: '/reference/models/' },
 ]
 </script>
 

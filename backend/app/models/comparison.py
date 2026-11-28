@@ -1,5 +1,5 @@
 """
-Comparisons of two flows (`docs/comparer.md`).
+Comparisons of two flows (`docs/guides/comparer.md`).
 
 A comparison belongs to a vault (ON DELETE CASCADE). Its two flows are
 referenced by id only, like note references: no foreign key, so

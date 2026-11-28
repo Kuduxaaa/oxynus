@@ -1,5 +1,5 @@
 """
-Asset Intelligence schemas (`docs/assets.md`).
+Asset Intelligence schemas (`docs/guides/assets.md`).
 """
 
 from app.schemas.assets.asset import (

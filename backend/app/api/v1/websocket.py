@@ -1,5 +1,5 @@
 """
-Frames of WebSocket sessions in history (`docs/websocket.md`).
+Frames of WebSocket sessions in history (`docs/guides/proxy/websocket.md`).
 
 Registered before the proxy router; `/frames/export.jsonl` is declared
 before `/frames/{seq}` so it is not read as a sequence number.

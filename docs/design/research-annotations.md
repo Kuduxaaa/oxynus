@@ -2,15 +2,14 @@
 
 Status: backend implemented (`cd904ee`): tags, annotations on flows,
 targets and findings, saved views, server-side history filters, REST, MCP
-and events; reference in `docs/annotations.md`. Interface in progress.
-Part of the Research Object Model (`docs/research-framework.md`).
+and events; reference in `docs/guides/annotations.md`. Interface in progress.
+Part of the research object model ([Concepts](../concepts.md#research-objects-and-references)).
 
 ## Problem
 
 Researchers need to mark what matters in a large history: star a request,
 tag it (`auth`, `idor-candidate`), write a short note, and come back to the
-same filtered view later. Burp and Caido solve this per tool. In Phantom it
-should be one mechanism that works on every research object, so the same tag
+same filtered view later. In Phantom this should be one mechanism that works on every research object, so the same tag
 can join a captured request, a target and a finding into one line of
 inquiry.
 

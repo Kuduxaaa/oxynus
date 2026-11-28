@@ -25,8 +25,8 @@ class FlowSource(str, enum.Enum):
 
     PROXY flows were captured by the intercepting proxy; REPLAY flows were
     sent from the workstation's replay tool; IMPORT flows were read from a
-    HAR file (`docs/har.md`); INTRUDER flows are attack results a user
-    saved to history (`docs/intruder.md`).
+    HAR file (`docs/guides/proxy/har.md`); INTRUDER flows are attack results a user
+    saved to history (`docs/guides/intruder.md`).
     """
 
     PROXY    = 'proxy'
@@ -41,7 +41,7 @@ class FlowKind(str, enum.Enum):
 
     HTTP flows are request/response exchanges; WEBSOCKET flows are the
     upgrade handshake of a WebSocket session, whose messages are stored in
-    `ws_frames` with a summary in `ws_sessions` (`docs/websocket.md`).
+    `ws_frames` with a summary in `ws_sessions` (`docs/guides/proxy/websocket.md`).
     Stored as the value, so the column needs no database enum type.
     """
 
@@ -60,7 +60,7 @@ class ProxyFlow(BaseModel):
     intercept and edited before it was sent; the stored messages are always
     the ones that were actually sent. `import_batch` names the HAR import
     an imported flow came from. Retention prunes by `created_at` per vault
-    (`ix_flow_vault_created`, `docs/capture.md`). `kind` is 'websocket' for
+    (`ix_flow_vault_created`, `docs/guides/proxy/capture.md`). `kind` is 'websocket' for
     the handshake of a WebSocket session; its frames go with the flow
     (ON DELETE CASCADE).
     """

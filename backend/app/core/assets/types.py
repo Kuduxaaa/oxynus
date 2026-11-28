@@ -1,5 +1,5 @@
 """
-Vocabulary of Asset Intelligence (`docs/assets.md`).
+Vocabulary of Asset Intelligence (`docs/guides/assets.md`).
 
 Every value is stored as plain text, so the database needs no enum types
 and a new member never needs a schema change.

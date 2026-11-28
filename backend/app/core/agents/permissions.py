@@ -1,6 +1,6 @@
 """
 What an agent may do: resources, actions and validated grant sets
-(`docs/agent-permissions.md`).
+(`docs/agents/permissions.md`).
 
 A grant set maps a resource to the actions allowed on it. Not every action
 applies to every resource (sensitive data can only be read, a vault's

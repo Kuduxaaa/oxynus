@@ -1,5 +1,5 @@
 """
-Fixed bounds and quotas of Intruder attacks (`docs/intruder.md`).
+Fixed bounds and quotas of Intruder attacks (`docs/guides/intruder.md`).
 
 They are constants on purpose: a quota that an agent or a stale client
 could raise is not a quota. The backend enforces every value here,

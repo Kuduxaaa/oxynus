@@ -1,6 +1,6 @@
 """
 Who the current unit of work acts for, and the one place access is
-decided (`docs/agent-permissions.md`, "Enforcement").
+decided (`docs/agents/permissions.md`, "Enforcement").
 
 A `Principal` is built by the backend from an authenticated credential,
 never from anything a client says about itself. The user of the

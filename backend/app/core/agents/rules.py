@@ -1,5 +1,5 @@
 """
-The rules no grant can override (`docs/agent-permissions.md`).
+The rules no grant can override (`docs/agents/permissions.md`).
 
 They are enforced in the services through `in_agent_call`, whatever the
 token's grants; this list is what the interface shows next to the grant

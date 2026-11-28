@@ -26,7 +26,7 @@ reads them through capabilities when it needs them.
 | Navigation | `previous: {module, page, open, refs}` | kept by the server when the page changes |
 
 `Ref` is `{kind, id, revision_id?}` with the kinds of
-[agent-protocol-routes.md](../agent-protocol-routes.md#objects). The whole
+[Agent Bridge routes](../agents/bridge-routes.md#objects). The whole
 context is at most 32 000 bytes; a WebSocket frame at most 64 000.
 
 ## What the interface sends

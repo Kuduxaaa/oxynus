@@ -4,7 +4,7 @@ Revision ID: b2f6c8d4a1e7
 Revises: e4b7d1a9c3f6
 Create Date: 2026-11-28 12:00:00.000000
 
-Persistent Repeater (docs/repeater.md): `repeater_tabs` per vault and
+Persistent Repeater (docs/guides/repeater.md): `repeater_tabs` per vault and
 `repeater_sends` per tab, both cascading from their owner. The source
 flow of a tab and the flow a send recorded are foreign keys with ON
 DELETE SET NULL, so deleting or pruning history keeps tabs and sends.

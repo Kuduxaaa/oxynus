@@ -1,5 +1,5 @@
 """
-Fixed bounds and defaults of saved comparisons (`docs/comparer.md`).
+Fixed bounds and defaults of saved comparisons (`docs/guides/comparer.md`).
 
 They are constants on purpose: the backend enforces every value here,
 whichever interface the request came through.

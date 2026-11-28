@@ -105,7 +105,7 @@ export function llmsIndex(sidebar: DefaultTheme.SidebarItem[]): string {
   sidebar.forEach((group) => {
     lines.push('', `## ${group.text}`, '')
 
-    group.items?.forEach((item) => {
+    flatten(group.items ?? []).forEach((item) => {
       const relativePath = item.link ? sourcePath(item.link) : ''
 
       if (pageMeta.has(relativePath)) {
@@ -115,6 +115,15 @@ export function llmsIndex(sidebar: DefaultTheme.SidebarItem[]): string {
   })
 
   return lines.join('\n') + '\n'
+}
+
+/**
+ * Sidebar items in reading order, with nested items after their parent.
+ *
+ * @param items Items of one sidebar group.
+ */
+function flatten(items: DefaultTheme.SidebarItem[]): DefaultTheme.SidebarItem[] {
+  return items.flatMap((item) => [item, ...flatten(item.items ?? [])])
 }
 
 /**

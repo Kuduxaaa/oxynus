@@ -5,7 +5,7 @@ Agents can read what the proxy records, the retention policy and a
 vault's storage statistics, and preview a prune. Changing the capture
 settings or the retention policy, and running a real prune, stay user
 decisions: a real prune is refused inside an MCP call, like a change to
-the redaction policies (`docs/capture.md`).
+the redaction policies (`docs/guides/proxy/capture.md`).
 """
 
 from typing import Annotated, Optional

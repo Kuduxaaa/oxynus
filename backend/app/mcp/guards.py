@@ -7,7 +7,7 @@ address could change the redaction policy from inside the agent's
 session, so both tools refuse such destinations before anything is sent.
 The retention policy, prune and flow delete (`/flows/delete`) endpoints
 are refused for the same reason: deleting history stays a user decision
-(`docs/capture.md`).
+(`docs/guides/proxy/capture.md`).
 """
 
 import ipaddress

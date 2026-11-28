@@ -2,7 +2,7 @@
 Persisted capture settings (`proxy.capture`).
 
 The settings decide what the proxy records in history and how much body
-data it keeps (`docs/capture.md`). The running proxy holds a compiled
+data it keeps (`docs/guides/proxy/capture.md`). The running proxy holds a compiled
 copy (`app.runtime.capture`); replay and HAR import read the per-body
 limit from here, so every way into history keeps the same number of
 bytes.

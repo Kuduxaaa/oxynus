@@ -1,5 +1,5 @@
 """
-The task state machine (`docs/agent-protocol.md`, "Task states").
+The task state machine (`docs/agents/bridge-protocol.md`, "Task states").
 
 Pure: which state may follow which, and which states are final. The task
 service applies these rules with conditional updates, so two concurrent

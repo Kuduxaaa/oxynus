@@ -1,6 +1,6 @@
 """
 Time-driven Bridge rules and restart recovery
-(`docs/agent-protocol.md`, "Task states").
+(`docs/agents/bridge-protocol.md`, "Task states").
 
 The sweep runs every `BRIDGE_SWEEP_SECONDS`:
 

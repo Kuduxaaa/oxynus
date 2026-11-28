@@ -8,7 +8,7 @@ announced when something was deleted.
 
 Flows carry no record of who created them, so an agent cannot be limited
 to its own replays or imports: deleting chosen flows is refused inside an
-MCP call, like a real prune (`docs/capture.md`). The user deletes in the
+MCP call, like a real prune (`docs/guides/proxy/capture.md`). The user deletes in the
 interface or over REST.
 """
 

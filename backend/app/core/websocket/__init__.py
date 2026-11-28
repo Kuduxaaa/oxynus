@@ -1,5 +1,5 @@
 """
-WebSocket capture as pure logic (`docs/websocket.md`).
+WebSocket capture as pure logic (`docs/guides/proxy/websocket.md`).
 
 | Module | Concern |
 |---|---|

@@ -82,17 +82,6 @@ def availability(capability: Capability, entries: Iterable[str], column: str) ->
     return f'{value} ({note})' if note else value
 
 
-def cli_cell(capability: Capability) -> str:
-    """
-    The CLI cell.
-    """
-
-    if capability.status == 'planned' and capability.cli == 'No':
-        return 'Planned'
-
-    return capability.cli
-
-
 def tests_cell(capability: Capability) -> str:
     """
     The Tests cell.
@@ -110,15 +99,14 @@ def summary_table() -> List[str]:
     """
 
     lines = [
-        '| Capability | GUI | CLI | REST | MCP | Tests | Policy |',
-        '|---|---|---|---|---|---|---|',
+        '| Capability | GUI | REST | MCP | Tests | Policy |',
+        '|---|---|---|---|---|---|',
     ]
 
     for capability in CAPABILITIES:
         lines.append('| ' + ' | '.join((
             capability.name,
             availability(capability, capability.gui, 'gui'),
-            cli_cell(capability),
             availability(capability, capability.rest, 'rest'),
             availability(capability, (*capability.mcp, *capability.protocol), 'mcp'),
             tests_cell(capability),
@@ -151,7 +139,7 @@ def requirements(capability: Capability, requires: Dict[str, str]) -> str:
 def detail_table(requires: Dict[str, str]) -> List[str]:
     """
     The entry points behind every available capability, with the grant
-    each MCP entry needs (`docs/agent-permissions.md`).
+    each MCP entry needs (`docs/agents/permissions.md`).
     """
 
     lines = [

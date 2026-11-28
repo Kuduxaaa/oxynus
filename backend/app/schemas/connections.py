@@ -1,6 +1,6 @@
 """
 Connections API schemas: personal access tokens, agents, the audit trail
-and the connection status (`docs/agent-authentication.md`).
+and the connection status (`docs/agents/authentication.md`).
 
 A token's plaintext appears in exactly one schema, `TokenIssued`, which
 only the create and rotate endpoints return.

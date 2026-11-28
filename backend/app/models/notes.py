@@ -1,5 +1,5 @@
 """
-The research notebook (`docs/notes.md`): notes, folders, revisions,
+The research notebook (`docs/guides/notes.md`): notes, folders, revisions,
 references and tags, all owned by a vault (ON DELETE CASCADE).
 
 Notes live in `research_notes`. The initial schema's `notes` table (an

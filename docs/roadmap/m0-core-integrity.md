@@ -2,7 +2,7 @@
 
 ### CORE — Shared application services [P0]
 
-- [ ] Inventory the current GUI, CLI, REST and MCP features; reconcile mock versus implemented behavior.
+- [ ] Inventory the current GUI, REST and MCP features; reconcile mock versus implemented behavior.
 - [ ] Extract or consolidate shared domain services for vaults, assets, captures, scans, templates, findings and settings.
 - [ ] Version public API contracts and use generated or validated frontend types.
 - [ ] Define stable resource identifiers, pagination, filtering, sorting and structured errors.
@@ -34,7 +34,7 @@
 ### SECURITY — Product hardening [P0]
 
 - [ ] Default local services to loopback, authenticate any intentionally exposed control plane and prevent open-proxy operation.
-- [x] Verify upstream TLS by default; surface exceptions clearly and restrict them to deliberate, authorized configuration. — one policy (`app/core/tls/`) for proxy, replay and scans: system CA store, `insecure_hosts` (exact or `*.` suffix), `allow_insecure`, `ca_bundle`, saved under `proxy.tls` (`GET`/`PUT /api/v1/proxy/tls`, `ph proxy --insecure-host`); failures give a 502 with the fix and are recorded on the flow or scan (`b8933c2`, UI `18111f1`, `tests/test_upstream_tls.py`, `tests/test_upstream_tls_scan.py`, `tests/test_tls_policy.py`).
+- [x] Verify upstream TLS by default; surface exceptions clearly and restrict them to deliberate, authorized configuration. — one policy (`app/core/tls/`) for proxy, replay and scans: system CA store, `insecure_hosts` (exact or `*.` suffix), `allow_insecure`, `ca_bundle`, saved under `proxy.tls` (`GET`/`PUT /api/v1/proxy/tls`); failures give a 502 with the fix and are recorded on the flow or scan (`b8933c2`, UI `18111f1`, `tests/test_upstream_tls.py`, `tests/test_upstream_tls_scan.py`, `tests/test_tls_policy.py`).
 - [x] Protect CA private keys with restrictive permissions; export only public CA certificates. — `ca-key.pem` written atomically with 0600 in a 0700 directory, older files tightened on load, only `ca.pem` served; Windows relies on the profile ACL, no encryption at rest (`b8933c2`, `tests/test_proxy_certs.py`).
 - [ ] Store API tokens and credentials in an OS keychain or encrypted secret store; use secret references in records.
 - [ ] Mask credentials, cookies, authorization headers and sensitive fields in views, logs, previews and exports. — *Progress:* shared frontend redaction service across all views, scan logs, previews and copy/cURL exports (`74d4400`, `src/utils/__tests__/secrets.spec.ts`); MCP output and server-side export policies are open.

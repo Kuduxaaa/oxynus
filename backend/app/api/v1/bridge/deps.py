@@ -7,7 +7,7 @@ the request is attributed to the agent named by `X-Phantom-Agent` (the
 `agent_id` `hello` returned, which must belong to the token) or else to
 the token's agent seen most recently. A request without `Authorization`
 is the user of the interface, under the same trust boundary as the rest
-of the loopback REST API (`docs/agent-authentication.md`). Identity is
+of the loopback REST API (`docs/agents/authentication.md`). Identity is
 never read from a request body.
 """
 

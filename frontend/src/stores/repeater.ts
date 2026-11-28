@@ -1,6 +1,6 @@
 /**
  * Repeater tabs of the active vault, kept by the backend
- * (`docs/repeater.md`): the open tabs in order, recently closed tabs, the
+ * (`docs/guides/repeater.md`): the open tabs in order, recently closed tabs, the
  * active tab with its draft, and the last response shown per tab.
  *
  * Summaries come from the list and from `repeater.updated` events (other
