@@ -1,0 +1,126 @@
+/**
+ * Phantom Framework — colour tokens, Kuro (dark) theme.
+ *
+ * Pure black ground, one vermillion accent taken from the torii mark, warm
+ * neutral text. Navigation sits on the ground; the workspace is a raised
+ * sheet. Also the default when <html> carries no `data-theme`; any
+ * element with `data-theme` repaints its subtree (the Settings previews).
+ * Syntax, diff, tag and graph colours live in tokens-dark-code.css.
+ */
+
+:root,
+[data-theme='dark'] {
+  --bg:          #000000;
+  --bg-elev:     #0d0d0d;
+  --bg-sunken:   #080808;
+  --surface:     #0d0d0d;
+  --surface-2:   #161616;
+  --surface-3:   #1c1c1c;
+  --theme-color: #000000;
+
+  --line:        rgba(255, 255, 255, 0.07);
+  --line-soft:   rgba(255, 255, 255, 0.04);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --edge:        rgba(255, 255, 255, 0.09);
+
+  --fg:        #ededed;
+  --fg-muted:  #a3a3a3;
+  --fg-subtle: #969696;
+  --fg-faint:  #858585;
+
+  --accent:             #f0553a;
+  --accent-hover:       #ff6b4f;
+  --accent-soft:        rgba(240, 85, 58, 0.13);
+  --accent-strong:      rgba(240, 85, 58, 0.24);
+  --accent-text:        #ffffff;
+  --accent-solid:       #cf4028;
+  --accent-solid-hover: #c33a23;
+  --danger-solid:       #c2493a;
+  --danger-solid-hover: #b94335;
+  --on-solid:           #ffffff;
+
+  --sev-critical:    #f07a66;
+  --sev-critical-bg: rgba(240, 122, 102, 0.12);
+  --sev-critical-bd: rgba(240, 122, 102, 0.26);
+  --sev-high:        #f59a5c;
+  --sev-high-bg:     rgba(245, 154, 92, 0.12);
+  --sev-high-bd:     rgba(245, 154, 92, 0.26);
+  --sev-medium:      #e4a957;
+  --sev-medium-bg:   rgba(228, 169, 87, 0.12);
+  --sev-medium-bd:   rgba(228, 169, 87, 0.26);
+  --sev-low:         #86c79a;
+  --sev-low-bg:      rgba(134, 199, 154, 0.12);
+  --sev-low-bd:      rgba(134, 199, 154, 0.26);
+  --sev-info:        #b4a5e6;
+  --sev-info-bg:     rgba(180, 165, 230, 0.12);
+  --sev-info-bd:     rgba(180, 165, 230, 0.26);
+
+  --ok:         #86c79a;
+  --warn:       #e4a957;
+  --err:        #f07a66;
+  --err-strong: #ffb3a6;
+  --star:       #e6b450;
+
+  --selection:         rgba(240, 85, 58, 0.28);
+  --agent-mark:        rgba(240, 85, 58, 0.2);
+  --agent-mark-flash:  rgba(240, 85, 58, 0.46);
+  --agent-mark-edge:   rgba(240, 85, 58, 0.38);
+  --hover:             rgba(255, 255, 255, 0.04);
+  --active:            rgba(255, 255, 255, 0.07);
+  --selected:          rgba(255, 255, 255, 0.06);
+
+  --focus: rgba(240, 85, 58, 0.8);
+
+  --m-get:    #86c79a;
+  --m-post:   #e4a957;
+  --m-put:    #b4a5e6;
+  --m-delete: #f07a66;
+  --m-patch:  #d6a2d8;
+  --m-other:  #a3a3a3;
+
+  --fill-1:  rgba(255, 255, 255, 0.045);
+  --fill-2:  rgba(255, 255, 255, 0.06);
+  --fill-3:  rgba(255, 255, 255, 0.08);
+  --fill-4:  rgba(255, 255, 255, 0.1);
+  --fill-5:  rgba(255, 255, 255, 0.12);
+  --fill-6:  rgba(255, 255, 255, 0.18);
+  --shimmer: rgba(255, 255, 255, 0.05);
+  --shimmer-strong: rgba(255, 255, 255, 0.25);
+  --checker: rgba(255, 255, 255, 0.03);
+
+  --sheen:        rgba(255, 255, 255, 0.03);
+  --sheen-strong: rgba(255, 255, 255, 0.05);
+  --knob:         #ffffff;
+
+  --shade-1: rgba(0, 0, 0, 0.22);
+  --shade-2: rgba(0, 0, 0, 0.35);
+  --shade-3: rgba(0, 0, 0, 0.4);
+  --shade-4: rgba(0, 0, 0, 0.45);
+  --shade-5: rgba(0, 0, 0, 0.5);
+  --shade-6: rgba(0, 0, 0, 0.6);
+  --shade-7: rgba(0, 0, 0, 0.7);
+
+  --overlay:      rgba(0, 0, 0, 0.38);
+  --overlay-blur: blur(14px) saturate(120%);
+  --scrim:        rgba(0, 0, 0, 0.45);
+  --scrim-soft:   rgba(0, 0, 0, 0.35);
+  --toast-bg:     rgba(22, 22, 22, 0.86);
+  --bar-glass:    rgba(24, 24, 24, 0.9);
+  --floating:     #121212;
+  --shadow-floating:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 30px 80px rgba(0, 0, 0, 0.65),
+    0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-menu:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 48px -8px rgba(0, 0, 0, 0.7),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+
+  --shadow-1: 0 0 0 1px var(--line);
+  --shadow-2: 0 0 0 1px var(--edge), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 0 0 1px var(--line-strong), 0 16px 48px rgba(0, 0, 0, 0.6);
+
+  color-scheme: dark;
+}

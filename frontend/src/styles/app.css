@@ -32,9 +32,9 @@
 }
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Syne', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: 'Plus Jakarta Sans', 'Onest', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Syne', 'Unbounded', 'Plus Jakarta Sans', 'Onest', ui-sans-serif, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Mono Cyrillic', ui-monospace, Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
@@ -89,7 +89,7 @@
   .phantom-skeleton {
     position: relative;
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.045);
+    background: var(--fill-1);
   }
 
   .phantom-skeleton::after {
@@ -97,7 +97,7 @@
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+    background: linear-gradient(90deg, transparent, var(--shimmer), transparent);
     animation: phantom-shimmer 1.4s var(--ease-in-out) infinite;
   }
 }

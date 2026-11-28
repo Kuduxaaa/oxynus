@@ -123,7 +123,7 @@ const label = computed<string>(() => {
 }
 
 .p-scan-progress__bar.is-live span {
-  background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent) !important;
+  background-image: linear-gradient(90deg, transparent, var(--shimmer-strong), transparent) !important;
   background-size: 200% 100%;
   animation: p-scan-sheen 1.6s linear infinite;
 }

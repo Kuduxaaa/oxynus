@@ -210,12 +210,12 @@ function onPointerUp(): void {
 }
 
 .p-timeline-chart__bar {
-  fill: rgba(237, 237, 237, 0.34);
+  fill: var(--chart-bar);
   transition: fill var(--dur-fast) var(--ease);
 }
 
 .p-timeline-chart__bar.is-hover {
-  fill: rgba(237, 237, 237, 0.62);
+  fill: var(--chart-bar-hot);
 }
 
 .p-timeline-chart__bar.is-err {

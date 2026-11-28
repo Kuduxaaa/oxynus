@@ -10,7 +10,8 @@
 
 import type { AgentRead, Grants, Preset, TokenRead } from '@/api/connectionsTypes'
 import type { Provider } from '@/api/providerTypes'
-import { matchPreset, normalize, summarize } from './grants'
+import { t, tn } from '@/i18n'
+import { matchPreset, normalize, presetLabel, summarize } from './grants'
 import { testLine } from './providers'
 
 export type ConnectionKind = 'standard' | 'bridge'
@@ -32,9 +33,17 @@ export interface ConnectionRow {
   agents:       AgentRead[]
 }
 
+/**
+ * The name of each connection kind, translated whenever read.
+ */
 export const KIND_LABELS: Record<ConnectionKind, string> = {
-  standard: 'Standard AI',
-  bridge:   'Bridge',
+  get standard(): string {
+    return t('connections.overview.kinds.standard')
+  },
+
+  get bridge(): string {
+    return t('connections.overview.kinds.bridge')
+  },
 }
 
 const ONLINE = new Set(['connected', 'connecting'])
@@ -52,10 +61,12 @@ function latest(...values: (string | null | undefined)[]): string | null {
  */
 export function presetName(grants: Grants, presets: Preset[]): string {
   if (!Object.keys(normalize(grants)).length) {
-    return 'No access'
+    return t('connections.grants.summary.noAccess')
   }
 
-  return matchPreset(grants, presets)?.label ?? 'Custom'
+  const preset = matchPreset(grants, presets)
+
+  return preset ? presetLabel(preset) : t('connections.overview.rows.custom')
 }
 
 /**
@@ -69,11 +80,11 @@ export function providerRow(provider: Provider, agents: AgentRead[], presets: Pr
     key:          `provider:${provider.id}`,
     kind:         'standard',
     name:         provider.display_name,
-    client:       provider.model ?? 'No default model',
+    client:       provider.model ?? t('connections.overview.rows.noModel'),
     detail:       provider.mode === 'local' ? `${provider.local_host}:${provider.local_port}` : hostOf(provider.base_url),
-    status:       provider.enabled ? { text: tested.text, tone: tested.tone } : { text: 'Disabled', tone: 'off' },
+    status:       provider.enabled ? { text: tested.text, tone: tested.tone } : { text: t('connections.overview.status.disabled'), tone: 'off' },
     preset:       presetName(provider.grants, presets),
-    access:       summarize(provider.grants, presets) + (provider.auto_approve.length ? ` · ${provider.auto_approve.length} without asking` : ''),
+    access:       [summarize(provider.grants, presets), provider.auto_approve.length ? tn('connections.overview.rows.withoutAsking', provider.auto_approve.length) : ''].filter(Boolean).join(' · '),
     lastActivity: latest(agent?.last_seen_at, provider.last_test.at),
     provider,
     token:        null,
@@ -94,11 +105,11 @@ export function tokenRow(token: TokenRead, agents: AgentRead[], presets: Preset[
     key:          `token:${token.id}`,
     kind:         'bridge',
     name:         token.name,
-    client:       named?.implementation ? `${named.implementation}${named.implementation_version ? ` ${named.implementation_version}` : ''}` : 'No client yet',
+    client:       named?.implementation ? `${named.implementation}${named.implementation_version ? ` ${named.implementation_version}` : ''}` : t('connections.overview.rows.noClient'),
     detail:       token.prefix,
     status:       tokenStatus(token, Boolean(online), Boolean(degraded), own.length > 0),
     preset:       presetName(token.grants, presets),
-    access:       summarize(token.grants, presets) + (token.all_vaults ? '' : ' · limited vaults'),
+    access:       [summarize(token.grants, presets), token.all_vaults ? '' : t('connections.overview.rows.limitedVaults')].filter(Boolean).join(' · '),
     lastActivity: latest(token.last_used_at, ...own.map((agent) => agent.last_seen_at)),
     provider:     null,
     token,
@@ -111,22 +122,22 @@ export function tokenRow(token: TokenRead, agents: AgentRead[], presets: Preset[
  */
 function tokenStatus(token: TokenRead, online: boolean, degraded: boolean, seen: boolean): ConnectionRow['status'] {
   if (token.status === 'revoked') {
-    return { text: 'Revoked', tone: 'fail' }
+    return { text: t('connections.overview.status.revoked'), tone: 'fail' }
   }
 
   if (token.status === 'expired') {
-    return { text: 'Expired', tone: 'fail' }
+    return { text: t('connections.overview.status.expired'), tone: 'fail' }
   }
 
   if (online) {
-    return { text: 'Connected', tone: 'ok' }
+    return { text: t('connections.overview.status.connected'), tone: 'ok' }
   }
 
   if (degraded) {
-    return { text: 'Degraded', tone: 'warn' }
+    return { text: t('connections.overview.status.degraded'), tone: 'warn' }
   }
 
-  return seen ? { text: 'Disconnected', tone: 'idle' } : { text: 'Waiting for the first connection', tone: 'idle' }
+  return seen ? { text: t('connections.overview.status.disconnected'), tone: 'idle' } : { text: t('connections.overview.status.waiting'), tone: 'idle' }
 }
 
 /**

@@ -5,56 +5,54 @@
  */
 
 import type { IconName } from '@/components/icons/icon-paths'
+import { activeLocale, t } from '@/i18n'
 
-const VERBS: Record<string, string> = {
-  get:     'Read',
-  read:    'Read',
-  show:    'Read',
-  list:    'List',
-  search:  'Search',
-  find:    'Search',
-  query:   'Search',
-  create:  'Create',
-  add:     'Add',
-  update:  'Update',
-  set:     'Set',
-  delete:  'Delete',
-  remove:  'Remove',
-  send:    'Send',
-  run:     'Run',
-  start:   'Start',
-  stop:    'Stop',
-  export:  'Export',
-  import:  'Import',
+type Verb = 'read' | 'list' | 'search' | 'create' | 'add' | 'update' | 'set' | 'delete' | 'remove' | 'send' | 'run' | 'start' | 'stop' | 'export' | 'import'
+
+type Noun = 'flow' | 'flows' | 'vault' | 'note' | 'asset' | 'finding' | 'report' | 'scan'
+
+type NounForm = 'target' | 'of' | 'many'
+
+const VERBS: Record<string, Verb> = {
+  get:     'read',
+  read:    'read',
+  show:    'read',
+  list:    'list',
+  search:  'search',
+  find:    'search',
+  query:   'search',
+  create:  'create',
+  add:     'add',
+  update:  'update',
+  set:     'set',
+  delete:  'delete',
+  remove:  'remove',
+  send:    'send',
+  run:     'run',
+  start:   'start',
+  stop:    'stop',
+  export:  'export',
+  import:  'import',
 }
 
-const NOUNS: Record<string, string> = {
-  flow:    'request',
-  flows:   'requests',
-  vault:   'vault',
-  note:    'note',
-  asset:   'asset',
-  finding: 'finding',
-  report:  'report',
-  scan:    'scan',
-}
+const NOUNS: Noun[] = ['flow', 'flows', 'vault', 'note', 'asset', 'finding', 'report', 'scan']
 
-const ICONS: Record<string, IconName> = {
-  Read:   'eye',
-  List:   'layers',
-  Search: 'search',
-  Create: 'plus',
-  Add:    'plus',
-  Update: 'refresh',
-  Set:    'refresh',
-  Delete: 'trash',
-  Remove: 'trash',
-  Send:   'send',
-  Run:    'play',
-  Start:  'play',
-  Stop:   'stop',
-  Export: 'download',
-  Import: 'upload',
+const ICONS: Record<Verb, IconName> = {
+  read:   'eye',
+  list:   'layers',
+  search: 'search',
+  create: 'plus',
+  add:    'plus',
+  update: 'refresh',
+  set:    'refresh',
+  delete: 'trash',
+  remove: 'trash',
+  send:   'send',
+  run:    'play',
+  start:  'play',
+  stop:   'stop',
+  export: 'download',
+  import: 'upload',
 }
 
 const TARGET_KEYS = ['query', 'q', 'name', 'title', 'url', 'path', 'host', 'pattern']
@@ -63,34 +61,62 @@ function plural(noun: string): string {
   return noun.endsWith('s') ? noun : `${noun}s`
 }
 
+function isNoun(part: string): part is Noun {
+  return (NOUNS as string[]).includes(part)
+}
+
+/**
+ * A name part as a noun in the given form; a part that is not a known
+ * noun stays as it is (an English plural adds "s" for a list).
+ */
+function noun(part: string, form: NounForm): string {
+  if (isNoun(part)) {
+    return t(`agent.tools.nouns.${part}.${form}`)
+  }
+
+  return form === 'many' && activeLocale() === 'en' ? plural(part) : part
+}
+
+/**
+ * The verb of a tool name, when it has one.
+ */
+function verbOf(name: string): { verb: Verb; rest: string[] } | null {
+  const parts = name.split(/[_.]/).filter(Boolean)
+  const index = parts.findIndex((part) => part in VERBS)
+
+  return index < 0 ? null : { verb: VERBS[parts[index]!]!, rest: parts.filter((_, at) => at !== index) }
+}
+
 /**
  * A tool name in words: `vault_get` → "Read vault", `note_list` → "List
  * notes"; an unknown shape is spaced out ("bridge reply").
  */
 export function toolLabel(name: string): string {
-  const parts = name.split(/[_.]/).filter(Boolean)
-  const index = parts.findIndex((part) => part in VERBS)
+  const found = verbOf(name)
 
-  if (index < 0) {
-    return parts.join(' ') || name
+  if (!found) {
+    return name.split(/[_.]/).filter(Boolean).join(' ') || name
   }
 
-  const verb = VERBS[parts[index]!]!
-  const nouns = parts.filter((_, at) => at !== index).map((part) => NOUNS[part] ?? part)
-  const noun = nouns.join(' ')
+  const verb = t(`agent.tools.verbs.${found.verb}`)
 
-  if (!noun) {
+  if (!found.rest.length) {
     return verb
   }
 
-  return verb === 'List' || verb === 'Search' ? `${verb} ${plural(noun)}` : `${verb} ${noun}`
+  const many = found.verb === 'list' || found.verb === 'search'
+  const words = found.rest.map((part, at) => noun(part, many && at === found.rest.length - 1 ? 'many' : 'of'))
+
+  return t('agent.tools.label', { verb, noun: words.join(' ') })
 }
 
 /**
  * The icon of a tool by what it does.
  */
 export function toolIcon(name: string): IconName {
-  return ICONS[toolLabel(name).split(' ')[0]!] ?? 'cpu'
+  const found = verbOf(name)
+
+  return found ? ICONS[found.verb] : 'cpu'
 }
 
 /**
@@ -106,7 +132,7 @@ export function toolTarget(args: Record<string, unknown> | null, limit = 48): st
     const match = /^(.+)_id$/.exec(key)
 
     if (match && (typeof value === 'number' || typeof value === 'string')) {
-      return `${NOUNS[match[1]!] ?? match[1]!.replace(/_/g, ' ')} #${value}`
+      return `${isNoun(match[1]!) ? noun(match[1]!, 'target') : match[1]!.replace(/_/g, ' ')} #${value}`
     }
   }
 

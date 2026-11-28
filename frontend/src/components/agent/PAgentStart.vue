@@ -7,7 +7,9 @@
  */
 
 import { computed } from 'vue'
+import { Translation } from 'vue-i18n'
 import type { AgentRead } from '@/api/connectionsTypes'
+import { t } from '@/i18n'
 import { isOnline, protocolLimits } from '@/stores/agentRoster'
 import { useWorkspaceContextStore } from '@/stores/workspaceContext'
 import { contextPieces, seesOnlyAgent } from '@/utils/agent/contextSummary'
@@ -32,17 +34,22 @@ const reachable = computed<boolean>(() => isOnline(props.agent))
 <template>
   <section class="p-start" :class="{ 'is-compact': compact }">
     <PAgentMonogram v-if="agent" :name="agent.display_name" :status="agent.status" :size="compact ? 28 : 36" />
-    <h2>{{ agent ? `Ask ${agent.display_name}` : 'New conversation' }}</h2>
+    <h2>{{ agent ? t('agent.start.ask', { name: agent.display_name }) : t('agent.start.title') }}</h2>
     <p v-if="agent && agent.provider">
-      Phantom calls {{ agent.provider.model ?? 'the model' }} {{ agent.provider.mode === 'local' ? 'on your machine or network' : 'over the internet' }}.
-      Before the first message you see exactly what it receives; anything beyond reading waits for your approval.
+      {{ t(agent.provider.mode === 'local' ? 'agent.start.providerLocal' : 'agent.start.providerRemote', { model: agent.provider.model ?? t('agent.start.theModel') }) }}
+      {{ t('agent.start.providerNote') }}
     </p>
     <p v-else-if="agent">
-      {{ reachable ? 'Connected now.' : 'Not connected: your messages wait in the queue and send when it connects.' }}
-      {{ protocolLimits(agent) }}.
+      {{ reachable ? t('agent.start.connected') : t('agent.start.queued') }}
+      {{ t('agent.start.limits', { limits: protocolLimits(agent) }) }}
     </p>
-    <p v-if="self" class="p-start__sees">It reads objects by reference, never bodies. Mention them with <code>[[</code> or attach them from any menu.</p>
-    <p v-else class="p-start__sees">It sees <b>{{ sees }}</b>, by reference, never bodies. Mention objects with <code>[[</code> or attach them from any menu.</p>
+    <Translation v-if="self" keypath="agent.start.seesSelf" tag="p" class="p-start__sees">
+      <template #code><code>[[</code></template>
+    </Translation>
+    <Translation v-else keypath="agent.start.sees" tag="p" class="p-start__sees">
+      <template #what><b>{{ sees }}</b></template>
+      <template #code><code>[[</code></template>
+    </Translation>
   </section>
 </template>
 

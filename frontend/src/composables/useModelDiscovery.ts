@@ -10,6 +10,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { ModelInfo } from '@/api/providerTypes'
 import { providersApi } from '@/api/resources'
+import { t, tn } from '@/i18n'
 import { discoveryBody, preferredModel } from '@/utils/connections/discovery'
 import { failureText } from '@/utils/connections/providers'
 import type { ProviderForm } from './useProviderForm'
@@ -64,7 +65,7 @@ export function useModelDiscovery(form: ProviderForm) {
 
       models.value = result.models
       state.value = 'ok'
-      message.value = `${result.model_count} ${result.model_count === 1 ? 'model' : 'models'} found (${result.latency_ms} ms)`
+      message.value = tn('ai.flow.modelsFound', result.model_count, { ms: result.latency_ms })
 
       const draft = form.draft.value
 
@@ -74,7 +75,7 @@ export function useModelDiscovery(form: ProviderForm) {
     } catch (failure) {
       if (mine === sequence) {
         state.value = 'failed'
-        message.value = failure instanceof Error ? failure.message : 'Could not list the models'
+        message.value = failure instanceof Error ? failure.message : t('ai.flow.modelsFailed')
       }
     }
   }

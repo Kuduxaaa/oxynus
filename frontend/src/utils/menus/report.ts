@@ -5,6 +5,7 @@
  * confirms, so it stays in the report header.
  */
 
+import { t } from '@/i18n'
 import type { ReportSection, ReportSummary } from '@/api/reportTypes'
 import { EXPORT_FORMATS } from '@/utils/reports/kinds'
 import { grouped, type MenuItem } from './types'
@@ -26,33 +27,33 @@ export interface SectionMenuContext {
  */
 function statusMove(report: ReportSummary): MenuItem<ReportAction> | null {
   if (report.status === 'draft') {
-    return { id: 'submit', label: 'Submit for review', icon: 'send' }
+    return { id: 'submit', label: t('menus.report.submit'), icon: 'send' }
   }
 
   if (report.status === 'in_review') {
-    return { id: 'draft', label: 'Back to draft', icon: 'undo' }
+    return { id: 'draft', label: t('menus.report.draft'), icon: 'undo' }
   }
 
-  return { id: 'reopen', label: 'Reopen as draft', icon: 'lock' }
+  return { id: 'reopen', label: t('menus.report.reopen'), icon: 'lock' }
 }
 
 export function reportMenu(report: ReportSummary): MenuItem<ReportAction>[] {
   return grouped<ReportAction>(
     [
-      { id: 'open', label: 'Open', icon: 'report', shortcut: '↵' },
-      { id: 'rename', label: 'Rename', icon: 'decoder', shortcut: 'F2', disabled: report.locked, handoff: true },
+      { id: 'open', label: t('menus.common.open'), icon: 'report', shortcut: '↵' },
+      { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', disabled: report.locked, handoff: true },
       statusMove(report),
     ],
     [
       {
         id:       'export',
-        label:    'Export technical view',
+        label:    t('menus.report.export'),
         icon:     'download',
         children: EXPORT_FORMATS.map((format) => ({ id: `export:${format.kind}` as const, label: format.label })),
       },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
-    [{ id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+    [{ id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }
 
@@ -61,17 +62,17 @@ export function sectionMenu(section: ReportSection, context: SectionMenuContext)
 
   return grouped<SectionAction>(
     [
-      { id: 'open', label: 'Open', icon: 'note', shortcut: '↵' },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'open', label: t('menus.common.open'), icon: 'note', shortcut: '↵' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
     [
-      editable && (section.included ? { id: 'exclude', label: 'Exclude from the report', icon: 'eye' } : { id: 'include', label: 'Include in the report', icon: 'plus' }),
-      editable && section.kind === 'finding' && { id: 'refresh', label: 'Refresh from the finding', icon: 'refresh' },
+      editable && (section.included ? { id: 'exclude', label: t('menus.report.exclude'), icon: 'eye' } : { id: 'include', label: t('menus.report.include'), icon: 'plus' }),
+      editable && section.kind === 'finding' && { id: 'refresh', label: t('menus.report.refresh'), icon: 'refresh' },
     ],
     [
-      editable && { id: 'up', label: 'Move up', shortcut: 'Alt ↑', disabled: context.first },
-      editable && { id: 'down', label: 'Move down', shortcut: 'Alt ↓', disabled: context.last },
+      editable && { id: 'up', label: t('menus.report.up'), shortcut: 'Alt ↑', disabled: context.first },
+      editable && { id: 'down', label: t('menus.report.down'), shortcut: 'Alt ↓', disabled: context.last },
     ],
-    [editable && { id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+    [editable && { id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }

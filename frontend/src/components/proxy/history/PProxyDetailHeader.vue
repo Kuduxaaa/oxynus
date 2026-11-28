@@ -168,7 +168,7 @@ async function copyCurl(): Promise<void> {
   height: 20px;
   padding: 0 7px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-2);
   font-family: var(--font-mono);
   font-size: 11.5px;
 }

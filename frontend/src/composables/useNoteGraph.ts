@@ -6,13 +6,15 @@
  * dims the rest; a click opens it. Labels follow zoom: always for the
  * focused, matching and active nodes, for notes from a moderate zoom and
  * for everything when close. With reduced motion the layout is computed
- * at once and drawn still.
+ * at once and drawn still. Colours are read from the theme tokens and
+ * re-read when the theme changes.
  */
 
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation } from 'd3-force'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import type { NoteLinkKind } from '@/api/notesTypes'
 import { endKey, type GraphLine, type GraphPoint, type GraphView } from '@/utils/notes/graph'
+import { useTheme } from '@/composables/useTheme'
 
 export const KIND_COLOUR: Record<NoteLinkKind, string> = {
   note:       '--fg',
@@ -47,14 +49,16 @@ export function useNoteGraph({ canvas, view, active, open }: Options) {
   let frame = 0
   let drag: { point: GraphPoint | null; x: number; y: number; moved: boolean } | null = null
 
-  function colour(kind: NoteLinkKind): string {
-    const name = KIND_COLOUR[kind]
-
+  function token(name: string): string {
     if (!colours.has(name) && canvas.value) {
-      colours.set(name, getComputedStyle(canvas.value).getPropertyValue(name).trim() || '#999')
+      colours.set(name, getComputedStyle(canvas.value).getPropertyValue(name).trim() || 'gray')
     }
 
-    return colours.get(name) ?? '#999'
+    return colours.get(name) ?? 'gray'
+  }
+
+  function colour(kind: NoteLinkKind): string {
+    return token(KIND_COLOUR[kind])
   }
 
   function world(event: PointerEvent | WheelEvent): { x: number; y: number } {
@@ -114,7 +118,7 @@ export function useNoteGraph({ canvas, view, active, open }: Options) {
       const target = line.target as GraphPoint
       const lit = focus?.has(endKey(source)) && focus.has(endKey(target)) && (endKey(source) === hovered.value?.key || endKey(target) === hovered.value?.key)
 
-      context.strokeStyle = lit ? 'rgba(255, 255, 255, 0.42)' : focus ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.09)'
+      context.strokeStyle = token(lit ? '--graph-edge-lit' : focus ? '--graph-edge-dim' : '--graph-edge')
       context.beginPath()
       context.moveTo(source.x ?? 0, source.y ?? 0)
       context.lineTo(target.x ?? 0, target.y ?? 0)
@@ -325,6 +329,7 @@ export function useNoteGraph({ canvas, view, active, open }: Options) {
 
   watch(view, start, { immediate: true })
   watch(active, schedule)
+  watch(useTheme().resolved, () => (colours.clear(), schedule()))
 
   return { hovered, zoom, fit, zoomBy, onDown, onMove, onUp, onWheel, leave: () => ((hovered.value = null), schedule()) }
 }

@@ -14,6 +14,8 @@ import { computed } from 'vue'
 import PNoteMarkdown from '@/components/notes/PNoteMarkdown.vue'
 import type { NoteLink } from '@/api/notesTypes'
 import type { BridgeRef, Message } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
+import { formatClock } from '@/i18n/format'
 import { deliveryLabel, messageShape } from '@/utils/agent/activity'
 import { replyBlocks } from '@/utils/agent/replyBlocks'
 import { parseMarkdown } from '@/utils/notes/markdown'
@@ -45,12 +47,12 @@ const note = computed<string | null>(() => deliveryLabel(props.message.delivery,
 const time = computed<string>(() => {
   const at = props.message.created_at ? new Date(props.message.created_at) : null
 
-  return at ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+  return at ? formatClock(at) : ''
 })
 </script>
 
 <template>
-  <article v-if="shape === 'user'" class="p-turn p-turn--user" :class="{ 'is-failed': message.delivery === 'failed' }" :aria-label="`You, ${time}`">
+  <article v-if="shape === 'user'" class="p-turn p-turn--user" :class="{ 'is-failed': message.delivery === 'failed' }" :aria-label="t('agent.turn.you', { time })">
     <div class="p-turn__body">{{ maskText(message.content) }}</div>
 
     <div v-if="refs.length" class="p-turn__refs">
@@ -59,14 +61,14 @@ const time = computed<string>(() => {
 
     <p v-if="note" class="p-turn__meta" :class="{ 'is-failed': message.delivery === 'failed' }">
       <span>{{ note }}</span>
-      <button v-if="message.delivery === 'failed'" type="button" class="p-turn__link" @click="emit('retry')">Retry</button>
+      <button v-if="message.delivery === 'failed'" type="button" class="p-turn__link" @click="emit('retry')">{{ t('agent.turn.retry') }}</button>
     </p>
 
     <time v-else-if="time" class="p-turn__time" :datetime="message.created_at ?? undefined">{{ time }}</time>
   </article>
 
   <article v-else-if="shape === 'error'" class="p-turn p-turn--error" role="alert">
-    <div class="p-turn__body">{{ maskText(message.content) || 'The agent reported an error.' }}</div>
+    <div class="p-turn__body">{{ maskText(message.content) || t('agent.turn.agentError') }}</div>
   </article>
 
   <p v-else-if="shape === 'system'" class="p-turn p-turn--system">{{ maskText(message.content) }}</p>
@@ -74,10 +76,10 @@ const time = computed<string>(() => {
   <article v-else class="p-turn p-turn--agent" :aria-busy="message.streaming">
     <div class="p-turn__md" :class="{ 'is-streaming': message.streaming }">
       <PNoteMarkdown v-if="text.trim()" :blocks="blocks" :reveal="false" :links="LINKS" readonly />
-      <span v-else-if="message.streaming" class="p-turn__caret" aria-label="Writing" />
+      <span v-else-if="message.streaming" class="p-turn__caret" :aria-label="t('agent.turn.writing')" />
     </div>
 
-    <p v-if="gap" class="p-turn__gap">Part of this reply was missed; the full text appears when it completes.</p>
+    <p v-if="gap" class="p-turn__gap">{{ t('agent.turn.gap') }}</p>
 
     <div v-if="refs.length" class="p-turn__refs">
       <PAgentRefChip v-for="item in refs" :key="`${item.kind}:${item.id}`" :item="item" />

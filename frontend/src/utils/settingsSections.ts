@@ -10,8 +10,9 @@
  */
 
 import type { IconName } from '@/components/icons/icon-paths'
+import { t } from '@/i18n'
 
-export type SettingsSection = 'privacy' | 'ai'
+export type SettingsSection = 'privacy' | 'appearance' | 'ai'
 
 export type AiTab = 'overview' | 'connections' | 'access' | 'activity'
 
@@ -32,15 +33,16 @@ export interface SettingsPlace {
 }
 
 export const SECTIONS: SectionEntry[] = [
-  { key: 'privacy', label: 'Privacy',      sub: 'Secrets, exports, Intruder', icon: 'lock',  group: 'General' },
-  { key: 'ai',      label: 'AI & Agents',  sub: 'Models, bridges, access',    icon: 'agent', group: 'AI' },
+  { key: 'privacy',    get label() { return t('settings.sections.privacy') },    get sub() { return t('settings.sections.privacySub') },    icon: 'lock',  group: 'General' },
+  { key: 'appearance', get label() { return t('settings.sections.appearance') }, get sub() { return t('settings.sections.appearanceSub') }, icon: 'sun',   group: 'General' },
+  { key: 'ai',         get label() { return t('settings.sections.ai') },         get sub() { return t('settings.sections.aiSub') },         icon: 'agent', group: 'AI' },
 ]
 
 export const AI_TABS: { id: AiTab; label: string; icon: IconName }[] = [
-  { id: 'overview',    label: 'Overview',    icon: 'graph' },
-  { id: 'connections', label: 'Connections', icon: 'plug' },
-  { id: 'access',      label: 'Access',      icon: 'key' },
-  { id: 'activity',    label: 'Activity',    icon: 'clock' },
+  { id: 'overview',    get label() { return t('settings.aiTabs.overview') },    icon: 'graph' },
+  { id: 'connections', get label() { return t('settings.aiTabs.connections') }, icon: 'plug' },
+  { id: 'access',      get label() { return t('settings.aiTabs.access') },      icon: 'key' },
+  { id: 'activity',    get label() { return t('settings.aiTabs.activity') },    icon: 'clock' },
 ]
 
 const LEGACY: Record<string, { tab: AiTab; add?: AddStart }> = {
@@ -71,6 +73,10 @@ export function placeOf(query: Record<string, unknown>): SettingsPlace {
     const add = ['choose', 'standard', 'bridge'].includes(String(query.new)) ? (query.new as AddStart) : wantsNew ? 'choose' : null
 
     return { section: 'ai', tab, add }
+  }
+
+  if (section === 'appearance') {
+    return { section: 'appearance', tab: 'overview', add: null }
   }
 
   return { section: 'privacy', tab: 'overview', add: null }

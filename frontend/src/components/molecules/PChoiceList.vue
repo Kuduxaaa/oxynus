@@ -16,6 +16,8 @@ export interface Choice<V extends string> {
  * the error colour when chosen.
  */
 
+import { t } from '@/i18n'
+
 interface Props {
   choices:   Choice<T>[]
   label:     string
@@ -42,7 +44,7 @@ const model = defineModel<T>({ required: true })
       <span class="p-choice__text">
         <strong>
           {{ choice.title }}
-          <em v-if="choice.recommended">Recommended</em>
+          <em v-if="choice.recommended">{{ t('shell.choice.recommended') }}</em>
         </strong>
         <span>{{ choice.text }}</span>
       </span>

@@ -6,6 +6,7 @@
  */
 
 import { ref } from 'vue'
+import { t, tn } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
 import { useUiStore } from '@/stores/ui'
@@ -47,14 +48,14 @@ export function useConnectionActions() {
   const test = (row: ConnectionRow) => act(row, async () => {
     const result = await providers.test(row.provider!.id)
 
-    ui.notify(result.ok ? `${row.name}: connected, ${result.model_count} models (${result.latency_ms} ms)` : `${row.name}: ${result.message ?? result.code}`, result.ok ? 'neutral' : 'danger')
+    ui.notify(result.ok ? tn('ai.actions.testOk', result.model_count, { name: row.name, ms: result.latency_ms }) : t('ai.actions.testFailed', { name: row.name, reason: result.message ?? result.code ?? '' }), result.ok ? 'neutral' : 'danger')
   })
 
   const enable = (row: ConnectionRow, value: boolean) => act(row, () => providers.update(row.provider!.id, { enabled: value }))
 
   const remove = (row: ConnectionRow) => act(row, async () => {
     await providers.remove(row.provider!.id)
-    ui.notify(`Removed ${row.name}; its conversations stay`, 'neutral')
+    ui.notify(t('ai.actions.removed', { name: row.name }), 'neutral')
   })
 
   const rotate = (row: ConnectionRow) => act(row, async () => {

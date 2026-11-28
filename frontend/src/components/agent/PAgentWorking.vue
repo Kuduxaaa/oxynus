@@ -9,6 +9,7 @@
 
 import { useIntervalFn } from '@vueuse/core'
 import { computed, ref } from 'vue'
+import { t } from '@/i18n'
 import { elapsedLabel, type Working } from '@/utils/agent/working'
 import PAgentTurnHead from './PAgentTurnHead.vue'
 
@@ -36,12 +37,12 @@ const slow = computed<boolean>(() => props.external && now.value - (Date.parse(p
 
     <div class="p-working__line" role="status">
       <span class="p-working__dots" aria-hidden="true"><i /><i /><i /></span>
-      <span>Working</span>
+      <span>{{ t('agent.working.label') }}</span>
       <span v-if="elapsed" class="p-working__time">{{ elapsed }}</span>
     </div>
 
     <p v-if="slow" class="p-working__hint">
-      Still nothing back. If {{ name }} runs in a terminal, it may be waiting there for you to allow a tool, such as phantom_reply.
+      {{ t('agent.working.slow', { name }) }}
     </p>
   </section>
 </template>

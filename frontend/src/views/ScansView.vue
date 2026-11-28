@@ -156,7 +156,7 @@ onMounted(() => {
   background: var(--surface-2);
   box-shadow:
     inset 0 0 0 1px var(--line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    inset 0 1px 0 var(--sheen);
 }
 
 .p-scan-swap-enter-active,

@@ -5,6 +5,7 @@
  * row; its findings are kept).
  */
 
+import { t } from '@/i18n'
 import type { ScanRecord, ScanStatus } from '@/types'
 import { grouped, type MenuItem } from './types'
 
@@ -26,15 +27,15 @@ export function scanFinished(status: ScanStatus): boolean {
 export function scanMenu(scan: ScanRecord, context: ScanMenuContext = { inTarget: false }): MenuItem<ScanAction>[] {
   return grouped<ScanAction>(
     [
-      { id: 'open', label: 'Open', icon: 'scan', shortcut: '↵' },
-      LIVE.includes(scan.status) && { id: 'cancel', label: 'Cancel scan', icon: 'stop' },
-      { id: 'again', label: 'Run again…', icon: 'refresh', handoff: true },
-      !context.inTarget && { id: 'target', label: 'Show target', icon: 'target' },
+      { id: 'open', label: t('menus.common.open'), icon: 'scan', shortcut: '↵' },
+      LIVE.includes(scan.status) && { id: 'cancel', label: t('menus.scan.cancel'), icon: 'stop' },
+      { id: 'again', label: t('menus.scan.again'), icon: 'refresh', handoff: true },
+      !context.inTarget && { id: 'target', label: t('menus.scan.target'), icon: 'target' },
     ],
     [
-      { id: 'link', label: 'Copy link', icon: 'note' },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
-    [scanFinished(scan.status) && { id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+    [scanFinished(scan.status) && { id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }

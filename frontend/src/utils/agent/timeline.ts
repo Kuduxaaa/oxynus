@@ -5,6 +5,7 @@
  */
 
 import type { Message, Task } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
 import type { PendingSend } from './outbox'
 
 export type TimelineRow =
@@ -56,5 +57,5 @@ export function titleFrom(text: string, limit = 60): string {
     .map((item) => item.replace(/^[>#*\-\s]+/, '').replace(/[*_`]/g, '').trim())
     .find(Boolean) ?? ''
 
-  return line.length > limit ? `${line.slice(0, limit - 1)}…` : line || 'New conversation'
+  return line.length > limit ? `${line.slice(0, limit - 1)}…` : line || t('agent.conversation.untitled')
 }

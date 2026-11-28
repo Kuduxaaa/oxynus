@@ -7,6 +7,7 @@
  */
 
 import { nextTick, ref } from 'vue'
+import { t } from '@/i18n'
 
 interface Props {
   value:       string | null
@@ -73,9 +74,9 @@ function onKey(event: KeyboardEvent): void {
         @keydown="onKey"
       />
       <div class="p-prose__bar">
-        <span>Ctrl+Enter to save · Esc to cancel</span>
-        <button type="button" :disabled="saving" @click="editing = false">Cancel</button>
-        <button type="button" class="is-primary" :disabled="saving" @click="commit">Save</button>
+        <span>{{ t('shell.prose.hint') }}</span>
+        <button type="button" :disabled="saving" @click="editing = false">{{ t('common.actions.cancel') }}</button>
+        <button type="button" class="is-primary" :disabled="saving" @click="commit">{{ t('common.actions.save') }}</button>
       </div>
     </template>
 

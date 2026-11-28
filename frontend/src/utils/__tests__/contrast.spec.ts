@@ -3,9 +3,16 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { blend, contrastRatio, parseColor, readTokens, type Rgba } from '../contrast'
 
-const tokens = readTokens(readFileSync(fileURLToPath(new URL('../../styles/tokens.css', import.meta.url)), 'utf8'))
+function sheet(name: string): Record<string, string> {
+  return readTokens(readFileSync(fileURLToPath(new URL(`../../styles/${name}`, import.meta.url)), 'utf8'))
+}
 
-function color(name: string): Rgba {
+const THEMES = {
+  dark:  { ...sheet('tokens-dark.css'), ...sheet('tokens-dark-code.css') },
+  light: { ...sheet('tokens-light.css'), ...sheet('tokens-light-code.css') },
+}
+
+function colorIn(tokens: Record<string, string>, name: string): Rgba {
   const value = parseColor(tokens[name] ?? '')
 
   if (!value) {
@@ -21,6 +28,13 @@ const TEXT = [
   '--fg', '--fg-muted', '--fg-subtle', '--fg-faint',
   '--accent', '--ok', '--warn', '--err',
   '--sev-critical', '--sev-high', '--sev-medium', '--sev-low', '--sev-info',
+  '--m-get', '--m-post', '--m-put', '--m-delete', '--m-patch', '--m-other',
+  '--syn-key', '--syn-str', '--syn-num', '--syn-keyword',
+]
+
+const LIGHT_TEXT = [
+  '--tag-gray', '--tag-red', '--tag-orange', '--tag-amber', '--tag-green',
+  '--tag-teal', '--tag-blue', '--tag-violet', '--tag-pink', '--err-strong',
 ]
 
 describe('contrast helpers', () => {
@@ -34,9 +48,12 @@ describe('contrast helpers', () => {
   })
 })
 
-describe('design tokens meet WCAG AA', () => {
-  it.each(TEXT.flatMap((text) => SURFACES.map((surface) => [text, surface] as const)))('%s on %s is at least 4.5:1', (text, surface) => {
-    expect(contrastRatio(color(text), color(surface))).toBeGreaterThanOrEqual(4.5)
+describe.each(Object.entries(THEMES))('%s tokens meet WCAG AA', (theme, tokens) => {
+  const color = (name: string): Rgba => colorIn(tokens, name)
+  const text = theme === 'light' ? [...TEXT, ...LIGHT_TEXT] : TEXT
+
+  it.each(text.flatMap((name) => SURFACES.map((surface) => [name, surface] as const)))('%s on %s is at least 4.5:1', (name, surface) => {
+    expect(contrastRatio(color(name), color(surface))).toBeGreaterThanOrEqual(4.5)
   })
 
   it.each(SURFACES)('the focus ring on %s is at least 3:1', (surface) => {
@@ -51,7 +68,13 @@ describe('design tokens meet WCAG AA', () => {
     expect(contrastRatio(color(fill), color('--bg'))).toBeGreaterThanOrEqual(3)
   })
 
-  it('dark text on primary buttons is at least 4.5:1', () => {
+  it('inverted text on primary buttons is at least 4.5:1', () => {
     expect(contrastRatio(color('--bg'), color('--fg'))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('theme parity', () => {
+  it('the light theme defines every dark colour token and nothing else', () => {
+    expect(Object.keys(THEMES.light).sort()).toEqual(Object.keys(THEMES.dark).sort())
   })
 })

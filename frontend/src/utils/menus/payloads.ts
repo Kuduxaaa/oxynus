@@ -5,6 +5,7 @@
  * export formats are listed here for the Export button too.
  */
 
+import { t, tn } from '@/i18n'
 import type { PayloadCollection, PayloadFormat, PayloadSeparator } from '@/api/payloadTypes'
 import { grouped, type MenuItem } from './types'
 
@@ -16,11 +17,11 @@ export interface PayloadExport {
 }
 
 export const PAYLOAD_EXPORTS: PayloadExport[] = [
-  { key: 'lines', label: 'Text, one per line',    format: 'txt', separator: 'newline' },
-  { key: 'comma', label: 'Text, comma separated', format: 'txt', separator: 'comma' },
-  { key: 'tab',   label: 'Text, tab separated',   format: 'txt', separator: 'tab' },
-  { key: 'json',  label: 'JSON (re-importable)',  format: 'json' },
-  { key: 'csv',   label: 'CSV with sources',      format: 'csv', separator: 'comma' },
+  { key: 'lines', get label() { return t('menus.payloads.exportLines') }, format: 'txt',  separator: 'newline' },
+  { key: 'comma', get label() { return t('menus.payloads.exportComma') }, format: 'txt',  separator: 'comma' },
+  { key: 'tab',   get label() { return t('menus.payloads.exportTab') },   format: 'txt',  separator: 'tab' },
+  { key: 'json',  get label() { return t('menus.payloads.exportJson') },  format: 'json' },
+  { key: 'csv',   get label() { return t('menus.payloads.exportCsv') },   format: 'csv',  separator: 'comma' },
 ]
 
 export type CollectionAction =
@@ -33,24 +34,24 @@ export type CollectionAction =
  */
 export function collectionMenu(collection: PayloadCollection, row: boolean): MenuItem<CollectionAction>[] {
   const duplicate: MenuItem<CollectionAction>[] = [
-    { id: 'dup:same', label: 'Next to this one' },
-    collection.scope === 'global' ? { id: 'dup:vault', label: 'Into this vault' } : { id: 'dup:global', label: 'Into the global library' },
+    { id: 'dup:same', label: t('menus.payloads.dupSame') },
+    collection.scope === 'global' ? { id: 'dup:vault', label: t('menus.payloads.dupVault') } : { id: 'dup:global', label: t('menus.payloads.dupGlobal') },
   ]
 
   return grouped<CollectionAction>(
     [
-      row && { id: 'open', label: 'Open', icon: 'payload', shortcut: '↵' },
-      row && { id: 'rename', label: 'Rename', icon: 'decoder', shortcut: 'F2', handoff: true },
-      { id: 'duplicate', label: 'Duplicate', icon: 'copy', children: duplicate },
-      { id: 'export', label: 'Export', icon: 'download', disabled: !collection.item_count, children: PAYLOAD_EXPORTS.map((item) => ({ id: `export:${item.key}` as const, label: item.label })) },
+      row && { id: 'open', label: t('menus.common.open'), icon: 'payload', shortcut: '↵' },
+      row && { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
+      { id: 'duplicate', label: t('menus.common.duplicate'), icon: 'copy', children: duplicate },
+      { id: 'export', label: t('menus.common.export'), icon: 'download', disabled: !collection.item_count, children: PAYLOAD_EXPORTS.map((item) => ({ id: `export:${item.key}` as const, label: item.label })) },
     ],
     [
-      { id: 'link', label: 'Copy link', icon: 'note' },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
     [
-      collection.archived ? { id: 'restore', label: 'Restore', icon: 'archive' } : { id: 'archive', label: 'Archive', icon: 'archive' },
-      { id: 'delete', label: 'Delete collection…', icon: 'trash', danger: true, shortcut: row ? 'Del' : undefined, handoff: true },
+      collection.archived ? { id: 'restore', label: t('menus.common.restore'), icon: 'archive' } : { id: 'archive', label: t('menus.common.archive'), icon: 'archive' },
+      { id: 'delete', label: t('menus.payloads.deleteColl'), icon: 'trash', danger: true, shortcut: row ? 'Del' : undefined, handoff: true },
     ],
   )
 }
@@ -74,17 +75,17 @@ export function payloadItemMenu(count: number, readonly: boolean): MenuItem<Payl
 
   return grouped<PayloadItemAction>(
     [
-      !readonly && { id: 'edit', label: 'Edit', icon: 'decoder', shortcut: 'Dbl', handoff: true },
-      { id: 'copy', label: several ? `Copy ${count.toLocaleString()} values` : 'Copy value', icon: 'copy' },
-      { id: 'all', label: 'Select all', icon: 'check', shortcut: 'Ctrl A' },
+      !readonly && { id: 'edit', label: t('menus.payloads.edit'), icon: 'decoder', shortcut: 'Dbl', handoff: true },
+      { id: 'copy', label: several ? tn('menus.payloads.copyValues', count) : t('menus.payloads.copyValue'), icon: 'copy' },
+      { id: 'all', label: t('menus.payloads.selectAll'), icon: 'check', shortcut: 'Ctrl A' },
     ],
     readonly ? [] : [
-      { id: 'trim', label: 'Trim whitespace', icon: 'decoder' },
-      { id: 'drop_empty', label: 'Drop empty values', icon: 'filter' },
-      { id: 'dedupe', label: 'Remove duplicates', icon: 'layers' },
+      { id: 'trim', label: t('menus.payloads.trim'), icon: 'decoder' },
+      { id: 'drop_empty', label: t('menus.payloads.dropEmpty'), icon: 'filter' },
+      { id: 'dedupe', label: t('menus.payloads.dedupe'), icon: 'layers' },
     ],
     readonly ? [] : [
-      { id: 'delete', label: several ? `Delete ${count.toLocaleString()} payloads` : 'Delete', icon: 'trash', danger: true, shortcut: 'Del' },
+      { id: 'delete', label: several ? tn('menus.payloads.deleteMany', count) : t('menus.payloads.delete'), icon: 'trash', danger: true, shortcut: 'Del' },
     ],
   )
 }

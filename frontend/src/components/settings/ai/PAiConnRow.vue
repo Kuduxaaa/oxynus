@@ -16,6 +16,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useConnectionRow } from '@/composables/useConnectionRow'
+import { t } from '@/i18n'
 import { relative } from '@/utils/connections/expiry'
 import { type ConnectionRow, KIND_LABELS } from '@/utils/connections/unified'
 import PAiRowMenu from './PAiRowMenu.vue'
@@ -32,7 +33,7 @@ const { items, dead, busy, confirming, question, verb, edit, run, finish } = use
 
 const element = ref<HTMLElement | null>(null)
 
-const active = computed<string>(() => props.row.lastActivity ? `Active ${relative(props.row.lastActivity)}` : 'No activity yet')
+const active = computed<string>(() => props.row.lastActivity ? t('ai.row.active', { when: relative(props.row.lastActivity) }) : t('ai.row.noActivity'))
 const tooltip = computed<string>(() => [props.row.client, props.row.detail, props.row.access, active.value].join('\n'))
 </script>
 
@@ -47,7 +48,7 @@ const tooltip = computed<string>(() => [props.row.client, props.row.detail, prop
           class="p-ai-row__main"
           :disabled="dead"
           :title="tooltip"
-          :aria-label="`Edit ${row.name}`"
+          :aria-label="t('ai.row.edit', { name: row.name })"
           @click="edit"
           @keydown="openContextMenu($event, element)"
         >
@@ -66,16 +67,16 @@ const tooltip = computed<string>(() => [props.row.client, props.row.detail, prop
 
         <div v-if="confirming" class="p-ai-row__confirm" role="alert">
           <span>{{ question }}</span>
-          <PButton variant="ghost" size="sm" @click="confirming = false">Keep</PButton>
+          <PButton variant="ghost" size="sm" @click="confirming = false">{{ t('common.actions.keep') }}</PButton>
           <PButton variant="secondary" size="sm" class="p-conn-danger" :disabled="busy" @click="finish">{{ verb }}</PButton>
         </div>
 
         <template v-else>
-          <code class="p-ai-chip" :title="row.kind === 'bridge' ? 'Token prefix' : 'Endpoint'">{{ row.detail }}</code>
+          <code class="p-ai-chip" :title="row.kind === 'bridge' ? t('ai.row.tokenPrefix') : t('ai.row.endpoint')">{{ row.detail }}</code>
 
           <DropdownMenu v-if="!dead">
             <DropdownMenuTrigger as-child>
-              <button type="button" class="p-ai-row__more" :aria-label="`Actions for ${row.name}`" :disabled="busy">
+              <button type="button" class="p-ai-row__more" :aria-label="t('ai.row.actions', { name: row.name })" :disabled="busy">
                 <PIcon name="more" :size="16" />
               </button>
             </DropdownMenuTrigger>

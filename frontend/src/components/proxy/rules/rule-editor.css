@@ -105,7 +105,7 @@
   height: 18px;
   flex-shrink: 0;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-5);
   transition: background-color var(--dur) var(--ease);
 }
 
@@ -120,7 +120,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
   transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 

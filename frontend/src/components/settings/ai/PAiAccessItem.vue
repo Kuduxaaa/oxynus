@@ -11,6 +11,7 @@ import { ref, toRef } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useConnectionRow } from '@/composables/useConnectionRow'
+import { t } from '@/i18n'
 import { type ConnectionRow, KIND_LABELS } from '@/utils/connections/unified'
 import PAiRowMenu from './PAiRowMenu.vue'
 import { openContextMenu } from './rowKeys'
@@ -63,7 +64,7 @@ defineExpose({ focus: () => element.value?.focus() })
     <div v-if="confirming" class="p-ai-access__confirm" role="alert">
       <span>{{ question }}</span>
       <div class="p-conn-actions">
-        <PButton variant="ghost" size="sm" @click="confirming = false">Keep</PButton>
+        <PButton variant="ghost" size="sm" @click="confirming = false">{{ t('common.actions.keep') }}</PButton>
         <PButton variant="secondary" size="sm" class="p-conn-danger" :disabled="busy" @click="finish">{{ verb }}</PButton>
       </div>
     </div>

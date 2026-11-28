@@ -12,6 +12,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { connectionsApi } from '@/api/resources'
 import { realtime } from '@/api/realtime'
+import { t } from '@/i18n'
 import type {
   AgentRead, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate,
 } from '@/api/connectionsTypes'
@@ -49,7 +50,7 @@ export const useConnectionsStore = defineStore('connections', () => {
       error.value = null
       loaded.value = true
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : 'Could not load connections'
+      error.value = failure instanceof Error ? failure.message : t('connections.store.loadFailed')
     } finally {
       loading.value = false
     }
@@ -92,7 +93,7 @@ export const useConnectionsStore = defineStore('connections', () => {
     const token = await connectionsApi.updateToken(id, input)
 
     await refresh()
-    ui.notify(`Saved ${token.name}`)
+    ui.notify(t('connections.store.saved', { name: token.name }))
 
     return token
   }
@@ -115,7 +116,7 @@ export const useConnectionsStore = defineStore('connections', () => {
     const token = await connectionsApi.revokeToken(id)
 
     await refresh()
-    ui.notify(`Revoked ${token.name}; its next request is refused`, 'neutral')
+    ui.notify(t('connections.store.revoked', { name: token.name }), 'neutral')
   }
 
   /**
@@ -133,7 +134,7 @@ export const useConnectionsStore = defineStore('connections', () => {
     const agent = await connectionsApi.disconnectAgent(id)
 
     await refresh()
-    ui.notify(`Disconnected ${agent.display_name}`, 'neutral')
+    ui.notify(t('connections.store.disconnected', { name: agent.display_name }), 'neutral')
   }
 
   for (const event of ['agent.token.updated', 'agent.token.revoked', 'agent.updated']) {

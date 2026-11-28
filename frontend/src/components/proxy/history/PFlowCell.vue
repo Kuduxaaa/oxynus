@@ -138,7 +138,7 @@ function statusClass(entry: ProxyEntry): string {
 
 .p-flows__star.is-on {
   opacity: 1;
-  color: #e6b450;
+  color: var(--star);
 }
 
 .p-flows__star.is-on :deep(path) {
@@ -208,28 +208,28 @@ function statusClass(entry: ProxyEntry): string {
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--m-other);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill-1);
 }
 
 .p-flows__method.tok-method-get {
   color: var(--m-get);
-  background: rgba(134, 199, 154, 0.1);
+  background: color-mix(in srgb, var(--m-get) 10%, transparent);
 }
 
 .p-flows__method.tok-method-post {
   color: var(--m-post);
-  background: rgba(228, 169, 87, 0.1);
+  background: color-mix(in srgb, var(--m-post) 10%, transparent);
 }
 
 .p-flows__method.tok-method-put,
 .p-flows__method.tok-method-patch {
   color: var(--m-put);
-  background: rgba(180, 165, 230, 0.1);
+  background: color-mix(in srgb, var(--m-put) 10%, transparent);
 }
 
 .p-flows__method.tok-method-delete {
   color: var(--m-delete);
-  background: rgba(240, 122, 102, 0.1);
+  background: color-mix(in srgb, var(--m-delete) 10%, transparent);
 }
 
 .p-flows__method.p-flows__ws {

@@ -1,0 +1,160 @@
+/**
+ * English: row menus (`utils/menus/*`). `common` holds the items every
+ * object kind shares; each kind keeps its own wording under its name.
+ */
+
+const menus = {
+  common: {
+    open:          'Open',
+    rename:        'Rename',
+    duplicate:     'Duplicate',
+    copyLink:      'Copy link',
+    attach:        'Attach to conversation',
+    openInBrowser: 'Open in browser',
+    archive:       'Archive',
+    restore:       'Restore',
+    pin:           'Pin',
+    unpin:         'Unpin',
+    delete:        'Delete…',
+    close:         'Close',
+    cancel:        'Cancel',
+    export:        'Export',
+  },
+
+  vault: {
+    openActive: 'Open (active vault)',
+    switchTo:   'Switch to this vault',
+    domain:     'Copy program domain',
+    program:    'Open program page',
+    delete:     'Delete vault…',
+  },
+
+  conversation: {
+    pauseSharing: 'Pause context sharing',
+    shareAgain:   'Share this view again',
+  },
+
+  target: {
+    scan:   'Run scan…',
+    rescan: 'Re-scan with last engines…',
+    copy:   'Copy identifier',
+  },
+
+  finding: {
+    status:   'Status',
+    severity: 'Severity',
+    retest:   'Re-test…',
+    url:      'Copy URL',
+  },
+
+  enums: {
+    new:            'New',
+    triaging:       'Triaging',
+    validated:      'Validated',
+    reported:       'Reported',
+    accepted:       'Accepted',
+    resolved:       'Resolved',
+    duplicate:      'Duplicate',
+    false_positive: 'False positive',
+    wont_fix:       'Won’t fix',
+    critical:       'Critical',
+    high:           'High',
+    medium:         'Medium',
+    low:            'Low',
+    info:           'Info',
+    queued:         'Queued',
+    running:        'Running',
+    completed:      'Completed',
+    paused:         'Paused',
+    failed:         'Failed',
+    cancelled:      'Cancelled',
+  },
+
+  payloads: {
+    dupSame:      'Next to this one',
+    dupVault:     'Into this vault',
+    dupGlobal:    'Into the global library',
+    deleteColl:   'Delete collection…',
+    edit:         'Edit',
+    copyValue:    'Copy value',
+    copyValues:   'Copy {count} value | Copy {count} values',
+    selectAll:    'Select all',
+    trim:         'Trim whitespace',
+    dropEmpty:    'Drop empty values',
+    dedupe:       'Remove duplicates',
+    delete:       'Delete',
+    deleteMany:   'Delete {count} payload | Delete {count} payloads',
+    exportLines:  'Text, one per line',
+    exportComma:  'Text, comma separated',
+    exportTab:    'Text, tab separated',
+    exportJson:   'JSON (re-importable)',
+    exportCsv:    'CSV with sources',
+  },
+
+  proxy: {
+    openSetup:   'Open to set up',
+    dupDraft:    'Duplicate as draft',
+    pause:       'Pause',
+    resume:      'Resume',
+    allHosts:    'Show all hosts',
+    onlyHost:    'Show only this host',
+    scanHost:    'Scan {host}…',
+    unscope:     'Remove from scope',
+    scope:       'Add to scope',
+    exclude:     'Exclude from scope',
+    copyHost:    'Copy host',
+    reopen:      'Reopen closed',
+    pinTop:      'Pin to top',
+    editNote:    'Edit note…',
+    pinTraffic:  'Pin to Traffic',
+  },
+
+  report: {
+    submit:     'Submit for review',
+    draft:      'Back to draft',
+    reopen:     'Reopen as draft',
+    export:     'Export technical view',
+    exclude:    'Exclude from the report',
+    include:    'Include in the report',
+    refresh:    'Refresh from the finding',
+    up:         'Move up',
+    down:       'Move down',
+    markdown:   'Markdown (.md)',
+    html:       'HTML page (.html)',
+    pdf:        'PDF (print dialog)',
+  },
+
+  scan: {
+    cancel: 'Cancel scan',
+    again:  'Run again…',
+    target: 'Show target',
+  },
+
+  signature: {
+    duplicate: 'Duplicate as custom',
+    disable:   'Disable',
+    enable:    'Enable',
+    copy:      'Copy signature id',
+  },
+
+  tag: {
+    history: 'Show in History',
+    colour:  'Colour',
+  },
+
+  colours: {
+    gray:   'Gray',
+    red:    'Red',
+    orange: 'Orange',
+    amber:  'Amber',
+    green:  'Green',
+    teal:   'Teal',
+    blue:   'Blue',
+    violet: 'Violet',
+    pink:   'Pink',
+  },
+}
+
+export type MenusMessages = typeof menus
+
+export default menus

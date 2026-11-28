@@ -115,7 +115,7 @@ async function enable(): Promise<void> {
 }
 
 .p-tls-global__button.is-danger {
-  color: #fff;
+  color: var(--on-solid);
   background: var(--danger-solid);
   box-shadow: none;
 }

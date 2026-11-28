@@ -2,15 +2,14 @@
  * Formatting helpers for raw values shown in the UI.
  */
 
+import { formatBytesCompact } from '@/i18n/format'
 import type { HttpMethod } from '@/types'
 
 /**
  * Render a byte count as a compact human-readable string ("523B", "12.3K", "4.2M").
  */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes}B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}K`
-  return `${(bytes / 1024 / 1024).toFixed(1)}M`
+  return formatBytesCompact(bytes)
 }
 
 /**

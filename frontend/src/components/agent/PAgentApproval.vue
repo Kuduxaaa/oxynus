@@ -10,6 +10,7 @@
 import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import type { Approval } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
 import { approvalCard, approvalChange } from '@/utils/agent/approvals'
 import { pretty, toolLabel } from '@/utils/agent/tools'
 import { maskText } from '@/utils/secrets'
@@ -39,9 +40,9 @@ function decide(decision: 'approve' | 'deny'): void {
 </script>
 
 <template>
-  <section v-if="card" class="p-turn p-approval" :class="{ 'is-pending': card.actionable }" role="group" :aria-label="`Approval request: ${title}`">
+  <section v-if="card" class="p-turn p-approval" :class="{ 'is-pending': card.actionable }" role="group" :aria-label="t('agent.approval.aria', { title })">
     <div class="p-approval__head">
-      <span class="p-approval__eyebrow">{{ card.actionable ? 'Approval needed' : card.stateLabel }}</span>
+      <span class="p-approval__eyebrow">{{ card.actionable ? t('agent.approval.needed') : card.stateLabel }}</span>
       <span v-if="card.expires" class="p-approval__expires">{{ card.expires }}</span>
     </div>
 
@@ -51,33 +52,33 @@ function decide(decision: 'approve' | 'deny'): void {
     </p>
 
     <template v-if="card.actionable">
-      <pre v-if="change.args" class="p-approval__change" aria-label="What will change">{{ maskText(pretty(change.args)) }}</pre>
+      <pre v-if="change.args" class="p-approval__change" :aria-label="t('agent.approval.changes')">{{ maskText(pretty(change.args)) }}</pre>
       <p v-else-if="change.text" class="p-approval__reason">{{ maskText(change.text) }}</p>
 
       <dl class="p-approval__facts">
         <template v-if="card.resources.length">
-          <dt>Touches</dt>
+          <dt>{{ t('agent.approval.touches') }}</dt>
           <dd><PAgentRefChip v-for="item in card.resources" :key="`${item.kind}:${item.id}`" :item="item" /></dd>
         </template>
         <template v-if="card.grant">
-          <dt>Grant</dt>
+          <dt>{{ t('agent.approval.grant') }}</dt>
           <dd>{{ card.grant }}</dd>
         </template>
         <template v-if="card.note">
-          <dt>Note</dt>
+          <dt>{{ t('agent.approval.note') }}</dt>
           <dd>{{ maskText(card.note) }}</dd>
         </template>
       </dl>
 
       <div class="p-approval__actions">
-        <PButton variant="accent" size="sm" :disabled="busy" @click="decide('approve')">Approve</PButton>
-        <PButton variant="ghost" size="sm" :disabled="busy" @click="decide('deny')">Deny</PButton>
+        <PButton variant="accent" size="sm" :disabled="busy" @click="decide('approve')">{{ t('agent.approval.approve') }}</PButton>
+        <PButton variant="ghost" size="sm" :disabled="busy" @click="decide('deny')">{{ t('agent.approval.deny') }}</PButton>
       </div>
     </template>
   </section>
 
-  <section v-else class="p-turn p-approval" role="group" aria-label="Approval request">
-    <div class="p-approval__head"><span class="p-approval__eyebrow">Approval request</span></div>
+  <section v-else class="p-turn p-approval" role="group" :aria-label="t('agent.approval.request')">
+    <div class="p-approval__head"><span class="p-approval__eyebrow">{{ t('agent.approval.request') }}</span></div>
     <p class="p-approval__reason">{{ maskText(fallback) }}</p>
   </section>
 </template>

@@ -5,6 +5,7 @@
  */
 
 import { onMounted } from 'vue'
+import { t } from '@/i18n'
 import { useRedactionStore } from '@/stores/redaction'
 import PSettingsAgents from './PSettingsAgents.vue'
 import PSettingsExports from './PSettingsExports.vue'
@@ -25,11 +26,11 @@ onMounted(() => {
   </template>
 
   <div v-else-if="redaction.loadError" class="p-settings-privacy__error">
-    Could not load the redaction policies: {{ redaction.loadError }}
-    <button type="button" @click="redaction.load()">Retry</button>
+    {{ t('settings.privacy.loadError', { error: redaction.loadError }) }}
+    <button type="button" @click="redaction.load()">{{ t('settings.privacy.retry') }}</button>
   </div>
 
-  <div v-else class="p-settings-privacy__loading" role="status" aria-busy="true" aria-label="Loading">
+  <div v-else class="p-settings-privacy__loading" role="status" aria-busy="true" :aria-label="t('settings.privacy.loading')">
     <span class="phantom-skeleton" aria-hidden="true" />
     <span class="phantom-skeleton" aria-hidden="true" />
   </div>

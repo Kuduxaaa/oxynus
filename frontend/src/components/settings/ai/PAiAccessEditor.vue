@@ -10,6 +10,7 @@
 import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import type { Grants, PermissionModel } from '@/api/connectionsTypes'
+import { t, tn } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
 import { useUiStore } from '@/stores/ui'
@@ -71,7 +72,7 @@ async function save(): Promise<void> {
   try {
     if (props.row.provider) {
       await providers.setGrants(props.row.provider.id, { grants: normalize(grants.value), auto_approve: autoApprove.value })
-      ui.notify(`Saved ${props.row.name}`)
+      ui.notify(t('ai.editor.saved', { name: props.row.name }))
     } else if (props.row.token) {
       await connections.update(props.row.token.id, { grants: normalize(grants.value) })
     }
@@ -95,30 +96,30 @@ async function makeGlobal(): Promise<void> {
 </script>
 
 <template>
-  <section class="p-ai-editor" :aria-label="`Permissions of ${row.name}`">
+  <section class="p-ai-editor" :aria-label="t('ai.editor.label', { name: row.name })">
     <header class="p-ai-editor__head">
       <div>
         <h3>{{ row.name }} <span class="p-ai-kind-badge" :data-kind="row.kind">{{ KIND_LABELS[row.kind] }}</span></h3>
         <p v-if="row.token && !row.token.all_vaults">
-          Limited to {{ row.token.vault_ids.length }} {{ row.token.vault_ids.length === 1 ? 'vault' : 'vaults' }} (set before AI access became global).
-          <button type="button" class="p-ai-link" @click="makeGlobal">Allow every vault</button>
+          {{ tn('ai.editor.limited', row.token.vault_ids.length) }}
+          <button type="button" class="p-ai-link" @click="makeGlobal">{{ t('ai.editor.allowAll') }}</button>
         </p>
-        <p v-else>Every vault, including vaults created later.{{ row.provider ? ' Approvals appear in the conversation.' : ' Changes close its open streams.' }}</p>
+        <p v-else>{{ row.provider ? t('ai.editor.everyProvider') : t('ai.editor.everyToken') }}</p>
       </div>
 
       <div class="p-conn-actions">
-        <PButton v-if="changed" variant="ghost" size="sm" @click="grants = normalize(stored); autoApprove = [...storedAuto]">Reset</PButton>
-        <PButton variant="accent" size="sm" :disabled="!changed || saving" @click="save">{{ saving ? 'Saving…' : 'Save' }}</PButton>
+        <PButton v-if="changed" variant="ghost" size="sm" @click="grants = normalize(stored); autoApprove = [...storedAuto]">{{ t('common.actions.reset') }}</PButton>
+        <PButton variant="accent" size="sm" :disabled="!changed || saving" @click="save">{{ saving ? t('common.states.saving') : t('common.actions.save') }}</PButton>
       </div>
     </header>
 
     <div class="p-ai-editor__part">
-      <h4 class="p-ai-label">Preset</h4>
+      <h4 class="p-ai-label">{{ t('ai.editor.preset') }}</h4>
       <PConnPresetPick v-model="grants" :presets="model.presets" />
     </div>
 
     <div class="p-ai-editor__part">
-      <h4 class="p-ai-label">Permissions</h4>
+      <h4 class="p-ai-label">{{ t('ai.editor.permissions') }}</h4>
       <PConnGrantMatrix v-model="grants" :applicable="applicable" />
     </div>
     <PAiAutoApprove v-if="row.provider" v-model="autoApprove" :grants="grants" />

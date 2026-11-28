@@ -105,7 +105,9 @@ describe('settings sections', () => {
     expect(placeOf({ section: 'ai', tab: 'access' })).toEqual({ section: 'ai', tab: 'access', add: null })
     expect(placeOf({ section: 'ai', tab: 'nope' }).tab).toBe('overview')
     expect(placeOf({ section: 'ai', new: 'bridge' }).add).toBe('bridge')
-    expect(SECTIONS.map((entry) => entry.key)).toEqual(['privacy', 'ai'])
+    expect(SECTIONS.map((entry) => entry.key)).toEqual(['privacy', 'appearance', 'ai'])
+    expect(placeOf({ section: 'appearance' }).section).toBe('appearance')
+    expect(queryOf('appearance')).toEqual({ section: 'appearance' })
   })
 
   it('sends the earlier Connections addresses to the tab that holds them', () => {

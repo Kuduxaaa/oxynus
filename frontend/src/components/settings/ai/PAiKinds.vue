@@ -7,36 +7,40 @@
  * Enter or a click picks one.
  */
 
+import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { IconName } from '@/components/icons/icon-paths'
+import { t } from '@/i18n'
 import './ai.css'
 
 interface Props {
   heading?: string
 }
 
-withDefaults(defineProps<Props>(), { heading: 'Two ways to bring AI into Phantom' })
+const props = defineProps<Props>()
 
 const emit = defineEmits<{ add: [kind: 'standard' | 'bridge'] }>()
 
-const KINDS: { key: 'standard' | 'bridge'; icon: IconName; title: string; line: string; examples: string; action: string }[] = [
+const title = computed<string>(() => props.heading ?? t('ai.kinds.heading'))
+
+const KINDS = computed<{ key: 'standard' | 'bridge'; icon: IconName; title: string; line: string; examples: string; action: string }[]>(() => [
   {
     key:      'standard',
     icon:     'cpu',
-    title:    'Standard AI',
-    line:     'Phantom talks to a model. You chat on the Agent page; the model works with Phantom\'s tools under the permissions you set.',
+    title:    t('ai.kinds.standard.title'),
+    line:     t('ai.kinds.standard.line'),
     examples: 'OpenAI · Anthropic · DeepSeek · Gemini · OpenAI-compatible · Ollama · LM Studio',
-    action:   'Add a model',
+    action:   t('ai.kinds.standard.action'),
   },
   {
     key:      'bridge',
     icon:     'plug',
-    title:    'Bridge',
-    line:     'An agent you already run connects to Phantom with a token and uses its tools from its own session.',
-    examples: 'Claude Code (live channel) · Codex · any MCP client',
-    action:   'Connect an agent',
+    title:    t('ai.kinds.bridge.title'),
+    line:     t('ai.kinds.bridge.line'),
+    examples: t('ai.kinds.bridge.examples'),
+    action:   t('ai.kinds.bridge.action'),
   },
-]
+])
 
 /**
  * Move focus to the other card with the arrow keys.
@@ -51,7 +55,7 @@ function move(event: KeyboardEvent): void {
 
 <template>
   <section class="p-ai-kinds" aria-labelledby="p-ai-kinds">
-    <h2 id="p-ai-kinds" class="p-ai-label">{{ heading }}</h2>
+    <h2 id="p-ai-kinds" class="p-ai-label">{{ title }}</h2>
 
     <div class="p-ai-kinds__grid" @keydown.right.prevent="move" @keydown.left.prevent="move" @keydown.down.prevent="move" @keydown.up.prevent="move">
       <button v-for="kind in KINDS" :key="kind.key" type="button" class="p-ai-kind" :data-kind="kind.key" @click="emit('add', kind.key)">

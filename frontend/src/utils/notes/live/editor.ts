@@ -5,18 +5,21 @@
  * Saving (Ctrl/Cmd+S) is handled by the page, so it works outside the
  * editor too. Other writers (the agent composer) add their own keys and
  * look through `extensions`, which come before the note's keys. An
- * agent's temporary highlight lives in `agentMark`.
+ * agent's temporary highlight lives in `agentMark`. The colour scheme
+ * follows the app theme while the editor lives.
  */
 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { Compartment, EditorSelection, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, keymap, placeholder as placeholderText } from '@codemirror/view'
+import { watch } from 'vue'
+import { useTheme } from '@/composables/useTheme'
 import { agentMark } from './agentMark'
 import { livePreview } from './decorate'
 import { languages, liveCodeHighlight } from './highlight'
 import { refLabels, setRefLabels, type RefLabels } from './refs'
-import { noteTheme, sourceTheme } from './theme'
+import { noteThemes, sourceTheme } from './theme'
 
 export type EditMode = 'live' | 'source'
 
@@ -102,6 +105,8 @@ function modeExtension(mode: EditMode): Extension {
  */
 export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions): NoteEditor {
   const modes = new Compartment()
+  const schemes = new Compartment()
+  const theme = useTheme().resolved
 
   const view = new EditorView({
     parent,
@@ -116,7 +121,7 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
         refLabels,
         agentMark,
         modes.of(modeExtension(options.mode)),
-        noteTheme,
+        schemes.of(noteThemes[theme.value]),
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ 'aria-label': options.label ?? 'Note text', spellcheck: 'true', autocapitalize: 'sentences' }),
         placeholderText(options.placeholder),
@@ -154,6 +159,8 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
     }),
   })
 
+  const stopScheme = watch(theme, (next) => view.dispatch({ effects: schemes.reconfigure(noteThemes[next]) }))
+
   return {
     view,
     setDoc(text) {
@@ -176,6 +183,7 @@ export function createNoteEditor(parent: HTMLElement, options: NoteEditorOptions
       view.dispatch({ effects: setRefLabels.of(labels) })
     },
     destroy() {
+      stopScheme()
       view.destroy()
     },
   }

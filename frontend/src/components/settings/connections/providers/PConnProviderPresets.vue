@@ -8,6 +8,8 @@
 
 import { computed } from 'vue'
 import type { ProviderPreset } from '@/api/providerTypes'
+import { t } from '@/i18n'
+import { providerHint } from '@/utils/connections/providers'
 import '../connections.css'
 import './providers.css'
 
@@ -20,13 +22,13 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ pick: [preset: ProviderPreset] }>()
 
 const groups = computed(() => [
-  { title: 'Cloud', items: props.presets.filter((item) => item.mode === 'remote') },
-  { title: 'On this machine or network', items: props.presets.filter((item) => item.mode === 'local') },
+  { key: 'remote', title: t('connections.providers.presets.cloud'), items: props.presets.filter((item) => item.mode === 'remote') },
+  { key: 'local',  title: t('connections.providers.presets.local'), items: props.presets.filter((item) => item.mode === 'local') },
 ])
 </script>
 
 <template>
-  <section v-for="group in groups" :key="group.title" class="p-composer-section">
+  <section v-for="group in groups" :key="group.key" class="p-composer-section">
     <header class="p-composer-section__head">
       <h3 class="p-composer-section__title">{{ group.title }}</h3>
     </header>
@@ -36,10 +38,10 @@ const groups = computed(() => [
         <span class="p-prov-preset__mark" aria-hidden="true">{{ item.label.slice(0, 1) }}</span>
         <span class="p-prov-preset__text">
           <strong>{{ item.label }}</strong>
-          <span>{{ item.hint }}</span>
-          <code>{{ item.base_url === 'https://' ? 'your endpoint' : item.base_url }}</code>
+          <span>{{ providerHint(item) }}</span>
+          <code>{{ item.base_url === 'https://' ? t('connections.providers.presets.yourEndpoint') : item.base_url }}</code>
         </span>
-        <span class="p-prov-badge" :class="`is-${item.mode}`">{{ item.mode }}</span>
+        <span class="p-prov-badge" :class="`is-${item.mode}`">{{ t(`connections.providers.modes.${item.mode}`) }}</span>
       </button>
     </div>
   </section>

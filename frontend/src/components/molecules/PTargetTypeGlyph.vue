@@ -19,9 +19,9 @@ interface TypeConfig {
 }
 
 const TYPE_MAP: Partial<Record<TargetType, TypeConfig>> = {
-  WEB: { icon: 'globe', color: '#5b8def' },
-  API: { icon: 'layers', color: '#e0b03d' },
-  MOBILE: { icon: 'target', color: '#b48aff' },
+  WEB: { icon: 'globe', color: 'var(--glyph-web)' },
+  API: { icon: 'layers', color: 'var(--glyph-api)' },
+  MOBILE: { icon: 'target', color: 'var(--glyph-mobile)' },
 }
 
 const config = computed<TypeConfig>(

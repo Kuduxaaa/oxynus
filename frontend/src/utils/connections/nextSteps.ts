@@ -5,11 +5,13 @@
  * says so, then anything that needs attention now (approvals waiting, a
  * provider whose last test failed, a Bridge token nobody connected with
  * yet). An open step offers the action that completes it; a done step
- * offers a quiet follow-up. Pure, so the order and wording are tested.
+ * offers a quiet follow-up. Pure, so the order and wording are tested;
+ * the wording follows the interface language.
  */
 
 import type { TokenRead } from '@/api/connectionsTypes'
 import type { Provider } from '@/api/providerTypes'
+import { t, tn } from '@/i18n'
 
 export type StepAction = 'mcp' | 'standard' | 'bridge' | 'approvals' | 'test' | 'connections'
 
@@ -33,23 +35,16 @@ export interface OverviewState {
 }
 
 /**
- * A count with its noun, singular or plural.
- */
-function count(value: number, one: string, many: string): string {
-  return `${value} ${value === 1 ? one : many}`
-}
-
-/**
  * The MCP server step: done while it is on.
  */
 function mcpStep(state: OverviewState): NextStep {
   return {
     key:    'mcp',
-    title:  state.mcpOn ? 'MCP server is on' : 'Turn the MCP server on',
-    text:   state.mcpOn ? 'Agents with a token can reach Phantom. Turn it off to cut every agent at once.' : 'While it is off every external agent is refused and its open streams are closed.',
+    title:  state.mcpOn ? t('connections.overview.steps.mcpOn') : t('connections.overview.steps.mcpOff'),
+    text:   state.mcpOn ? t('connections.overview.steps.mcpOnText') : t('connections.overview.steps.mcpOffText'),
     done:   state.mcpOn,
     action: 'mcp',
-    label:  state.mcpOn ? 'Turn off' : 'Turn on',
+    label:  state.mcpOn ? t('connections.overview.steps.turnOff') : t('connections.overview.steps.turnOn'),
   }
 }
 
@@ -63,32 +58,32 @@ function standardStep(state: OverviewState): NextStep {
   if (enabled) {
     return {
       key:    'standard',
-      title:  `${count(enabled, 'model provider', 'model providers')} ready`,
-      text:   'Chat with them from the Agent page. Add OpenAI, Anthropic, DeepSeek, Gemini, Ollama or any compatible endpoint.',
+      title:  tn('connections.overview.steps.providersReady', enabled),
+      text:   t('connections.overview.steps.providersText'),
       done:   true,
       action: 'standard',
-      label:  'Add another',
+      label:  t('connections.overview.steps.addAnother'),
     }
   }
 
   if (state.providers.length) {
     return {
       key:    'standard',
-      title:  'Enable a model provider',
-      text:   `${count(state.providers.length, 'provider is', 'providers are')} set up but disabled. Enable one to chat from the Agent page.`,
+      title:  t('connections.overview.steps.enableProvider'),
+      text:   tn('connections.overview.steps.enableText', state.providers.length),
       done:   false,
       action: 'connections',
-      label:  'Show connections',
+      label:  t('connections.overview.steps.showConnections'),
     }
   }
 
   return {
     key:    'standard',
-    title:  'Add a model to chat with',
-    text:   'Standard AI: Phantom calls OpenAI, Anthropic, DeepSeek, Gemini, Ollama, LM Studio or any compatible endpoint.',
+    title:  t('connections.overview.steps.addModelTitle'),
+    text:   t('connections.overview.steps.addModelText'),
     done:   false,
     action: 'standard',
-    label:  'Add model',
+    label:  t('connections.overview.steps.addModel'),
   }
 }
 
@@ -102,21 +97,21 @@ function bridgeStep(state: OverviewState): NextStep {
   if (state.bridgeOnline) {
     return {
       key:    'bridge',
-      title:  `${count(state.bridgeOnline, 'external agent', 'external agents')} connected`,
-      text:   'Claude Code, Codex or any MCP client works with Phantom through its token and grants.',
+      title:  tn('connections.overview.steps.agentsOnline', state.bridgeOnline),
+      text:   t('connections.overview.steps.agentsText'),
       done:   true,
       action: 'bridge',
-      label:  'Add another',
+      label:  t('connections.overview.steps.addAnother'),
     }
   }
 
   return {
     key:    'bridge',
-    title:  'Connect an external agent',
-    text:   live ? `No agent is connected right now. Start the client that holds ${live === 1 ? 'your token' : `one of your ${live} tokens`}, or connect a new one.` : 'Bridge: Claude Code, Codex or any MCP client connects with a token and works with Phantom.',
+    title:  t('connections.overview.steps.connectTitle'),
+    text:   live ? (live === 1 ? t('connections.overview.steps.waitingOne') : tn('connections.overview.steps.waitingMany', live)) : t('connections.overview.steps.bridgeText'),
     done:   false,
     action: 'bridge',
-    label:  'Connect',
+    label:  t('connections.overview.steps.connect'),
   }
 }
 
@@ -136,22 +131,22 @@ export function attentionSteps(state: OverviewState): NextStep[] {
   if (state.approvals > 0) {
     steps.push({
       key:    'approvals',
-      title:  `${state.approvals} ${state.approvals === 1 ? 'call waits' : 'calls wait'} for your approval`,
-      text:   'An agent asked to do something beyond reading. Approve or deny it in the conversation.',
+      title:  tn('connections.overview.steps.approvals', state.approvals),
+      text:   t('connections.overview.steps.approvalsText'),
       done:   false,
       action: 'approvals',
-      label:  'Review',
+      label:  t('connections.overview.steps.review'),
     })
   }
 
   for (const provider of state.providers.filter((item) => item.enabled && item.last_test.ok === false)) {
     steps.push({
       key:      `test:${provider.id}`,
-      title:    `${provider.display_name} failed its last test`,
-      text:     provider.last_test.message ?? 'Check the key and the address, then test again.',
+      title:    t('connections.overview.steps.testFailed', { name: provider.display_name }),
+      text:     provider.last_test.message ?? t('connections.overview.steps.testFailedText'),
       done:     false,
       action:   'test',
-      label:    'Test again',
+      label:    t('connections.overview.steps.testAgain'),
       targetId: provider.id,
     })
   }
@@ -159,11 +154,11 @@ export function attentionSteps(state: OverviewState): NextStep[] {
   for (const token of state.waiting) {
     steps.push({
       key:    `waiting:${token.id}`,
-      title:  `${token.name} has not connected yet`,
-      text:   'Run the commands shown when it was created. Lost them? Rotate the token from its row to get new ones.',
+      title:  t('connections.overview.steps.notConnected', { name: token.name }),
+      text:   t('connections.overview.steps.notConnectedText'),
       done:   false,
       action: 'connections',
-      label:  'Show connections',
+      label:  t('connections.overview.steps.showConnections'),
     })
   }
 

@@ -136,7 +136,7 @@ function openTag(event: Event, tag: Tag): void {
 }
 
 .p-objannot__star.is-on {
-  color: #e6b450;
+  color: var(--star);
 }
 
 .p-objannot__star.is-on :deep(path) {

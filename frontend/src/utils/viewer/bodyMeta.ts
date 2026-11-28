@@ -5,6 +5,7 @@
  */
 
 import type { MessageBody } from '@/api/types'
+import { formatBytes as formatSize } from '@/i18n/format'
 
 export interface BodyMeta {
   contentType: string
@@ -17,11 +18,7 @@ export interface BodyMeta {
  * Human byte size: "312 B", "12.4 KB", "3.1 MB".
  */
 export function formatBytes(size: number): string {
-  if (size < 1024) {
-    return `${size} B`
-  }
-
-  return size < 1048576 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1048576).toFixed(1)} MB`
+  return formatSize(size)
 }
 
 /**

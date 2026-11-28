@@ -8,6 +8,8 @@
 
 import type { Grants } from '@/api/connectionsTypes'
 import type { LastTest, Provider, ProviderPreset } from '@/api/providerTypes'
+import { t } from '@/i18n'
+import { formatFixed } from '@/i18n/format'
 
 export interface Endpoint {
   scheme: string
@@ -33,15 +35,31 @@ export interface ProviderDraft {
 
 const DEFAULT_PORTS: Record<string, number> = { 'http:': 80, 'https:': 443 }
 
-const TEST_TEXT: Record<string, string> = {
-  auth:             'The provider refused the credential',
-  rate_limit:       'Rate limited by the provider',
-  unavailable:      'Could not reach the provider',
-  invalid_model:    'Unknown model',
-  context_exceeded: 'Context exceeded',
-  interrupted:      'The connection was interrupted',
-  bad_request:      'The provider refused the request',
-  egress_refused:   'Blocked by the egress guard',
+const TEST_CODES = ['auth', 'rate_limit', 'unavailable', 'invalid_model', 'context_exceeded', 'interrupted', 'bad_request', 'egress_refused'] as const
+
+type TestCode = (typeof TEST_CODES)[number]
+
+const PRESET_KINDS = ['openai', 'anthropic', 'deepseek', 'gemini', 'openai_compatible', 'ollama', 'lmstudio'] as const
+
+type PresetKind = (typeof PRESET_KINDS)[number]
+
+/**
+ * The words for a failure code, or null when the code is not known.
+ */
+function testText(code: string | null | undefined): string | null {
+  return (TEST_CODES as readonly string[]).includes(code ?? '') ? t(`connections.providers.test.${code as TestCode}`) : null
+}
+
+/**
+ * The one-line hint of a provider preset in the active language; the
+ * backend's text for a kind this interface does not know.
+ */
+export function providerHint(preset: ProviderPreset | null | undefined): string {
+  if (!preset) {
+    return ''
+  }
+
+  return (PRESET_KINDS as readonly string[]).includes(preset.kind) ? t(`connections.providers.presets.hints.${preset.kind as PresetKind}`) : preset.hint
 }
 
 /**
@@ -125,23 +143,23 @@ export function draftProblem(draft: ProviderDraft, confirmed: boolean, needsSecr
   const endpoint = endpointOf(draft.baseUrl)
 
   if (!draft.displayName.trim()) {
-    return 'Name the provider'
+    return t('connections.providers.problems.name')
   }
 
   if (!endpoint) {
-    return 'Enter a full http(s) base URL'
+    return t('connections.providers.problems.baseUrl')
   }
 
   if (draft.mode === 'remote' && endpoint.scheme !== 'https') {
-    return 'Remote providers use https'
+    return t('connections.providers.problems.https')
   }
 
   if (draft.mode === 'local' && !confirmed) {
-    return `Confirm ${endpoint.host}:${endpoint.port}`
+    return t('connections.providers.problems.confirm', { host: endpoint.host, port: endpoint.port })
   }
 
   if (needsSecret && !editing && !draft.secret.trim()) {
-    return 'Paste the API key'
+    return t('connections.providers.problems.key')
   }
 
   return null
@@ -152,21 +170,21 @@ export function draftProblem(draft: ProviderDraft, confirmed: boolean, needsSecr
  */
 export function testLine(test: LastTest): { text: string; tone: 'ok' | 'fail' | 'idle' } {
   if (test.ok === null || test.ok === undefined) {
-    return { text: 'Not tested yet', tone: 'idle' }
+    return { text: t('connections.providers.test.notTested'), tone: 'idle' }
   }
 
   if (test.ok) {
-    return { text: 'Connected', tone: 'ok' }
+    return { text: t('connections.providers.test.connected'), tone: 'ok' }
   }
 
-  return { text: TEST_TEXT[test.code ?? ''] ?? 'Test failed', tone: 'fail' }
+  return { text: testText(test.code) ?? t('connections.providers.test.failed'), tone: 'fail' }
 }
 
 /**
  * A friendly reason for a failure code.
  */
 export function failureText(code: string | null): string {
-  return TEST_TEXT[code ?? ''] ?? 'Test failed'
+  return testText(code) ?? t('connections.providers.test.failed')
 }
 
 /**
@@ -174,10 +192,10 @@ export function failureText(code: string | null): string {
  */
 export function formatTokens(value: number): string {
   if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1)}M`
+    return t('connections.providers.format.millions', { n: formatFixed(value / 1_000_000) })
   }
 
-  return value >= 10_000 ? `${(value / 1000).toFixed(1)}k` : String(value)
+  return value >= 10_000 ? t('connections.providers.format.thousands', { n: formatFixed(value / 1000) }) : String(value)
 }
 
 /**
@@ -188,7 +206,7 @@ export function formatEstimate(value: number | null): string {
     return '—'
   }
 
-  return value < 0.01 ? `≈ $${value.toFixed(4)}` : `≈ $${value.toFixed(2)}`
+  return t('connections.providers.format.estimate', { n: formatFixed(value, value < 0.01 ? 4 : 2) })
 }
 
 /**

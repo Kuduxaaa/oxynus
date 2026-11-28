@@ -127,7 +127,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 }
 
 .p-delete__go {
-  color: #fff;
+  color: var(--on-solid);
   background: var(--danger-solid);
 }
 

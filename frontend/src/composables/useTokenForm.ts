@@ -11,6 +11,7 @@
 
 import { computed, ref } from 'vue'
 import type { Grants, PermissionModel, TokenCreate, TokenRead, TokenUpdate } from '@/api/connectionsTypes'
+import { t } from '@/i18n'
 import { normalize } from '@/utils/connections/grants'
 import { type ExpiryChoice, expiryFor } from '@/utils/connections/expiry'
 
@@ -37,11 +38,11 @@ export function useTokenForm() {
 
   const problem = computed<string | null>(() => {
     if (!name.value.trim()) {
-      return 'Name the connection so you recognise it later'
+      return t('ai.flow.nameRequired')
     }
 
     if (expiresAt.value === undefined) {
-      return 'Choose a future expiry date'
+      return t('ai.flow.futureExpiry')
     }
 
     return null

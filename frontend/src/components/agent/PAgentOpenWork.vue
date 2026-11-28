@@ -9,6 +9,7 @@
 import { computed } from 'vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import PRunningPulse from '@/components/atoms/PRunningPulse.vue'
+import { t, tn } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentWorkStore } from '@/stores/agentWork'
 import { taskLine } from '@/utils/agent/activity'
@@ -25,16 +26,16 @@ const count = computed<number>(() => open.value.length + waiting.value.length)
 <template>
   <Popover v-if="conversations.activeId !== null && count">
     <PopoverTrigger as-child>
-      <button type="button" class="p-open-work" :aria-label="`${count} open: tasks and approvals`">
+      <button type="button" class="p-open-work" :aria-label="tn('agent.openWork.aria', count)">
         <PRunningPulse />
-        {{ count }} open
+        {{ tn('agent.openWork.count', count) }}
       </button>
     </PopoverTrigger>
 
     <PopoverContent align="end" class="p-open-work__pop w-80">
-      <h3>Open work</h3>
+      <h3>{{ t('agent.openWork.title') }}</h3>
       <ul>
-        <li v-for="item in waiting" :key="`a${item.id}`" class="is-approval">Approval: {{ maskText(item.operation) }}</li>
+        <li v-for="item in waiting" :key="`a${item.id}`" class="is-approval">{{ t('agent.openWork.approval', { operation: maskText(item.operation) }) }}</li>
         <li v-for="task in open" :key="task.id">{{ maskText(task.action) }} · {{ taskLine(task) }}</li>
       </ul>
     </PopoverContent>

@@ -8,6 +8,7 @@
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { t } from '@/i18n'
 
 interface Props {
   compact?: boolean
@@ -23,19 +24,19 @@ const router = useRouter()
 <template>
   <section class="p-agent-empty" :class="{ 'is-compact': compact }">
     <PIcon name="agent" :size="compact ? 22 : 28" class="p-agent-empty__icon" />
-    <h2>No agent works in this vault yet</h2>
-    <p>An agent talks with you here, sees what you are looking at by reference and acts through the same services you use, within the grants you give it.</p>
+    <h2>{{ t('agent.empty.title') }}</h2>
+    <p>{{ t('agent.empty.body') }}</p>
 
     <ol class="p-agent-empty__ways">
       <li>
-        <strong>Connect an external agent</strong>
-        <span>Create a token with the Bridge grants in Settings → Connections, then point your agent (Claude Code, Codex, your own client) at Phantom.</span>
-        <PButton variant="accent" size="sm" @click="router.push({ path: '/settings', query: { section: 'tokens', new: '1' } })">Create a token</PButton>
+        <strong>{{ t('agent.empty.connect') }}</strong>
+        <span>{{ t('agent.empty.connectBody') }}</span>
+        <PButton variant="accent" size="sm" @click="router.push({ path: '/settings', query: { section: 'tokens', new: '1' } })">{{ t('agent.empty.createToken') }}</PButton>
       </li>
       <li class="is-later">
-        <strong>Add a model provider</strong>
-        <span>Talking to a model directly from Phantom comes in a later phase.</span>
-        <PButton variant="ghost" size="sm" @click="router.push({ path: '/settings', query: { section: 'providers' } })">Read more</PButton>
+        <strong>{{ t('agent.empty.provider') }}</strong>
+        <span>{{ t('agent.empty.providerBody') }}</span>
+        <PButton variant="ghost" size="sm" @click="router.push({ path: '/settings', query: { section: 'providers' } })">{{ t('agent.empty.readMore') }}</PButton>
       </li>
     </ol>
   </section>

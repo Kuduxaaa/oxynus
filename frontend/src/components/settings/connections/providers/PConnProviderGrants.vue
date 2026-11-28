@@ -10,6 +10,7 @@
 import { computed } from 'vue'
 import type { PermissionModel } from '@/api/connectionsTypes'
 import type { ProviderForm } from '@/composables/useProviderForm'
+import { t } from '@/i18n'
 import PAiAutoApprove from '../../ai/PAiAutoApprove.vue'
 import PConnGrantMatrix from '../PConnGrantMatrix.vue'
 import PConnPresetPick from '../PConnPresetPick.vue'
@@ -33,8 +34,8 @@ const applicable = computed(() => {
 <template>
   <section class="p-composer-section">
     <header class="p-composer-section__head">
-      <h3 class="p-composer-section__title">Permissions</h3>
-      <p class="p-composer-section__hint">The functions the model can call are Phantom's own capabilities, limited to these grants. In a conversation it works in that conversation's vault, and may create new vaults when granted. Read only is the default.</p>
+      <h3 class="p-composer-section__title">{{ t('connections.providers.grants.title') }}</h3>
+      <p class="p-composer-section__hint">{{ t('connections.providers.grants.hint') }}</p>
     </header>
 
     <PConnPresetPick v-model="form.grants.value" :presets="model.presets" />

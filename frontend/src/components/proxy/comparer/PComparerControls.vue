@@ -176,7 +176,7 @@ const reveal = defineModel<boolean>('reveal', { required: true })
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--fill-4);
   font-size: 11px;
   display: inline-flex;
   align-items: center;

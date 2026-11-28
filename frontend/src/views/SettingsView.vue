@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Workstation settings that are not tied to one module, chosen with
- * `?section=`: Privacy (what leaves the screen of captured secrets) and
+ * `?section=`: Privacy (what leaves the screen of captured secrets),
+ * Appearance (theme and language, kept on this device) and
  * AI & Agents (every model provider and external agent, their access
  * and activity, in one module with its own tabs). Proxy listener and
  * TLS settings stay in the Proxy module; the sidebar links there.
@@ -16,8 +17,10 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PNavRow from '@/components/molecules/PNavRow.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import PSettingsAppearance from '@/components/settings/PSettingsAppearance.vue'
 import PSettingsPrivacy from '@/components/settings/PSettingsPrivacy.vue'
 import PAiModule from '@/components/settings/ai/PAiModule.vue'
+import { t } from '@/i18n'
 import { type AiTab, SECTIONS, type SettingsSection, isLegacy, placeOf, queryOf } from '@/utils/settingsSections'
 
 const route = useRoute()
@@ -26,8 +29,8 @@ const router = useRouter()
 const place = computed(() => placeOf(route.query))
 
 const GROUPS = [
-  { key: 'General', label: 'General' },
-  { key: 'AI', label: 'Intelligence' },
+  { key: 'General', get label() { return t('settings.groups.general') } },
+  { key: 'AI',      get label() { return t('settings.groups.ai') } },
 ] as const
 
 /**
@@ -54,8 +57,8 @@ watch(() => route.query, (query) => {
 </script>
 
 <template>
-  <PSecondaryNav title="Settings" footer="Saved on the backend">
-    <nav class="p-settings-nav" aria-label="Settings sections">
+  <PSecondaryNav :title="t('settings.title')" :footer="t('settings.footer')">
+    <nav class="p-settings-nav" :aria-label="t('settings.nav')">
       <template v-for="group in GROUPS" :key="group.key">
         <h3 class="p-settings-nav__group">{{ group.label }}</h3>
 
@@ -73,8 +76,8 @@ watch(() => route.query, (query) => {
 
         <PNavRow
           v-if="group.key === 'General'"
-          label="Proxy & TLS"
-          sub="Listener, CA, upstream · in Proxy"
+          :label="t('settings.sections.proxy')"
+          :sub="t('settings.sections.proxySub')"
           @click="router.push({ path: '/proxy', query: { tool: 'settings' } })"
         >
           <template #leading><PIcon name="proxy" :size="15" /></template>
@@ -88,13 +91,26 @@ watch(() => route.query, (query) => {
     <div v-if="place.section === 'privacy'" class="p-page p-settings-page">
       <header class="p-page__head p-page__head--rule">
         <div class="p-settings-head">
-          <h1>Privacy</h1>
-          <p>Phantom masks captured credentials on screen. Here you decide what AI agents, downloads and exports receive.</p>
+          <h1>{{ t('settings.privacy.title') }}</h1>
+          <p>{{ t('settings.privacy.lead') }}</p>
         </div>
       </header>
 
       <div class="p-page__body">
         <PSettingsPrivacy />
+      </div>
+    </div>
+
+    <div v-else-if="place.section === 'appearance'" class="p-page p-settings-page">
+      <header class="p-page__head p-page__head--rule">
+        <div class="p-settings-head">
+          <h1>{{ t('settings.appearance.title') }}</h1>
+          <p>{{ t('settings.appearance.lead') }}</p>
+        </div>
+      </header>
+
+      <div class="p-page__body">
+        <PSettingsAppearance />
       </div>
     </div>
 

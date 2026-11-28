@@ -7,6 +7,7 @@
  */
 
 import { API_BASE } from '@/api/http'
+import { formatBytes } from '@/i18n/format'
 import type { PayloadFormat, PayloadSeparator, PayloadSelection } from '@/api/payloadTypes'
 
 export const SEPARATORS: { value: PayloadSeparator; label: string; hint: string }[] = [
@@ -156,11 +157,7 @@ export function hasMaskedSecret(text: string): boolean {
  * Human-readable byte size.
  */
 export function formatSize(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`
-  }
-
-  return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  return formatBytes(bytes)
 }
 
 /**

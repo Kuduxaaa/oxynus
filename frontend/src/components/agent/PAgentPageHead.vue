@@ -14,7 +14,8 @@ import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import PAgentNavigateSwitch from '@/components/uicontrol/PAgentNavigateSwitch.vue'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
-import { protocolLimits, useAgentRosterStore } from '@/stores/agentRoster'
+import { t } from '@/i18n'
+import { protocolLimits, statusLabel, useAgentRosterStore } from '@/stores/agentRoster'
 import { conversationMenu, type ConversationAction } from '@/utils/menus/conversation'
 import PAgentOpenWork from './PAgentOpenWork.vue'
 import PAgentSees from './PAgentSees.vue'
@@ -28,7 +29,7 @@ const name = ref<string>('')
 const field = ref<HTMLInputElement | null>(null)
 
 const agent = computed(() => roster.byId(conversations.agentId))
-const title = computed<string>(() => conversations.active?.title ?? 'New conversation')
+const title = computed<string>(() => conversations.active?.title ?? t('agent.conversation.untitled'))
 const tone = computed<string>(() => (agent.value?.status === 'connected' ? 'is-on' : ['connecting', 'degraded'].includes(agent.value?.status ?? '') ? 'is-warn' : 'is-off'))
 
 /**
@@ -75,7 +76,7 @@ function run(action: ConversationAction): void {
       ref="field"
       v-model="name"
       class="p-agent-head__rename"
-      aria-label="Conversation title"
+      :aria-label="t('agent.conversation.titleField')"
       maxlength="200"
       @keydown.enter.prevent="commit"
       @keydown.esc.prevent="editing = false"
@@ -86,7 +87,7 @@ function run(action: ConversationAction): void {
     <PAgentSees inline hide-self class="p-agent-head__sees">
       <template #lead>
         <PAgentOpenWork />
-        <span v-if="agent" class="p-agent-head__agent" :title="`${agent.display_name} · ${agent.status} · ${protocolLimits(agent)}`">
+        <span v-if="agent" class="p-agent-head__agent" :title="t('agent.head.agentTitle', { name: agent.display_name, status: statusLabel(agent.status), limits: protocolLimits(agent) })">
           <span class="p-agent-head__dot" :class="tone" />
           <span class="p-agent-head__name">{{ agent.display_name }}</span>
         </span>
@@ -97,7 +98,7 @@ function run(action: ConversationAction): void {
 
     <DropdownMenu v-if="conversations.active">
       <DropdownMenuTrigger as-child>
-        <button type="button" class="p-agent-head__more" aria-label="Conversation actions" title="Conversation actions">
+        <button type="button" class="p-agent-head__more" :aria-label="t('agent.conversation.actions')" :title="t('agent.conversation.actions')">
           <PIcon name="more" :size="15" />
         </button>
       </DropdownMenuTrigger>

@@ -5,6 +5,7 @@
  * URL, attach it, and delete (asked in the row).
  */
 
+import { i18n, type MessageKey, t } from '@/i18n'
 import type { Finding, FindingStatus, Severity } from '@/types'
 import { grouped, type MenuItem } from './types'
 
@@ -19,37 +20,44 @@ export type FindingAction =
   | `status:${FindingStatus}` | `severity:${Severity}`
 
 /**
- * "FALSE_POSITIVE" as "False positive".
+ * "FALSE_POSITIVE" as "False positive", in the interface language for
+ * the finding statuses and severities; any other value sentence-cased.
  */
 export function enumLabel(value: string): string {
+  const key = `menus.enums.${value.toLowerCase()}`
+
+  if (i18n.global.te(key, 'en')) {
+    return t(key as MessageKey)
+  }
+
   const words = value.toLowerCase().replace(/_/g, ' ')
 
-  return words === 'wont fix' ? 'Won’t fix' : words.charAt(0).toUpperCase() + words.slice(1)
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function findingMenu(finding: Finding): MenuItem<FindingAction>[] {
   return grouped<FindingAction>(
-    [{ id: 'open', label: 'Open', icon: 'finding', shortcut: '↵' }],
+    [{ id: 'open', label: t('menus.common.open'), icon: 'finding', shortcut: '↵' }],
     [
       {
         id:       'status',
-        label:    'Status',
+        label:    t('menus.finding.status'),
         icon:     'check',
         children: FINDING_STATUSES.map((status) => ({ id: `status:${status}` as const, label: enumLabel(status), checked: finding.status === status })),
       },
       {
         id:       'severity',
-        label:    'Severity',
+        label:    t('menus.finding.severity'),
         icon:     'shield',
         children: SEVERITIES.map((severity) => ({ id: `severity:${severity}` as const, label: enumLabel(severity), checked: finding.severity === severity })),
       },
-      { id: 'retest', label: 'Re-test…', icon: 'refresh', handoff: true },
+      { id: 'retest', label: t('menus.finding.retest'), icon: 'refresh', handoff: true },
     ],
     [
-      { id: 'link', label: 'Copy link', icon: 'note' },
-      Boolean(finding.affected_url) && { id: 'url', label: 'Copy URL', icon: 'copy' },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
+      Boolean(finding.affected_url) && { id: 'url', label: t('menus.finding.url'), icon: 'copy' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
-    [{ id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+    [{ id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }

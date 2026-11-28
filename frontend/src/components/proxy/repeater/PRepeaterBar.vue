@@ -105,7 +105,7 @@ function errorOf(id: number): string | null {
   margin-left: 4px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--shade-1);
   font-family: var(--font-sans);
   font-size: 10.5px;
   font-weight: 500;

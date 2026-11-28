@@ -23,7 +23,7 @@
   background: var(--surface);
   box-shadow:
     0 0 0 1px var(--edge),
-    0 24px 60px rgba(0, 0, 0, 0.5);
+    0 24px 60px var(--shade-5);
   overflow: hidden;
   animation: p-sheet-in var(--dur-slow) var(--ease-out);
 }

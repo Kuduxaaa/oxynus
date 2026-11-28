@@ -7,6 +7,7 @@
  */
 
 import { onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 
 interface Props {
   message: string
@@ -16,7 +17,7 @@ interface Props {
 }
 
 withDefaults(defineProps<Props>(), {
-  action: 'Delete',
+  action: () => t('common.actions.delete'),
   busy:   false,
   height: 32,
 })
@@ -34,7 +35,7 @@ onMounted(() => keep.value?.focus())
 <template>
   <div class="p-row-confirm" role="group" :aria-label="message" :style="{ minHeight: `${height}px` }" @keydown.esc.stop.prevent="emit('keep')" @click.stop>
     <span :title="message">{{ message }}</span>
-    <button ref="keep" type="button" :disabled="busy" @click="emit('keep')">Keep</button>
+    <button ref="keep" type="button" :disabled="busy" @click="emit('keep')">{{ t('shell.confirm.keep') }}</button>
     <button type="button" class="is-danger" :disabled="busy" @click="emit('confirm')">{{ action }}</button>
   </div>
 </template>

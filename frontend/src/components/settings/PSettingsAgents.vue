@@ -10,17 +10,13 @@ import PChoiceList, { type Choice } from '@/components/molecules/PChoiceList.vue
 import PToggle from '@/components/atoms/PToggle.vue'
 import PSettingsCard from '@/components/proxy/settings/PSettingsCard.vue'
 import type { McpRedactionMode } from '@/api/types'
+import { t } from '@/i18n'
 import { useRedactionStore } from '@/stores/redaction'
 
-const TEXT = [
-  'Agents connected over MCP read history, intercepted messages, findings and scan logs.',
-  'Only you can change what they see; an agent cannot widen its own access.',
-].join(' ')
-
-const CHOICES: Choice<McpRedactionMode>[] = [
-  { value: 'redact', title: 'Mask secrets', text: 'Credentials, cookies and tokens reach agents as typed placeholders. Agents can still replay with them; the originals are restored on send.', recommended: true },
-  { value: 'reveal', title: 'Share as captured', text: 'Agents receive captured values unchanged, including live credentials.', caution: true },
-]
+const choices = computed<Choice<McpRedactionMode>[]>(() => [
+  { value: 'redact', title: t('connections.agentsPolicy.maskTitle'), text: t('connections.agentsPolicy.maskText'), recommended: true },
+  { value: 'reveal', title: t('connections.agentsPolicy.shareTitle'), text: t('connections.agentsPolicy.shareText'), caution: true },
+])
 
 const redaction = useRedactionStore()
 
@@ -30,7 +26,7 @@ const mode = computed<McpRedactionMode>({
     if (redaction.policy) {
       void redaction.save(
         { mcp: { ...redaction.policy.mcp, mode: value } },
-        value === 'redact' ? 'Agents now receive masked secrets' : 'Agents now receive captured secrets',
+        value === 'redact' ? t('connections.agentsPolicy.nowMasked') : t('connections.agentsPolicy.nowCaptured'),
       )
     }
   },
@@ -42,7 +38,7 @@ const allowReveal = computed<boolean>({
     if (redaction.policy) {
       void redaction.save(
         { mcp: { ...redaction.policy.mcp, allow_reveal_argument: value } },
-        value ? 'Agents may ask to reveal secrets per call' : 'Agents can no longer ask to reveal secrets',
+        value ? t('connections.agentsPolicy.revealOn') : t('connections.agentsPolicy.revealOff'),
       )
     }
   },
@@ -50,15 +46,17 @@ const allowReveal = computed<boolean>({
 </script>
 
 <template>
-  <PSettingsCard icon="layers" title="AI agents (MCP)" :text="TEXT">
-    <PChoiceList v-model="mode" :choices="CHOICES" label="What agents receive" :disabled="redaction.saving" />
+  <PSettingsCard icon="layers" :title="t('connections.agentsPolicy.title')" :text="t('connections.agentsPolicy.text')">
+    <PChoiceList v-model="mode" :choices="choices" :label="t('connections.agentsPolicy.receive')" :disabled="redaction.saving" />
 
     <div v-if="mode === 'redact'" class="p-agents__reveal">
       <div>
-        <strong>Let agents ask to reveal for one call</strong>
-        <span>Tools that return captured data accept <code>reveal_secrets: true</code>. Off by default.</span>
+        <strong>{{ t('connections.agentsPolicy.revealTitle') }}</strong>
+        <i18n-t keypath="connections.agentsPolicy.revealText" tag="span">
+          <template #code><code>reveal_secrets: true</code></template>
+        </i18n-t>
       </div>
-      <PToggle v-model="allowReveal" :disabled="redaction.saving" aria-label="Let agents ask to reveal for one call" />
+      <PToggle v-model="allowReveal" :disabled="redaction.saving" :aria-label="t('connections.agentsPolicy.revealTitle')" />
     </div>
   </PSettingsCard>
 </template>

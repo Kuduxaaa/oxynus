@@ -8,7 +8,8 @@
 
 import { computed } from 'vue'
 import type { Grants, Preset } from '@/api/connectionsTypes'
-import { matchPreset, normalize } from '@/utils/connections/grants'
+import { t } from '@/i18n'
+import { matchPreset, normalize, presetDescription, presetLabel } from '@/utils/connections/grants'
 
 interface Props {
   presets:   Preset[]
@@ -23,7 +24,7 @@ const current = computed<string | null>(() => matchPreset(model.value, props.pre
 </script>
 
 <template>
-  <div class="p-presets" role="radiogroup" aria-label="Preset">
+  <div class="p-presets" role="radiogroup" :aria-label="t('connections.grants.presets.label')">
     <button
       v-for="preset in presets"
       :key="preset.key"
@@ -35,13 +36,13 @@ const current = computed<string | null>(() => matchPreset(model.value, props.pre
       :disabled="disabled"
       @click="model = normalize(preset.grants)"
     >
-      <strong><i aria-hidden="true" />{{ preset.label }}</strong>
-      <span>{{ preset.description }}</span>
+      <strong><i aria-hidden="true" />{{ presetLabel(preset) }}</strong>
+      <span>{{ presetDescription(preset) }}</span>
     </button>
 
     <div class="p-presets__item is-custom" :class="{ 'is-on': current === null }" aria-live="polite">
-      <strong><i aria-hidden="true" />Custom</strong>
-      <span>{{ current === null ? 'Edited by hand in the matrix below.' : 'Change any cell below to customise.' }}</span>
+      <strong><i aria-hidden="true" />{{ t('connections.grants.presets.custom') }}</strong>
+      <span>{{ current === null ? t('connections.grants.presets.customOn') : t('connections.grants.presets.customOff') }}</span>
     </div>
   </div>
 </template>

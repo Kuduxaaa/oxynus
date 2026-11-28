@@ -5,6 +5,7 @@
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
+import { t } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import './ai.css'
 
@@ -16,8 +17,8 @@ const connections = useConnectionsStore()
     <header>
       <PIcon name="shield" :size="16" />
       <div>
-        <h3 id="p-ai-rules">Never allowed, whatever the grants</h3>
-        <p>So an agent can never widen its own access or reach outside this workstation. Everything else follows the grants: Full access includes changing a vault's scope, creating and deleting vaults, deleting history, unmasked secrets, and finalising and exporting reports.</p>
+        <h3 id="p-ai-rules">{{ t('ai.rules.title') }}</h3>
+        <p>{{ t('ai.rules.text') }}</p>
       </div>
     </header>
 

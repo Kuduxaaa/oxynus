@@ -7,15 +7,16 @@
  */
 
 import type { Delivery, Message, Task, TaskState } from '@/api/bridgeTypes'
+import { type MessageKey, t } from '@/i18n'
 
 export type MessageShape = 'user' | 'text' | 'reasoning' | 'activity' | 'error' | 'approval' | 'system'
 
-const ACTIVITY_LABELS: Record<string, string> = {
-  tool_call:         'Tool',
-  tool_result:       'Result',
-  progress:          'Progress',
-  attachment:        'Attached',
-  approval_response: 'Decision',
+const ACTIVITY_LABELS: Record<string, MessageKey> = {
+  tool_call:         'agent.tools.activity.toolCall',
+  tool_result:       'agent.tools.activity.toolResult',
+  progress:          'agent.tools.activity.progress',
+  attachment:        'agent.tools.activity.attachment',
+  approval_response: 'agent.tools.activity.approvalResponse',
 }
 
 /**
@@ -58,7 +59,9 @@ export function activityLine(message: Message, limit = 140): { label: string; te
   const first = content.split('\n')[0] ?? ''
   const text = first.length > limit ? `${first.slice(0, limit - 1)}…` : first
 
-  return { label: ACTIVITY_LABELS[message.type] ?? message.type, text, more: content.length > text.length || content.includes('\n') }
+  const label = ACTIVITY_LABELS[message.type]
+
+  return { label: label ? t(label) : message.type, text, more: content.length > text.length || content.includes('\n') }
 }
 
 /**
@@ -66,11 +69,11 @@ export function activityLine(message: Message, limit = 140): { label: string; te
  */
 export function deliveryLabel(delivery: Delivery, online: boolean, reason: string | null): string | null {
   if (delivery === 'queued') {
-    return online ? 'Sent · waiting for the agent to pick it up' : 'Queued · sends when the agent connects'
+    return online ? t('agent.delivery.waiting') : t('agent.delivery.queued')
   }
 
   if (delivery === 'failed') {
-    return reason ? `Not delivered · ${reason.replace(/_/g, ' ')}` : 'Not delivered'
+    return reason ? t('agent.delivery.failedWith', { reason: reason.replace(/_/g, ' ') }) : t('agent.delivery.failed')
   }
 
   return null
@@ -85,16 +88,16 @@ export function isOpenTask(task: Task): boolean {
   return OPEN.includes(task.state)
 }
 
-const TASK_LABELS: Record<TaskState, string> = {
-  queued:            'Queued',
-  delivered:         'Picked up',
-  running:           'Running',
-  awaiting_approval: 'Waiting for approval',
-  paused:            'Paused',
-  completed:         'Done',
-  failed:            'Failed',
-  cancelled:         'Cancelled',
-  expired:           'Expired',
+const TASK_LABELS: Record<TaskState, MessageKey> = {
+  queued:            'agent.task.states.queued',
+  delivered:         'agent.task.states.delivered',
+  running:           'agent.task.states.running',
+  awaiting_approval: 'agent.task.states.awaitingApproval',
+  paused:            'agent.task.states.paused',
+  completed:         'agent.task.states.completed',
+  failed:            'agent.task.states.failed',
+  cancelled:         'agent.task.states.cancelled',
+  expired:           'agent.task.states.expired',
 }
 
 /**
@@ -102,7 +105,7 @@ const TASK_LABELS: Record<TaskState, string> = {
  * a finished task shows only its state (its last progress is stale).
  */
 export function taskLine(task: Task): string {
-  const parts = [TASK_LABELS[task.state]]
+  const parts = [t(TASK_LABELS[task.state])]
   const percent = task.progress?.percent
 
   if (typeof percent === 'number' && task.state === 'running') {

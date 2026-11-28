@@ -183,7 +183,7 @@ async function toggleCapture(): Promise<void> {
 }
 
 .is-done .p-settings-connect__step {
-  background: rgba(134, 199, 154, 0.16);
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
   box-shadow: none;
   color: var(--ok);
 }

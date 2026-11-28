@@ -1,0 +1,47 @@
+/**
+ * Phantom Framework — content colours, Kuro (dark) theme.
+ *
+ * Syntax highlighting for messages, bodies and note code; Comparer diff
+ * fills; the tag palette; object-type glyphs; and the notes graph. Muted
+ * pastels so long payloads stay readable on the black ground.
+ */
+
+:root,
+[data-theme='dark'] {
+  --syn-key:     #c9b8f0;
+  --syn-str:     #a9d4b3;
+  --syn-num:     #e8b878;
+  --syn-keyword: #f0907c;
+
+  --diff-del:      rgba(240, 122, 102, 0.1);
+  --diff-add:      rgba(134, 199, 154, 0.1);
+  --diff-mod:      rgba(228, 169, 87, 0.06);
+  --diff-del-mark: rgba(240, 122, 102, 0.32);
+  --diff-add-mark: rgba(134, 199, 154, 0.32);
+  --diff-same-mark: rgba(255, 255, 255, 0.07);
+
+  --tag-gray:   #9a9a9a;
+  --tag-red:    #f07171;
+  --tag-orange: #f0915c;
+  --tag-amber:  #e6b450;
+  --tag-green:  #72c98f;
+  --tag-teal:   #4fc2ba;
+  --tag-blue:   #6ea8f2;
+  --tag-violet: #a48cf2;
+  --tag-pink:   #ec80b6;
+
+  --glyph-web:       #5b8def;
+  --glyph-api:       #e0b03d;
+  --glyph-mobile:    #b48aff;
+  --glyph-hackerone: #ec5e5b;
+  --glyph-bugcrowd:  #f26822;
+  --glyph-intigriti: #5b8def;
+  --glyph-yeswehack: #2bb673;
+
+  --graph-edge:     rgba(255, 255, 255, 0.09);
+  --graph-edge-dim: rgba(255, 255, 255, 0.03);
+  --graph-edge-lit: rgba(255, 255, 255, 0.42);
+  --graph-halo:     rgba(255, 255, 255, 0.025);
+  --chart-bar:      rgba(237, 237, 237, 0.34);
+  --chart-bar-hot:  rgba(237, 237, 237, 0.62);
+}

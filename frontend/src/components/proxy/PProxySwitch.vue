@@ -97,7 +97,7 @@ const emit = defineEmits<{ toggle: [] }>()
   align-items: center;
   padding: 0 9px;
   border-radius: var(--r-full);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--active);
   font-size: 11.5px;
   font-weight: 500;
   color: var(--fg);

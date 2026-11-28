@@ -13,6 +13,7 @@ import PNavRow from '@/components/molecules/PNavRow.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { Conversation } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentRosterStore } from '@/stores/agentRoster'
 import { shortAgo } from '@/utils/agent/replies'
@@ -33,7 +34,7 @@ const name = ref<string>('')
 const field = ref<HTMLInputElement | null>(null)
 
 const agent = computed(() => roster.byId(props.conversation.agent_id))
-const sub = computed<string>(() => [agent.value?.display_name ?? 'Agent removed', props.conversation.last_message_at ? relative(props.conversation.last_message_at) : 'no messages'].join(' · '))
+const sub = computed<string>(() => [agent.value?.display_name ?? t('agent.conversation.agentRemoved'), props.conversation.last_message_at ? relative(props.conversation.last_message_at) : t('agent.conversation.noMessages')].join(' · '))
 const ago = computed<string>(() => shortAgo(props.conversation.last_message_at))
 
 async function rename(): Promise<void> {
@@ -80,7 +81,7 @@ function commit(): void {
     ref="field"
     v-model="name"
     class="p-conv-rename"
-    aria-label="Conversation title"
+    :aria-label="t('agent.conversation.titleField')"
     maxlength="200"
     @keydown.enter.prevent="commit"
     @keydown.esc.prevent="editing = false"
@@ -91,7 +92,7 @@ function commit(): void {
     <ContextMenuTrigger as-child>
       <PNavRow :label="conversation.title" :title="sub" :active="conversations.activeId === conversation.id" @click="conversations.select(conversation.id)" @keydown="onKey">
         <template v-if="ago || !conversation.share_context" #trailing>
-          <PIcon v-if="!conversation.share_context" name="lock" :size="11" title="Context sharing paused" />
+          <PIcon v-if="!conversation.share_context" name="lock" :size="11" :title="t('agent.conversation.sharingPaused')" />
           <span v-if="ago" class="p-conv-row__time">{{ ago }}</span>
         </template>
       </PNavRow>

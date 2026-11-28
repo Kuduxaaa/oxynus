@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
@@ -38,13 +39,13 @@ function initials(name: string): string {
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <button type="button" class="p-vault-switcher">
-        <span class="p-vault-switcher__name">{{ vaults.active?.name ?? 'No vault' }}</span>
+        <span class="p-vault-switcher__name">{{ vaults.active?.name ?? t('shell.vaults.none') }}</span>
         <PIcon name="chevrons-up-down" :size="14" class="p-vault-switcher__chev" />
       </button>
     </DropdownMenuTrigger>
 
     <DropdownMenuContent align="start" :side-offset="6" class="w-60">
-      <DropdownMenuLabel class="p-vault-switcher__label">Vaults</DropdownMenuLabel>
+      <DropdownMenuLabel class="p-vault-switcher__label">{{ t('shell.vaults.title') }}</DropdownMenuLabel>
 
       <DropdownMenuItem
         v-for="vault in vaults.items"
@@ -61,12 +62,12 @@ function initials(name: string): string {
 
       <DropdownMenuItem class="gap-2.5" @select="ui.open('vault')">
         <PIcon name="plus" :size="14" />
-        New vault
+        {{ t('shell.vaults.create') }}
       </DropdownMenuItem>
 
       <DropdownMenuItem class="gap-2.5" @select="router.push('/')">
         <PIcon name="vault" :size="14" />
-        All vaults
+        {{ t('shell.vaults.all') }}
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>

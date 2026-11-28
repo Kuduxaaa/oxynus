@@ -15,6 +15,7 @@ import PIcon from '../atoms/PIcon.vue'
 import PToriiMark from '../atoms/PToriiMark.vue'
 import PRailButton from '../molecules/PRailButton.vue'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
+import { t } from '@/i18n'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
@@ -44,12 +45,12 @@ const proxyLabel = computed<string>(() => {
   const status = proxy.status
 
   if (!status?.running) {
-    return 'Proxy stopped · click to capture'
+    return t('shell.rail.proxyOff')
   }
 
   return proxy.capturingHere
-    ? `Capturing on ${status.host}:${status.port} · click to stop`
-    : 'Capturing into another vault · click to capture here'
+    ? t('shell.rail.proxyHere', { address: `${status.host}:${status.port}` })
+    : t('shell.rail.proxyOther')
 })
 
 /**
@@ -114,8 +115,8 @@ useArrowNavigation(railRoot, 'a, button')
 </script>
 
 <template>
-  <nav ref="railRoot" class="p-rail" aria-label="Primary navigation">
-    <RouterLink to="/" class="p-rail__logo" aria-label="Phantom home">
+  <nav ref="railRoot" class="p-rail" :aria-label="t('shell.nav.label')">
+    <RouterLink to="/" class="p-rail__logo" :aria-label="t('shell.nav.home')">
       <PToriiMark :size="24" />
     </RouterLink>
 
@@ -135,7 +136,7 @@ useArrowNavigation(railRoot, 'a, button')
     <PRailButton
       v-for="item in PLANNED"
       :key="item.id"
-      :label="`${item.label} · planned`"
+      :label="t('shell.nav.planned', { label: item.label })"
       :shortcut="item.shortcut"
       :active="activeId === item.id"
       @click="go(item)"
@@ -149,13 +150,13 @@ useArrowNavigation(railRoot, 'a, button')
       <PIcon :name="SETTINGS.icon" :size="18" />
     </PRailButton>
 
-    <PRailButton :label="sidebar.collapsed.value ? 'Show sidebar' : 'Hide sidebar'" :shortcut="sidebarKey" @click="sidebar.toggle()">
+    <PRailButton :label="sidebar.collapsed.value ? t('shell.rail.showSidebar') : t('shell.rail.hideSidebar')" :shortcut="sidebarKey" @click="sidebar.toggle()">
       <PIcon name="sidebar" :size="18" />
     </PRailButton>
 
     <PRailButton
       v-if="activeId !== 'agent'"
-      :label="agentPanel.collapsed.value ? 'Show agent panel' : 'Hide agent panel'"
+      :label="agentPanel.collapsed.value ? t('shell.rail.showAgent') : t('shell.rail.hideAgent')"
       :shortcut="agentKey"
       :active="!agentPanel.collapsed.value"
       @click="agentPanel.toggle()"
@@ -163,7 +164,7 @@ useArrowNavigation(railRoot, 'a, button')
       <PIcon name="inspector" :size="18" />
     </PRailButton>
 
-    <PRailButton label="Search and commands" :shortcut="paletteKey" @click="ui.openPalette()">
+    <PRailButton :label="t('shell.rail.palette')" :shortcut="paletteKey" @click="ui.openPalette()">
       <PIcon name="search" :size="18" />
     </PRailButton>
 

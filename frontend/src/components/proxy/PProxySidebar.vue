@@ -194,7 +194,7 @@ function removed(id: number): void {
   background: var(--accent-solid);
   font-size: 11px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-solid);
   display: inline-flex;
   align-items: center;
   justify-content: center;

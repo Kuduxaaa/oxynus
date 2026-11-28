@@ -3,12 +3,16 @@
  * backend reports its interpreter, the absolute path of
  * `backend/mcp_server.py` and its own address, so the registration is
  * one command the user copies, with nothing to type by hand. Built in
- * memory; a plaintext token passed in is never stored.
+ * memory; a plaintext token passed in is never stored. Step titles and
+ * texts follow the interface language; commands are never translated.
  */
 
 import type { McpLauncher } from '@/api/settingsTypes'
+import { t } from '@/i18n'
 
 export const SERVER_NAME = 'phantom'
+
+const STEPS = 'connections.claudeCode.steps'
 
 export const TOKEN_PLACEHOLDER = '<token>'
 
@@ -143,63 +147,59 @@ export function claudeCodeSteps(launcher: McpLauncher, options: StepOptions = {}
   return [
     {
       key:   'switch',
-      title: 'Turn MCP on',
-      text:  options.enabled === false
-        ? 'MCP is off: agents get 503 mcp_disabled. Turn it on with the switch above.'
-        : 'MCP is on. The switch above turns every agent connection off at once.',
+      title: t(`${STEPS}.switch.title`),
+      text:  options.enabled === false ? t(`${STEPS}.switch.textOff`) : t(`${STEPS}.switch.textOn`),
     },
     {
       key:   'token',
-      title: 'Create a token',
-      text:  haveToken
-        ? 'Done: the command below already holds the token you just created.'
-        : 'Add connection → Bridge → Claude Code: Research assistant to reply and work tasks, Full access only if Claude may replay and scan. The commands then show the token filled in.',
+      title: t(`${STEPS}.token.title`),
+      text:  haveToken ? t(`${STEPS}.token.textDone`) : t(`${STEPS}.token.textNew`),
     },
     {
       key:     'remove',
-      title:   'Remove an earlier registration',
-      text:    'Claude Code refuses a second phantom entry ("already exists"). On a first setup this only says that none was found; that is fine.',
+      title:   t(`${STEPS}.remove.title`),
+      text:    t(`${STEPS}.remove.text`),
       command: removeCommand(),
     },
     {
       key:     'register',
-      title:   'Register Phantom in Claude Code',
-      text:    'Run once in the terminal you start Claude Code from. The token is stored in Claude Code’s user configuration (~/.claude.json); never paste it into chats or issues.',
+      title:   t(`${STEPS}.register.title`),
+      text:    t(`${STEPS}.register.text`),
       command: register.command,
     },
     {
       key:     'verify',
-      title:   'Check the registration',
-      text:    'Status should read Connected and Command should be the one above. "Connection closed" means the command cannot start on this side: check where Claude Code runs (the choice above).',
+      title:   t(`${STEPS}.verify.title`),
+      text:    t(`${STEPS}.verify.text`),
       command: `claude mcp get ${SERVER_NAME}`,
     },
     {
       key:     'launch',
-      title:   'Start Claude Code with the channel',
-      text:    'Choose "I am using this for local development" in the warning: channels are a research preview and Phantom’s is not on Anthropic’s allowlist yet.',
+      title:   t(`${STEPS}.launch.title`),
+      text:    t(`${STEPS}.launch.text`),
       command: launchCommand(),
     },
     {
       key:   'write',
-      title: 'Write from Phantom',
-      text:  'Open the Agent page or panel, pick this connection and write. The message arrives in the session as a channel event; Claude answers with phantom_reply in the same conversation and has every Phantom tool.',
+      title: t(`${STEPS}.write.title`),
+      text:  t(`${STEPS}.write.text`),
     },
     {
       key:      'relay',
-      title:    'Approve tool prompts from Phantom',
-      text:     'Optional. Claude Code’s local tool prompts (Bash, Write, ...) also appear as approval cards in the conversation. Whoever can use this Phantom can then approve commands on this machine. Run step 3, then this instead of step 4:',
+      title:    t(`${STEPS}.relay.title`),
+      text:     t(`${STEPS}.relay.text`),
       command:  relay.command,
       optional: true,
     },
     {
       key:   'rotate',
-      title: 'After rotating or revoking the token',
-      text:  'Run steps 3 and 4 again with the new token, then restart Claude Code with the channel.',
+      title: t(`${STEPS}.rotate.title`),
+      text:  t(`${STEPS}.rotate.text`),
     },
     {
       key:      'tools',
-      title:    'Tools only, without the channel',
-      text:     'For clients or sessions without channels: the same tools over HTTP, no live messages. Run step 3 first.',
+      title:    t(`${STEPS}.tools.title`),
+      text:     t(`${STEPS}.tools.text`),
       command:  toolsOnlyCommand(launcher, token),
       optional: true,
     },

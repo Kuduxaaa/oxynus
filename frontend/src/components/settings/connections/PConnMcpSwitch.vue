@@ -8,6 +8,7 @@
 
 import { computed, onMounted } from 'vue'
 import PToggle from '@/components/atoms/PToggle.vue'
+import { t } from '@/i18n'
 import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import './connections.css'
 
@@ -25,18 +26,20 @@ onMounted(() => {
 <template>
   <div class="p-conn-card p-mcp-switch" :class="{ 'is-off': mcp.state && !enabled }">
     <div class="p-mcp-switch__text">
-      <strong>MCP server {{ enabled ? 'on' : 'off' }}</strong>
-      <span v-if="enabled">Agents with a token can reach Phantom over MCP and the Agent Bridge.</span>
-      <span v-else>Every agent request answers <code class="p-conn-mono">503 mcp_disabled</code> and open agent streams are closed. The interface keeps working; agents cannot turn it back on.</span>
+      <strong>{{ enabled ? t('connections.mcp.titleOn') : t('connections.mcp.titleOff') }}</strong>
+      <span v-if="enabled">{{ t('connections.mcp.textOn') }}</span>
+      <i18n-t v-else keypath="connections.mcp.textOff" tag="span">
+        <template #code><code class="p-conn-mono">503 mcp_disabled</code></template>
+      </i18n-t>
     </div>
     <PToggle
       :model-value="enabled"
       :disabled="!mcp.state || mcp.saving"
-      aria-label="MCP server"
+      :aria-label="t('connections.mcp.label')"
       @update:model-value="mcp.save"
     />
   </div>
-  <p v-if="mcp.loadError" class="p-conn-error" role="alert">Could not read the MCP switch: {{ mcp.loadError }}</p>
+  <p v-if="mcp.loadError" class="p-conn-error" role="alert">{{ t('connections.mcp.loadFailed', { error: mcp.loadError }) }}</p>
 </template>
 
 <style scoped>

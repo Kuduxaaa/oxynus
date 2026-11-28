@@ -8,7 +8,9 @@ direction (Kuro theme, vermillion accent, rounded sheet).
 ### Contrast
 
 Token contrast is tested automatically: `frontend/src/utils/__tests__/contrast.spec.ts`
-parses `styles/tokens.css` and fails the build if any pair drops below AA.
+parses the colour tokens of both themes (`styles/tokens-dark*.css` and
+`styles/tokens-light*.css`) and fails the build if any pair drops below
+AA, or if the light theme misses a token the dark one defines.
 
 | Pair | Before | After | Rule |
 |---|---|---|---|
@@ -23,6 +25,11 @@ parses `styles/tokens.css` and fails the build if any pair drops below AA.
 `--accent` and `--err` stay as they were for text, marks and rings. The
 two `-solid` tokens are used only behind white text on filled buttons and
 badges.
+
+The light theme (Shiro) is held to the same rules, with HTTP method,
+syntax and tag colours added to the text set. Its weakest pairs, all on
+`--surface-3`: `--accent` 4.56, `--sev-high` 4.86, `--tag-orange` 4.58,
+`--fg-faint` 5.25; the focus ring 3.47; white on `--accent-solid` 5.39.
 
 ### Keyboard
 

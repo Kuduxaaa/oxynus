@@ -5,21 +5,23 @@
  * backend at once; agents cannot change it.
  */
 
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import PChoiceList, { type Choice } from '@/components/molecules/PChoiceList.vue'
 import PSettingsCard from '@/components/proxy/settings/PSettingsCard.vue'
 import type { IntruderSettings } from '@/api/intruderTypes'
 import { intruderApi } from '@/api/resources'
+import { t } from '@/i18n'
+import { formatNumber } from '@/i18n/format'
 import { useUiStore } from '@/stores/ui'
 
 type AgentMode = IntruderSettings['agents']
 
-const TEXT = 'Agents can build Intruder attacks over MCP. Decide whether they may also send them; agent attacks are capped at 10,000 requests and 10 per second, inside the vault scope.'
+const TEXT = computed<string>(() => t('settings.intruder.text', { requests: formatNumber(10_000), rate: formatNumber(10) }))
 
-const CHOICES: Choice<AgentMode>[] = [
-  { value: 'allowed', title: 'Run attacks', text: 'Agents create, estimate, start, pause and cancel attacks within the agent quotas.', recommended: true },
-  { value: 'preview', title: 'Plan only',   text: 'Agents create and estimate attacks; only you can start them.' },
-]
+const CHOICES = computed<Choice<AgentMode>[]>(() => [
+  { value: 'allowed', title: t('settings.intruder.allowed'), text: t('settings.intruder.allowedText'), recommended: true },
+  { value: 'preview', title: t('settings.intruder.preview'), text: t('settings.intruder.previewText') },
+])
 
 const ui = useUiStore()
 
@@ -42,7 +44,7 @@ async function save(value: AgentMode): Promise<void> {
 
   try {
     mode.value = (await intruderApi.saveSettings({ agents: value })).agents
-    ui.notify(value === 'allowed' ? 'Agents may run Intruder attacks' : 'Agents may only plan Intruder attacks')
+    ui.notify(value === 'allowed' ? t('settings.intruder.savedAllow') : t('settings.intruder.savedPlan'))
   } catch (error) {
     mode.value = previous
     ui.fail(error)
@@ -53,8 +55,8 @@ async function save(value: AgentMode): Promise<void> {
 </script>
 
 <template>
-  <PSettingsCard icon="crosshair" title="Agents and Intruder" :text="TEXT">
-    <PChoiceList v-if="mode" :model-value="mode" :choices="CHOICES" label="What agents may do with Intruder" :disabled="saving" @update:model-value="save" />
+  <PSettingsCard icon="crosshair" :title="t('settings.intruder.title')" :text="TEXT">
+    <PChoiceList v-if="mode" :model-value="mode" :choices="CHOICES" :label="t('settings.intruder.label')" :disabled="saving" @update:model-value="save" />
     <span v-else class="phantom-skeleton p-settings-intruder__loading" aria-hidden="true" />
   </PSettingsCard>
 </template>

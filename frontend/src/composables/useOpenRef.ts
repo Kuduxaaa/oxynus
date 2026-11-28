@@ -7,6 +7,7 @@
 import { useRouter } from 'vue-router'
 import type { BridgeRef } from '@/api/bridgeTypes'
 import { useOpenObject } from '@/composables/useOpenObject'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { kindName, noteKind } from '@/utils/agent/refs'
 
@@ -37,6 +38,6 @@ export function useOpenRef() {
       return
     }
 
-    ui.notify(`${kindName(ref.kind)} #${ref.id} cannot be opened from a conversation yet`)
+    ui.notify(t('agent.toasts.cannotOpen', { what: t('agent.refs.number', { kind: kindName(ref.kind), id: ref.id }) }))
   }
 }

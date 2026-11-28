@@ -9,6 +9,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { Message } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
 import { duration } from '@/utils/agent/tools'
 import { maskText } from '@/utils/secrets'
 import './agent-tools.css'
@@ -28,14 +29,14 @@ const regionId = computed<string>(() => `p-think-${props.message.id}`)
 
 const label = computed<string>(() => {
   if (props.message.streaming) {
-    return 'Thinking'
+    return t('agent.reasoning.thinking')
   }
 
   const start = Date.parse(props.message.created_at ?? '')
   const end = Date.parse(props.message.completed_at ?? '')
   const took = Number.isNaN(start) || Number.isNaN(end) ? '' : duration(Math.max(0, end - start))
 
-  return took ? `Thought for ${took}` : 'Thought'
+  return took ? t('agent.reasoning.thoughtFor', { time: took }) : t('agent.reasoning.thought')
 })
 
 watch(() => props.text.length, async () => {

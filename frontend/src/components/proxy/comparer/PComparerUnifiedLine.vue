@@ -71,11 +71,11 @@ const tone = computed<string>(() => (props.line.sign === '-' ? 'is-minus' : prop
 }
 
 .p-uni.is-minus {
-  background: rgba(240, 122, 102, 0.1);
+  background: var(--diff-del);
 }
 
 .p-uni.is-plus {
-  background: rgba(134, 199, 154, 0.1);
+  background: var(--diff-add);
 }
 
 .p-uni.is-minus .p-uni__sign {
@@ -97,18 +97,18 @@ const tone = computed<string>(() => (props.line.sign === '-' ? 'is-minus' : prop
 }
 
 .is-minus .p-uni__mark {
-  background: rgba(240, 122, 102, 0.32);
+  background: var(--diff-del-mark);
 }
 
 .is-plus .p-uni__mark {
-  background: rgba(134, 199, 154, 0.32);
+  background: var(--diff-add-mark);
 }
 
 .p-uni__more {
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--diff-same-mark);
   font-family: var(--font-sans);
   font-size: 11px;
   color: var(--fg-subtle);

@@ -8,6 +8,7 @@
 
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { t } from '@/i18n'
 import type { NextStep } from '@/utils/connections/nextSteps'
 import './ai.css'
 
@@ -32,7 +33,7 @@ const emit = defineEmits<{ run: [step: NextStep] }>()
       </span>
 
       <div class="p-ai-step__text">
-        <strong>{{ step.title }}<span class="p-ai-visually-hidden">{{ step.done ? ' (done)' : urgent ? ' (needs you)' : ' (to do)' }}</span></strong>
+        <strong>{{ step.title }}<span class="p-ai-visually-hidden">{{ step.done ? t('ai.steps.done') : urgent ? t('ai.steps.needsYou') : t('ai.steps.todo') }}</span></strong>
         <span :title="step.text">{{ step.text }}</span>
       </div>
 

@@ -9,6 +9,8 @@
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { t } from '@/i18n'
+import { formatNumber } from '@/i18n/format'
 import { useConnectionsStore } from '@/stores/connections'
 import type { OverviewState } from '@/utils/connections/nextSteps'
 import type { AiTab } from '@/utils/settingsSections'
@@ -39,17 +41,17 @@ const tiles = computed<Tile[]>(() => {
   const agents = connections.agents.filter((agent) => agent.connection_type !== 'provider').length
 
   return [
-    { key: 'mcp',       label: 'MCP server',      value: props.state.mcpOn ? 'On' : 'Off', sub: props.state.mcpOn ? 'Agents can connect' : 'Every agent refused', tone: props.state.mcpOn ? 'ok' : 'idle', go: () => emit('tab', 'connections') },
-    { key: 'agents',    label: 'External agents', value: String(props.state.bridgeOnline), sub: `online · ${agents} known`, tone: props.state.bridgeOnline ? 'ok' : 'idle', go: () => emit('tab', 'connections') },
-    { key: 'providers', label: 'Model providers', value: String(enabled.length), sub: enabled.length ? `${healthy} passed the last test` : 'none enabled', tone: enabled.length && healthy === enabled.length ? 'ok' : 'idle', go: () => emit('tab', 'connections') },
-    { key: 'approvals', label: 'Approvals',       value: String(props.state.approvals), sub: props.state.approvals ? 'waiting for you' : 'nothing waiting', tone: props.state.approvals ? 'attn' : 'idle', go: () => emit('approvals') },
-    { key: 'calls',     label: 'Agent calls',     value: String(connections.status?.audit_last_24h ?? 0), sub: 'last 24 hours', tone: connections.status?.audit_last_24h ? 'ok' : 'idle', go: () => emit('tab', 'activity') },
+    { key: 'mcp',       label: t('ai.stats.mcp'),       value: props.state.mcpOn ? t('common.states.on') : t('common.states.off'), sub: props.state.mcpOn ? t('ai.stats.mcpOn') : t('ai.stats.mcpOff'), tone: props.state.mcpOn ? 'ok' : 'idle', go: () => emit('tab', 'connections') },
+    { key: 'agents',    label: t('ai.stats.agents'),    value: formatNumber(props.state.bridgeOnline), sub: t('ai.stats.agentsSub', { known: formatNumber(agents) }), tone: props.state.bridgeOnline ? 'ok' : 'idle', go: () => emit('tab', 'connections') },
+    { key: 'providers', label: t('ai.stats.providers'), value: formatNumber(enabled.length), sub: enabled.length ? t('ai.stats.providersOk', { healthy: formatNumber(healthy) }) : t('ai.stats.providersNone'), tone: enabled.length && healthy === enabled.length ? 'ok' : 'idle', go: () => emit('tab', 'connections') },
+    { key: 'approvals', label: t('ai.stats.approvals'), value: formatNumber(props.state.approvals), sub: props.state.approvals ? t('ai.stats.waiting') : t('ai.stats.nothing'), tone: props.state.approvals ? 'attn' : 'idle', go: () => emit('approvals') },
+    { key: 'calls',     label: t('ai.stats.calls'),     value: formatNumber(connections.status?.audit_last_24h ?? 0), sub: t('ai.stats.callsSub'), tone: connections.status?.audit_last_24h ? 'ok' : 'idle', go: () => emit('tab', 'activity') },
   ]
 })
 </script>
 
 <template>
-  <section class="p-ai-stats" aria-label="State at a glance">
+  <section class="p-ai-stats" :aria-label="t('ai.stats.label')">
     <div class="p-ai-stats__grid">
       <button v-for="tile in tiles" :key="tile.key" type="button" class="p-ai-stat" :class="`is-${tile.tone}`" @click="tile.go()">
         <span class="p-ai-stat__label"><i aria-hidden="true" />{{ tile.label }}</span>

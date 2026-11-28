@@ -7,6 +7,8 @@
  * row content (e.g., severity dot + label).
  */
 
+import { t } from '@/i18n'
+
 interface Props {
   label: string
   options: readonly string[]
@@ -23,7 +25,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
  */
 function capitalize(s: string): string {
   if (s === 'all') {
-    return 'All'
+    return t('shell.filter.all')
   }
 
   const words = s.replace(/_/g, ' ')

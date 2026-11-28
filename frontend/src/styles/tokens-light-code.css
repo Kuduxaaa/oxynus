@@ -1,0 +1,46 @@
+/**
+ * Phantom Framework — content colours, Shiro (light) theme.
+ *
+ * The same hues as the dark set, deepened to ink strength so syntax, tags
+ * and glyphs read on paper; diff fills are lighter washes with stronger
+ * inline marks, and graph edges are ink instead of light.
+ */
+
+[data-theme='light'] {
+  --syn-key:     #5d45a8;
+  --syn-str:     #2b6e42;
+  --syn-num:     #865600;
+  --syn-keyword: #b02f1c;
+
+  --diff-del:      rgba(176, 47, 28, 0.07);
+  --diff-add:      rgba(43, 110, 66, 0.08);
+  --diff-mod:      rgba(166, 110, 10, 0.07);
+  --diff-del-mark: rgba(176, 47, 28, 0.2);
+  --diff-add-mark: rgba(43, 110, 66, 0.2);
+  --diff-same-mark: rgba(46, 36, 24, 0.07);
+
+  --tag-gray:   #69635b;
+  --tag-red:    #b3302f;
+  --tag-orange: #a84a12;
+  --tag-amber:  #865a00;
+  --tag-green:  #2b6e42;
+  --tag-teal:   #0f6b64;
+  --tag-blue:   #2a5fb0;
+  --tag-violet: #6447b8;
+  --tag-pink:   #a03470;
+
+  --glyph-web:       #2a5fb0;
+  --glyph-api:       #865a00;
+  --glyph-mobile:    #6447b8;
+  --glyph-hackerone: #b8322f;
+  --glyph-bugcrowd:  #b24c10;
+  --glyph-intigriti: #2a5fb0;
+  --glyph-yeswehack: #1a7349;
+
+  --graph-edge:     rgba(46, 36, 24, 0.14);
+  --graph-edge-dim: rgba(46, 36, 24, 0.05);
+  --graph-edge-lit: rgba(46, 36, 24, 0.5);
+  --graph-halo:     rgba(255, 255, 255, 0.5);
+  --chart-bar:      rgba(28, 25, 21, 0.26);
+  --chart-bar-hot:  rgba(28, 25, 21, 0.55);
+}

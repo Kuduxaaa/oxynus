@@ -1,30 +1,33 @@
 /**
  * The tag palette, matching the backend `TagColor` enum. Each colour is a
- * softened tone that stays legible on the Kuro ground; chips use it for
- * the dot and text, with a faint tinted fill.
+ * theme token (`--tag-<name>` in tokens-dark-code.css and
+ * tokens-light-code.css): a softened tone on the Kuro ground, an ink tone
+ * on paper. Chips use it for the dot and text, with a faint tinted fill.
+ * `hex` keeps its name for callers but holds that CSS colour.
  */
 
 import type { TagColor } from '@/api/annotationTypes'
+import { t } from '@/i18n'
 
 export const TAG_COLORS: { value: TagColor; label: string; hex: string }[] = [
-  { value: 'gray',   label: 'Gray',   hex: '#9a9a9a' },
-  { value: 'red',    label: 'Red',    hex: '#f07171' },
-  { value: 'orange', label: 'Orange', hex: '#f0915c' },
-  { value: 'amber',  label: 'Amber',  hex: '#e6b450' },
-  { value: 'green',  label: 'Green',  hex: '#72c98f' },
-  { value: 'teal',   label: 'Teal',   hex: '#4fc2ba' },
-  { value: 'blue',   label: 'Blue',   hex: '#6ea8f2' },
-  { value: 'violet', label: 'Violet', hex: '#a48cf2' },
-  { value: 'pink',   label: 'Pink',   hex: '#ec80b6' },
+  { value: 'gray',   get label() { return t('menus.colours.gray') },   hex: 'var(--tag-gray)' },
+  { value: 'red',    get label() { return t('menus.colours.red') },    hex: 'var(--tag-red)' },
+  { value: 'orange', get label() { return t('menus.colours.orange') }, hex: 'var(--tag-orange)' },
+  { value: 'amber',  get label() { return t('menus.colours.amber') },  hex: 'var(--tag-amber)' },
+  { value: 'green',  get label() { return t('menus.colours.green') },  hex: 'var(--tag-green)' },
+  { value: 'teal',   get label() { return t('menus.colours.teal') },   hex: 'var(--tag-teal)' },
+  { value: 'blue',   get label() { return t('menus.colours.blue') },   hex: 'var(--tag-blue)' },
+  { value: 'violet', get label() { return t('menus.colours.violet') }, hex: 'var(--tag-violet)' },
+  { value: 'pink',   get label() { return t('menus.colours.pink') },   hex: 'var(--tag-pink)' },
 ]
 
 const BY_VALUE = new Map(TAG_COLORS.map((color) => [color.value, color.hex]))
 
 /**
- * Hex of a tag colour; unknown values fall back to gray.
+ * CSS colour of a tag colour; unknown values fall back to gray.
  */
 export function tagHex(color: string | null | undefined): string {
-  return BY_VALUE.get(color as TagColor) ?? '#9a9a9a'
+  return BY_VALUE.get(color as TagColor) ?? 'var(--tag-gray)'
 }
 
 /**

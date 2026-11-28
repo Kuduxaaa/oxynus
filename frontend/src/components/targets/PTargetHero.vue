@@ -110,7 +110,7 @@ const router = useRouter()
   background: var(--surface-3);
   box-shadow:
     inset 0 0 0 1px var(--line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 1px 0 var(--sheen-strong);
 }
 
 .p-target-hero__glyph :deep(.p-target-type-glyph) {

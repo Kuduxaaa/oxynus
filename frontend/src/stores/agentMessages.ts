@@ -16,6 +16,7 @@ import { ref } from 'vue'
 import { bridgeApi } from '@/api/resources'
 import { realtime } from '@/api/realtime'
 import type { BridgeRef, DeltaEvent, Message } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
 import { contiguousSeq, hasGap, mergeMessages } from '@/utils/agent/messages'
 import { createPending, failPending, retryPending, type PendingSend } from '@/utils/agent/outbox'
 import { applyDelta, type StreamBuffer } from '@/utils/agent/stream'
@@ -97,7 +98,7 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
       pending.value[item.conversationId] = (pending.value[item.conversationId] ?? []).filter((entry) => entry.localId !== item.localId)
       conversations.touch(item.conversationId, message.seq, message.created_at)
     } catch (error) {
-      const text = error instanceof Error ? error.message : 'Could not send'
+      const text = error instanceof Error ? error.message : t('agent.toasts.couldNotSend')
 
       pending.value[item.conversationId] = (pending.value[item.conversationId] ?? []).map((entry) => (entry.localId === item.localId ? failPending(entry, text) : entry))
     }
@@ -185,7 +186,7 @@ export const useAgentMessagesStore = defineStore('agentMessages', () => {
     }
 
     if (data.type === 'message.completed' && message.sender.kind !== 'user' && message.type === 'text') {
-      announcement.value = `Reply complete: ${message.content.slice(0, 80)}`
+      announcement.value = t('agent.toasts.replyComplete', { text: message.content.slice(0, 80) })
     }
 
     if (gap) {

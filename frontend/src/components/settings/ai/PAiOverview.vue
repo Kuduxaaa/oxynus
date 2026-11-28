@@ -10,8 +10,10 @@
 
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { Translation as I18nT } from 'vue-i18n'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useAiComposer } from '@/composables/useAiComposer'
+import { t, tn } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import { useProvidersStore } from '@/stores/providers'
@@ -61,7 +63,7 @@ async function run(step: NextStep): Promise<void> {
     } else if (step.action === 'test' && step.targetId !== undefined) {
       const result = await providers.test(step.targetId)
 
-      ui.notify(result.ok ? `Connected, ${result.model_count} models` : result.message ?? 'Test failed', result.ok ? 'neutral' : 'danger')
+      ui.notify(result.ok ? tn('ai.overview.testOk', result.model_count) : result.message ?? t('ai.overview.testFailed'), result.ok ? 'neutral' : 'danger')
     } else {
       emit('tab', 'connections')
     }
@@ -78,8 +80,10 @@ onMounted(() => void connections.refresh())
     <div v-if="connections.status?.dev_mode" class="p-ai-banner is-warn" role="alert">
       <PIcon name="eye" :size="16" />
       <div>
-        <strong>Development mode: MCP needs no token</strong>
-        <span>The backend runs with <code class="p-conn-mono">PHANTOM_MCP_AUTH=dev</code>, so every MCP request acts with every grant on every vault. Unset it and restart the backend to require tokens.</span>
+        <strong>{{ t('ai.overview.devTitle') }}</strong>
+        <I18nT keypath="ai.overview.devText" tag="span" scope="global">
+          <template #env><code class="p-conn-mono">PHANTOM_MCP_AUTH=dev</code></template>
+        </I18nT>
       </div>
     </div>
 
@@ -87,7 +91,7 @@ onMounted(() => void connections.refresh())
 
     <section v-if="attention.length" class="p-ai-block" aria-labelledby="p-ai-attention">
       <header class="p-ai-block__head">
-        <h2 id="p-ai-attention" class="p-ai-label">Needs you</h2>
+        <h2 id="p-ai-attention" class="p-ai-label">{{ t('ai.overview.needsYou') }}</h2>
       </header>
 
       <PAiSteps :steps="attention" urgent @run="run" />
@@ -95,16 +99,16 @@ onMounted(() => void connections.refresh())
 
     <section class="p-ai-block" aria-labelledby="p-ai-next">
       <header class="p-ai-block__head">
-        <h2 id="p-ai-next" class="p-ai-label">Next steps</h2>
-        <small>{{ doneCount }} of {{ setup.length }} set up</small>
+        <h2 id="p-ai-next" class="p-ai-label">{{ t('ai.overview.nextSteps') }}</h2>
+        <small>{{ t('ai.overview.setUp', { done: doneCount, total: setup.length }) }}</small>
       </header>
 
       <PAiSteps :steps="setup" :busy-key="mcp.saving ? 'mcp' : null" @run="run" />
     </section>
 
     <p class="p-ai-foot">
-      Agents can never change tokens, grants, providers, the MCP server or your privacy policies, whatever they are granted.
-      <button type="button" class="p-ai-link" @click="emit('tab', 'access')">See the rules</button>
+      {{ t('ai.overview.foot') }}
+      <button type="button" class="p-ai-link" @click="emit('tab', 'access')">{{ t('ai.overview.seeRules') }}</button>
     </p>
   </div>
 </template>

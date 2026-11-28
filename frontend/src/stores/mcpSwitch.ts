@@ -10,6 +10,7 @@ import { ref } from 'vue'
 import { realtime } from '@/api/realtime'
 import { settingsApi } from '@/api/resources'
 import type { McpSwitch } from '@/api/settingsTypes'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 
 export const useMcpSwitchStore = defineStore('mcpSwitch', () => {
@@ -39,7 +40,7 @@ export const useMcpSwitchStore = defineStore('mcpSwitch', () => {
 
     try {
       state.value = await settingsApi.saveMcp(enabled)
-      ui.notify(enabled ? 'MCP is on: agents can connect' : 'MCP is off: agent connections are closed')
+      ui.notify(enabled ? t('connections.mcp.turnedOn') : t('connections.mcp.turnedOff'))
     } catch (error) {
       ui.fail(error)
     } finally {

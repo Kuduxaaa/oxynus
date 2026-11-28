@@ -8,6 +8,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { providersApi } from '@/api/resources'
 import { realtime } from '@/api/realtime'
+import { t } from '@/i18n'
 import type { ModelInfo, Provider, ProviderCatalog, ProviderCreate, ProviderGrantsUpdate, ProviderSettings, TestResult, UsageSummary } from '@/api/providerTypes'
 
 export const useProvidersStore = defineStore('providers', () => {
@@ -30,7 +31,7 @@ export const useProvidersStore = defineStore('providers', () => {
       catalog.value = presets
       error.value = null
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : 'Could not load providers'
+      error.value = failure instanceof Error ? failure.message : t('connections.providers.loadFailed')
     } finally {
       loaded.value = true
     }

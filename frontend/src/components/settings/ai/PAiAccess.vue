@@ -10,6 +10,7 @@
  */
 
 import { computed, ref, watch } from 'vue'
+import { t } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
 import { connectionRows } from '@/utils/connections/unified'
@@ -49,7 +50,7 @@ function move(step: number): void {
 <template>
   <div class="p-ai-section">
     <div v-if="rows.length" class="p-ai-access">
-      <div class="p-ai-access__list" role="listbox" aria-label="Connection" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
+      <div class="p-ai-access__list" role="listbox" :aria-label="t('ai.access.list')" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
         <PAiAccessItem
           v-for="row in rows"
           :key="row.key"
@@ -63,7 +64,7 @@ function move(step: number): void {
       <PAiAccessEditor v-if="current && connections.model" :key="current.key" :row="current" :model="connections.model" />
     </div>
 
-    <p v-else class="p-conn-empty">Add a connection first; its permissions are set here and when you add it.</p>
+    <p v-else class="p-conn-empty">{{ t('ai.access.empty') }}</p>
 
     <PAiRules />
   </div>

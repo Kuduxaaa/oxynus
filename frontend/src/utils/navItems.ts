@@ -1,9 +1,11 @@
 /**
  * Items of the primary navigation rail: the modules, the planned ones,
  * and Settings, each with its icon, route and "G then key" shortcut.
+ * Labels are read in the interface language when shown.
  */
 
 import type { IconName } from '@/components/icons/icon-paths'
+import { type MessageKey, t } from '@/i18n'
 import type { ViewKey } from '@/types'
 
 export interface NavItem {
@@ -14,21 +16,28 @@ export interface NavItem {
   shortcut: string
 }
 
+/**
+ * A rail item whose label follows the interface language.
+ */
+function item(id: ViewKey, icon: IconName, key: MessageKey, path: string, shortcut: string): NavItem {
+  return { id, icon, get label() { return t(key) }, path, shortcut }
+}
+
 export const PRIMARY: NavItem[] = [
-  { id: 'vaults',     icon: 'vault',     label: 'Vaults',     path: '/',           shortcut: 'G V' },
-  { id: 'proxy',      icon: 'proxy',     label: 'Proxy',      path: '/proxy',      shortcut: 'G P' },
-  { id: 'targets',    icon: 'target',    label: 'Targets',    path: '/targets',    shortcut: 'G T' },
-  { id: 'scans',      icon: 'scan',      label: 'Scans',      path: '/scans',      shortcut: 'G S' },
-  { id: 'findings',   icon: 'bug',       label: 'Findings',   path: '/findings',   shortcut: 'G F' },
-  { id: 'signatures', icon: 'signature', label: 'Signatures', path: '/signatures', shortcut: 'G I' },
-  { id: 'payloads',   icon: 'payload',   label: 'Payloads',   path: '/payloads',   shortcut: 'G L' },
-  { id: 'notes',      icon: 'note',      label: 'Notes',      path: '/notes',      shortcut: 'G N' },
-  { id: 'reports',    icon: 'report',    label: 'Reports',    path: '/reports',    shortcut: 'G R' },
-  { id: 'agent',      icon: 'agent',     label: 'Agent',      path: '/agent',      shortcut: 'G A' },
+  item('vaults',     'vault',     'shell.nav.vaults',     '/',           'G V'),
+  item('proxy',      'proxy',     'shell.nav.proxy',      '/proxy',      'G P'),
+  item('targets',    'target',    'shell.nav.targets',    '/targets',    'G T'),
+  item('scans',      'scan',      'shell.nav.scans',      '/scans',      'G S'),
+  item('findings',   'bug',       'shell.nav.findings',   '/findings',   'G F'),
+  item('signatures', 'signature', 'shell.nav.signatures', '/signatures', 'G I'),
+  item('payloads',   'payload',   'shell.nav.payloads',   '/payloads',   'G L'),
+  item('notes',      'note',      'shell.nav.notes',      '/notes',      'G N'),
+  item('reports',    'report',    'shell.nav.reports',    '/reports',    'G R'),
+  item('agent',      'agent',     'shell.nav.agent',      '/agent',      'G A'),
 ]
 
 export const PLANNED: NavItem[] = [
-  { id: 'workflows', icon: 'workflow', label: 'Workflows', path: '/workflows', shortcut: 'G W' },
+  item('workflows', 'workflow', 'shell.nav.workflows', '/workflows', 'G W'),
 ]
 
-export const SETTINGS: NavItem = { id: 'settings', icon: 'settings', label: 'Settings', path: '/settings', shortcut: 'G ,' }
+export const SETTINGS: NavItem = item('settings', 'settings', 'shell.nav.settings', '/settings', 'G ,')

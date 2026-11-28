@@ -87,7 +87,7 @@ a {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-3);
   border-radius: var(--r-full);
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -95,7 +95,7 @@ a {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.18);
+  background-color: var(--fill-6);
   background-clip: padding-box;
 }
 

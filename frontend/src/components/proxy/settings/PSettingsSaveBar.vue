@@ -48,7 +48,7 @@ const proxy = useProxyStore()
   margin: -96px auto 18px;
   padding: 8px 8px 8px 18px;
   border-radius: var(--r-full);
-  background: rgba(24, 24, 24, 0.9);
+  background: var(--bar-glass);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   box-shadow: var(--shadow-floating);

@@ -73,7 +73,7 @@ defineExpose({ focus })
   font-size: 11px;
   padding: 0 6px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-2);
   color: var(--fg-subtle);
 }
 </style>

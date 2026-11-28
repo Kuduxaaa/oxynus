@@ -56,7 +56,7 @@ defineProps<Props>()
   background: var(--surface-3);
   box-shadow:
     0 0 0 1px var(--line-strong),
-    0 2px 6px rgba(0, 0, 0, 0.35);
+    0 2px 6px var(--shade-2);
 }
 
 .p-intercept__row-main {

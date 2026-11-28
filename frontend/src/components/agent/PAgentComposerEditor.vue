@@ -16,6 +16,7 @@ import { useLinkSuggestions, type LinkSuggestion } from '@/composables/useLinkSu
 import { createNoteEditor, type NoteEditor } from '@/utils/notes/live/editor'
 import { formatRef, linkQueryAt, type LinkQuery } from '@/utils/notes/links'
 import PNoteSuggest from '@/components/notes/PNoteSuggest.vue'
+import { t } from '@/i18n'
 
 interface Props {
   placeholder: string
@@ -128,7 +129,7 @@ onMounted(() => {
     doc:         text.value,
     mode:        'source',
     placeholder: props.placeholder,
-    label:       'Message to the agent',
+    label:       t('agent.composer.editorLabel'),
     extensions:  [keys, compact],
     onChange:    (value) => (text.value = value),
     onCaret:     track,

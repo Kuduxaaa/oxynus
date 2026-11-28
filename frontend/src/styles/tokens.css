@@ -1,16 +1,16 @@
 /**
- * Phantom Framework — design tokens, Kuro theme.
+ * Phantom Framework — design tokens shared by every theme.
  *
- * Pure black ground, one vermillion accent taken from the torii mark, warm
- * neutral text. Navigation sits on the ground; the workspace is a raised
- * sheet. Every colour, radius, font and timing used by components lives
- * here; app.css exposes the same values to Tailwind and shadcn-vue.
+ * Type, spacing, radii and motion. Colours live per theme in
+ * tokens-dark.css (Kuro, the default) and tokens-light.css, selected by
+ * `data-theme` on <html>; app.css exposes the same values to Tailwind and
+ * shadcn-vue.
  */
 
 :root {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Syne', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: 'Plus Jakarta Sans', 'Onest', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Syne', 'Unbounded', 'Plus Jakarta Sans', 'Onest', ui-sans-serif, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Mono Cyrillic', ui-monospace, Menlo, Consolas, monospace;
   --font-serif: var(--font-sans);
 
   --t-xs: 11px;
@@ -60,83 +60,4 @@
   --dur-fast: 120ms;
   --dur: 180ms;
   --dur-slow: 260ms;
-
-  --bg: #000000;
-  --bg-elev: #0d0d0d;
-  --bg-sunken: #080808;
-  --surface: #0d0d0d;
-  --surface-2: #161616;
-  --surface-3: #1c1c1c;
-
-  --line: rgba(255, 255, 255, 0.07);
-  --line-soft: rgba(255, 255, 255, 0.04);
-  --line-strong: rgba(255, 255, 255, 0.12);
-  --edge: rgba(255, 255, 255, 0.09);
-
-  --fg: #ededed;
-  --fg-muted: #a3a3a3;
-  --fg-subtle: #969696;
-  --fg-faint: #858585;
-
-  --accent: #f0553a;
-  --accent-hover: #ff6b4f;
-  --accent-soft: rgba(240, 85, 58, 0.13);
-  --accent-strong: rgba(240, 85, 58, 0.24);
-  --accent-text: #ffffff;
-  --accent-solid: #cf4028;
-  --accent-solid-hover: #c33a23;
-  --danger-solid: #c2493a;
-  --danger-solid-hover: #b94335;
-
-  --sev-critical: #f07a66;
-  --sev-critical-bg: rgba(240, 122, 102, 0.12);
-  --sev-critical-bd: rgba(240, 122, 102, 0.26);
-  --sev-high: #f59a5c;
-  --sev-high-bg: rgba(245, 154, 92, 0.12);
-  --sev-high-bd: rgba(245, 154, 92, 0.26);
-  --sev-medium: #e4a957;
-  --sev-medium-bg: rgba(228, 169, 87, 0.12);
-  --sev-medium-bd: rgba(228, 169, 87, 0.26);
-  --sev-low: #86c79a;
-  --sev-low-bg: rgba(134, 199, 154, 0.12);
-  --sev-low-bd: rgba(134, 199, 154, 0.26);
-  --sev-info: #b4a5e6;
-  --sev-info-bg: rgba(180, 165, 230, 0.12);
-  --sev-info-bd: rgba(180, 165, 230, 0.26);
-
-  --ok: #86c79a;
-  --warn: #e4a957;
-  --err: #f07a66;
-
-  --selection: rgba(240, 85, 58, 0.28);
-  --agent-mark: rgba(240, 85, 58, 0.2);
-  --agent-mark-flash: rgba(240, 85, 58, 0.46);
-  --agent-mark-edge: rgba(240, 85, 58, 0.38);
-  --hover: rgba(255, 255, 255, 0.04);
-  --active: rgba(255, 255, 255, 0.07);
-  --selected: rgba(255, 255, 255, 0.06);
-
-  --focus: rgba(240, 85, 58, 0.8);
-
-  --m-get: #86c79a;
-  --m-post: #e4a957;
-  --m-put: #b4a5e6;
-  --m-delete: #f07a66;
-  --m-patch: #d6a2d8;
-  --m-other: #a3a3a3;
-
-  --overlay: rgba(0, 0, 0, 0.38);
-  --overlay-blur: blur(14px) saturate(120%);
-  --floating: #121212;
-  --shadow-floating:
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 30px 80px rgba(0, 0, 0, 0.65),
-    0 8px 24px rgba(0, 0, 0, 0.4);
-
-  --shadow-1: 0 0 0 1px var(--line);
-  --shadow-2: 0 0 0 1px var(--edge), 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-3: 0 0 0 1px var(--line-strong), 0 16px 48px rgba(0, 0, 0, 0.6);
-
-  color-scheme: dark;
 }

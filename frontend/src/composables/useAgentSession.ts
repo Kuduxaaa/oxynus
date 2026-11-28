@@ -10,6 +10,7 @@
 import { computed, onMounted, watch } from 'vue'
 import { providersApi } from '@/api/resources'
 import type { BridgeRef, Conversation } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentMessagesStore } from '@/stores/agentMessages'
@@ -124,7 +125,7 @@ export function useAgentSession() {
 
     if (id === null) {
       if (!conversations.agentId) {
-        ui.notify('Connect an agent first: Settings → Connections', 'danger')
+        ui.notify(t('agent.toasts.connectFirst'), 'danger')
 
         return false
       }

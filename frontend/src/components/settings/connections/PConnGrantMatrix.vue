@@ -10,7 +10,8 @@
  */
 
 import type { Grants } from '@/api/connectionsTypes'
-import { ACTIONS, RESOURCE_LABELS, RESOURCES, allows, cellLabel, toggle } from '@/utils/connections/grants'
+import { t } from '@/i18n'
+import { ACTIONS, RESOURCE_LABELS, RESOURCES, actionLabel, allows, cellLabel, toggle } from '@/utils/connections/grants'
 
 interface Props {
   applicable: Grants
@@ -23,8 +24,6 @@ const model = defineModel<Grants>({ required: true })
 
 const DESTRUCTIVE = new Set<string>(['delete', 'execute'])
 
-const SHORT: Record<string, string> = { read: 'read', create: 'new', update: 'edit', delete: 'del', export: 'exp', execute: 'exec' }
-
 /**
  * Switch one action.
  */
@@ -34,11 +33,11 @@ function flip(resource: string, action: string): void {
 </script>
 
 <template>
-  <div class="p-grants" role="table" aria-label="Grants per resource and action">
+  <div class="p-grants" role="table" :aria-label="t('connections.grants.matrixLabel')">
     <div class="p-grants__row p-grants__row--head" role="row">
-      <span class="p-grants__lead" role="columnheader">Resource</span>
-      <span v-for="action in ACTIONS" :key="action" role="columnheader" :class="{ 'is-destructive': DESTRUCTIVE.has(action) }" :title="DESTRUCTIVE.has(action) ? 'Destructive: grant with care' : undefined">
-        <span class="p-grants__full">{{ action }}</span><span class="p-grants__short" aria-hidden="true">{{ SHORT[action] }}</span><i v-if="DESTRUCTIVE.has(action)" aria-hidden="true" /><span v-if="DESTRUCTIVE.has(action)" class="p-grants__sr"> (destructive)</span>
+      <span class="p-grants__lead" role="columnheader">{{ t('connections.grants.resource') }}</span>
+      <span v-for="action in ACTIONS" :key="action" role="columnheader" :class="{ 'is-destructive': DESTRUCTIVE.has(action) }" :title="DESTRUCTIVE.has(action) ? t('connections.grants.destructive') : undefined">
+        <span class="p-grants__full">{{ actionLabel(action) }}</span><span class="p-grants__short" aria-hidden="true">{{ t(`connections.grants.short.${action}`) }}</span><i v-if="DESTRUCTIVE.has(action)" aria-hidden="true" /><span v-if="DESTRUCTIVE.has(action)" class="p-grants__sr"> {{ t('connections.grants.destructiveSr') }}</span>
       </span>
     </div>
 
@@ -63,7 +62,7 @@ function flip(resource: string, action: string): void {
         >
           <svg v-if="allows(model, resource, action)" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" /></svg>
         </button>
-        <span v-else class="p-grants__na" aria-label="Not applicable">–</span>
+        <span v-else class="p-grants__na" :aria-label="t('connections.grants.notApplicable')">–</span>
       </span>
     </div>
   </div>

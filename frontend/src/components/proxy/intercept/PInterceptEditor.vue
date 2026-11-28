@@ -115,7 +115,7 @@ const draft = defineModel<string>({ required: true })
   margin-left: 4px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-3);
   font-family: var(--font-sans);
   font-size: 10.5px;
 }

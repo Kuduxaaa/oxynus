@@ -7,6 +7,7 @@
  */
 
 import { computed } from 'vue'
+import { formatClock } from '@/i18n/format'
 import PAgentMonogram from './PAgentMonogram.vue'
 
 interface Props {
@@ -19,7 +20,7 @@ const props = defineProps<Props>()
 const time = computed<string>(() => {
   const at = props.at ? new Date(props.at) : null
 
-  return at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+  return at && !Number.isNaN(at.getTime()) ? formatClock(at) : ''
 })
 </script>
 

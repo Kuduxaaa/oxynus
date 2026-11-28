@@ -5,6 +5,7 @@
 
 import type { IconName } from '@/components/icons/icon-paths'
 import type { ReportStatus, ReportTemplateName, ReportView, SectionKind } from '@/api/reportTypes'
+import { t } from '@/i18n'
 
 export interface KindInfo {
   label: string
@@ -82,9 +83,9 @@ export const UNVALIDATED_STATUSES: ReadonlySet<string> = new Set(['new', 'triagi
  * Export menu and the sidebar row menu.
  */
 export const EXPORT_FORMATS: { kind: 'markdown' | 'html' | 'pdf'; label: string }[] = [
-  { kind: 'markdown', label: 'Markdown (.md)' },
-  { kind: 'html',     label: 'HTML page (.html)' },
-  { kind: 'pdf',      label: 'PDF (print dialog)' },
+  { kind: 'markdown', get label() { return t('menus.report.markdown') } },
+  { kind: 'html',     get label() { return t('menus.report.html') } },
+  { kind: 'pdf',      get label() { return t('menus.report.pdf') } },
 ]
 
 export type PanelTab = 'validation' | 'comments' | 'details'

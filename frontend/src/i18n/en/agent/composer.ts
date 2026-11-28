@@ -1,0 +1,107 @@
+/**
+ * English: the composer and what it attaches. The message field, the
+ * agent and model pickers, reference chips with the names of object
+ * kinds, and the pieces of the "Sees" line (page names, selection,
+ * filters).
+ */
+
+const composer = {
+  composer: {
+    placeholder:    'Message {name}…  [[ to mention',
+    placeholderAny: 'Message the agent…  [[ to mention',
+    attached:       'Attached',
+    mention:        'Mention a request, finding, note or target ([[)',
+    mentionLabel:   'Mention an object',
+    stopTitle:      'Stop the running task (Escape)',
+    stop:           'Stop',
+    sendTitle:      'Send (Enter) · new line (Shift+Enter)',
+    send:           'Send',
+    hint:           'Agents read objects through their grants; treat replies as research notes.',
+    editorLabel:    'Message to the agent',
+    theAgent:       'the agent',
+  },
+
+  picker: {
+    agent:        'Agent: {name}',
+    choose:       'Choose an agent',
+    none:         'No agent',
+    talkTo:       'Talk to',
+    noneForVault: 'No agents can use this vault',
+    line:         '{status} · {limits}',
+  },
+
+  model: {
+    aria:         'Model: {name}',
+    notChosen:    'not chosen',
+    choose:       'Choose a model',
+    label:        '{name} · {mode}',
+    listing:      'Listing models…',
+    none:         'No models listed',
+    couldNotList: 'Could not list models',
+  },
+
+  refs: {
+    number:   '{kind} #{id}',
+    open:     'Open {what}',
+    openWith: 'Open {what}: {description}',
+    remove:   'Remove {what}',
+  },
+
+  kinds: {
+    flow:              'Request',
+    finding:           'Finding',
+    target:            'Target',
+    note:              'Note',
+    scan:              'Scan',
+    payloadCollection: 'Payloads',
+    attack:            'Attack',
+    repeater:          'Repeater',
+    repeaterTab:       'Repeater tab',
+    comparison:        'Comparison',
+    asset:             'Asset',
+    report:            'Report',
+    reportSection:     'Section',
+    file:              'File',
+    wsSession:         'WebSocket',
+    wsFrame:           'Frame',
+    task:              'Task',
+    vault:             'Vault',
+  },
+
+  pages: {
+    history:       'History',
+    intercept:     'Intercept',
+    repeater:      'Repeater',
+    intruder:      'Intruder',
+    comparer:      'Comparer',
+    decoder:       'Decoder',
+    websockets:    'WebSockets',
+    timeline:      'Timeline',
+    proxySettings: 'Proxy settings',
+    rules:         'Match rules',
+    vaults:        'Vaults',
+    targets:       'Targets',
+    findings:      'Findings',
+    scans:         'Scans',
+    signatures:    'Signatures',
+    payloads:      'Payloads',
+    notes:         'Notes',
+    reports:       'Reports',
+    settings:      'Settings',
+    agent:         'Agent',
+    tags:          'Tag',
+  },
+
+  context: {
+    open:        '{kind} #{id}',
+    selected:    '{count} selected',
+    characters:  '{count} characters selected | {count} characters selected',
+    filter:      'filter {key}={value}',
+    moreFilters: '{count} more filters | {count} more filters',
+    rows:        '{count} rows | {count} rows',
+  },
+}
+
+export type AgentComposerMessages = typeof composer
+
+export default composer

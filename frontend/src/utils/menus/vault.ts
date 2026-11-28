@@ -4,6 +4,7 @@
  * program page, attach it, and delete it (asked in the row).
  */
 
+import { t } from '@/i18n'
 import type { Vault } from '@/types'
 import { grouped, type MenuItem } from './types'
 
@@ -12,16 +13,16 @@ export type VaultAction = 'open' | 'rename' | 'domain' | 'program' | 'attach' | 
 export function vaultMenu(vault: Vault, active: boolean): MenuItem<VaultAction>[] {
   return grouped<VaultAction>(
     [
-      { id: 'open', label: active ? 'Open (active vault)' : 'Switch to this vault', icon: 'vault', shortcut: '↵', disabled: active },
-      { id: 'rename', label: 'Rename', icon: 'decoder', shortcut: 'F2', handoff: true },
+      { id: 'open', label: active ? t('menus.vault.openActive') : t('menus.vault.switchTo'), icon: 'vault', shortcut: '↵', disabled: active },
+      { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
     ],
     [
-      { id: 'domain', label: 'Copy program domain', icon: 'copy' },
-      vault.program_url ? { id: 'program', label: 'Open program page', icon: 'external' } : null,
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'domain', label: t('menus.vault.domain'), icon: 'copy' },
+      vault.program_url ? { id: 'program', label: t('menus.vault.program'), icon: 'external' } : null,
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
     [
-      { id: 'delete', label: 'Delete vault…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true },
+      { id: 'delete', label: t('menus.vault.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true },
     ],
   )
 }

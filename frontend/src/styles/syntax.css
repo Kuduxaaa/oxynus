@@ -57,7 +57,7 @@
 }
 
 .tok-hname {
-  color: #c9b8f0;
+  color: var(--syn-key);
 }
 
 .tok-hval {
@@ -69,28 +69,28 @@
 }
 
 .tok-key {
-  color: #c9b8f0;
+  color: var(--syn-key);
 }
 
 .tok-str {
-  color: #a9d4b3;
+  color: var(--syn-str);
 }
 
 .tok-num {
-  color: #e8b878;
+  color: var(--syn-num);
 }
 
 .tok-bool,
 .tok-keyword {
-  color: #f0907c;
+  color: var(--syn-keyword);
 }
 
 .tok-tag {
-  color: #f0907c;
+  color: var(--syn-keyword);
 }
 
 .tok-attr {
-  color: #e8b878;
+  color: var(--syn-num);
 }
 
 .tok-comment {
@@ -111,7 +111,7 @@
 
 .tok-secret {
   color: var(--fg-subtle);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-2);
   border-radius: 4px;
   padding: 0 2px;
   font-style: normal;

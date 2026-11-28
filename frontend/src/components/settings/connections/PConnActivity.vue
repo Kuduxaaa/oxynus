@@ -13,6 +13,8 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import { connectionsApi } from '@/api/resources'
 import type { AuditOutcome, AuditQuery, AuditRead } from '@/api/connectionsTypes'
+import { t } from '@/i18n'
+import { formatDateTime } from '@/i18n/format'
 import { useConnectionsStore } from '@/stores/connections'
 import { useVaultsStore } from '@/stores/vaults'
 import { relative } from '@/utils/connections/expiry'
@@ -30,14 +32,16 @@ const next = ref<number | null>(null)
 const loading = ref<boolean>(false)
 const error = ref<string | null>(null)
 
-const agentOptions = computed(() => [{ value: '', label: 'All agents' }, ...connections.agents.map((item) => ({ value: item.id, label: item.display_name }))])
-const vaultOptions = computed(() => [{ value: '', label: 'All vaults' }, ...vaults.items.map((item) => ({ value: String(item.id), label: item.name }))])
-const outcomeOptions = [
-  { value: '',       label: 'Any outcome' },
-  { value: 'ok',     label: 'Allowed' },
-  { value: 'denied', label: 'Denied' },
-  { value: 'error',  label: 'Failed' },
-]
+const agentOptions = computed(() => [{ value: '', label: t('connections.activity.allAgents') }, ...connections.agents.map((item) => ({ value: item.id, label: item.display_name }))])
+const vaultOptions = computed(() => [{ value: '', label: t('connections.activity.allVaults') }, ...vaults.items.map((item) => ({ value: String(item.id), label: item.name }))])
+const outcomeOptions = computed(() => [
+  { value: '',       label: t('connections.activity.anyOutcome') },
+  { value: 'ok',     label: t('connections.activity.allowed') },
+  { value: 'denied', label: t('connections.activity.denied') },
+  { value: 'error',  label: t('connections.activity.failed') },
+])
+
+const OUTCOMES = new Set<string>(['ok', 'denied', 'error'])
 
 /**
  * Load the first page, or the next older one.
@@ -60,7 +64,7 @@ async function load(more = false): Promise<void> {
     next.value = page.next_before
     error.value = null
   } catch (failure) {
-    error.value = failure instanceof Error ? failure.message : 'Could not load the activity'
+    error.value = failure instanceof Error ? failure.message : t('connections.activity.loadFailed')
   } finally {
     loading.value = false
   }
@@ -70,7 +74,14 @@ async function load(more = false): Promise<void> {
  * Who acted in a row.
  */
 function actor(row: AuditRead): string {
-  return row.agent_name ?? (row.actor === 'user' ? 'You' : row.actor === 'dev' ? 'Development mode' : 'Unknown agent')
+  return row.agent_name ?? (row.actor === 'user' ? t('connections.activity.you') : row.actor === 'dev' ? t('connections.activity.devMode') : t('connections.activity.unknown'))
+}
+
+/**
+ * The outcome of a row in words.
+ */
+function outcomeLabel(outcome: string): string {
+  return OUTCOMES.has(outcome) ? t(`connections.activity.outcomes.${outcome as 'ok' | 'denied' | 'error'}`) : outcome
 }
 
 /**
@@ -78,9 +89,9 @@ function actor(row: AuditRead): string {
  */
 function details(row: AuditRead): string {
   return [
-    row.error_code ? `Error: ${row.error_code}` : '',
+    row.error_code ? t('connections.activity.error', { code: row.error_code }) : '',
     row.object_refs ? Object.entries(row.object_refs).map(([key, value]) => `${key}=${value}`).join(' ') : '',
-    row.at ? new Date(row.at).toLocaleString() : '',
+    row.at ? formatDateTime(new Date(row.at)) : '',
   ].filter(Boolean).join('\n')
 }
 
@@ -88,7 +99,7 @@ function details(row: AuditRead): string {
  * The vault name of a row.
  */
 function vaultName(id: number | null): string {
-  return id === null ? '' : vaults.items.find((item) => item.id === id)?.name ?? `Vault ${id}`
+  return id === null ? '' : vaults.items.find((item) => item.id === id)?.name ?? t('connections.activity.vaultId', { id })
 }
 
 watch([agent, vault, outcome], () => void load())
@@ -98,21 +109,21 @@ onMounted(() => void load())
 
 <template>
   <div class="p-conn-page">
-    <div class="p-activity__toolbar" role="toolbar" aria-label="Filter activity">
-      <label><span class="p-activity__sr">Agent</span><PSelect v-model="agent" :options="agentOptions" size="sm" /></label>
-      <label><span class="p-activity__sr">Vault</span><PSelect v-model="vault" :options="vaultOptions" size="sm" /></label>
-      <label><span class="p-activity__sr">Outcome</span><PSelect v-model="outcome" :options="outcomeOptions" size="sm" /></label>
+    <div class="p-activity__toolbar" role="toolbar" :aria-label="t('connections.activity.filterLabel')">
+      <label><span class="p-activity__sr">{{ t('connections.activity.agent') }}</span><PSelect v-model="agent" :options="agentOptions" size="sm" /></label>
+      <label><span class="p-activity__sr">{{ t('connections.activity.vault') }}</span><PSelect v-model="vault" :options="vaultOptions" size="sm" /></label>
+      <label><span class="p-activity__sr">{{ t('connections.activity.outcome') }}</span><PSelect v-model="outcome" :options="outcomeOptions" size="sm" /></label>
       <PButton class="p-activity__refresh" variant="ghost" size="sm" :disabled="loading" @click="load()">
         <template #icon><PIcon name="refresh" :size="13" /></template>
-        Refresh
+        {{ t('connections.activity.refresh') }}
       </PButton>
     </div>
 
-    <p v-if="error" class="p-conn-error" role="alert">{{ error }} <PButton variant="ghost" size="sm" @click="load()">Retry</PButton></p>
+    <p v-if="error" class="p-conn-error" role="alert">{{ error }} <PButton variant="ghost" size="sm" @click="load()">{{ t('connections.activity.retry') }}</PButton></p>
 
-    <ol v-else-if="rows.length" class="p-conn-list p-activity__list" aria-label="Audit trail">
+    <ol v-else-if="rows.length" class="p-conn-list p-activity__list" :aria-label="t('connections.activity.trail')">
       <li v-for="row in rows" :key="row.id" class="p-activity__row" :title="details(row) || undefined">
-        <span class="p-activity__outcome" :class="`is-${row.outcome}`">{{ row.outcome === 'ok' ? 'allowed' : row.outcome }}</span>
+        <span class="p-activity__outcome" :class="`is-${row.outcome}`">{{ outcomeLabel(row.outcome) }}</span>
         <strong class="p-activity__op">{{ row.operation }}</strong>
         <span class="p-activity__agent">{{ actor(row) }}</span>
         <span class="p-activity__grant">{{ row.resource ? `${row.resource}${row.action ? `.${row.action}` : ''}` : '' }}</span>
@@ -121,15 +132,15 @@ onMounted(() => void load())
       </li>
     </ol>
 
-    <div v-else-if="loading" class="phantom-skeleton p-conn-loading" role="status" aria-busy="true" aria-label="Loading" />
+    <div v-else-if="loading" class="phantom-skeleton p-conn-loading" role="status" aria-busy="true" :aria-label="t('connections.activity.loading')" />
 
     <div v-else class="p-conn-empty">
-      <strong>Nothing recorded{{ agent || vault || outcome ? ' for these filters' : ' yet' }}</strong>
-      <span>Agent calls appear here as soon as a client uses a token.</span>
+      <strong>{{ agent || vault || outcome ? t('connections.activity.emptyFiltered') : t('connections.activity.emptyYet') }}</strong>
+      <span>{{ t('connections.activity.emptyText') }}</span>
     </div>
 
-    <p class="p-conn-meta">Every agent tool call, resource read, connection and refusal, and your token changes. Kept for 90 days, at most 20,000 rows.</p>
+    <p class="p-conn-meta">{{ t('connections.activity.meta') }}</p>
 
-    <PButton v-if="next !== null && !error" class="p-activity__more" variant="secondary" size="md" :disabled="loading" @click="load(true)">{{ loading ? 'Loading…' : 'Load older' }}</PButton>
+    <PButton v-if="next !== null && !error" class="p-activity__more" variant="secondary" size="md" :disabled="loading" @click="load(true)">{{ loading ? t('common.states.loading') : t('connections.activity.loadOlder') }}</PButton>
   </div>
 </template>

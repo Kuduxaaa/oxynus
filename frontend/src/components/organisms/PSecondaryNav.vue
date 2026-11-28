@@ -19,6 +19,7 @@ import PVaultSwitcher from '../molecules/PVaultSwitcher.vue'
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
+import { t } from '@/i18n'
 import { closeSidebarDrawer, useSidebarPanel } from '@/composables/usePanels'
 import { useUiStore } from '@/stores/ui'
 
@@ -46,7 +47,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   <aside
     ref="sidebarRoot"
     class="p-sidebar"
-    aria-label="Sidebar"
+    :aria-label="t('shell.sidebar.label')"
     :class="{ 'is-collapsed': panel.collapsed.value, 'is-dragging': panel.dragging.value, 'is-drawer': panel.drawer.value }"
     @keydown.esc="panel.drawer.value && closeSidebarDrawer()"
     :style="{ width: `${panel.width.value}px` }"
@@ -67,7 +68,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 
           <button type="button" class="p-sidebar__find" @click="ui.openPalette()">
             <PIcon name="search" :size="15" />
-            <span>Find request, host, finding…</span>
+            <span>{{ t('shell.sidebar.find') }}</span>
             <kbd>{{ paletteKey }}</kbd>
           </button>
         </div>
@@ -90,7 +91,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
       class="p-sidebar__handle"
       :panel="panel"
       edge="end"
-      :label="panel.collapsed.value ? 'Drag to show sidebar' : 'Resize sidebar'"
+      :label="panel.collapsed.value ? t('shell.sidebar.dragToShow') : t('shell.sidebar.resize')"
     />
   </aside>
 </template>
@@ -110,7 +111,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   left: 60px;
   z-index: 40;
   background: var(--bg);
-  box-shadow: 24px 0 60px rgba(0, 0, 0, 0.45);
+  box-shadow: 24px 0 60px var(--shade-4);
 }
 
 .p-sidebar.is-drawer.is-collapsed {
@@ -121,7 +122,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   position: fixed;
   inset: 0 0 0 60px;
   z-index: -1;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--scrim-soft);
 }
 
 .p-sidebar__clip {
@@ -193,7 +194,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   color: var(--fg-subtle);
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-2);
 }
 
 .p-sidebar__header {

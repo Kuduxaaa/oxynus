@@ -16,6 +16,8 @@ import PButton from '../atoms/PButton.vue'
 import { useVaultsStore } from '@/stores/vaults'
 import { useUiStore } from '@/stores/ui'
 import type { Platform } from '@/api/types'
+import { t } from '@/i18n'
+import { Translation as I18nT } from 'vue-i18n'
 
 interface Props {
   open: boolean
@@ -37,13 +39,13 @@ const scopeOut = ref<string>('')
 const submitting = ref<boolean>(false)
 const error = ref<string | null>(null)
 
-const PLATFORM_OPTIONS = [
+const PLATFORM_OPTIONS = computed(() => [
   { value: 'hackerone', label: 'HackerOne' },
-  { value: 'bugcrowd', label: 'Bugcrowd' },
+  { value: 'bugcrowd',  label: 'Bugcrowd' },
   { value: 'intigriti', label: 'Intigriti' },
   { value: 'yeswehack', label: 'YesWeHack' },
-  { value: 'custom', label: 'Custom' },
-]
+  { value: 'custom',    label: t('shell.newVault.custom') },
+])
 
 const canSubmit = computed<boolean>(
   () => name.value.trim() !== '' && targetDomain.value.trim() !== '' && !submitting.value,
@@ -106,11 +108,11 @@ async function submit(): Promise<void> {
       vault = await vaults.update(vault.id, { scope_rules: { in: vault.scope_rules.in, out: rulesOut } })
     }
 
-    ui.notify(`Vault ${vault.name} created`)
+    ui.notify(t('shell.newVault.created', { name: vault.name }))
     reset()
     close()
   } catch (failure) {
-    error.value = failure instanceof Error ? failure.message : 'Cannot create the vault'
+    error.value = failure instanceof Error ? failure.message : t('shell.newVault.failed')
   } finally {
     submitting.value = false
   }
@@ -120,32 +122,32 @@ async function submit(): Promise<void> {
 <template>
   <PComposer
     :open="open"
-    title="New vault"
-    description="A vault holds one program: its scope, targets, captured traffic, findings, notes and reports."
+    :title="t('shell.newVault.title')"
+    :description="t('shell.newVault.description')"
     icon="vault"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
     <section class="p-composer-section">
       <div class="p-composer-section__head">
-        <h3 class="p-composer-section__title">Program</h3>
+        <h3 class="p-composer-section__title">{{ t('shell.newVault.program') }}</h3>
       </div>
 
       <div class="p-composer-row p-composer-row--wide-first">
-        <PFormField label="Program name" required>
+        <PFormField :label="t('shell.newVault.name')" required>
           <PInput v-model="name" placeholder="Example Inc" autofocus />
         </PFormField>
 
-        <PFormField label="Platform">
+        <PFormField :label="t('shell.newVault.platform')">
           <PSelect v-model="platform" :options="PLATFORM_OPTIONS" />
         </PFormField>
       </div>
 
       <div class="p-composer-row">
-        <PFormField label="Target domain" required hint="The program's primary domain.">
+        <PFormField :label="t('shell.newVault.domain')" required :hint="t('shell.newVault.domainHint')">
           <PInput v-model="targetDomain" placeholder="example.com" mono />
         </PFormField>
 
-        <PFormField label="Program URL" hint="Its page on the platform, if any.">
+        <PFormField :label="t('shell.newVault.url')" :hint="t('shell.newVault.urlHint')">
           <PInput v-model="programUrl" placeholder="https://hackerone.com/example" mono type="url" />
         </PFormField>
       </div>
@@ -153,16 +155,16 @@ async function submit(): Promise<void> {
 
     <section class="p-composer-section">
       <div class="p-composer-section__head">
-        <h3 class="p-composer-section__title">Scope</h3>
-        <p class="p-composer-section__hint">One host, <code>*.domain</code>, IP or CIDR range per line. Exclusions win. Left empty, the target domain and its subdomains are in scope.</p>
+        <h3 class="p-composer-section__title">{{ t('shell.newVault.scope') }}</h3>
+        <I18nT keypath="shell.newVault.scopeHint" tag="p" class="p-composer-section__hint" scope="global"><template #pattern><code>*.domain</code></template></I18nT>
       </div>
 
       <div class="p-composer-row">
-        <PFormField label="In scope">
+        <PFormField :label="t('shell.newVault.inScope')">
           <PTextarea v-model="scopeIn" :rows="5" placeholder="*.example.com&#10;api.example.com" mono />
         </PFormField>
 
-        <PFormField label="Out of scope">
+        <PFormField :label="t('shell.newVault.outOfScope')">
           <PTextarea v-model="scopeOut" :rows="5" placeholder="admin.example.com&#10;status.example.com" mono />
         </PFormField>
       </div>
@@ -171,9 +173,9 @@ async function submit(): Promise<void> {
     <div v-if="error" class="p-new-vault__error" role="alert">{{ error }}</div>
 
     <template #footer>
-      <PButton variant="ghost" @click="close">Cancel</PButton>
+      <PButton variant="ghost" @click="close">{{ t('common.actions.cancel') }}</PButton>
       <PButton variant="accent" :disabled="!canSubmit" @click="submit">
-        {{ submitting ? 'Creating…' : 'Create vault' }}
+        {{ submitting ? t('shell.newVault.creating') : t('shell.newVault.create') }}
       </PButton>
     </template>
   </PComposer>

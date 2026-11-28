@@ -7,8 +7,27 @@
     <meta name="description" content="Phantom is a local-first security research workstation: intercepting proxy, repeater, scanner, findings and an MCP interface, connected in one research model." />
     <meta name="application-name" content="Phantom" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#000000" />
+    <script>
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('phantom.theme'); } catch (error) {}
+        var preference = stored === 'light' || stored === 'system' ? stored : 'dark';
+        var systemDark = !window.matchMedia || window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+        var root = document.documentElement;
+        root.setAttribute('data-theme', theme);
+        root.style.colorScheme = theme;
+        if (theme === 'light') {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ece8e1');
+        }
+      })();
+    </script>
+    <style>
+      html { background: #000000; }
+      html[data-theme='light'] { background: #ece8e1; }
+    </style>
 
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

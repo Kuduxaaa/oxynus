@@ -5,6 +5,8 @@
  */
 
 import type { Approval, ApprovalState, BridgeRef } from '@/api/bridgeTypes'
+import { type MessageKey, t } from '@/i18n'
+import { formatNumber } from '@/i18n/format'
 import { RESOURCE_LABELS, type ResourceKey } from '@/utils/connections/grants'
 
 export interface ApprovalCard {
@@ -20,20 +22,20 @@ export interface ApprovalCard {
   note:       string | null
 }
 
-const STATE_LABELS: Record<ApprovalState, string> = {
-  pending:  'Waiting for you',
-  approved: 'Approved',
-  denied:   'Denied',
-  expired:  'Expired',
+const STATE_LABELS: Record<ApprovalState, MessageKey> = {
+  pending:  'agent.approval.states.pending',
+  approved: 'agent.approval.states.approved',
+  denied:   'agent.approval.states.denied',
+  expired:  'agent.approval.states.expired',
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  read:    'read',
-  create:  'create',
-  update:  'change',
-  delete:  'delete',
-  export:  'export',
-  execute: 'run',
+const ACTION_LABELS: Record<string, MessageKey> = {
+  read:    'agent.approval.actions.read',
+  create:  'agent.approval.actions.create',
+  update:  'agent.approval.actions.update',
+  delete:  'agent.approval.actions.delete',
+  export:  'agent.approval.actions.export',
+  execute: 'agent.approval.actions.execute',
 }
 
 /**
@@ -47,7 +49,9 @@ export function grantLabel(grant: string | null): string | null {
   const [resource, action] = grant.split('.')
   const label = RESOURCE_LABELS[resource as ResourceKey]?.label ?? resource
 
-  return action ? `${label} · ${ACTION_LABELS[action] ?? action}` : label ?? grant
+  const verb = action ? ACTION_LABELS[action] : undefined
+
+  return action ? t('agent.approval.grantLine', { resource: label ?? resource ?? '', action: verb ? t(verb) : action }) : label ?? grant
 }
 
 /**
@@ -65,16 +69,16 @@ export function expiresIn(expiresAt: string | null, now: number): string | null 
   }
 
   if (seconds <= 0) {
-    return 'expiring'
+    return t('agent.approval.expiring')
   }
 
   if (seconds < 90) {
-    return `expires in ${seconds} s`
+    return t('agent.approval.expiresSeconds', { n: formatNumber(seconds) })
   }
 
   const minutes = Math.round(seconds / 60)
 
-  return minutes < 90 ? `expires in ${minutes} min` : `expires in ${Math.round(minutes / 60)} h`
+  return minutes < 90 ? t('agent.approval.expiresMinutes', { n: formatNumber(minutes) }) : t('agent.approval.expiresHours', { n: formatNumber(Math.round(minutes / 60)) })
 }
 
 /**
@@ -94,7 +98,7 @@ export function approvalCard(approval: Approval, now: number = Date.now()): Appr
     grant:      grantLabel(approval.grant),
     reason:     approval.reason?.trim() || null,
     state:      approval.state,
-    stateLabel: STATE_LABELS[approval.state],
+    stateLabel: t(STATE_LABELS[approval.state]),
     actionable: pending,
     expires:    pending ? expiresIn(approval.expires_at, now) : null,
     note:       approval.note?.trim() || null,

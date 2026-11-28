@@ -6,6 +6,7 @@
  * no actions. Pure, so the list is tested.
  */
 
+import { t } from '@/i18n'
 import type { ConnectionRow } from './unified'
 
 export type RowAction = 'edit' | 'test' | 'enable' | 'disable' | 'rotate' | 'disconnect' | 'confirm'
@@ -43,17 +44,17 @@ export function rowMenu(row: ConnectionRow): RowMenuItem[] {
 
   if (row.provider) {
     return [
-      { action: 'edit',    label: 'Edit' },
-      { action: 'test',    label: 'Test connection' },
-      row.provider.enabled ? { action: 'disable', label: 'Disable' } : { action: 'enable', label: 'Enable' },
-      { action: 'confirm', label: 'Delete…', danger: true, separated: true },
+      { action: 'edit',    label: t('common.actions.edit') },
+      { action: 'test',    label: t('connections.overview.menu.test') },
+      row.provider.enabled ? { action: 'disable', label: t('common.actions.disable') } : { action: 'enable', label: t('common.actions.enable') },
+      { action: 'confirm', label: t('common.actions.deleteEll'), danger: true, separated: true },
     ]
   }
 
   return [
-    { action: 'edit',   label: 'Edit permissions' },
-    { action: 'rotate', label: 'Rotate token and show setup' },
-    ...(rowOnline(row) ? [{ action: 'disconnect' as const, label: 'Disconnect now' }] : []),
-    { action: 'confirm', label: 'Revoke…', danger: true, separated: true },
+    { action: 'edit',    label: t('connections.overview.menu.editPermissions') },
+    { action: 'rotate',  label: t('connections.overview.menu.rotate') },
+    ...(rowOnline(row) ? [{ action: 'disconnect' as const, label: t('connections.overview.menu.disconnect') }] : []),
+    { action: 'confirm', label: t('connections.overview.menu.revoke'), danger: true, separated: true },
   ]
 }

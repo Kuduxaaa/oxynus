@@ -168,7 +168,7 @@ function openTag(event: Event, id: number): void {
 }
 
 .p-annot__star.is-on {
-  color: #e6b450;
+  color: var(--star);
 }
 
 .p-annot__star.is-on :deep(path) {

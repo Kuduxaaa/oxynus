@@ -11,6 +11,7 @@
  */
 
 import type { ContextReply, WorkspaceContext } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
 import { contextChange } from './context'
 
 export interface PublisherOptions {
@@ -117,7 +118,7 @@ export class ContextPublisher {
 
     if (type === 'context.error') {
       this.status = 'error'
-      this.error = data.message ?? 'The context was refused'
+      this.error = data.message ?? t('agent.toasts.contextRefused')
       this.replace = true
 
       return

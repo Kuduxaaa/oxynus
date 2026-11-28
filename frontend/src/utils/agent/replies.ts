@@ -7,6 +7,7 @@
  */
 
 import type { Message } from '@/api/bridgeTypes'
+import { shortNow, shortUnit } from '@/i18n/format'
 import { messageShape } from './activity'
 import type { ThreadItem, ThreadTurn } from './turns'
 
@@ -63,16 +64,16 @@ export function shortAgo(value: string | null, now: Date = new Date()): string {
   const minutes = Math.max(0, Math.round((now.getTime() - at) / 60_000))
 
   if (minutes < 1) {
-    return 'now'
+    return shortNow()
   }
 
   if (minutes < 60) {
-    return `${minutes}m`
+    return shortUnit(minutes, 'minutes')
   }
 
   if (minutes < 1440) {
-    return `${Math.round(minutes / 60)}h`
+    return shortUnit(Math.round(minutes / 60), 'hours')
   }
 
-  return minutes < 1440 * 30 ? `${Math.round(minutes / 1440)}d` : `${Math.round(minutes / (1440 * 30))}mo`
+  return minutes < 1440 * 30 ? shortUnit(Math.round(minutes / 1440), 'days') : shortUnit(Math.round(minutes / (1440 * 30)), 'months')
 }

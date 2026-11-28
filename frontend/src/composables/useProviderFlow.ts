@@ -9,6 +9,7 @@
 
 import { ref } from 'vue'
 import type { Provider, ProviderPreset } from '@/api/providerTypes'
+import { t } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
 import { sameGrants } from '@/utils/connections/grants'
@@ -76,7 +77,7 @@ export function useProviderFlow() {
 
       return saved
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : 'Could not save the provider'
+      error.value = failure instanceof Error ? failure.message : t('ai.flow.providerFailed')
 
       return null
     } finally {

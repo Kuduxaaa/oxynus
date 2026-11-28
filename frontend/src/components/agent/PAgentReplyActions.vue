@@ -11,6 +11,7 @@
 import { ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PTooltip from '@/components/atoms/PTooltip.vue'
+import { t } from '@/i18n'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useUiStore } from '@/stores/ui'
 
@@ -43,14 +44,14 @@ async function copy(): Promise<void> {
 </script>
 
 <template>
-  <div class="p-reply-actions" :class="{ 'is-latest': latest }" role="group" aria-label="Reply actions">
-    <PTooltip :label="copied ? 'Copied' : 'Copy as Markdown'" position="bottom">
-      <button type="button" class="p-reply-actions__btn" :class="{ 'is-done': copied }" :aria-label="copied ? 'Copied' : 'Copy reply as Markdown'" @click="copy">
+  <div class="p-reply-actions" :class="{ 'is-latest': latest }" role="group" :aria-label="t('agent.reply.actions')">
+    <PTooltip :label="copied ? t('agent.reply.copied') : t('agent.reply.copyMd')" position="bottom">
+      <button type="button" class="p-reply-actions__btn" :class="{ 'is-done': copied }" :aria-label="copied ? t('agent.reply.copied') : t('agent.reply.copyReply')" @click="copy">
         <PIcon :name="copied ? 'check' : 'copy'" :size="15" />
       </button>
     </PTooltip>
-    <PTooltip label="Quote in the composer" position="bottom">
-      <button type="button" class="p-reply-actions__btn" aria-label="Quote reply in the composer" @click="composer.quote(markdown, null)">
+    <PTooltip :label="t('agent.reply.quote')" position="bottom">
+      <button type="button" class="p-reply-actions__btn" :aria-label="t('agent.reply.quoteReply')" @click="composer.quote(markdown, null)">
         <PIcon name="comment" :size="15" />
       </button>
     </PTooltip>

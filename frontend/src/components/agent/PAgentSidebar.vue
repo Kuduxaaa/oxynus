@@ -15,7 +15,8 @@ import PNavRow from '@/components/molecules/PNavRow.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
-import { protocolLimits, useAgentRosterStore } from '@/stores/agentRoster'
+import { t, tn } from '@/i18n'
+import { protocolLimits, statusLabel, useAgentRosterStore } from '@/stores/agentRoster'
 import PAgentConversationRow from './PAgentConversationRow.vue'
 import PAgentMonogram from './PAgentMonogram.vue'
 import PAgentSideGroup from './PAgentSideGroup.vue'
@@ -30,7 +31,7 @@ const showRecent = ref<boolean>(true)
 const showArchived = ref<boolean>(false)
 const showAgents = ref<boolean>(false)
 
-const footer = computed<string>(() => `${conversations.items.length} ${conversations.items.length === 1 ? 'conversation' : 'conversations'}`)
+const footer = computed<string>(() => tn('agent.sidebar.footer', conversations.items.length))
 
 let timer: number | undefined
 
@@ -54,46 +55,46 @@ function startWith(agentId: string | null = null): void {
 </script>
 
 <template>
-  <PSecondaryNav title="Agent" :footer="footer">
+  <PSecondaryNav :title="t('agent.sidebar.title')" :footer="footer">
     <div class="p-agent-side">
       <div class="p-agent-side__top">
-        <PNavRow label="New conversation" :active="conversations.activeId === null" @click="startWith()">
+        <PNavRow :label="t('agent.sidebar.newConversation')" :active="conversations.activeId === null" @click="startWith()">
           <template #leading><PIcon name="plus" :size="14" /></template>
         </PNavRow>
-        <PSearchInput v-model="conversations.search" placeholder="Search conversations" />
+        <PSearchInput v-model="conversations.search" :placeholder="t('agent.sidebar.search')" />
       </div>
 
-      <PAgentSideGroup v-if="conversations.pinned.length" v-model:open="showPinned" title="Pinned">
+      <PAgentSideGroup v-if="conversations.pinned.length" v-model:open="showPinned" :title="t('agent.sidebar.pinned')">
         <PAgentConversationRow v-for="item in conversations.pinned" :key="item.id" :conversation="item" />
       </PAgentSideGroup>
 
-      <PAgentSideGroup v-model:open="showRecent" title="Recent">
+      <PAgentSideGroup v-model:open="showRecent" :title="t('agent.sidebar.recent')">
         <PAgentConversationRow v-for="item in conversations.recent" :key="item.id" :conversation="item" />
         <p v-if="conversations.loaded && !conversations.recent.length" class="p-agent-side__none">
-          {{ conversations.search ? 'Nothing matches.' : conversations.pinned.length ? 'Everything here is pinned.' : 'None yet in this vault.' }}
+          {{ conversations.search ? t('agent.sidebar.nothingMatches') : conversations.pinned.length ? t('agent.sidebar.allPinned') : t('agent.sidebar.noneYet') }}
         </p>
       </PAgentSideGroup>
 
-      <PAgentSideGroup v-model:open="showArchived" title="Archived">
+      <PAgentSideGroup v-model:open="showArchived" :title="t('agent.sidebar.archived')">
         <PAgentConversationRow v-for="item in conversations.archived" :key="item.id" :conversation="item" />
-        <p v-if="!conversations.archived.length" class="p-agent-side__none">Nothing archived.</p>
+        <p v-if="!conversations.archived.length" class="p-agent-side__none">{{ t('agent.sidebar.nothingArchived') }}</p>
       </PAgentSideGroup>
 
-      <PAgentSideGroup v-model:open="showAgents" title="Agents" :count="roster.forVault.length" class="p-agent-side__agents">
+      <PAgentSideGroup v-model:open="showAgents" :title="t('agent.sidebar.agents')" :count="roster.forVault.length" class="p-agent-side__agents">
         <button
           v-for="agent in roster.forVault"
           :key="agent.id"
           type="button"
           class="p-agent-side__agent"
-          :title="`New conversation with ${agent.display_name} · ${agent.status} · ${protocolLimits(agent)}`"
+          :title="t('agent.sidebar.newWith', { name: agent.display_name, status: statusLabel(agent.status), limits: protocolLimits(agent) })"
           @click="startWith(agent.id)"
         >
           <PAgentMonogram :name="agent.display_name" :status="agent.status" :size="18" />
           <span class="p-agent-side__agent-name">{{ agent.display_name }}</span>
-          <span class="p-agent-side__agent-status">{{ agent.status }}</span>
+          <span class="p-agent-side__agent-status">{{ statusLabel(agent.status) }}</span>
         </button>
         <RouterLink v-if="roster.loaded && !roster.forVault.length" class="p-agent-side__connect" :to="{ path: '/settings', query: { section: 'tokens' } }">
-          Connect an agent in Settings
+          {{ t('agent.sidebar.connect') }}
         </RouterLink>
       </PAgentSideGroup>
     </div>

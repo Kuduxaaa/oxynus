@@ -8,6 +8,7 @@
  */
 
 import PIcon from '../atoms/PIcon.vue'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 
 const ui = useUiStore()
@@ -23,7 +24,7 @@ const ui = useUiStore()
 
         <span class="p-toast__text">{{ toast.text }}</span>
 
-        <button type="button" class="p-toast__close" aria-label="Dismiss" @click="ui.dismiss(toast.id)">
+        <button type="button" class="p-toast__close" :aria-label="t('shell.toast.dismiss')" @click="ui.dismiss(toast.id)">
           <PIcon name="close" :size="12" />
         </button>
       </div>
@@ -55,7 +56,7 @@ const ui = useUiStore()
   font-size: 13px;
   font-weight: 500;
   color: var(--fg);
-  background: rgba(22, 22, 22, 0.86);
+  background: var(--toast-bg);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   border-radius: var(--r-full);
@@ -72,12 +73,12 @@ const ui = useUiStore()
   justify-content: center;
   border-radius: 50%;
   color: var(--ok);
-  background: rgba(134, 199, 154, 0.14);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
 }
 
 .p-toast--danger .p-toast__icon {
   color: var(--err);
-  background: rgba(240, 122, 102, 0.14);
+  background: color-mix(in srgb, var(--err) 14%, transparent);
 }
 
 .p-toast__text {

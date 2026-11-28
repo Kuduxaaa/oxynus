@@ -11,8 +11,9 @@
 import { computed, ref, watch } from 'vue'
 import PComposer from '@/components/organisms/PComposer.vue'
 import { useAiComposer } from '@/composables/useAiComposer'
-import { CLIENTS, useBridgeFlow } from '@/composables/useBridgeFlow'
+import { bridgeClients, useBridgeFlow } from '@/composables/useBridgeFlow'
 import { useProviderFlow } from '@/composables/useProviderFlow'
+import { t } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
 import { useUiStore } from '@/stores/ui'
@@ -36,7 +37,7 @@ const kind = ref<'choose' | 'standard' | 'bridge'>('choose')
 
 const sheet = computed(() => composer.sheet.value)
 const open = computed<boolean>({ get: () => sheet.value !== null, set: (value) => { if (!value) composer.close() } })
-const placeholder = computed<string | undefined>(() => CLIENTS.find((item) => item.key === bridge.client.value)?.placeholder)
+const placeholder = computed<string | undefined>(() => bridgeClients().find((item) => item.key === bridge.client.value)?.placeholder)
 const text = computed(() => sheetText(sheet.value, kind.value, standard.form.preset.value?.label ?? null, bridge.client.value))
 
 watch(sheet, (next, previous) => {
@@ -78,7 +79,7 @@ async function submit(): Promise<void> {
     const saved = await standard.submit()
 
     if (saved) {
-      ui.notify(sheet.value?.mode === 'add' ? `Added ${saved.display_name}; pick it on the Agent page` : `Saved ${saved.display_name}`)
+      ui.notify(sheet.value?.mode === 'add' ? t('ai.sheet.added', { name: saved.display_name }) : t('ai.sheet.saved', { name: saved.display_name }))
       composer.close()
     }
 
@@ -100,7 +101,7 @@ async function submit(): Promise<void> {
   <PComposer v-model:open="open" :title="text.title" :description="text.description" :icon="kind === 'standard' ? 'cpu' : kind === 'bridge' ? 'plug' : 'agent'" size="lg">
     <PConnTokenResult v-if="sheet?.mode === 'issued'" :issued="sheet.issued" :rotated="sheet.rotated" :client="sheet.client" />
 
-    <PAiKinds v-else-if="kind === 'choose'" heading="What do you want to connect?" @add="(next) => (kind = next)" />
+    <PAiKinds v-else-if="kind === 'choose'" :heading="t('ai.kinds.choose')" @add="(next) => (kind = next)" />
 
     <template v-else-if="kind === 'standard'">
       <PConnProviderPresets v-if="!standard.form.draft.value && providers.catalog" :presets="providers.catalog.presets" @pick="standard.pick" />

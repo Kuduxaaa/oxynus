@@ -4,7 +4,7 @@
   min-height: 0;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.025), transparent 60%),
+    radial-gradient(circle at 50% 45%, var(--graph-halo), transparent 60%),
     var(--surface);
   animation: p-graph-in var(--dur-slow) var(--ease-out);
 }

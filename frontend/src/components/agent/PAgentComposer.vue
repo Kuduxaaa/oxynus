@@ -13,6 +13,7 @@
 
 import { computed, nextTick, ref, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { activeLocale, t } from '@/i18n'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentRosterStore } from '@/stores/agentRoster'
@@ -51,7 +52,7 @@ const text = computed<string>({
 const agent = computed(() => roster.byId(conversations.agentId))
 const provider = computed<boolean>(() => isProviderAgent(agent.value))
 const empty = computed<boolean>(() => !text.value.trim() && !composer.draft.refs.length)
-const placeholder = computed<string>(() => `Message ${props.agentName}…  [[ to mention`)
+const placeholder = computed<string>(() => (agent.value ? t('agent.composer.placeholder', { name: props.agentName }) : t('agent.composer.placeholderAny')))
 
 function submit(): void {
   if (!empty.value) {
@@ -72,7 +73,7 @@ function escape(): void {
 function onDrop(event: DragEvent): void {
   if (event.dataTransfer?.files.length) {
     event.preventDefault()
-    ui.notify('Attaching files arrives with Vault Files. Attach research objects from their menus for now.')
+    ui.notify(t('agent.toasts.filesLater'))
   }
 }
 
@@ -87,33 +88,33 @@ defineExpose({ focus: () => editor.value?.focus() })
 <template>
   <div class="p-composer-wrap" :class="{ 'is-compact': compact }">
     <form class="p-composer" @submit.prevent="submit" @dragover.prevent @drop="onDrop">
-      <div v-if="composer.draft.refs.length" class="p-composer__chips" aria-label="Attached">
+      <div v-if="composer.draft.refs.length" class="p-composer__chips" :aria-label="t('agent.composer.attached')">
         <PAgentRefChip v-for="item in composer.draft.refs" :key="`${item.kind}:${item.id}`" :item="item" removable @remove="composer.detach(item)" />
       </div>
 
       <div class="p-composer__row">
-        <button type="button" class="p-composer__plus" title="Mention a request, finding, note or target ([[)" aria-label="Mention an object" @click="editor?.mention()">
+        <button type="button" class="p-composer__plus" :title="t('agent.composer.mention')" :aria-label="t('agent.composer.mentionLabel')" @click="editor?.mention()">
           <PIcon name="plus" :size="16" />
         </button>
 
-        <PAgentComposerEditor :key="`${composer.key}-${agentName}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
+        <PAgentComposerEditor :key="`${composer.key}-${agentName}-${activeLocale()}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
 
         <span class="p-composer__tools">
           <PAgentPicker />
           <PAgentModelPick v-if="provider && agent" :agent="agent" />
 
-          <button v-if="running" type="button" class="p-composer__stop" title="Stop the running task (Escape)" @click="emit('stop')">
+          <button v-if="running" type="button" class="p-composer__stop" :title="t('agent.composer.stopTitle')" @click="emit('stop')">
             <PIcon name="stop" :size="12" />
-            Stop
+            {{ t('agent.composer.stop') }}
           </button>
 
-          <button type="submit" class="p-composer__send" :disabled="empty" title="Send (Enter) · new line (Shift+Enter)" aria-label="Send">
+          <button type="submit" class="p-composer__send" :disabled="empty" :title="t('agent.composer.sendTitle')" :aria-label="t('agent.composer.send')">
             <PIcon name="send" :size="14" :stroke-width="2" />
           </button>
         </span>
       </div>
     </form>
 
-    <p v-if="!compact" class="p-composer__hint">Agents read objects through their grants; treat replies as research notes.</p>
+    <p v-if="!compact" class="p-composer__hint">{{ t('agent.composer.hint') }}</p>
   </div>
 </template>

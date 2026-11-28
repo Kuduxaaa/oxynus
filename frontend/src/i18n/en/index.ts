@@ -1,0 +1,34 @@
+/**
+ * The English catalogue, the source of truth for every language.
+ *
+ * One module per area of the interface; each exports its messages and
+ * their type. Other languages are typed with `Messages`, so a key that
+ * English has and a translation lacks (or the other way round) fails
+ * the type check.
+ */
+
+import agent from './agent'
+import ai from './ai'
+import common from './common'
+import connections from './connections'
+import menus from './menus'
+import palette from './palette'
+import settings from './settings'
+import shell from './shell'
+import time from './time'
+
+const en = {
+  agent,
+  ai,
+  common,
+  connections,
+  menus,
+  palette,
+  settings,
+  shell,
+  time,
+}
+
+export type Messages = typeof en
+
+export default en

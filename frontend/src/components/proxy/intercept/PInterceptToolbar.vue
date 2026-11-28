@@ -119,7 +119,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   width: 32px;
   height: 18px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-5);
   transition: background-color var(--dur) var(--ease);
 }
 
@@ -134,8 +134,8 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  background: var(--knob);
+  box-shadow: 0 1px 2px var(--shade-3);
   transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
@@ -206,7 +206,7 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   background: var(--accent-solid);
   font-size: 11px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-solid);
   display: inline-flex;
   align-items: center;
   justify-content: center;

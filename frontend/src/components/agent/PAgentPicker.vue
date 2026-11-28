@@ -10,7 +10,8 @@ import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
-import { protocolLimits, useAgentRosterStore } from '@/stores/agentRoster'
+import { t } from '@/i18n'
+import { protocolLimits, statusLabel, useAgentRosterStore } from '@/stores/agentRoster'
 import PAgentMonogram from './PAgentMonogram.vue'
 
 const roster = useAgentRosterStore()
@@ -23,24 +24,24 @@ const locked = computed<boolean>(() => conversations.active !== null)
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child :disabled="locked">
-      <button type="button" class="p-picker" :class="{ 'is-locked': locked }" :aria-label="agent ? `Agent: ${agent.display_name}` : 'Choose an agent'">
+      <button type="button" class="p-picker" :class="{ 'is-locked': locked }" :aria-label="agent ? t('agent.picker.agent', { name: agent.display_name }) : t('agent.picker.choose')">
         <PAgentMonogram :name="agent?.display_name ?? '?'" :status="agent?.status ?? 'disconnected'" :size="18" />
-        <span class="p-picker__name">{{ agent?.display_name ?? 'No agent' }}</span>
+        <span class="p-picker__name">{{ agent?.display_name ?? t('agent.picker.none') }}</span>
         <PIcon v-if="!locked" name="more" :size="12" />
       </button>
     </DropdownMenuTrigger>
 
     <DropdownMenuContent align="start" side="top" :side-offset="6" class="w-72">
-      <DropdownMenuLabel class="p-picker__label">Talk to</DropdownMenuLabel>
+      <DropdownMenuLabel class="p-picker__label">{{ t('agent.picker.talkTo') }}</DropdownMenuLabel>
       <DropdownMenuItem v-for="item in roster.forVault" :key="item.id" class="p-picker__item" @select="conversations.draftAgentId = item.id">
         <PAgentMonogram :name="item.display_name" :status="item.status" :size="20" />
         <span class="p-picker__text">
           <strong>{{ item.display_name }}</strong>
-          <span>{{ item.status }} · {{ protocolLimits(item) }}</span>
+          <span>{{ t('agent.picker.line', { status: statusLabel(item.status), limits: protocolLimits(item) }) }}</span>
         </span>
         <PIcon v-if="item.id === conversations.agentId" name="check" :size="13" />
       </DropdownMenuItem>
-      <DropdownMenuItem v-if="!roster.forVault.length" disabled>No agents can use this vault</DropdownMenuItem>
+      <DropdownMenuItem v-if="!roster.forVault.length" disabled>{{ t('agent.picker.noneForVault') }}</DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>

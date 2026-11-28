@@ -18,6 +18,7 @@ import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAgentPanel } from '@/composables/usePanels'
 import { useViewport } from '@/composables/useViewport'
+import { t } from '@/i18n'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import PAgentNavigateSwitch from '@/components/uicontrol/PAgentNavigateSwitch.vue'
@@ -35,7 +36,7 @@ const workspace = ref<InstanceType<typeof PAgentWorkspace> | null>(null)
 
 const shown = computed<boolean>(() => !panel.collapsed.value || panel.dragging.value)
 const recent = computed(() => conversations.items.slice(0, 12))
-const title = computed<string>(() => conversations.active?.title ?? 'New conversation')
+const title = computed<string>(() => conversations.active?.title ?? t('agent.conversation.untitled'))
 
 function openPage(): void {
   void router.push({ path: '/agent', query: conversations.activeId ? { conversation: String(conversations.activeId) } : {} })
@@ -56,23 +57,23 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
       class="p-agent-panel"
       :class="{ 'is-dragging': panel.dragging.value, 'is-overlay': compact }"
       :style="{ width: `${panel.width.value}px`, opacity: panel.presence.value, '--panel-w': `${Math.max(panel.width.value, panel.size.value)}px` }"
-      aria-label="Agent panel"
+      :aria-label="t('agent.panel.label')"
     >
-      <PResizeHandle :panel="panel" edge="start" label="Resize agent panel" />
+      <PResizeHandle :panel="panel" edge="start" :label="t('agent.panel.resize')" />
 
       <header class="p-agent-panel__head">
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <button type="button" class="p-agent-panel__title" aria-label="Switch conversation">
+            <button type="button" class="p-agent-panel__title" :aria-label="t('agent.panel.switch')">
               <span>{{ title }}</span>
               <PIcon name="chevrons-up-down" :size="12" />
             </button>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="start" :side-offset="6" class="w-72">
-            <DropdownMenuItem @select="startNew"><PIcon name="plus" :size="14" />New conversation</DropdownMenuItem>
+            <DropdownMenuItem @select="startNew"><PIcon name="plus" :size="14" />{{ t('agent.panel.newConversation') }}</DropdownMenuItem>
             <DropdownMenuSeparator v-if="recent.length" class="bg-hair" />
-            <DropdownMenuLabel v-if="recent.length" class="p-agent-panel__label">Recent</DropdownMenuLabel>
+            <DropdownMenuLabel v-if="recent.length" class="p-agent-panel__label">{{ t('agent.panel.recent') }}</DropdownMenuLabel>
             <DropdownMenuItem v-for="item in recent" :key="item.id" @select="conversations.select(item.id)">
               <PIcon :name="item.id === conversations.activeId ? 'check' : 'comment'" :size="14" />
               <span class="p-agent-panel__item">{{ item.title }}</span>
@@ -82,13 +83,13 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
 
         <span class="p-agent-panel__spacer" />
 
-        <button type="button" class="p-agent-panel__icon" title="New conversation" aria-label="New conversation" @click="startNew">
+        <button type="button" class="p-agent-panel__icon" :title="t('agent.panel.newConversation')" :aria-label="t('agent.panel.newConversation')" @click="startNew">
           <PIcon name="plus" :size="14" />
         </button>
-        <button type="button" class="p-agent-panel__icon" title="Open in the Agent page (G A)" aria-label="Open in the Agent page" @click="openPage">
+        <button type="button" class="p-agent-panel__icon" :title="t('agent.panel.openPage')" :aria-label="t('agent.panel.openPageLabel')" @click="openPage">
           <PIcon name="external" :size="14" />
         </button>
-        <button type="button" class="p-agent-panel__icon" title="Close (Ctrl+.)" aria-label="Close agent panel" @click="panel.toggle()">
+        <button type="button" class="p-agent-panel__icon" :title="t('agent.panel.close')" :aria-label="t('agent.panel.closeLabel')" @click="panel.toggle()">
           <PIcon name="close" :size="14" />
         </button>
       </header>

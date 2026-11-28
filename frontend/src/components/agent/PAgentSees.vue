@@ -13,6 +13,7 @@
  */
 
 import { computed } from 'vue'
+import { t } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useWorkspaceContextStore } from '@/stores/workspaceContext'
 import { contextPieces, seesOnlyAgent } from '@/utils/agent/contextSummary'
@@ -38,12 +39,12 @@ const quiet = computed<boolean>(() => props.hideSelf && seesOnlyAgent(context.co
 
 const hint = computed<string>(() => {
   if (!conversations.active) {
-    return 'New conversations share the view; pause it once the conversation exists'
+    return t('agent.sees.hintNew')
   }
 
   return sharing.value
-    ? 'The agent reads what this window shows, by reference. Click to pause.'
-    : 'Sharing is paused: the agent cannot read this window. Click to share.'
+    ? t('agent.sees.hintOn')
+    : t('agent.sees.hintOff')
 })
 
 function setSharing(value: boolean): void {
@@ -55,21 +56,21 @@ function setSharing(value: boolean): void {
 
 <template>
   <div class="p-sees" :class="{ 'is-paused': !sharing, 'is-inline': inline }">
-    <p class="p-sees__line" :title="quiet ? undefined : sharing ? line : 'The agent cannot read this window while sharing is paused'">
+    <p class="p-sees__line" :title="quiet ? undefined : sharing ? line : t('agent.sees.pausedTitle')">
       <template v-if="sharing && !quiet">
-        <span class="p-sees__label">Sees</span>
+        <span class="p-sees__label">{{ t('agent.sees.label') }}</span>
         <span class="p-sees__what">{{ line }}</span>
       </template>
-      <span v-else-if="!sharing" class="p-sees__label">Not shared with the agent</span>
+      <span v-else-if="!sharing" class="p-sees__label">{{ t('agent.sees.notShared') }}</span>
     </p>
 
-    <span v-if="context.status === 'error'" class="p-sees__error" :title="context.error ?? ''">not updated</span>
+    <span v-if="context.status === 'error'" class="p-sees__error" :title="context.error ?? ''">{{ t('agent.sees.notUpdated') }}</span>
 
     <span class="p-sees__chips">
       <slot name="lead" />
       <PAgentAccessChip
         :on="sharing"
-        :label="sharing ? 'Sharing' : 'Paused'"
+        :label="sharing ? t('agent.sees.sharing') : t('agent.sees.paused')"
         :icon="sharing ? 'eye' : 'lock'"
         :hint="hint"
         :disabled="!conversations.active"

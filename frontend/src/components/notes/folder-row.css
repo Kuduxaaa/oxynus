@@ -119,6 +119,6 @@
 }
 
 .p-folder-row__act.is-danger {
-  color: #fff;
+  color: var(--on-solid);
   background: var(--danger-solid);
 }

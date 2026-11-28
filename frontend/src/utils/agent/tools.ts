@@ -11,6 +11,8 @@
 
 import type { BridgeRef, Message } from '@/api/bridgeTypes'
 import type { IconName } from '@/components/icons/icon-paths'
+import { t, tn } from '@/i18n'
+import { formatFixed, formatNumber } from '@/i18n/format'
 import { activityLine } from './activity'
 import { toolIcon, toolLabel, toolTarget } from './toolNames'
 
@@ -161,14 +163,14 @@ export function duration(ms: number | null): string {
   }
 
   if (ms < 1000) {
-    return `${Math.round(ms)} ms`
+    return t('agent.tools.duration.ms', { n: formatNumber(Math.round(ms)) })
   }
 
   if (ms < 60_000) {
-    return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`
+    return t('agent.tools.duration.s', { n: formatFixed(ms / 1000, ms < 10_000 ? 1 : 0) })
   }
 
-  return `${Math.round(ms / 60_000)} min`
+  return t('agent.tools.duration.min', { n: formatNumber(Math.round(ms / 60_000)) })
 }
 
 /**
@@ -181,10 +183,10 @@ export function toolSummary(steps: ToolStep[]): { text: string; running: boolean
   const calls = steps.filter((step) => step.args || step.state !== null).length || steps.length
 
   if (running) {
-    return { text: `${running.label}${running.target ? ` · ${running.target}` : ''}`, running: true, failed }
+    return { text: running.target ? t('agent.tools.running', { label: running.label, target: running.target }) : running.label, running: true, failed }
   }
 
-  const text = `Used ${calls} tool${calls === 1 ? '' : 's'}`
+  const text = tn('agent.tools.used', calls)
 
-  return { text: failed ? `${text} · ${failed} failed` : text, running: false, failed }
+  return { text: failed ? tn('agent.tools.usedFailed', failed, { used: text }) : text, running: false, failed }
 }

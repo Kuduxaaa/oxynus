@@ -4,10 +4,12 @@
  * MCP client, or a custom Bridge client), then its name, permissions and
  * expiry, then the token, issued for every vault. The issued plaintext
  * goes straight to the composer's result view and is not kept here.
+ * The client choices are worded in the interface language.
  */
 
 import { ref } from 'vue'
 import type { TokenIssued, TokenRead } from '@/api/connectionsTypes'
+import { t } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import type { BridgeClient } from './useAiComposer'
 import { useTokenForm } from './useTokenForm'
@@ -21,40 +23,45 @@ export interface ClientChoice {
   preset:      string
 }
 
-export const CLIENTS: ClientChoice[] = [
-  {
-    key:         'claude_code',
-    title:       'Claude Code',
-    line:        'Live channel: what you write on the Agent page arrives in your running Claude Code session, and it answers there with every Phantom tool.',
-    name:        'Claude Code',
-    placeholder: 'Claude Code on my laptop',
-    preset:      'research_assistant',
-  },
-  {
-    key:         'codex',
-    title:       'Codex',
-    line:        'Codex calls Phantom’s tools over MCP with a token, configured in its config.toml.',
-    name:        'Codex',
-    placeholder: 'Codex on my laptop',
-    preset:      'read_only',
-  },
-  {
-    key:         'mcp',
-    title:       'Another MCP client',
-    line:        'Cursor, Claude Desktop or any client that speaks MCP over HTTP or stdio calls Phantom’s tools with a token.',
-    name:        'MCP client',
-    placeholder: 'My MCP client',
-    preset:      'read_only',
-  },
-  {
-    key:         'custom',
-    title:       'Custom Bridge client',
-    line:        'Your own agent talks to the Agent Bridge API (conversations, tasks, approvals) with a token. See the Bridge protocol in the documentation.',
-    name:        'Bridge client',
-    placeholder: 'My research agent',
-    preset:      'read_only',
-  },
-]
+/**
+ * The clients a Bridge connection can be made for, in the active language.
+ */
+export function bridgeClients(): ClientChoice[] {
+  return [
+    {
+      key:         'claude_code',
+      title:       'Claude Code',
+      line:        t('ai.clients.claudeCode.line'),
+      name:        'Claude Code',
+      placeholder: t('ai.clients.claudeCode.placeholder'),
+      preset:      'research_assistant',
+    },
+    {
+      key:         'codex',
+      title:       'Codex',
+      line:        t('ai.clients.codex.line'),
+      name:        'Codex',
+      placeholder: t('ai.clients.codex.placeholder'),
+      preset:      'read_only',
+    },
+    {
+      key:         'mcp',
+      title:       t('ai.clients.mcp.title'),
+      line:        t('ai.clients.mcp.line'),
+      name:        t('ai.clients.mcp.name'),
+      placeholder: t('ai.clients.mcp.placeholder'),
+      preset:      'read_only',
+    },
+    {
+      key:         'custom',
+      title:       t('ai.clients.custom.title'),
+      line:        t('ai.clients.custom.line'),
+      name:        t('ai.clients.custom.name'),
+      placeholder: t('ai.clients.custom.placeholder'),
+      preset:      'read_only',
+    },
+  ]
+}
 
 export function useBridgeFlow() {
   const connections = useConnectionsStore()
@@ -68,7 +75,7 @@ export function useBridgeFlow() {
    * Choose the client and fill the form for it.
    */
   function choose(next: BridgeClient): void {
-    const choice = CLIENTS.find((item) => item.key === next)!
+    const choice = bridgeClients().find((item) => item.key === next)!
 
     client.value = next
     error.value = null
@@ -113,7 +120,7 @@ export function useBridgeFlow() {
 
       return await connections.create(form.createPayload())
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : 'Could not save the connection'
+      error.value = failure instanceof Error ? failure.message : t('ai.flow.tokenFailed')
 
       return undefined
     } finally {

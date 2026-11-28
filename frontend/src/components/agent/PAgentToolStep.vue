@@ -8,6 +8,7 @@
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { type MessageKey, t } from '@/i18n'
 import { duration, pretty, type ToolStep } from '@/utils/agent/tools'
 import { maskText } from '@/utils/secrets'
 import { useUiStore } from '@/stores/ui'
@@ -28,18 +29,22 @@ const result = computed<string>(() => (props.step.result === null ? '' : maskTex
 const more = computed<boolean>(() => Boolean(args.value || result.value || props.step.refs.length))
 const took = computed<string>(() => duration(props.step.durationMs))
 
-const STATUS: Record<ToolStep['status'], string> = {
-  running: 'Running',
-  ok:      'Done',
-  failed:  'Failed',
-  denied:  'Denied',
-  idle:    'No result',
+const STATUS: Record<ToolStep['status'], MessageKey> = {
+  running: 'agent.tools.status.running',
+  ok:      'agent.tools.status.ok',
+  failed:  'agent.tools.status.failed',
+  denied:  'agent.tools.status.denied',
+  idle:    'agent.tools.status.idle',
 }
 
-async function copy(text: string, what: string): Promise<void> {
+const dotLabel = computed<string>(() => (props.step.state && props.step.status === 'failed'
+  ? t('agent.tools.statusWith', { status: t(STATUS.failed), state: props.step.state })
+  : t(STATUS[props.step.status])))
+
+async function copy(text: string, done: MessageKey): Promise<void> {
   try {
     await navigator.clipboard.writeText(text)
-    ui.notify(`${what} copied`)
+    ui.notify(t(done))
   } catch (error) {
     ui.fail(error)
   }
@@ -61,23 +66,23 @@ async function copy(text: string, what: string): Promise<void> {
       <span v-if="step.target" class="p-step__target">{{ maskText(step.target) }}</span>
       <span class="p-step__end">
         <span v-if="took" class="p-step__took">{{ took }}</span>
-        <span class="p-step__dot" role="img" :aria-label="step.state && step.status === 'failed' ? `${STATUS.failed}: ${step.state}` : STATUS[step.status]" />
+        <span class="p-step__dot" role="img" :aria-label="dotLabel" />
       </span>
     </button>
 
     <div v-if="open" class="p-step__detail">
       <section v-if="args" class="p-step__block">
         <header>
-          <span>Arguments</span>
-          <button type="button" class="p-step__copy" aria-label="Copy arguments" @click="copy(args, 'Arguments')"><PIcon name="copy" :size="12" /></button>
+          <span>{{ t('agent.tools.arguments') }}</span>
+          <button type="button" class="p-step__copy" :aria-label="t('agent.tools.copyArgs')" @click="copy(args, 'agent.tools.argsCopied')"><PIcon name="copy" :size="12" /></button>
         </header>
         <pre>{{ args }}</pre>
       </section>
 
       <section v-if="result" class="p-step__block">
         <header>
-          <span>Result<template v-if="step.state && step.state !== 'ok'"> · {{ step.state.replace(/_/g, ' ') }}</template></span>
-          <button type="button" class="p-step__copy" aria-label="Copy result" @click="copy(result, 'Result')"><PIcon name="copy" :size="12" /></button>
+          <span>{{ step.state && step.state !== 'ok' ? t('agent.tools.resultState', { state: step.state.replace(/_/g, ' ') }) : t('agent.tools.result') }}</span>
+          <button type="button" class="p-step__copy" :aria-label="t('agent.tools.copyResult')" @click="copy(result, 'agent.tools.resultDone')"><PIcon name="copy" :size="12" /></button>
         </header>
         <pre>{{ result }}</pre>
       </section>

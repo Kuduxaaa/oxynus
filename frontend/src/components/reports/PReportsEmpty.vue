@@ -103,7 +103,7 @@ function required(template: ReportTemplate): string {
   padding: 16px;
   border-radius: var(--r-4);
   background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 var(--sheen);
   text-align: left;
   transition:
     background-color var(--dur-fast) var(--ease),

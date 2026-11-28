@@ -6,7 +6,7 @@
 
 import PIcon from '../atoms/PIcon.vue'
 import PKbd from '../atoms/PKbd.vue'
-import type { Command } from '@/composables/usePaletteCommands'
+import { groupLabel, type Command } from '@/composables/usePaletteCommands'
 
 interface Props {
   group:     string
@@ -23,8 +23,8 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="p-palette__group" role="group" :aria-label="group">
-    <div class="label p-palette__group-label" aria-hidden="true">{{ group }}</div>
+  <div class="p-palette__group" role="group" :aria-label="groupLabel(group)">
+    <div class="label p-palette__group-label" aria-hidden="true">{{ groupLabel(group) }}</div>
     <button
       v-for="cmd in items"
       :id="`palette-option-${cmd.id}`"

@@ -29,6 +29,8 @@ import { useReturnFocus } from '@/composables/useReturnFocus'
 import { useResizable } from '@/composables/useResizable'
 import PIcon from '../atoms/PIcon.vue'
 import PResizeHandle from '../atoms/PResizeHandle.vue'
+import { t } from '@/i18n'
+import { Translation as I18nT } from 'vue-i18n'
 import './composer-content.css'
 
 interface Props {
@@ -117,7 +119,7 @@ function backdrop(): void {
             </DialogDescription>
           </div>
 
-          <DialogClose class="p-composer__close" aria-label="Close">
+          <DialogClose class="p-composer__close" :aria-label="t('shell.composer.close')">
             <PIcon name="close" :size="16" />
           </DialogClose>
         </header>
@@ -127,14 +129,14 @@ function backdrop(): void {
         </div>
 
         <footer v-if="$slots.footer" class="p-composer__footer">
-          <span class="p-composer__hint"><kbd>Esc</kbd> to close</span>
+          <I18nT keypath="shell.composer.escape" tag="span" class="p-composer__hint" scope="global"><template #key><kbd>Esc</kbd></template></I18nT>
 
           <div class="p-composer__actions">
             <slot name="footer" :close="close" />
           </div>
         </footer>
 
-        <PResizeHandle :panel="panel" edge="start" label="Resize panel" />
+        <PResizeHandle :panel="panel" edge="start" :label="t('shell.composer.resize')" />
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

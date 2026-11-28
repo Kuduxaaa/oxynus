@@ -2,12 +2,15 @@
  * The look of the note editor, in the app's tokens: the reading font and
  * measure of the Read view, Syne headings, a vermillion caret, and calm
  * styles for code, quotes, tasks and reference chips. The source theme
- * switches to the mono face for editing raw Markdown.
+ * switches to the mono face for editing raw Markdown. Colours are theme
+ * tokens; the dark and light variants differ only in the scheme they tell
+ * CodeMirror's base styles, and the editor swaps them with the app theme.
  */
 
 import { EditorView } from '@codemirror/view'
+import type { ResolvedTheme } from '@/utils/theme'
 
-export const noteTheme = EditorView.theme({
+const noteStyles: Parameters<typeof EditorView.theme>[0] = {
   '&': {
     color:      'var(--fg-muted)',
     fontSize:   '15px',
@@ -96,7 +99,12 @@ export const noteTheme = EditorView.theme({
   },
   '.cm-pn-ref:hover':     { boxShadow: 'inset 0 0 0 1px var(--line-strong)' },
   '.cm-pn-ref.is-missing': { color: 'var(--fg-faint)', textDecoration: 'line-through', cursor: 'default' },
-}, { dark: true })
+}
+
+export const noteThemes: Record<ResolvedTheme, ReturnType<typeof EditorView.theme>> = {
+  dark:  EditorView.theme(noteStyles, { dark: true }),
+  light: EditorView.theme(noteStyles, { dark: false }),
+}
 
 export const sourceTheme = EditorView.theme({
   '.cm-scroller': { fontFamily: 'var(--font-mono)', fontSize: '13.5px', lineHeight: '1.7' },

@@ -17,6 +17,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PTargetTabs, { type TargetTab } from '@/components/targets/PTargetTabs.vue'
 import { provideAiComposer } from '@/composables/useAiComposer'
+import { t } from '@/i18n'
 import { useConnectionsStore } from '@/stores/connections'
 import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import { useProvidersStore } from '@/stores/providers'
@@ -79,13 +80,13 @@ watch(() => props.add, (start) => {
     <header class="p-page__head">
       <div class="p-ai__title">
         <div>
-          <h1>AI &amp; Agents</h1>
-          <p>Models Phantom talks to and agents that connect to Phantom, what they may do, and what they did. Applies to every vault.</p>
+          <h1>{{ t('ai.module.title') }}</h1>
+          <p>{{ t('ai.module.lead') }}</p>
         </div>
 
         <PButton variant="accent" size="md" @click="composer.add()">
           <template #icon><PIcon name="plus" :size="14" /></template>
-          Add connection
+          {{ t('ai.module.add') }}
         </PButton>
       </div>
 
@@ -94,11 +95,11 @@ watch(() => props.add, (start) => {
 
     <div class="p-page__body">
       <p v-if="connections.error && !connections.loaded" class="p-conn-error" role="alert">
-        Could not load AI connections: {{ connections.error }}
-        <PButton variant="ghost" size="sm" @click="connections.load()">Retry</PButton>
+        {{ t('ai.module.loadFailed', { error: connections.error }) }}
+        <PButton variant="ghost" size="sm" @click="connections.load()">{{ t('ai.module.retry') }}</PButton>
       </p>
 
-      <div v-else-if="!ready" class="phantom-skeleton p-conn-loading" role="status" aria-busy="true" aria-label="Loading" />
+      <div v-else-if="!ready" class="phantom-skeleton p-conn-loading" role="status" aria-busy="true" :aria-label="t('ai.module.loading')" />
 
       <template v-else>
         <PAiOverview v-if="tab === 'overview'" @tab="(next) => emit('tab', next)" />

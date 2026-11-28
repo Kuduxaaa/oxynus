@@ -7,6 +7,7 @@
 
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { t } from '@/i18n'
 
 export type DialogName = 'vault' | 'target' | 'scan' | 'finding' | 'signature' | 'tags'
 
@@ -72,7 +73,7 @@ export const useUiStore = defineStore('ui', () => {
    * Show an error from any thrown value.
    */
   function fail(error: unknown): void {
-    notify(error instanceof Error ? error.message : 'Something went wrong', 'danger')
+    notify(error instanceof Error ? error.message : t('common.messages.somethingWrong'), 'danger')
   }
 
   return {

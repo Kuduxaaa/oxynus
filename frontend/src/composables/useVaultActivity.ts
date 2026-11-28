@@ -5,6 +5,7 @@
 
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { shortNow, shortUnit } from '@/i18n/format'
 import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
 import { useUiStore } from '@/stores/ui'
@@ -28,28 +29,28 @@ export function shortAge(date: Date, now = Date.now()): string {
   const minutes = Math.round((now - date.getTime()) / 60_000)
 
   if (minutes < 1) {
-    return 'now'
+    return shortNow()
   }
 
   if (minutes < 60) {
-    return `${minutes}m`
+    return shortUnit(minutes, 'minutes')
   }
 
   const hours = Math.round(minutes / 60)
 
   if (hours < 24) {
-    return `${hours}h`
+    return shortUnit(hours, 'hours')
   }
 
   const days = Math.round(hours / 24)
 
   if (days < 7) {
-    return `${days}d`
+    return shortUnit(days, 'days')
   }
 
   const weeks = Math.round(days / 7)
 
-  return weeks < 52 ? `${weeks}w` : `${Math.round(weeks / 52)}y`
+  return weeks < 52 ? shortUnit(weeks, 'weeks') : shortUnit(Math.round(weeks / 52), 'years')
 }
 
 export function useVaultActivity() {

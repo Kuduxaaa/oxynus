@@ -1,13 +1,14 @@
 /**
  * Grant matrix helpers: labels, toggling an action, matching a preset and
- * a short summary for lists. Grants are `{resource: [actions]}`, the same
+ * a short summary for lists. Labels follow the interface language. Grants are `{resource: [actions]}`, the same
  * shape the backend stores; only applicable actions can be granted.
  */
 
 import type { Grants, Preset } from '@/api/connectionsTypes'
+import { type MessageKey, t, tn } from '@/i18n'
 
 export const RESOURCES = [
-  'vault_meta', 'http_evidence', 'notes', 'files', 'findings', 'payloads',
+  'vault_meta', 'http_evidence', 'notes', 'files', 'skills', 'findings', 'payloads',
   'payloads_global', 'reports', 'workspace', 'sensitive', 'testing', 'bridge',
 ] as const
 
@@ -15,39 +16,70 @@ export const ACTIONS = ['read', 'create', 'update', 'delete', 'export', 'execute
 
 export type ResourceKey = (typeof RESOURCES)[number]
 
-export const RESOURCE_LABELS: Record<ResourceKey, { label: string; hint: string }> = {
-  vault_meta:      { label: 'Vaults',          hint: 'Create and delete vaults, change scope; targets, scans' },
-  http_evidence:   { label: 'HTTP evidence',   hint: 'Proxy history, bodies, WebSocket frames, HAR; delete clears and prunes' },
-  notes:           { label: 'Notes',           hint: 'Research notes, folders, revisions' },
-  files:           { label: 'Files',           hint: 'Vault files (arrives with Vault Files)' },
-  findings:        { label: 'Findings',        hint: 'Findings and their evidence' },
-  payloads:        { label: 'Payloads',        hint: "The vault's payload collections" },
-  payloads_global: { label: 'Global payloads', hint: 'The library shared by every vault' },
-  reports:         { label: 'Reports',         hint: 'Drafting, comments; update finalises or reopens, export makes the file' },
-  workspace:       { label: 'Workspace',       hint: 'Tags, bookmarks, views, Repeater tabs, comparisons, assets' },
-  sensitive:       { label: 'Sensitive data',  hint: 'Unmasked secrets, when your redaction policy allows' },
-  testing:         { label: 'Active testing',  hint: 'Replay, Repeater send, intercept, scans, Intruder' },
-  bridge:          { label: 'Agent Bridge',    hint: 'Conversations, messages, tasks; execute: control the interface (open, highlight, navigate)' },
-}
+export type ActionKey = (typeof ACTIONS)[number]
 
 /**
- * Names of the cells whose action needs more than its verb.
+ * The label and hint of each resource, translated whenever read.
  */
-export const CELL_LABELS: Record<string, string> = {
-  'bridge.execute':       'Control the interface (open, highlight, navigate)',
-  'vault_meta.create':    'Create vaults',
-  'vault_meta.update':    'Change vaults and their scope',
-  'vault_meta.delete':    'Delete vaults',
-  'http_evidence.delete': 'Delete, clear and prune history',
-  'reports.update':       'Write reports, finalise and reopen them',
-  'reports.export':       'Export reports',
+export const RESOURCE_LABELS = Object.fromEntries(RESOURCES.map((resource) => [resource, {
+  get label(): string {
+    return t(`connections.grants.resources.${resource}.label`)
+  },
+
+  get hint(): string {
+    return t(`connections.grants.resources.${resource}.hint`)
+  },
+}])) as Record<ResourceKey, { label: string; hint: string }>
+
+const CELL_KEYS: Record<string, MessageKey> = {
+  'bridge.execute':       'connections.grants.cells.bridgeExecute',
+  'vault_meta.create':    'connections.grants.cells.vaultMetaCreate',
+  'vault_meta.update':    'connections.grants.cells.vaultMetaUpdate',
+  'vault_meta.delete':    'connections.grants.cells.vaultMetaDelete',
+  'http_evidence.delete': 'connections.grants.cells.httpEvidenceDelete',
+  'reports.update':       'connections.grants.cells.reportsUpdate',
+  'reports.export':       'connections.grants.cells.reportsExport',
+}
+
+const PRESET_KEYS = ['read_only', 'research_assistant', 'report_drafting', 'full_access'] as const
+
+type PresetKey = (typeof PRESET_KEYS)[number]
+
+/**
+ * The name of an action in the active language.
+ */
+export function actionLabel(action: string): string {
+  return (ACTIONS as readonly string[]).includes(action) ? t(`connections.grants.actions.${action as ActionKey}`) : action
 }
 
 /**
  * The accessible name of one matrix cell.
  */
 export function cellLabel(resource: ResourceKey, action: string): string {
-  return CELL_LABELS[`${resource}.${action}`] ?? `${RESOURCE_LABELS[resource].label}: ${action}`
+  const key = CELL_KEYS[`${resource}.${action}`]
+
+  return key ? t(key) : t('connections.grants.cell', { resource: RESOURCE_LABELS[resource].label, action: actionLabel(action) })
+}
+
+/**
+ * Whether a preset key has a translation; the backend's text is used otherwise.
+ */
+function knownPreset(key: string): key is PresetKey {
+  return (PRESET_KEYS as readonly string[]).includes(key)
+}
+
+/**
+ * The name of a permission preset in the active language.
+ */
+export function presetLabel(preset: Preset): string {
+  return knownPreset(preset.key) ? t(`connections.grants.presets.${preset.key}.label`) : preset.label
+}
+
+/**
+ * What a permission preset is for, in the active language.
+ */
+export function presetDescription(preset: Preset): string {
+  return knownPreset(preset.key) ? t(`connections.grants.presets.${preset.key}.description`) : preset.description
 }
 
 /**
@@ -126,21 +158,23 @@ export function summarize(grants: Grants, presets: Preset[]): string {
   const preset = matchPreset(grants, presets)
 
   if (preset) {
-    return preset.label
+    return presetLabel(preset)
   }
 
   const normal = normalize(grants)
   const count = Object.values(normal).reduce((total, actions) => total + actions.length, 0)
 
   if (!count) {
-    return 'No access'
+    return t('connections.grants.summary.noAccess')
   }
 
   const notable = [
-    allows(normal, 'testing', 'execute') ? 'testing' : '',
-    allows(normal, 'sensitive', 'read') ? 'secrets' : '',
-    Object.values(normal).some((actions) => actions.includes('delete')) ? 'deletes' : '',
+    allows(normal, 'testing', 'execute') ? t('connections.grants.summary.testing') : '',
+    allows(normal, 'sensitive', 'read') ? t('connections.grants.summary.secrets') : '',
+    Object.values(normal).some((actions) => actions.includes('delete')) ? t('connections.grants.summary.deletes') : '',
   ].filter(Boolean)
 
-  return `Custom · ${count} ${count === 1 ? 'grant' : 'grants'}${notable.length ? ` · ${notable.join(', ')}` : ''}`
+  return notable.length
+    ? tn('connections.grants.summary.customNotable', count, { notable: notable.join(', ') })
+    : tn('connections.grants.summary.custom', count)
 }

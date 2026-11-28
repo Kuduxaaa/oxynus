@@ -198,7 +198,7 @@ function stateLabel(): string {
 }
 
 .p-note-head__danger {
-  color: #fff;
+  color: var(--on-solid);
   background: var(--danger-solid);
 }
 

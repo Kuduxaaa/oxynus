@@ -147,7 +147,7 @@ async function bookmark(): Promise<void> {
 }
 
 .p-bulk__action .is-on {
-  color: #e6b450;
+  color: var(--star);
 }
 
 .p-bulk__action .is-on :deep(path) {

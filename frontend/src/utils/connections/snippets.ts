@@ -7,6 +7,7 @@
 import { API_BASE } from '@/api/http'
 import type { McpLauncher } from '@/api/settingsTypes'
 import type { BridgeClient } from '@/composables/useAiComposer'
+import { t } from '@/i18n'
 
 export interface Snippet {
   key:   string
@@ -41,14 +42,14 @@ export function snippets(url: string, token: string, launcher?: McpLauncher | nu
   const list: Snippet[] = [
     {
       key:   'codex',
-      label: 'Codex (config.toml)',
-      hint:  'Add to ~/.codex/config.toml.',
+      label: t('connections.snippets.codex'),
+      hint:  t('connections.snippets.codexHint'),
       text:  `[mcp_servers.phantom]\nurl = "${url}"\nhttp_headers = { Authorization = "${header}" }`,
     },
     {
       key:   'json',
-      label: 'Generic MCP client (JSON)',
-      hint:  'For clients configured with an mcpServers object.',
+      label: t('connections.snippets.json'),
+      hint:  t('connections.snippets.jsonHint'),
       text:  JSON.stringify({ mcpServers: { phantom: { type: 'http', url, headers: { Authorization: header } } } }, null, 2),
     },
   ]
@@ -56,8 +57,8 @@ export function snippets(url: string, token: string, launcher?: McpLauncher | nu
   if (launcher) {
     list.push({
       key:   'stdio',
-      label: 'stdio bridge (JSON)',
-      hint:  'For clients that can only launch a command. The client starts it; nothing to run by hand.',
+      label: t('connections.snippets.stdio'),
+      hint:  t('connections.snippets.stdioHint'),
       text:  JSON.stringify(stdioServer(launcher, token), null, 2),
     })
   }

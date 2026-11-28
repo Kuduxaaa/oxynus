@@ -4,6 +4,7 @@
  * the row), and the YAML of a copy.
  */
 
+import { t } from '@/i18n'
 import type { SignatureTemplate } from '@/types'
 import { grouped, type MenuItem } from './types'
 
@@ -12,15 +13,15 @@ export type SignatureAction = 'open' | 'duplicate' | 'enable' | 'disable' | 'cop
 export function signatureMenu(template: SignatureTemplate): MenuItem<SignatureAction>[] {
   return grouped<SignatureAction>(
     [
-      { id: 'open',      label: 'Open', icon: 'signature', shortcut: '↵' },
-      { id: 'duplicate', label: 'Duplicate as custom', icon: 'copy' },
-      template.is_active ? { id: 'disable', label: 'Disable', icon: 'pause' } : { id: 'enable', label: 'Enable', icon: 'play' },
+      { id: 'open',      label: t('menus.common.open'), icon: 'signature', shortcut: '↵' },
+      { id: 'duplicate', label: t('menus.signature.duplicate'), icon: 'copy' },
+      template.is_active ? { id: 'disable', label: t('menus.signature.disable'), icon: 'pause' } : { id: 'enable', label: t('menus.signature.enable'), icon: 'play' },
     ],
     [
-      { id: 'copy', label: 'Copy signature id', icon: 'copy' },
+      { id: 'copy', label: t('menus.signature.copy'), icon: 'copy' },
     ],
     [
-      template.source === 'user' && { id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true },
+      template.source === 'user' && { id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true },
     ],
   )
 }

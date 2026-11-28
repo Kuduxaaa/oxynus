@@ -14,6 +14,7 @@ import { computed, onMounted } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
+import { t } from '@/i18n'
 import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import { useUiStore } from '@/stores/ui'
 import { browserOnWindows, claudeCodeSteps, needsSide } from '@/utils/connections/claudeCode'
@@ -33,10 +34,10 @@ const ui = useUiStore()
 
 type Side = 'windows' | 'wsl'
 
-const SIDES: { value: Side; label: string }[] = [
-  { value: 'windows', label: 'Windows (PowerShell, cmd)' },
-  { value: 'wsl',     label: 'WSL (Linux shell)' },
-]
+const sides = computed<{ value: Side; label: string }[]>(() => [
+  { value: 'windows', label: t('connections.claudeCode.sideWindows') },
+  { value: 'wsl',     label: t('connections.claudeCode.sideWsl') },
+])
 
 const launcher = computed(() => mcp.state?.launcher ?? null)
 const side = useLocalStorage<Side>('phantom.claudeCode.side', browserOnWindows() ? 'windows' : 'wsl')
@@ -52,9 +53,9 @@ const steps = computed(() => launcher.value
 async function copy(text: string, what: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text)
-    ui.notify(`Copied ${what}`)
+    ui.notify(t('connections.copy.copied', { what }))
   } catch {
-    ui.notify('Copy failed; select the text and copy it by hand', 'danger')
+    ui.notify(t('connections.copy.failed'), 'danger')
   }
 }
 
@@ -69,41 +70,41 @@ onMounted(() => {
   <section class="p-conn-card p-claude">
     <header class="p-claude__head">
       <div>
-        <h3>Connect Claude Code</h3>
-        <p>Messages you write on the Agent page arrive in a running Claude Code session; Claude replies into the same conversation and has every Phantom tool. Channels are a Claude Code research preview: a claude.ai login or Console API key, Claude Code up to date, and on Team or Enterprise an admin who enabled channels.</p>
+        <h3>{{ t('connections.claudeCode.title') }}</h3>
+        <p>{{ t('connections.claudeCode.intro') }}</p>
       </div>
-      <PButton v-if="!token" variant="secondary" size="sm" @click="emit('create')">Create a token</PButton>
+      <PButton v-if="!token" variant="secondary" size="sm" @click="emit('create')">{{ t('connections.claudeCode.createToken') }}</PButton>
     </header>
 
-    <p v-if="rotated" class="p-claude__note" role="status">The token was rotated: run steps 3 and 4 again, then restart Claude Code with the channel.</p>
-    <p v-if="launcher?.container" class="p-claude__note" role="status">The backend runs in a container, so the paths below are the container's. Run the channel from a checkout on this machine with its own Python, or use the tools-only command.</p>
+    <p v-if="rotated" class="p-claude__note" role="status">{{ t('connections.claudeCode.rotated') }}</p>
+    <p v-if="launcher?.container" class="p-claude__note" role="status">{{ t('connections.claudeCode.container') }}</p>
 
     <div v-if="choose" class="p-claude__side">
       <div>
-        <strong>Where do you run Claude Code?</strong>
-        <span>Phantom runs in WSL ({{ launcher?.wsl_distro }}). Claude Code starts the registered command on its own side, so the commands below are for the side you pick.</span>
+        <strong>{{ t('connections.claudeCode.sideTitle') }}</strong>
+        <span>{{ t('connections.claudeCode.sideText', { distro: launcher?.wsl_distro ?? '' }) }}</span>
       </div>
-      <PSegmented v-model="side" :options="SIDES" label="Where Claude Code runs" />
+      <PSegmented v-model="side" :options="sides" :label="t('connections.claudeCode.sideLabel')" />
     </div>
 
     <ol class="p-claude__steps">
       <li v-for="(step, index) in steps" :key="step.key" :class="{ 'is-optional': step.optional }">
         <span class="p-claude__num" aria-hidden="true">{{ index + 1 }}</span>
         <div class="p-claude__body">
-          <strong>{{ step.title }}<em v-if="step.optional"> optional</em></strong>
+          <strong>{{ step.title }}<em v-if="step.optional"> {{ t('connections.claudeCode.optional') }}</em></strong>
           <span>{{ step.text }}</span>
           <div v-if="step.command" class="p-claude__command">
             <pre class="p-conn-mono">{{ step.command }}</pre>
-            <PButton variant="secondary" size="sm" :aria-label="`Copy: ${step.title}`" @click="copy(step.command ?? '', step.title.toLowerCase())">
+            <PButton variant="secondary" size="sm" :aria-label="t('connections.claudeCode.copyAria', { title: step.title })" @click="copy(step.command ?? '', step.title.toLowerCase())">
               <template #icon><PIcon name="copy" :size="13" /></template>
-              Copy
+              {{ t('common.actions.copy') }}
             </PButton>
           </div>
         </div>
       </li>
     </ol>
 
-    <p class="p-claude__foot">Never paste the token into chats or issues; rotate it here if it was exposed. Troubleshooting: docs/agents/claude-code.md.</p>
+    <p class="p-claude__foot">{{ t('connections.claudeCode.foot') }}</p>
   </section>
 </template>
 

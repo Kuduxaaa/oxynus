@@ -8,6 +8,7 @@
 import { computed, ref, watch } from 'vue'
 import type { Grants } from '@/api/connectionsTypes'
 import type { Provider, ProviderCreate, ProviderPreset, ProviderSettings } from '@/api/providerTypes'
+import { t } from '@/i18n'
 import { askingGrants, draftFrom, draftOf, draftProblem, endpointOf, numberOrNull, type ProviderDraft } from '@/utils/connections/providers'
 
 export function useProviderForm() {
@@ -25,7 +26,7 @@ export function useProviderForm() {
 
   const problem = computed<string | null>(() => {
     if (!draft.value) {
-      return 'Choose a provider'
+      return t('ai.flow.chooseProvider')
     }
 
     return draftProblem(draft.value, confirmed.value || !needsConfirm.value, Boolean(preset.value?.needs_secret), original.value !== null)

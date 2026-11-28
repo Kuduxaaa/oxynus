@@ -4,6 +4,7 @@
  */
 import { computed } from 'vue'
 import type { ScanStatus } from '@/types'
+import { enumLabel } from '@/utils/menus/finding'
 
 interface Props {
   status: ScanStatus
@@ -21,7 +22,7 @@ const COLOR_MAP: Record<ScanStatus, string> = {
 }
 
 const color = computed<string>(() => COLOR_MAP[props.status])
-const label = computed<string>(() => props.status.toLowerCase())
+const label = computed<string>(() => enumLabel(props.status).toLowerCase())
 </script>
 
 <template>

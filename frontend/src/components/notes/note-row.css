@@ -136,7 +136,7 @@
 }
 
 .p-note-row__confirm button.is-danger {
-  color: #fff;
+  color: var(--on-solid);
   background: var(--danger-solid);
 }
 

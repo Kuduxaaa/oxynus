@@ -4,14 +4,30 @@
  * relative to now in both directions.
  */
 
+import { t, tn } from '@/i18n'
+import { timeFromNow } from '@/i18n/format'
+
 export type ExpiryChoice = '7' | '30' | '90' | 'custom' | 'never'
 
+/**
+ * One expiry choice whose label is translated whenever read.
+ */
+function option(value: ExpiryChoice, label: () => string): { value: ExpiryChoice; label: string } {
+  return {
+    value,
+
+    get label(): string {
+      return label()
+    },
+  }
+}
+
 export const EXPIRY_OPTIONS: { value: ExpiryChoice; label: string }[] = [
-  { value: '7',      label: '7 days' },
-  { value: '30',     label: '30 days' },
-  { value: '90',     label: '90 days' },
-  { value: 'custom', label: 'Custom' },
-  { value: 'never',  label: 'Never' },
+  option('7',      () => tn('connections.expiry.days', 7)),
+  option('30',     () => tn('connections.expiry.days', 30)),
+  option('90',     () => tn('connections.expiry.days', 90)),
+  option('custom', () => t('connections.expiry.custom')),
+  option('never',  () => t('connections.expiry.never')),
 ]
 
 const DAY = 86_400_000
@@ -50,16 +66,7 @@ export function relative(value: string | null, now: Date = new Date()): string {
     return '—'
   }
 
-  const delta = new Date(value).getTime() - now.getTime()
-  const minutes = Math.round(Math.abs(delta) / 60_000)
-
-  if (minutes < 1) {
-    return 'just now'
-  }
-
-  const [amount, unit] = minutes < 60 ? [minutes, 'm'] : minutes < 1440 ? [Math.round(minutes / 60), 'h'] : [Math.round(minutes / 1440), 'd']
-
-  return delta > 0 ? `in ${amount}${unit}` : `${amount}${unit} ago`
+  return timeFromNow(new Date(value), now.getTime())
 }
 
 /**
@@ -67,8 +74,10 @@ export function relative(value: string | null, now: Date = new Date()): string {
  */
 export function describeExpiry(expiresAt: string | null, now: Date = new Date()): string {
   if (!expiresAt) {
-    return 'Never expires'
+    return t('connections.expiry.neverExpires')
   }
 
-  return new Date(expiresAt).getTime() <= now.getTime() ? `Expired ${relative(expiresAt, now)}` : `Expires ${relative(expiresAt, now)}`
+  const when = relative(expiresAt, now)
+
+  return new Date(expiresAt).getTime() <= now.getTime() ? t('connections.expiry.expired', { when }) : t('connections.expiry.expires', { when })
 }

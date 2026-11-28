@@ -1,0 +1,29 @@
+/**
+ * The Russian catalogue. Typed with the English one, so every key must
+ * be present and no extra key may appear.
+ */
+
+import type { Messages } from '../en'
+import agent from './agent'
+import ai from './ai'
+import common from './common'
+import connections from './connections'
+import menus from './menus'
+import palette from './palette'
+import settings from './settings'
+import shell from './shell'
+import time from './time'
+
+const ru: Messages = {
+  agent,
+  ai,
+  common,
+  connections,
+  menus,
+  palette,
+  settings,
+  shell,
+  time,
+}
+
+export default ru

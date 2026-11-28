@@ -11,6 +11,8 @@
 import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import { t, tn } from '@/i18n'
+import { formatNumber } from '@/i18n/format'
 import { useAgentShareStore } from '@/stores/agentShare'
 import type { WorkspaceContext } from '@/api/bridgeTypes'
 import { contextPieces } from '@/utils/agent/contextSummary'
@@ -25,37 +27,37 @@ const sensitive = computed(() => preview.value?.refs.filter((ref) => ref.sensiti
 </script>
 
 <template>
-  <section v-if="preview" class="p-share" role="dialog" aria-modal="false" :aria-label="`What ${preview.display_name} will receive`">
+  <section v-if="preview" class="p-share" role="dialog" aria-modal="false" :aria-label="t('agent.share.aria', { name: preview.display_name })">
     <header class="p-share__head">
       <PIcon :name="preview.mode === 'local' ? 'lock' : 'eye'" :size="14" />
-      <strong>{{ first ? `Before the first message to ${preview.display_name}` : 'Sensitive references attached' }}</strong>
-      <span class="p-share__dest">{{ preview.mode === 'local' ? 'Local' : 'Leaves this machine' }} · <code>{{ preview.destination }}</code></span>
+      <strong>{{ first ? t('agent.share.first', { name: preview.display_name }) : t('agent.share.sensitive') }}</strong>
+      <span class="p-share__dest">{{ preview.mode === 'local' ? t('agent.share.local') : t('agent.share.leaves') }} · <code>{{ preview.destination }}</code></span>
     </header>
 
     <dl class="p-share__facts">
-      <dt>Context</dt>
-      <dd v-if="preview.context_shared">{{ pieces.join(' · ') || 'This window' }}<template v-if="preview.redacted">, credentials masked</template></dd>
-      <dd v-else>Nothing from this window</dd>
+      <dt>{{ t('agent.share.context') }}</dt>
+      <dd v-if="preview.context_shared">{{ pieces.join(' · ') || t('agent.share.thisWindow') }}<template v-if="preview.redacted">{{ t('agent.share.masked') }}</template></dd>
+      <dd v-else>{{ t('agent.share.nothing') }}</dd>
 
-      <dt>Attached</dt>
+      <dt>{{ t('agent.share.attached') }}</dt>
       <dd v-if="preview.refs.length">
         <span v-for="ref in preview.refs" :key="`${ref.kind}:${ref.id}`" class="p-share__ref" :class="{ 'is-sensitive': ref.sensitive, 'is-hidden': !ref.visible }">
-          {{ ref.kind }} {{ ref.id }}<template v-if="!ref.visible"> · not granted</template><template v-else-if="ref.sensitive"> · sensitive</template>
+          {{ ref.kind }} {{ ref.id }}<template v-if="!ref.visible">{{ t('agent.share.notGranted') }}</template><template v-else-if="ref.sensitive">{{ t('agent.share.sensitiveRef') }}</template>
         </span>
       </dd>
-      <dd v-else>No references</dd>
+      <dd v-else>{{ t('agent.share.noRefs') }}</dd>
 
-      <dt>Functions</dt>
-      <dd>{{ preview.tools_offered }} it may call; {{ preview.tools_ask ? `${preview.tools_ask} wait for your approval` : 'all read-only' }}</dd>
+      <dt>{{ t('agent.share.functions') }}</dt>
+      <dd>{{ t('agent.share.functionsLine', { offered: formatNumber(preview.tools_offered), ask: preview.tools_ask ? tn('agent.share.waitApproval', preview.tools_ask) : t('agent.share.allReadOnly') }) }}</dd>
     </dl>
 
     <p class="p-share__note">
-      References are ids, never content: the model reads them through functions under its grants, with the same redaction as MCP. <span v-if="sensitive.length">Confirming also approves sending the {{ sensitive.length }} sensitive {{ sensitive.length === 1 ? 'reference' : 'references' }} above.</span>
+      {{ t('agent.share.note') }} <span v-if="sensitive.length">{{ tn('agent.share.confirmSensitive', sensitive.length) }}</span>
     </p>
 
     <footer class="p-share__actions">
-      <PButton variant="ghost" size="sm" @click="share.decide(false)">Cancel</PButton>
-      <PButton variant="accent" size="sm" @click="share.decide(true)">{{ first ? 'Confirm and send' : 'Send with them' }}</PButton>
+      <PButton variant="ghost" size="sm" @click="share.decide(false)">{{ t('common.actions.cancel') }}</PButton>
+      <PButton variant="accent" size="sm" @click="share.decide(true)">{{ first ? t('agent.share.confirm') : t('agent.share.sendWith') }}</PButton>
     </footer>
   </section>
 </template>

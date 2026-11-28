@@ -12,6 +12,7 @@
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { t } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { useAgentMessagesStore } from '@/stores/agentMessages'
 import { useAgentWorkStore } from '@/stores/agentWork'
@@ -115,7 +116,7 @@ defineExpose({ follow })
 </script>
 
 <template>
-  <div ref="scroller" class="p-thread" :class="{ 'is-compact': compact }" role="log" aria-label="Conversation" @scroll.passive="onScroll">
+  <div ref="scroller" class="p-thread" :class="{ 'is-compact': compact }" role="log" :aria-label="t('agent.thread.label')" @scroll.passive="onScroll">
     <div ref="column" class="p-thread__column">
       <slot v-if="!rows.length && !loading" name="empty" />
 

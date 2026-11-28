@@ -4,6 +4,7 @@
  * saved comparison.
  */
 
+import { t } from '@/i18n'
 import type { AttackSummary } from '@/api/intruderTypes'
 import type { HostSummary } from '@/api/types'
 import { grouped, type MenuItem } from './types'
@@ -28,20 +29,20 @@ export function attackMenu(attack: AttackSummary): MenuItem<AttackAction>[] {
 
   return grouped<AttackAction>(
     [
-      { id: 'open', label: attack.status === 'draft' ? 'Open to set up' : 'Open', icon: 'crosshair', shortcut: '↵' },
-      { id: 'rename', label: 'Rename', icon: 'decoder', shortcut: 'F2', handoff: true },
-      { id: 'duplicate', label: 'Duplicate as draft', icon: 'copy' },
+      { id: 'open', label: attack.status === 'draft' ? t('menus.proxy.openSetup') : t('menus.common.open'), icon: 'crosshair', shortcut: '↵' },
+      { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
+      { id: 'duplicate', label: t('menus.proxy.dupDraft'), icon: 'copy' },
     ],
     [
-      attack.status === 'running' && { id: 'pause', label: 'Pause', icon: 'pause' },
-      attack.status === 'paused' && { id: 'resume', label: 'Resume', icon: 'play', disabled: attack.active },
-      live && { id: 'cancel', label: 'Cancel', icon: 'stop' },
+      attack.status === 'running' && { id: 'pause', label: t('menus.proxy.pause'), icon: 'pause' },
+      attack.status === 'paused' && { id: 'resume', label: t('menus.proxy.resume'), icon: 'play', disabled: attack.active },
+      live && { id: 'cancel', label: t('menus.common.cancel'), icon: 'stop' },
     ],
     [
-      { id: 'link', label: 'Copy link', icon: 'note' },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
-    [{ id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+    [{ id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }
 
@@ -52,15 +53,15 @@ export function attackMenu(attack: AttackSummary): MenuItem<AttackAction>[] {
 export function hostMenu(host: HostSummary, filtered: boolean): MenuItem<HostAction>[] {
   return grouped<HostAction>(
     [
-      filtered ? { id: 'clear', label: 'Show all hosts', icon: 'filter' } : { id: 'filter', label: 'Show only this host', icon: 'filter', shortcut: '↵' },
-      { id: 'scan', label: `Scan ${host.host}…`, icon: 'scan', handoff: true },
-      { id: 'browse', label: 'Open in browser', icon: 'external' },
+      filtered ? { id: 'clear', label: t('menus.proxy.allHosts'), icon: 'filter' } : { id: 'filter', label: t('menus.proxy.onlyHost'), icon: 'filter', shortcut: '↵' },
+      { id: 'scan', label: t('menus.proxy.scanHost', { host: host.host }), icon: 'scan', handoff: true },
+      { id: 'browse', label: t('menus.common.openInBrowser'), icon: 'external' },
     ],
     [
-      host.in_scope ? { id: 'unscope', label: 'Remove from scope', icon: 'target' } : { id: 'scope', label: 'Add to scope', icon: 'target' },
-      { id: 'exclude', label: 'Exclude from scope', icon: 'close' },
+      host.in_scope ? { id: 'unscope', label: t('menus.proxy.unscope'), icon: 'target' } : { id: 'scope', label: t('menus.proxy.scope'), icon: 'target' },
+      { id: 'exclude', label: t('menus.proxy.exclude'), icon: 'close' },
     ],
-    [{ id: 'copy', label: 'Copy host', icon: 'copy' }],
+    [{ id: 'copy', label: t('menus.proxy.copyHost'), icon: 'copy' }],
   )
 }
 
@@ -71,16 +72,16 @@ export function hostMenu(host: HostSummary, filtered: boolean): MenuItem<HostAct
 export function tabMenu(): MenuItem<TabAction>[] {
   return grouped<TabAction>(
     [
-      { id: 'rename', label: 'Rename', icon: 'decoder', shortcut: 'F2', handoff: true },
-      { id: 'duplicate', label: 'Duplicate', icon: 'copy' },
+      { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
+      { id: 'duplicate', label: t('menus.common.duplicate'), icon: 'copy' },
     ],
     [
-      { id: 'link', label: 'Copy link', icon: 'note' },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
     [
-      { id: 'close', label: 'Close', icon: 'close', shortcut: 'Alt W' },
-      { id: 'reopen', label: 'Reopen closed', icon: 'undo', shortcut: 'Alt ⇧T' },
+      { id: 'close', label: t('menus.common.close'), icon: 'close', shortcut: 'Alt W' },
+      { id: 'reopen', label: t('menus.proxy.reopen'), icon: 'undo', shortcut: 'Alt ⇧T' },
     ],
   )
 }
@@ -92,16 +93,16 @@ export function tabMenu(): MenuItem<TabAction>[] {
 export function comparisonMenu(pinned: boolean): MenuItem<ComparisonAction>[] {
   return grouped<ComparisonAction>(
     [
-      { id: 'open', label: 'Open', icon: 'layers', shortcut: '↵' },
-      { id: 'rename', label: 'Rename', icon: 'decoder', shortcut: 'F2', handoff: true },
-      { id: 'pin', label: pinned ? 'Unpin' : 'Pin to top', icon: 'star' },
-      { id: 'note', label: 'Edit note…', icon: 'comment', handoff: true },
+      { id: 'open', label: t('menus.common.open'), icon: 'layers', shortcut: '↵' },
+      { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
+      { id: 'pin', label: pinned ? t('menus.common.unpin') : t('menus.proxy.pinTop'), icon: 'star' },
+      { id: 'note', label: t('menus.proxy.editNote'), icon: 'comment', handoff: true },
     ],
     [
-      { id: 'link', label: 'Copy link', icon: 'note' },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
-    [{ id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+    [{ id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }
 
@@ -111,10 +112,10 @@ export function comparisonMenu(pinned: boolean): MenuItem<ComparisonAction>[] {
 export function viewMenu(pinned: boolean): MenuItem<ViewAction>[] {
   return grouped<ViewAction>(
     [
-      { id: 'open', label: 'Open', icon: 'filter', shortcut: '↵' },
-      { id: 'rename', label: 'Rename', icon: 'decoder', shortcut: 'F2', handoff: true },
-      { id: 'pin', label: pinned ? 'Unpin' : 'Pin to Traffic', icon: 'star' },
+      { id: 'open', label: t('menus.common.open'), icon: 'filter', shortcut: '↵' },
+      { id: 'rename', label: t('menus.common.rename'), icon: 'decoder', shortcut: 'F2', handoff: true },
+      { id: 'pin', label: pinned ? t('menus.common.unpin') : t('menus.proxy.pinTraffic'), icon: 'star' },
     ],
-    [{ id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+    [{ id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }

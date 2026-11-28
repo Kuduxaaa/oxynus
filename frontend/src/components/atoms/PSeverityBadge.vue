@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue'
 import type { Severity } from '@/types'
+import { enumLabel } from '@/utils/menus/finding'
 
 interface Props {
   level: Severity | Lowercase<Severity>
@@ -21,6 +22,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const lower = computed<string>(() => String(props.level).toLowerCase())
+const shown = computed<string>(() => enumLabel(String(props.level)).toLowerCase())
 
 const pillStyle = computed(() => ({
   background: `var(--sev-${lower.value}-bg)`,
@@ -35,11 +37,11 @@ const dotColor = computed<string>(() => `var(--sev-${lower.value})`)
 <template>
   <span v-if="variant === 'dot'" class="p-severity-dot">
     <span class="p-severity-dot__mark" :style="{ background: dotColor }" />
-    {{ lower }}
+    {{ shown }}
   </span>
   <span v-else class="pill p-severity-badge" :style="pillStyle">
     <span class="pill-dot" :style="{ background: dotColor }" />
-    {{ lower }}
+    {{ shown }}
   </span>
 </template>
 

@@ -4,6 +4,7 @@
  */
 import { computed } from 'vue'
 import type { FindingStatus } from '@/types'
+import { enumLabel } from '@/utils/menus/finding'
 
 interface Props {
   status: FindingStatus
@@ -29,7 +30,7 @@ const TONES: Record<FindingStatus, PillTones> = {
 }
 
 const tone = computed<PillTones>(() => TONES[props.status])
-const label = computed<string>(() => props.status.replace('_', ' ').toLowerCase())
+const label = computed<string>(() => enumLabel(props.status).toLowerCase())
 </script>
 
 <template>

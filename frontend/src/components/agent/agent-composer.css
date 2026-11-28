@@ -31,7 +31,7 @@
   background: var(--surface-2);
   box-shadow:
     inset 0 0 0 1px var(--line),
-    0 10px 30px -14px rgba(0, 0, 0, 0.6);
+    0 10px 30px -14px var(--shade-6);
   container-type: inline-size;
   transition: box-shadow var(--dur-fast) var(--ease);
 }
@@ -39,19 +39,19 @@
 .p-composer:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--line-strong),
-    0 10px 30px -14px rgba(0, 0, 0, 0.6);
+    0 10px 30px -14px var(--shade-6);
 }
 
 .p-composer-wrap.is-compact .p-composer {
   box-shadow:
     inset 0 0 0 1px var(--line),
-    0 6px 18px -10px rgba(0, 0, 0, 0.7);
+    0 6px 18px -10px var(--shade-7);
 }
 
 .p-composer-wrap.is-compact .p-composer:focus-within {
   box-shadow:
     inset 0 0 0 1px var(--line-strong),
-    0 6px 18px -10px rgba(0, 0, 0, 0.7);
+    0 6px 18px -10px var(--shade-7);
 }
 
 .p-composer__chips {

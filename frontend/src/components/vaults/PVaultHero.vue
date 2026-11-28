@@ -118,7 +118,7 @@ async function remove(): Promise<void> {
   background: var(--surface-3);
   box-shadow:
     inset 0 0 0 1px var(--line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 1px 0 var(--sheen-strong);
 }
 
 .p-vault-hero__glyph :deep(.p-platform-glyph) {
@@ -202,7 +202,7 @@ async function remove(): Promise<void> {
   border-radius: var(--r-2);
   font-size: 12.5px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-solid);
   background: var(--danger-solid);
   transition: background-color var(--dur-fast) var(--ease);
 }

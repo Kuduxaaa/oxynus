@@ -105,6 +105,6 @@ defineEmits<{
   color: var(--fg-subtle);
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-2);
 }
 </style>

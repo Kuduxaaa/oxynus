@@ -13,6 +13,7 @@ import PKbd from '../atoms/PKbd.vue'
 import PPaletteGroup from './PPaletteGroup.vue'
 import { usePaletteCommands, type Command } from '@/composables/usePaletteCommands'
 import { useReturnFocus } from '@/composables/useReturnFocus'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 
 const ui = useUiStore()
@@ -84,16 +85,16 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   <Teleport to="body">
     <Transition name="p-palette">
       <div v-if="ui.paletteOpen" class="p-palette" @click.self="ui.closePalette()">
-      <div class="p-palette__panel" role="dialog" aria-modal="true" aria-label="Command palette" @click.stop>
+      <div class="p-palette__panel" role="dialog" aria-modal="true" :aria-label="t('palette.label')" @click.stop>
         <div class="p-palette__search">
           <PIcon name="search" :size="14" />
           <input
             ref="inputRef"
             v-model="query"
             class="p-palette__input"
-            placeholder="Search or run a command…"
+            :placeholder="t('palette.placeholder')"
             role="combobox"
-            aria-label="Search or run a command"
+            :aria-label="t('palette.input')"
             aria-autocomplete="list"
             aria-expanded="true"
             aria-controls="phantom-palette-results"
@@ -103,7 +104,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
           <PKbd>esc</PKbd>
         </div>
 
-        <div id="phantom-palette-results" ref="resultsRef" class="p-palette__results" role="listbox" aria-label="Commands">
+        <div id="phantom-palette-results" ref="resultsRef" class="p-palette__results" role="listbox" :aria-label="t('palette.results')">
           <template v-for="(items, group) in grouped" :key="group">
             <PPaletteGroup
               :group="group"
@@ -115,15 +116,15 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
           </template>
 
           <div v-if="!matches.length" class="p-palette__empty">
-            No commands match "{{ query }}"
+            {{ t('palette.empty', { query }) }}
           </div>
         </div>
 
         <footer class="p-palette__footer">
-          <span class="p-palette__hint"><PKbd>↑</PKbd><PKbd>↓</PKbd> navigate</span>
-          <span class="p-palette__hint"><PKbd>↵</PKbd> select</span>
+          <span class="p-palette__hint"><PKbd>↑</PKbd><PKbd>↓</PKbd> {{ t('palette.navigate') }}</span>
+          <span class="p-palette__hint"><PKbd>↵</PKbd> {{ t('palette.select') }}</span>
           <span class="p-palette__spacer" />
-          <span>{{ matches.length }} results</span>
+          <span>{{ t('palette.count', { count: matches.length }) }}</span>
         </footer>
       </div>
     </div>

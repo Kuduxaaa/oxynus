@@ -10,7 +10,8 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { connectionsApi } from '@/api/resources'
 import { realtime } from '@/api/realtime'
-import type { AgentRead } from '@/api/connectionsTypes'
+import type { AgentRead, AgentStatus } from '@/api/connectionsTypes'
+import { t } from '@/i18n'
 import { useVaultsStore } from './vaults'
 
 const ONLINE = ['connected', 'connecting', 'degraded']
@@ -27,17 +28,35 @@ export function isOnline(agent: AgentRead | undefined): boolean {
  */
 export function protocolLimits(agent: AgentRead): string {
   if (agent.connection_type === 'provider') {
-    return `Model provider (${agent.provider?.mode ?? 'remote'}): streamed replies, functions you approve`
+    return t('agent.protocol.provider', { mode: modeLabel(agent.provider?.mode ?? 'remote') })
   }
 
   if (agent.connection_type !== 'bridge') {
-    return 'MCP only: checks for messages'
+    return t('agent.protocol.mcp')
   }
 
   const declared = agent.declared_capabilities.bridge
   const streams = Array.isArray(declared) && declared.includes('streaming')
 
-  return streams ? 'Bridge: live messages, streamed replies' : 'Bridge: live messages'
+  return streams ? t('agent.protocol.bridgeStreams') : t('agent.protocol.bridge')
+}
+
+/**
+ * Where a provider runs, in words ("local", "remote").
+ */
+export function modeLabel(mode: string): string {
+  return mode === 'local' || mode === 'remote' ? t(`agent.modes.${mode}`) : mode
+}
+
+/**
+ * An agent's connection status in words ("connected", "degraded").
+ */
+export function statusLabel(status: string): string {
+  return isAgentStatus(status) ? t(`agent.status.${status}`) : status
+}
+
+function isAgentStatus(status: string): status is AgentStatus {
+  return ['disconnected', 'connecting', 'connected', 'degraded', 'expired', 'revoked'].includes(status)
 }
 
 export const useAgentRosterStore = defineStore('agentRoster', () => {
@@ -61,7 +80,7 @@ export const useAgentRosterStore = defineStore('agentRoster', () => {
       agents.value = await connectionsApi.agents()
       error.value = null
     } catch (failure) {
-      error.value = failure instanceof Error ? failure.message : 'Could not load agents'
+      error.value = failure instanceof Error ? failure.message : t('agent.toasts.couldNotLoad')
     } finally {
       loaded.value = true
     }

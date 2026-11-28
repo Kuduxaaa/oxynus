@@ -46,7 +46,7 @@ function onLoad(event: Event): void {
   padding: 16px;
   overflow: auto;
   background:
-    repeating-conic-gradient(rgba(255, 255, 255, 0.03) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+    repeating-conic-gradient(var(--checker) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
 }
 
 .p-message__image {

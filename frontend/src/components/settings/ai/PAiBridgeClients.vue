@@ -6,7 +6,8 @@
 
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { BridgeClient } from '@/composables/useAiComposer'
-import { CLIENTS } from '@/composables/useBridgeFlow'
+import { bridgeClients } from '@/composables/useBridgeFlow'
+import { t } from '@/i18n'
 import './ai.css'
 
 const emit = defineEmits<{ pick: [client: BridgeClient] }>()
@@ -15,12 +16,12 @@ const emit = defineEmits<{ pick: [client: BridgeClient] }>()
 <template>
   <section class="p-composer-section">
     <header class="p-composer-section__head">
-      <h3 class="p-composer-section__title">Which agent connects?</h3>
-      <p class="p-composer-section__hint">Every Bridge connection gets its own token, works across all vaults and does only what its permissions allow.</p>
+      <h3 class="p-composer-section__title">{{ t('ai.clients.title') }}</h3>
+      <p class="p-composer-section__hint">{{ t('ai.clients.hint') }}</p>
     </header>
 
     <div class="p-ai-choices">
-      <button v-for="(item, index) in CLIENTS" :key="item.key" type="button" class="p-ai-choice" :autofocus="index === 0" @click="emit('pick', item.key)">
+      <button v-for="(item, index) in bridgeClients()" :key="item.key" type="button" class="p-ai-choice" :autofocus="index === 0" @click="emit('pick', item.key)">
         <span class="p-ai-choice__text">
           <strong>{{ item.title }}</strong>
           <span>{{ item.line }}</span>

@@ -5,6 +5,7 @@
  * row).
  */
 
+import { t } from '@/i18n'
 import type { Target } from '@/types'
 import { grouped, type MenuItem } from './types'
 
@@ -20,19 +21,19 @@ export function targetMenu(target: Target, context: TargetMenuContext): MenuItem
 
   return grouped<TargetAction>(
     [
-      { id: 'open', label: 'Open', icon: 'target', shortcut: '↵' },
-      { id: 'scan', label: 'Run scan…', icon: 'scan', handoff: true },
-      context.scanned && { id: 'rescan', label: 'Re-scan with last engines…', icon: 'refresh', handoff: true },
-      context.openable && { id: 'browse', label: 'Open in browser', icon: 'external' },
+      { id: 'open', label: t('menus.common.open'), icon: 'target', shortcut: '↵' },
+      { id: 'scan', label: t('menus.target.scan'), icon: 'scan', handoff: true },
+      context.scanned && { id: 'rescan', label: t('menus.target.rescan'), icon: 'refresh', handoff: true },
+      context.openable && { id: 'browse', label: t('menus.common.openInBrowser'), icon: 'external' },
     ],
     [
-      { id: 'copy', label: 'Copy identifier', icon: 'copy' },
-      { id: 'link', label: 'Copy link', icon: 'note' },
-      { id: 'attach', label: 'Attach to conversation', icon: 'agent' },
+      { id: 'copy', label: t('menus.target.copy'), icon: 'copy' },
+      { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
     [
-      archived ? { id: 'restore', label: 'Restore', icon: 'archive' } : { id: 'archive', label: 'Archive', icon: 'archive' },
-      { id: 'delete', label: 'Delete…', icon: 'trash', danger: true, shortcut: 'Del', handoff: true },
+      archived ? { id: 'restore', label: t('menus.common.restore'), icon: 'archive' } : { id: 'archive', label: t('menus.common.archive'), icon: 'archive' },
+      { id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true },
     ],
   )
 }

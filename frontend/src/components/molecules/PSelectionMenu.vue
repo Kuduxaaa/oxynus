@@ -13,8 +13,10 @@
  */
 
 import { ref } from 'vue'
+import { Translation as I18nT } from 'vue-i18n'
 import type { BridgeRef } from '@/api/bridgeTypes'
 import { useAttachToAgent } from '@/composables/useAttachToAgent'
+import { t } from '@/i18n'
 import PIcon from '../atoms/PIcon.vue'
 import {
   ContextMenu,
@@ -81,7 +83,7 @@ async function copy(): Promise<void> {
 
   try {
     await navigator.clipboard.writeText(selection.value.text)
-    ui.notify('Copied selection')
+    ui.notify(t('shell.selection.copied'))
   } catch (error) {
     ui.fail(error)
   }
@@ -97,7 +99,7 @@ function toDecoder(): void {
   }
 
   if (hasMaskedSecret(selection.value.text)) {
-    ui.notify('The selection contains a hidden secret. Reveal secrets first, then select again.', 'danger')
+    ui.notify(t('shell.selection.maskedSecret'), 'danger')
 
     return
   }
@@ -136,17 +138,17 @@ function inScope(host: string): boolean {
 
       <ContextMenuItem @select="copy">
         <PIcon name="copy" :size="14" />
-        Copy selection
+        {{ t('shell.selection.copy') }}
       </ContextMenuItem>
 
       <ContextMenuItem @select="toDecoder">
         <PIcon name="decoder" :size="14" />
-        Send to Decoder
+        {{ t('shell.selection.decoder') }}
       </ContextMenuItem>
 
       <ContextMenuItem @select="toAgent">
         <PIcon name="agent" :size="14" />
-        Ask the agent about this
+        {{ t('shell.selection.agent') }}
       </ContextMenuItem>
 
       <template v-if="selection.host">
@@ -154,17 +156,21 @@ function inScope(host: string): boolean {
 
         <ContextMenuItem v-if="!inScope(selection.host)" :disabled="!vaults.active" @select="actions.addToScope(selection.host)">
           <PIcon name="target" :size="14" />
-          Add <b class="p-selection__host">{{ selection.host }}</b> to scope
+          <I18nT keypath="shell.selection.addScope" scope="global">
+            <template #host><b class="p-selection__host">{{ selection.host }}</b></template>
+          </I18nT>
         </ContextMenuItem>
 
         <ContextMenuItem v-else @select="actions.removeFromScope(selection.host)">
           <PIcon name="target" :size="14" />
-          Remove <b class="p-selection__host">{{ selection.host }}</b> from scope
+          <I18nT keypath="shell.selection.removeScope" scope="global">
+            <template #host><b class="p-selection__host">{{ selection.host }}</b></template>
+          </I18nT>
         </ContextMenuItem>
 
         <ContextMenuItem :disabled="!vaults.active" @select="actions.excludeHost(selection.host)">
           <PIcon name="close" :size="14" />
-          Exclude from scope
+          {{ t('shell.selection.exclude') }}
         </ContextMenuItem>
       </template>
 

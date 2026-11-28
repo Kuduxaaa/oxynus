@@ -96,7 +96,7 @@ async function remove(): Promise<void> {
   border-radius: var(--r-2);
   font-size: 12.5px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-solid);
   background: var(--danger-solid);
   transition: background-color var(--dur-fast) var(--ease);
 }

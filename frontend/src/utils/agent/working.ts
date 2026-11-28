@@ -9,6 +9,7 @@
  */
 
 import type { Message } from '@/api/bridgeTypes'
+import { shortDuration } from '@/i18n/format'
 import type { TimelineRow } from './timeline'
 
 export interface Working {
@@ -56,5 +57,5 @@ export function elapsedLabel(since: string | null, now: number): string {
 
   const seconds = Math.max(0, Math.floor((now - start) / 1000))
 
-  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`
+  return shortDuration(seconds)
 }

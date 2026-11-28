@@ -16,6 +16,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PInput from '@/components/atoms/PInput.vue'
 import type { TokenIssued } from '@/api/connectionsTypes'
 import type { BridgeClient } from '@/composables/useAiComposer'
+import { t } from '@/i18n'
 import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import { useUiStore } from '@/stores/ui'
 import { mcpUrl, snippets } from '@/utils/connections/snippets'
@@ -49,9 +50,9 @@ const configs = computed(() => snippets(url.value.trim(), props.issued.plaintext
 async function copy(text: string, what: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text)
-    ui.notify(`Copied ${what}`)
+    ui.notify(t('connections.copy.copied', { what }))
   } catch {
-    ui.notify('Copy failed; select the text and copy it by hand', 'danger')
+    ui.notify(t('connections.copy.failed'), 'danger')
   }
 }
 </script>
@@ -61,17 +62,17 @@ async function copy(text: string, what: string): Promise<void> {
     <div class="p-token-result__once" role="status">
       <PIcon name="lock" :size="16" />
       <div>
-        <strong>{{ rotated ? 'New secret for' : 'Token for' }} {{ issued.token.name }}. Copy it now: it is shown only once.</strong>
-        <span v-if="rotated">The previous secret is already revoked; update every client that used it.</span>
-        <span v-else>Phantom keeps only a keyed hash. If you lose it, rotate the token.</span>
+        <strong>{{ t(rotated ? 'connections.token.onceRotated' : 'connections.token.onceNew', { name: issued.token.name }) }}</strong>
+        <span v-if="rotated">{{ t('connections.token.rotatedText') }}</span>
+        <span v-else>{{ t('connections.token.keptText') }}</span>
       </div>
     </div>
 
     <div class="p-token-result__secret">
-      <code class="p-conn-mono" aria-label="Token">{{ issued.plaintext }}</code>
-      <PButton variant="accent" size="md" @click="copy(issued.plaintext, 'the token')">
+      <code class="p-conn-mono" :aria-label="t('connections.token.aria')">{{ issued.plaintext }}</code>
+      <PButton variant="accent" size="md" @click="copy(issued.plaintext, t('connections.copy.whatToken'))">
         <template #icon><PIcon name="copy" :size="14" /></template>
-        Copy token
+        {{ t('connections.token.copyToken') }}
       </PButton>
     </div>
   </section>
@@ -82,16 +83,20 @@ async function copy(text: string, what: string): Promise<void> {
 
   <section v-if="client === 'custom'" class="p-composer-section">
     <header class="p-composer-section__head">
-      <h3 class="p-composer-section__title">Connect your Bridge client</h3>
-      <p class="p-composer-section__hint">Send the token as <code class="p-conn-mono">Authorization: Bearer</code> to <code class="p-conn-mono">{{ bridgeUrl }}/api/v1/bridge</code> and start with <code class="p-conn-mono">POST /hello</code>. The protocol is in docs/agent-protocol.md; the reference client runs as is:</p>
+      <h3 class="p-composer-section__title">{{ t('connections.token.bridgeTitle') }}</h3>
+      <i18n-t keypath="connections.token.bridgeHint" tag="p" class="p-composer-section__hint">
+        <template #header><code class="p-conn-mono">Authorization: Bearer</code></template>
+        <template #endpoint><code class="p-conn-mono">{{ bridgeUrl }}/api/v1/bridge</code></template>
+        <template #hello><code class="p-conn-mono">POST /hello</code></template>
+      </i18n-t>
     </header>
 
     <article class="p-token-result__config">
       <header>
-        <div><strong>Reference client</strong><span>From a Phantom checkout, with httpx installed.</span></div>
-        <PButton variant="secondary" size="sm" aria-label="Copy the reference client command" @click="copy(bridgeCommand, 'the command')">
+        <div><strong>{{ t('connections.token.reference') }}</strong><span>{{ t('connections.token.referenceText') }}</span></div>
+        <PButton variant="secondary" size="sm" :aria-label="t('connections.token.referenceAria')" @click="copy(bridgeCommand, t('connections.copy.whatCommand'))">
           <template #icon><PIcon name="copy" :size="13" /></template>
-          Copy
+          {{ t('common.actions.copy') }}
         </PButton>
       </header>
       <pre class="p-conn-mono">{{ bridgeCommand }}</pre>
@@ -101,15 +106,17 @@ async function copy(text: string, what: string): Promise<void> {
   <section class="p-composer-section">
     <header class="p-composer-section__head p-ai-split-head">
       <div>
-        <h3 class="p-composer-section__title">{{ client === 'codex' ? 'Add it to Codex' : client === 'mcp' ? 'Add it to your MCP client' : 'Other MCP clients' }}</h3>
-        <p class="p-composer-section__hint">Uses the address this interface reaches the API on. The backend also serves <code class="p-conn-mono">/mcp</code> directly on its own port.</p>
+        <h3 class="p-composer-section__title">{{ client === 'codex' ? t('connections.token.addCodex') : client === 'mcp' ? t('connections.token.addMcp') : t('connections.token.otherClients') }}</h3>
+        <i18n-t keypath="connections.token.urlHint" tag="p" class="p-composer-section__hint">
+          <template #path><code class="p-conn-mono">/mcp</code></template>
+        </i18n-t>
       </div>
-      <PButton v-if="!direct" variant="ghost" size="sm" :aria-expanded="others" @click="others = !others">{{ others ? 'Hide' : 'Show' }}</PButton>
+      <PButton v-if="!direct" variant="ghost" size="sm" :aria-expanded="others" @click="others = !others">{{ others ? t('common.actions.hide') : t('common.actions.show') }}</PButton>
     </header>
 
     <template v-if="direct || others">
       <label class="p-token-result__url">
-        <span>MCP URL</span>
+        <span>{{ t('connections.token.mcpUrl') }}</span>
         <PInput v-model="url" mono size="sm" />
       </label>
 
@@ -119,9 +126,9 @@ async function copy(text: string, what: string): Promise<void> {
             <strong><span v-if="direct && configs.length > 1" class="p-token-result__num">{{ index + 1 }}</span>{{ config.label }}</strong>
             <span>{{ config.hint }}</span>
           </div>
-          <PButton variant="secondary" size="sm" :aria-label="`Copy ${config.label} configuration`" @click="copy(config.text, `the ${config.label} configuration`)">
+          <PButton variant="secondary" size="sm" :aria-label="t('connections.token.copyConfigAria', { label: config.label })" @click="copy(config.text, t('connections.copy.whatConfig', { label: config.label }))">
             <template #icon><PIcon name="copy" :size="13" /></template>
-            Copy
+            {{ t('common.actions.copy') }}
           </PButton>
         </header>
         <pre class="p-conn-mono">{{ config.text }}</pre>

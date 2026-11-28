@@ -11,6 +11,7 @@
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useOpenRef } from '@/composables/useOpenRef'
+import { t } from '@/i18n'
 import { useRefSources } from '@/composables/useRefSources'
 import { describeRef, refIcon } from '@/utils/agent/refDescribe'
 import { kindName, type AttachedRef } from '@/utils/agent/refs'
@@ -31,7 +32,7 @@ const open = useOpenRef()
 const sources = useRefSources()
 
 const kind = computed<string>(() => kindName(props.item.kind))
-const number = computed<string>(() => `${kind.value} #${props.item.id}`)
+const number = computed<string>(() => t('agent.refs.number', { kind: kind.value, id: props.item.id }))
 const description = computed<string | null>(() => {
   const text = describeRef(props.item, sources.value)
 
@@ -39,7 +40,7 @@ const description = computed<string | null>(() => {
 })
 
 const mono = computed<boolean>(() => props.item.kind === 'flow' && Boolean(description.value))
-const hint = computed<string>(() => (description.value ? `Open ${number.value.toLowerCase()}: ${description.value}` : `Open ${number.value.toLowerCase()}`))
+const hint = computed<string>(() => (description.value ? t('agent.refs.openWith', { what: number.value.toLowerCase(), description: description.value }) : t('agent.refs.open', { what: number.value.toLowerCase() })))
 </script>
 
 <template>
@@ -48,7 +49,7 @@ const hint = computed<string>(() => (description.value ? `Open ${number.value.to
       <PIcon :name="refIcon(item.kind)" :size="13" class="p-chip__icon" />
       <span class="p-chip__label" :class="{ 'is-mono': mono }">{{ description ?? number }}</span>
     </button>
-    <button v-if="removable" type="button" class="p-chip__remove" :aria-label="`Remove ${number.toLowerCase()}`" @click="emit('remove')">
+    <button v-if="removable" type="button" class="p-chip__remove" :aria-label="t('agent.refs.remove', { what: number.toLowerCase() })" @click="emit('remove')">
       <PIcon name="close" :size="11" />
     </button>
   </span>

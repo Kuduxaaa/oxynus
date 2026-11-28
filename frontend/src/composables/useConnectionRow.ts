@@ -5,6 +5,7 @@
  */
 
 import { type Ref, computed, ref } from 'vue'
+import { t } from '@/i18n'
 import { type RowAction, rowDead, rowMenu } from '@/utils/connections/rowMenu'
 import type { ConnectionRow } from '@/utils/connections/unified'
 import { useAiComposer } from './useAiComposer'
@@ -19,8 +20,8 @@ export function useConnectionRow(row: Ref<ConnectionRow>) {
   const items = computed(() => rowMenu(row.value))
   const dead = computed<boolean>(() => rowDead(row.value))
   const busy = computed<boolean>(() => actions.busy.value === row.value.key)
-  const question = computed<string>(() => row.value.provider ? 'Delete it? Its key goes, conversations stay.' : 'Revoke it? Its next request is refused.')
-  const verb = computed<string>(() => row.value.provider ? 'Delete' : 'Revoke')
+  const question = computed<string>(() => row.value.provider ? t('ai.row.deleteAsk') : t('ai.row.revokeAsk'))
+  const verb = computed<string>(() => row.value.provider ? t('common.actions.delete') : t('common.actions.revoke'))
 
   /**
    * Open the composer on this connection.

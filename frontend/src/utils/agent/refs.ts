@@ -7,6 +7,7 @@
 
 import type { BridgeRef, BridgeRefKind } from '@/api/bridgeTypes'
 import type { NoteLinkKind } from '@/api/notesTypes'
+import { type MessageKey, t } from '@/i18n'
 import { codeRanges } from '@/utils/notes/links'
 
 export const MAX_REFS = 50
@@ -32,25 +33,25 @@ const FROM_NOTE: Record<string, BridgeRefKind> = {
   repeater: 'repeater_tab',
 }
 
-const LABELS: Partial<Record<BridgeRefKind, string>> = {
-  flow:               'Request',
-  finding:            'Finding',
-  target:             'Target',
-  note:               'Note',
-  scan:               'Scan',
-  payload_collection: 'Payloads',
-  attack:             'Attack',
-  repeater:           'Repeater',
-  repeater_tab:       'Repeater tab',
-  comparison:         'Comparison',
-  asset:              'Asset',
-  report:             'Report',
-  report_section:     'Section',
-  file:               'File',
-  ws_session:         'WebSocket',
-  ws_frame:           'Frame',
-  task:               'Task',
-  vault:              'Vault',
+const LABELS: Partial<Record<BridgeRefKind, MessageKey>> = {
+  flow:               'agent.kinds.flow',
+  finding:            'agent.kinds.finding',
+  target:             'agent.kinds.target',
+  note:               'agent.kinds.note',
+  scan:               'agent.kinds.scan',
+  payload_collection: 'agent.kinds.payloadCollection',
+  attack:             'agent.kinds.attack',
+  repeater:           'agent.kinds.repeater',
+  repeater_tab:       'agent.kinds.repeaterTab',
+  comparison:         'agent.kinds.comparison',
+  asset:              'agent.kinds.asset',
+  report:             'agent.kinds.report',
+  report_section:     'agent.kinds.reportSection',
+  file:               'agent.kinds.file',
+  ws_session:         'agent.kinds.wsSession',
+  ws_frame:           'agent.kinds.wsFrame',
+  task:               'agent.kinds.task',
+  vault:              'agent.kinds.vault',
 }
 
 const KINDS = new Set<string>([...Object.keys(LABELS), 'note_folder', 'repeater_send', 'tag', 'view', 'conversation', 'message'])
@@ -88,14 +89,16 @@ export function bridgeKind(kind: string): BridgeRefKind | null {
  * Human name of a reference kind.
  */
 export function kindName(kind: BridgeRefKind): string {
-  return LABELS[kind] ?? kind.replace(/_/g, ' ')
+  const key = LABELS[kind]
+
+  return key ? t(key) : kind.replace(/_/g, ' ')
 }
 
 /**
  * The text of a chip: its label when known, else kind and id.
  */
 export function refLabel(ref: AttachedRef): string {
-  return ref.label?.trim() || `${kindName(ref.kind)} #${ref.id}`
+  return ref.label?.trim() || t('agent.refs.number', { kind: kindName(ref.kind), id: ref.id })
 }
 
 /**

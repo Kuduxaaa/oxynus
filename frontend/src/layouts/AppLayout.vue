@@ -37,6 +37,7 @@ import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
 import { setAgentPanelHosted, useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useAgentUiActions } from '@/composables/useAgentUiActions'
+import { t } from '@/i18n'
 import { useWorkspaceContextPublisher } from '@/composables/useWorkspaceContext'
 
 const ui = useUiStore()
@@ -126,11 +127,11 @@ function closeDialog(open: boolean): void {
         <div class="p-app__body">
           <div v-if="vaults.error && !vaults.items.length" class="p-app__offline">
             <PEmptyTorii
-              title="Phantom can't reach its backend"
-              :hint="`${vaults.error}. Start everything with python run.py from the project folder, or docker compose up.`"
+              :title="t('shell.offline.title')"
+              :hint="t('shell.offline.hint', { error: vaults.error })"
             >
               <template #action>
-                <PButton variant="primary" @click="vaults.load()">Try again</PButton>
+                <PButton variant="primary" @click="vaults.load()">{{ t('common.actions.retry') }}</PButton>
               </template>
             </PEmptyTorii>
           </div>

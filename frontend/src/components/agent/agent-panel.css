@@ -17,7 +17,7 @@
   background: var(--surface);
   box-shadow:
     0 0 0 1px var(--edge),
-    0 24px 60px rgba(0, 0, 0, 0.5);
+    0 24px 60px var(--shade-5);
   overflow: hidden;
 }
 
@@ -57,7 +57,7 @@
   max-width: calc(100vw - 80px);
   box-shadow:
     0 0 0 1px var(--edge),
-    -24px 0 80px rgba(0, 0, 0, 0.6);
+    -24px 0 80px var(--shade-6);
 }
 
 .p-agent-panel.is-dragging {

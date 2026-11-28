@@ -2,12 +2,14 @@
  * The command palette's catalogue and search: navigation, creation
  * actions, the agent's commands, proxy control, vault switching and jumps to targets,
  * findings, signatures and tags of the active vault, filtered by the
- * query and grouped in display order.
+ * query and grouped in display order. Groups are ids; `groupLabel`
+ * names them in the interface language.
  */
 
 import { computed, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { IconName } from '@/components/icons/icon-paths'
+import { type MessageKey, t } from '@/i18n'
 import { useAgentCommands } from '@/composables/useAgentCommands'
 import { useDetailLayout } from '@/composables/useDetailLayout'
 import { useAnnotationsStore } from '@/stores/annotations'
@@ -18,6 +20,7 @@ import { useTargetsStore } from '@/stores/targets'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
+import { enumLabel } from '@/utils/menus/finding'
 import { tagPath } from '@/utils/tagPage'
 
 export interface Command {
@@ -28,6 +31,22 @@ export interface Command {
   kbd?: string
   sub?: string
   run: () => void | Promise<void>
+}
+
+const GROUP_KEYS: Record<Command['group'], MessageKey> = {
+  'Navigate': 'palette.groups.navigate',
+  'Actions':  'palette.groups.actions',
+  'Vaults':   'palette.groups.vaults',
+  'Jump to':  'palette.groups.jump',
+}
+
+/**
+ * The shown name of a command group.
+ */
+export function groupLabel(group: string): string {
+  const key = GROUP_KEYS[group as Command['group']]
+
+  return key ? t(key) : group
 }
 
 export function usePaletteCommands(query: Ref<string>) {
@@ -58,31 +77,31 @@ export function usePaletteCommands(query: Ref<string>) {
     const hasVault = vaults.activeId !== null
 
     const list: Command[] = [
-      { id: 'go-vaults', group: 'Navigate', label: 'Go to Vaults', kbd: 'G V', icon: 'vault', run: nav('/') },
-      { id: 'go-targets', group: 'Navigate', label: 'Go to Targets', kbd: 'G T', icon: 'target', run: nav('/targets') },
-      { id: 'go-findings', group: 'Navigate', label: 'Go to Findings', kbd: 'G F', icon: 'bug', run: nav('/findings') },
-      { id: 'go-scans', group: 'Navigate', label: 'Go to Scans', kbd: 'G S', icon: 'scan', run: nav('/scans') },
-      { id: 'go-sigs', group: 'Navigate', label: 'Go to Signatures', kbd: 'G I', icon: 'signature', run: nav('/signatures') },
-      { id: 'go-decoder', group: 'Navigate', label: 'Open Decoder', sub: 'Offline encoding and JWT inspection', icon: 'decoder', run: openDecoder },
-      { id: 'go-payloads', group: 'Navigate', label: 'Go to Payloads', kbd: 'G L', icon: 'payload', run: nav('/payloads') },
-      { id: 'go-notes', group: 'Navigate', label: 'Go to Notes', kbd: 'G N', icon: 'note', run: nav('/notes') },
-      { id: 'go-reports', group: 'Navigate', label: 'Go to Reports', kbd: 'G R', icon: 'report', run: nav('/reports') },
-      { id: 'go-settings', group: 'Navigate', label: 'Go to Settings', kbd: 'G ,', icon: 'settings', run: nav('/settings') },
-      { id: 'go-proxy', group: 'Navigate', label: 'Go to Proxy', kbd: 'G P', icon: 'proxy', run: nav('/proxy') },
+      { id: 'go-vaults', group: 'Navigate', label: t('palette.go.vaults'), kbd: 'G V', icon: 'vault', run: nav('/') },
+      { id: 'go-targets', group: 'Navigate', label: t('palette.go.targets'), kbd: 'G T', icon: 'target', run: nav('/targets') },
+      { id: 'go-findings', group: 'Navigate', label: t('palette.go.findings'), kbd: 'G F', icon: 'bug', run: nav('/findings') },
+      { id: 'go-scans', group: 'Navigate', label: t('palette.go.scans'), kbd: 'G S', icon: 'scan', run: nav('/scans') },
+      { id: 'go-sigs', group: 'Navigate', label: t('palette.go.signatures'), kbd: 'G I', icon: 'signature', run: nav('/signatures') },
+      { id: 'go-decoder', group: 'Navigate', label: t('palette.go.decoder'), sub: t('palette.go.decoderSub'), icon: 'decoder', run: openDecoder },
+      { id: 'go-payloads', group: 'Navigate', label: t('palette.go.payloads'), kbd: 'G L', icon: 'payload', run: nav('/payloads') },
+      { id: 'go-notes', group: 'Navigate', label: t('palette.go.notes'), kbd: 'G N', icon: 'note', run: nav('/notes') },
+      { id: 'go-reports', group: 'Navigate', label: t('palette.go.reports'), kbd: 'G R', icon: 'report', run: nav('/reports') },
+      { id: 'go-settings', group: 'Navigate', label: t('palette.go.settings'), kbd: 'G ,', icon: 'settings', run: nav('/settings') },
+      { id: 'go-proxy', group: 'Navigate', label: t('palette.go.proxy'), kbd: 'G P', icon: 'proxy', run: nav('/proxy') },
       ...agentCommands.value,
-      { id: 'new-vault', group: 'Actions', label: 'Create vault…', icon: 'vault', run: () => ui.open('vault') },
-      { id: 'new-sig', group: 'Actions', label: 'Create new signature…', icon: 'plus', run: () => ui.open('signature') },
+      { id: 'new-vault', group: 'Actions', label: t('palette.actions.newVault'), icon: 'vault', run: () => ui.open('vault') },
+      { id: 'new-sig', group: 'Actions', label: t('palette.actions.newSignature'), icon: 'plus', run: () => ui.open('signature') },
     ]
 
     if (hasVault) {
       list.push(
-        { id: 'new-target', group: 'Actions', label: 'Add new target…', icon: 'plus', run: () => ui.open('target') },
-        { id: 'new-scan', group: 'Actions', label: 'Run new scan…', icon: 'play', run: () => ui.open('scan') },
-        { id: 'new-finding', group: 'Actions', label: 'Record a finding…', icon: 'bug', run: () => ui.open('finding') },
+        { id: 'new-target', group: 'Actions', label: t('palette.actions.newTarget'), icon: 'plus', run: () => ui.open('target') },
+        { id: 'new-scan', group: 'Actions', label: t('palette.actions.newScan'), icon: 'play', run: () => ui.open('scan') },
+        { id: 'new-finding', group: 'Actions', label: t('palette.actions.newFinding'), icon: 'bug', run: () => ui.open('finding') },
         {
           id: 'proxy-toggle',
           group: 'Actions',
-          label: proxy.capturingHere ? 'Stop proxy capture' : 'Start proxy capture',
+          label: proxy.capturingHere ? t('palette.actions.stopCapture') : t('palette.actions.startCapture'),
           icon: proxy.capturingHere ? 'pause' : 'play',
           run: async () => {
             try {
@@ -95,8 +114,8 @@ export function usePaletteCommands(query: Ref<string>) {
         {
           id:    'history-layout',
           group: 'Actions',
-          label: historyLayout.chosen.value === 'bottom' ? 'History: show request detail beside the table' : 'History: show request detail below the table',
-          sub:   'Proxy history layout',
+          label: historyLayout.chosen.value === 'bottom' ? t('palette.actions.detailBeside') : t('palette.actions.detailBelow'),
+          sub:   t('palette.actions.historyLayout'),
           kbd:   'Alt L',
           icon:  historyLayout.chosen.value === 'bottom' ? 'inspector' : 'panel-bottom',
           run:   historyLayout.toggle,
@@ -109,7 +128,7 @@ export function usePaletteCommands(query: Ref<string>) {
         list.push({
           id: `vault-${vault.id}`,
           group: 'Vaults',
-          label: `Switch to ${vault.name}`,
+          label: t('palette.actions.switchVault', { name: vault.name }),
           sub: vault.target_domain,
           icon: 'vault',
           run: () => vaults.setActive(vault.id),
@@ -123,7 +142,7 @@ export function usePaletteCommands(query: Ref<string>) {
           id: `target-${target.id}`,
           group: 'Jump to',
           label: target.identifier,
-          sub: `target · ${target.findings_count} findings`,
+          sub: t('palette.jump.target', { count: target.findings_count }),
           icon: 'target',
           run: () => {
             targets.setActive(target.id)
@@ -137,7 +156,7 @@ export function usePaletteCommands(query: Ref<string>) {
           id: `finding-${finding.id}`,
           group: 'Jump to',
           label: finding.title,
-          sub: `finding · ${finding.severity.toLowerCase()}`,
+          sub: t('palette.jump.finding', { severity: enumLabel(finding.severity).toLowerCase() }),
           icon: 'bug',
           run: () => {
             findings.inspect(finding.id)
@@ -150,8 +169,8 @@ export function usePaletteCommands(query: Ref<string>) {
         list.push({
           id:    `tag-${tag.id}`,
           group: 'Jump to',
-          label: `Tag: ${tag.name}`,
-          sub:   `tag · ${tag.count} tagged`,
+          label: t('palette.jump.tag', { name: tag.name }),
+          sub:   t('palette.jump.tagSub', { count: tag.count }),
           icon:  'tag',
           run:   nav(tagPath(tag.id)),
         })
@@ -162,7 +181,7 @@ export function usePaletteCommands(query: Ref<string>) {
           id: `sig-${template.pk}`,
           group: 'Jump to',
           label: template.signature_id,
-          sub: `signature · v${template.version}`,
+          sub: t('palette.jump.signature', { version: template.version }),
           icon: 'signature',
           run: () => {
             void templates.setActive(template.id)
@@ -182,7 +201,7 @@ export function usePaletteCommands(query: Ref<string>) {
       return commands.value
     }
 
-    return commands.value.filter((c) => `${c.label} ${c.group} ${c.sub ?? ''}`.toLowerCase().includes(q)).slice(0, 60)
+    return commands.value.filter((c) => `${c.label} ${groupLabel(c.group)} ${c.sub ?? ''}`.toLowerCase().includes(q)).slice(0, 60)
   })
 
   const grouped = computed<Record<string, Command[]>>(() => {

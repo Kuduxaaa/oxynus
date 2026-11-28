@@ -10,6 +10,8 @@ import { computed, ref } from 'vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PToggle from '@/components/atoms/PToggle.vue'
 import { useAiComposer } from '@/composables/useAiComposer'
+import { t } from '@/i18n'
+import { formatNumber } from '@/i18n/format'
 import { useConnectionsStore } from '@/stores/connections'
 import { useProvidersStore } from '@/stores/providers'
 import { type ConnectionKind, connectionRows } from '@/utils/connections/unified'
@@ -32,9 +34,9 @@ const rows = computed(() => all.value.filter((row) => filter.value === 'all' || 
 const revoked = computed<number>(() => connections.tokens.filter((token) => token.status === 'revoked').length)
 
 const FILTERS = computed(() => [
-  { value: 'all' as const, label: `All ${all.value.length}` },
-  { value: 'standard' as const, label: `Standard AI ${all.value.filter((row) => row.kind === 'standard').length}` },
-  { value: 'bridge' as const, label: `Bridge ${all.value.filter((row) => row.kind === 'bridge').length}` },
+  { value: 'all' as const,      label: t('ai.connections.all', { count: formatNumber(all.value.length) }) },
+  { value: 'standard' as const, label: t('ai.connections.standard', { count: formatNumber(all.value.filter((row) => row.kind === 'standard').length) }) },
+  { value: 'bridge' as const,   label: t('ai.connections.bridge', { count: formatNumber(all.value.filter((row) => row.kind === 'bridge').length) }) },
 ])
 </script>
 
@@ -44,21 +46,21 @@ const FILTERS = computed(() => [
 
     <div v-if="all.length || revoked" class="p-ai-block">
       <div class="p-ai-toolbar">
-        <PSegmented v-model="filter" :options="FILTERS" label="Show" />
+        <PSegmented v-model="filter" :options="FILTERS" :label="t('ai.connections.show')" />
 
         <label v-if="revoked" class="p-conn-field">
-          <PToggle v-model="withRevoked" aria-label="Show revoked" />
-          Show {{ revoked }} revoked
+          <PToggle v-model="withRevoked" :aria-label="t('ai.connections.showRevoked')" />
+          {{ t('ai.connections.revokedCount', { count: formatNumber(revoked) }) }}
         </label>
       </div>
 
-      <div v-if="rows.length" class="p-conn-list p-ai-list" role="list" aria-label="Connections">
+      <div v-if="rows.length" class="p-conn-list p-ai-list" role="list" :aria-label="t('ai.connections.list')">
         <PAiConnRow v-for="row in rows" :key="row.key" :row="row" />
       </div>
 
-      <p v-else class="p-conn-empty">Nothing of this type yet.</p>
+      <p v-else class="p-conn-empty">{{ t('ai.connections.emptyType') }}</p>
     </div>
 
-    <PAiKinds v-else heading="Nothing connected yet" @add="(kind) => composer.add(kind)" />
+    <PAiKinds v-else :heading="t('ai.kinds.empty')" @add="(kind) => composer.add(kind)" />
   </div>
 </template>

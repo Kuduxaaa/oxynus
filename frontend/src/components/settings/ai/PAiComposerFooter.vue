@@ -8,6 +8,7 @@
 import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import type { AiSheet } from '@/composables/useAiComposer'
+import { t } from '@/i18n'
 import type { BridgeFlow } from '@/composables/useBridgeFlow'
 import type { ProviderFlow } from '@/composables/useProviderFlow'
 import './ai.css'
@@ -39,26 +40,26 @@ const saving = computed<boolean>(() => props.standard.saving.value || props.brid
 
 const action = computed<string>(() => {
   if (saving.value) {
-    return 'Saving…'
+    return t('common.states.saving')
   }
 
   if (!adding.value) {
-    return 'Save changes'
+    return t('ai.footer.saveChanges')
   }
 
-  return props.kind === 'standard' ? 'Add provider' : 'Create token'
+  return props.kind === 'standard' ? t('ai.footer.addProvider') : t('ai.footer.createToken')
 })
 </script>
 
 <template>
   <template v-if="sheet?.mode === 'issued'">
-    <PButton variant="primary" size="md" @click="emit('close')">Done, I copied it</PButton>
+    <PButton variant="primary" size="md" @click="emit('close')">{{ t('ai.footer.copied') }}</PButton>
   </template>
 
   <template v-else>
     <span v-if="problem" class="p-ai-footer__problem">{{ problem }}</span>
-    <PButton v-if="adding && kind !== 'choose'" variant="ghost" size="md" @click="emit('back')">Back</PButton>
-    <PButton variant="ghost" size="md" @click="emit('close')">Cancel</PButton>
+    <PButton v-if="adding && kind !== 'choose'" variant="ghost" size="md" @click="emit('back')">{{ t('common.actions.back') }}</PButton>
+    <PButton variant="ghost" size="md" @click="emit('close')">{{ t('common.actions.cancel') }}</PButton>
     <PButton v-if="ready" variant="accent" size="md" :disabled="!!problem || saving" @click="emit('submit')">{{ action }}</PButton>
   </template>
 </template>

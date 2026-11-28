@@ -80,17 +80,17 @@ const cells = computed<Record<DiffSide, DiffCell>>(() => {
 }
 
 .is-removed .is-left {
-  background: rgba(240, 122, 102, 0.1);
+  background: var(--diff-del);
   color: var(--fg);
 }
 
 .is-added .is-right {
-  background: rgba(134, 199, 154, 0.1);
+  background: var(--diff-add);
   color: var(--fg);
 }
 
 .is-changed .p-compare__cell {
-  background: rgba(228, 169, 87, 0.06);
+  background: var(--diff-mod);
   color: var(--fg);
 }
 
@@ -100,18 +100,18 @@ const cells = computed<Record<DiffSide, DiffCell>>(() => {
 }
 
 .p-compare__mark.is-left {
-  background: rgba(240, 122, 102, 0.32);
+  background: var(--diff-del-mark);
 }
 
 .p-compare__mark.is-right {
-  background: rgba(134, 199, 154, 0.32);
+  background: var(--diff-add-mark);
 }
 
 .p-compare__more {
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--diff-same-mark);
   font-family: var(--font-sans);
   font-size: 11px;
   color: var(--fg-subtle);

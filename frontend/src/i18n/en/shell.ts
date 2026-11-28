@@ -1,0 +1,118 @@
+/**
+ * English: the app shell. The navigation rail and its tooltips, the
+ * sidebar frame, the vault switcher, the offline state, toasts and the
+ * small shared pieces with text of their own (row confirmation, inline
+ * editor, selection menu, filter lists).
+ */
+
+const shell = {
+  nav: {
+    label:      'Primary navigation',
+    home:       'Phantom home',
+    vaults:     'Vaults',
+    proxy:      'Proxy',
+    targets:    'Targets',
+    scans:      'Scans',
+    findings:   'Findings',
+    signatures: 'Signatures',
+    payloads:   'Payloads',
+    notes:      'Notes',
+    reports:    'Reports',
+    agent:      'Agent',
+    workflows:  'Workflows',
+    settings:   'Settings',
+    planned:    '{label} · planned',
+  },
+
+  rail: {
+    showSidebar: 'Show sidebar',
+    hideSidebar: 'Hide sidebar',
+    showAgent:   'Show agent panel',
+    hideAgent:   'Hide agent panel',
+    palette:     'Search and commands',
+    proxyOff:    'Proxy stopped · click to capture',
+    proxyHere:   'Capturing on {address} · click to stop',
+    proxyOther:  'Capturing into another vault · click to capture here',
+  },
+
+  sidebar: {
+    label:      'Sidebar',
+    find:       'Find request, host, finding…',
+    dragToShow: 'Drag to show sidebar',
+    resize:     'Resize sidebar',
+  },
+
+  vaults: {
+    none:   'No vault',
+    title:  'Vaults',
+    create: 'New vault',
+    all:    'All vaults',
+  },
+
+  offline: {
+    title: "Phantom can't reach its backend",
+    hint:  '{error}. Start everything with python run.py from the project folder, or docker compose up.',
+  },
+
+  toast: {
+    dismiss: 'Dismiss',
+  },
+
+  confirm: {
+    keep: 'Keep',
+  },
+
+  prose: {
+    hint: 'Ctrl+Enter to save · Esc to cancel',
+  },
+
+  composer: {
+    close:  'Close',
+    escape: '{key} to close',
+    resize: 'Resize panel',
+  },
+
+  newVault: {
+    title:       'New vault',
+    description: 'A vault holds one program: its scope, targets, captured traffic, findings, notes and reports.',
+    program:     'Program',
+    name:        'Program name',
+    platform:    'Platform',
+    custom:      'Custom',
+    domain:      'Target domain',
+    domainHint:  "The program's primary domain.",
+    url:         'Program URL',
+    urlHint:     'Its page on the platform, if any.',
+    scope:       'Scope',
+    scopeHint:   'One host, {pattern}, IP or CIDR range per line. Exclusions win. Left empty, the target domain and its subdomains are in scope.',
+    inScope:     'In scope',
+    outOfScope:  'Out of scope',
+    creating:    'Creating…',
+    create:      'Create vault',
+    created:     'Vault {name} created',
+    failed:      'Cannot create the vault',
+  },
+
+  choice: {
+    recommended: 'Recommended',
+  },
+
+  filter: {
+    all: 'All',
+  },
+
+  selection: {
+    copy:         'Copy selection',
+    copied:       'Copied selection',
+    decoder:      'Send to Decoder',
+    agent:        'Ask the agent about this',
+    addScope:     'Add {host} to scope',
+    removeScope:  'Remove {host} from scope',
+    exclude:      'Exclude from scope',
+    maskedSecret: 'The selection contains a hidden secret. Reveal secrets first, then select again.',
+  },
+}
+
+export type ShellMessages = typeof shell
+
+export default shell

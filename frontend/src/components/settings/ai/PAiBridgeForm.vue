@@ -6,12 +6,14 @@
  * vaults before that can be made global here.
  */
 
+import { computed } from 'vue'
 import PFormField from '@/components/atoms/PFormField.vue'
 import PInput from '@/components/atoms/PInput.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PToggle from '@/components/atoms/PToggle.vue'
 import type { PermissionModel } from '@/api/connectionsTypes'
 import type { TokenForm } from '@/composables/useTokenForm'
+import { t, tn } from '@/i18n'
 import { EXPIRY_OPTIONS, describeExpiry } from '@/utils/connections/expiry'
 import PConnGrantMatrix from '../connections/PConnGrantMatrix.vue'
 import PConnPresetPick from '../connections/PConnPresetPick.vue'
@@ -23,31 +25,33 @@ interface Props {
   placeholder?: string
 }
 
-withDefaults(defineProps<Props>(), { placeholder: 'My agent' })
+const props = defineProps<Props>()
+
+const hint = computed<string>(() => props.placeholder ?? t('ai.bridgeForm.placeholder'))
 </script>
 
 <template>
   <section class="p-composer-section">
     <div class="p-composer-row p-composer-row--wide-first">
-      <PFormField label="Name" required hint="Shown in the Agent picker and the activity.">
-        <PInput v-model="form.name.value" :placeholder="placeholder" autofocus />
+      <PFormField :label="t('ai.bridgeForm.name')" required :hint="t('ai.bridgeForm.nameHint')">
+        <PInput v-model="form.name.value" :placeholder="hint" autofocus />
       </PFormField>
 
-      <PFormField label="Note" hint="Optional; where and why it is used.">
-        <PInput v-model="form.description.value" placeholder="Recon assistant" />
+      <PFormField :label="t('ai.bridgeForm.note')" :hint="t('ai.bridgeForm.noteHint')">
+        <PInput v-model="form.description.value" :placeholder="t('ai.bridgeForm.notePlaceholder')" />
       </PFormField>
     </div>
 
     <p v-if="form.restricted.value" class="p-ai-note">
-      This token is limited to {{ form.original.value!.vault_ids.length }} {{ form.original.value!.vault_ids.length === 1 ? 'vault' : 'vaults' }}, set before AI access became global.
-      <label class="p-conn-field"><PToggle v-model="form.makeGlobal.value" aria-label="Allow every vault" /> Allow every vault</label>
+      {{ tn('ai.bridgeForm.limited', form.original.value!.vault_ids.length) }}
+      <label class="p-conn-field"><PToggle v-model="form.makeGlobal.value" :aria-label="t('ai.bridgeForm.allowAll')" /> {{ t('ai.bridgeForm.allowAll') }}</label>
     </p>
   </section>
 
   <section class="p-composer-section">
     <header class="p-composer-section__head">
-      <h3 class="p-composer-section__title">Permissions</h3>
-      <p class="p-composer-section__hint">Checked by Phantom before every tool call. Full access is everything a grant can allow; the rules on the Access tab stay refused whatever you pick.</p>
+      <h3 class="p-composer-section__title">{{ t('ai.bridgeForm.permissions') }}</h3>
+      <p class="p-composer-section__hint">{{ t('ai.bridgeForm.permissionsHint') }}</p>
     </header>
 
     <PConnPresetPick v-model="form.grants.value" :presets="model.presets" />
@@ -56,18 +60,18 @@ withDefaults(defineProps<Props>(), { placeholder: 'My agent' })
 
   <section class="p-composer-section">
     <header class="p-composer-section__head">
-      <h3 class="p-composer-section__title">Expiry</h3>
-      <p v-if="form.original.value" class="p-composer-section__hint">{{ describeExpiry(form.original.value.expires_at) }}.</p>
+      <h3 class="p-composer-section__title">{{ t('ai.bridgeForm.expiry') }}</h3>
+      <p v-if="form.original.value" class="p-composer-section__hint">{{ t('ai.bridgeForm.expiryNow', { text: describeExpiry(form.original.value.expires_at) }) }}</p>
     </header>
 
     <label v-if="form.original.value" class="p-conn-field">
-      <PToggle :model-value="!form.keepExpiry.value" aria-label="Change expiry" @update:model-value="(value: boolean) => (form.keepExpiry.value = !value)" />
-      Change expiry
+      <PToggle :model-value="!form.keepExpiry.value" :aria-label="t('ai.bridgeForm.changeExpiry')" @update:model-value="(value: boolean) => (form.keepExpiry.value = !value)" />
+      {{ t('ai.bridgeForm.changeExpiry') }}
     </label>
 
     <div v-if="!form.keepExpiry.value" class="p-ai-expiry">
-      <PSegmented v-model="form.expiry.value" :options="EXPIRY_OPTIONS" label="Expires after" />
-      <input v-if="form.expiry.value === 'custom'" v-model="form.customDate.value" type="date" class="p-ai-date" aria-label="Expiry date" />
+      <PSegmented v-model="form.expiry.value" :options="EXPIRY_OPTIONS" :label="t('ai.bridgeForm.expiresAfter')" />
+      <input v-if="form.expiry.value === 'custom'" v-model="form.customDate.value" type="date" class="p-ai-date" :aria-label="t('ai.bridgeForm.expiryDate')" />
     </div>
   </section>
 </template>

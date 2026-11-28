@@ -10,6 +10,7 @@
 
 import { computed, ref } from 'vue'
 import { useAgentSession } from '@/composables/useAgentSession'
+import { t } from '@/i18n'
 import PAgentComposer from './PAgentComposer.vue'
 import PAgentEmpty from './PAgentEmpty.vue'
 import PAgentShareConfirm from './PAgentShareConfirm.vue'
@@ -29,7 +30,7 @@ const session = useAgentSession()
 const composer = ref<InstanceType<typeof PAgentComposer> | null>(null)
 const thread = ref<InstanceType<typeof PAgentThread> | null>(null)
 
-const agentName = computed<string>(() => session.agent.value?.display_name ?? 'the agent')
+const agentName = computed<string>(() => session.agent.value?.display_name ?? t('agent.composer.theAgent'))
 const noAgents = computed<boolean>(() => session.roster.loaded && !session.roster.forVault.length && !session.active.value)
 
 async function submit(text: string): Promise<void> {
@@ -61,8 +62,8 @@ defineExpose({ focus: () => composer.value?.focus() })
       </PAgentThread>
 
       <p v-if="session.active.value?.archived_at" class="p-agent-ws__archived">
-        This conversation is archived.
-        <button type="button" @click="session.conversations.update(session.active.value.id, { archived: false })">Restore</button>
+        {{ t('agent.conversation.archived') }}
+        <button type="button" @click="session.conversations.update(session.active.value.id, { archived: false })">{{ t('agent.conversation.restore') }}</button>
       </p>
 
       <template v-else>

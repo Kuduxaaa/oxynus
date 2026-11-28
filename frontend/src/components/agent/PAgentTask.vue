@@ -8,6 +8,7 @@
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { Task } from '@/api/bridgeTypes'
+import { t } from '@/i18n'
 import { isOpenTask, taskLine } from '@/utils/agent/activity'
 import { maskText } from '@/utils/secrets'
 import PAgentRefChip from './PAgentRefChip.vue'
@@ -26,16 +27,16 @@ const percent = computed<number | null>(() => (typeof props.task.progress?.perce
 </script>
 
 <template>
-  <div class="p-turn p-task" role="status" :aria-label="`Task ${task.action}: ${taskLine(task)}`">
+  <div class="p-turn p-task" role="status" :aria-label="t('agent.task.aria', { action: task.action, line: taskLine(task) })">
     <div class="p-task__row">
       <PIcon :name="open ? 'clock' : task.state === 'completed' ? 'check' : 'close'" :size="12" />
       <span class="p-task__action">{{ maskText(task.action) }}</span>
       <span class="p-task__state" :class="{ 'is-failed': task.state === 'failed' }">{{ maskText(taskLine(task)) }}</span>
 
       <span v-if="open" class="p-task__controls">
-        <button v-if="task.state === 'paused'" type="button" class="p-task__control" title="Resume" aria-label="Resume task" @click="emit('resume')"><PIcon name="play" :size="12" /></button>
-        <button v-else type="button" class="p-task__control" title="Pause" aria-label="Pause task" @click="emit('pause')"><PIcon name="pause" :size="12" /></button>
-        <button type="button" class="p-task__control" title="Cancel" aria-label="Cancel task" @click="emit('cancel')"><PIcon name="stop" :size="12" /></button>
+        <button v-if="task.state === 'paused'" type="button" class="p-task__control" :title="t('agent.task.resume')" :aria-label="t('agent.task.resumeLabel')" @click="emit('resume')"><PIcon name="play" :size="12" /></button>
+        <button v-else type="button" class="p-task__control" :title="t('agent.task.pause')" :aria-label="t('agent.task.pauseLabel')" @click="emit('pause')"><PIcon name="pause" :size="12" /></button>
+        <button type="button" class="p-task__control" :title="t('agent.task.cancel')" :aria-label="t('agent.task.cancelLabel')" @click="emit('cancel')"><PIcon name="stop" :size="12" /></button>
       </span>
     </div>
 

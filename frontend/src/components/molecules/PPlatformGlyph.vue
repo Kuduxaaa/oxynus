@@ -19,10 +19,10 @@ interface PlatformConfig {
 }
 
 const PLATFORM_MAP: Record<PlatformType, PlatformConfig> = {
-  HACKERONE: { icon: 'bug', color: '#ec5e5b' },
-  BUGCROWD: { icon: 'target', color: '#f26822' },
-  INTIGRITI: { icon: 'layers', color: '#5b8def' },
-  YESWEHACK: { icon: 'lock', color: '#2bb673' },
+  HACKERONE: { icon: 'bug', color: 'var(--glyph-hackerone)' },
+  BUGCROWD: { icon: 'target', color: 'var(--glyph-bugcrowd)' },
+  INTIGRITI: { icon: 'layers', color: 'var(--glyph-intigriti)' },
+  YESWEHACK: { icon: 'lock', color: 'var(--glyph-yeswehack)' },
   CUSTOM: { icon: 'globe', color: 'var(--fg-subtle)' },
 }
 

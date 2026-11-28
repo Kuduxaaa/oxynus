@@ -11,7 +11,9 @@ import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { AgentRead } from '@/api/connectionsTypes'
+import { t } from '@/i18n'
 import { useAgentConversationsStore } from '@/stores/agentConversations'
+import { modeLabel } from '@/stores/agentRoster'
 import { useProvidersStore } from '@/stores/providers'
 
 interface Props {
@@ -44,7 +46,7 @@ async function opened(open: boolean): Promise<void> {
   try {
     await providers.discover(providerId.value)
   } catch (error) {
-    failed.value = error instanceof Error ? error.message : 'Could not list models'
+    failed.value = error instanceof Error ? error.message : t('agent.model.couldNotList')
   } finally {
     loading.value = false
   }
@@ -65,21 +67,21 @@ function choose(model: string): void {
 <template>
   <DropdownMenu @update:open="opened">
     <DropdownMenuTrigger as-child>
-      <button type="button" class="p-model" :aria-label="`Model: ${current ?? 'not chosen'}`">
-        <span class="p-model__name">{{ current ?? 'Choose a model' }}</span>
+      <button type="button" class="p-model" :aria-label="t('agent.model.aria', { name: current ?? t('agent.model.notChosen') })">
+        <span class="p-model__name">{{ current ?? t('agent.model.choose') }}</span>
         <PIcon name="more" :size="12" />
       </button>
     </DropdownMenuTrigger>
 
     <DropdownMenuContent align="start" side="top" :side-offset="6" class="w-72">
-      <DropdownMenuLabel class="p-model__label">{{ agent.display_name }} · {{ agent.provider?.mode === 'local' ? 'local' : 'remote' }}</DropdownMenuLabel>
-      <DropdownMenuItem v-if="loading" disabled>Listing models…</DropdownMenuItem>
+      <DropdownMenuLabel class="p-model__label">{{ t('agent.model.label', { name: agent.display_name, mode: modeLabel(agent.provider?.mode === 'local' ? 'local' : 'remote') }) }}</DropdownMenuLabel>
+      <DropdownMenuItem v-if="loading" disabled>{{ t('agent.model.listing') }}</DropdownMenuItem>
       <DropdownMenuItem v-else-if="failed" disabled>{{ failed }}</DropdownMenuItem>
       <DropdownMenuItem v-for="model in models" :key="model.id" class="p-model__item" @select="choose(model.id)">
         <span class="p-model__id">{{ model.id }}</span>
         <PIcon v-if="model.id === current" name="check" :size="13" />
       </DropdownMenuItem>
-      <DropdownMenuItem v-if="!loading && !failed && !models.length" disabled>No models listed</DropdownMenuItem>
+      <DropdownMenuItem v-if="!loading && !failed && !models.length" disabled>{{ t('agent.model.none') }}</DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>
