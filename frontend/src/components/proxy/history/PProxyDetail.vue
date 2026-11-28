@@ -124,21 +124,23 @@ watch(() => control.mark, (mark) => {
   <aside ref="root" class="p-detail" :class="{ 'is-below': below }">
     <PProxyDetailHeader :request="request" :flow="flow" :inline="below" @repeat="(send: boolean) => emit('repeat', send)" />
 
-    <PFlowAnnotations v-model:tags-open="tagsOpen" :request="request" :note="flow?.note" :loaded="Boolean(flow)" :note-focus="noteFocus" />
+    <div class="p-detail__bar">
+      <PProxyDetailSwitch
+        v-if="!(columns && !cookies.length && messages === null)"
+        v-model:view="view"
+        v-model:split="split"
+        :active="activeView"
+        :together="together"
+        :splittable="!below"
+        :status="request.status"
+        :cookies="cookies.length"
+        :messages="messages"
+      />
 
-    <PObjectNotes class="p-detail__notes" kind="flow" :id="request.id" :label="`${request.method} ${request.host}${request.path}`" compact />
+      <PFlowAnnotations v-model:tags-open="tagsOpen" :request="request" :note="flow?.note" :loaded="Boolean(flow)" :note-focus="noteFocus" />
 
-    <PProxyDetailSwitch
-      v-if="!(columns && !cookies.length && messages === null)"
-      v-model:view="view"
-      v-model:split="split"
-      :active="activeView"
-      :together="together"
-      :splittable="!below"
-      :status="request.status"
-      :cookies="cookies.length"
-      :messages="messages"
-    />
+      <PObjectNotes class="p-detail__notes" kind="flow" :id="request.id" :label="`${request.method} ${request.host}${request.path}`" compact />
+    </div>
 
     <div v-if="!flow" class="p-detail__loading" role="status" aria-busy="true" aria-label="Loading">
       <div v-for="line in 7" :key="line" class="phantom-skeleton p-detail__bone" :style="{ width: `${92 - line * 8}%` }" aria-hidden="true" />
@@ -178,7 +180,39 @@ watch(() => control.mark, (mark) => {
   height: 12px;
 }
 
+.p-detail__bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 0 14px 10px 18px;
+}
+
+.p-detail__bar :deep(.p-detail__switch) {
+  padding: 0;
+  margin-right: auto;
+}
+
+.p-detail__bar :deep(.p-annot) {
+  flex: 0 1 auto;
+  padding: 0;
+}
+
+.p-detail__bar :deep(.p-annot:has(textarea)) {
+  flex: 1 1 100%;
+  order: 3;
+}
+
 .p-detail__notes {
-  margin: 0 14px 6px;
+  margin: 0;
+}
+
+.p-detail__bar:has(textarea) .p-detail__notes {
+  order: 5;
+}
+
+.p-detail__bar :deep(.p-object-notes:not(.p-object-notes__quiet)) {
+  flex: 1 1 100%;
+  order: 4;
 }
 </style>

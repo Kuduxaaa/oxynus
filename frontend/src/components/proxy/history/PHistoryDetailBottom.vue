@@ -47,7 +47,6 @@ const proxy = useProxyStore()
   min-width: 0;
   min-height: 0;
   display: flex;
-  border-top: 1px solid var(--line);
   animation: p-below-in 220ms var(--ease-out);
 }
 
