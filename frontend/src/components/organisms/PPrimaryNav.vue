@@ -20,6 +20,7 @@ import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { PLANNED, PRIMARY, SETTINGS, type NavItem } from '@/utils/navItems'
+import { isKey } from '@/utils/keys'
 
 const CHORD_MS = 900
 
@@ -91,7 +92,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (Date.now() < chordUntil) {
     chordUntil = 0
 
-    const item = [...PRIMARY, ...PLANNED, SETTINGS].find((nav) => nav.shortcut.toLowerCase() === `g ${event.key.toLowerCase()}`)
+    const item = [...PRIMARY, ...PLANNED, SETTINGS].find((nav) => nav.shortcut.toLowerCase().startsWith('g ') && isKey(event, nav.shortcut.slice(2)))
 
     if (item) {
       event.preventDefault()
@@ -101,7 +102,7 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
 
-  if (event.key.toLowerCase() === 'g') {
+  if (isKey(event, 'g')) {
     chordUntil = Date.now() + CHORD_MS
   }
 }
