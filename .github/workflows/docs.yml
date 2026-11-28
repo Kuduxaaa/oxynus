@@ -2,7 +2,8 @@
 #
 # Pull requests that touch docs/ only build the site, so dead links and
 # Markdown that Vue cannot compile fail before merge. Pushes to main build
-# and deploy. Pages must use "GitHub Actions" as its source
+# and deploy. The translation check annotates English pages without a
+# Russian counterpart and stale translations as warnings; it never fails. Pages must use "GitHub Actions" as its source
 # (Settings > Pages > Build and deployment > Source), set once.
 
 name: Docs
@@ -49,6 +50,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Translations
+        run: npm run docs:i18n -- --github
 
       - name: Build
         run: npm run docs:build

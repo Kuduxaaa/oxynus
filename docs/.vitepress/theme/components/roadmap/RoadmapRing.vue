@@ -9,6 +9,7 @@ import { computed } from 'vue'
 
 import type { StatusCounts } from '../../../roadmap/types'
 
+import { useKuro } from '../../i18n'
 import { useReveal } from './useReveal'
 
 const props = defineProps<{
@@ -18,7 +19,8 @@ const props = defineProps<{
 const radius        = 52
 const circumference = 2 * Math.PI * radius
 
-const revealed = useReveal()
+const revealed    = useReveal()
+const { strings } = useKuro()
 
 const doneShare     = computed(() => (props.counts.total ? props.counts.done / props.counts.total : 0))
 const progressShare = computed(() => (props.counts.total ? props.counts.progress / props.counts.total : 0))
@@ -37,7 +39,7 @@ function dash(share: number): string {
 </script>
 
 <template>
-  <figure class="kuro-ring" :aria-label="`${donePercent}% of roadmap tasks done`">
+  <figure class="kuro-ring" :aria-label="strings.roadmap.ringLabel(donePercent)">
     <svg viewBox="0 0 128 128" aria-hidden="true">
       <circle class="kuro-ring__track" cx="64" cy="64" :r="radius" />
       <circle
@@ -59,7 +61,7 @@ function dash(share: number): string {
 
     <figcaption class="kuro-ring__label">
       <span class="kuro-ring__value">{{ donePercent }}<small>%</small></span>
-      <span class="kuro-ring__caption">done</span>
+      <span class="kuro-ring__caption">{{ strings.roadmap.ringDone }}</span>
     </figcaption>
   </figure>
 </template>

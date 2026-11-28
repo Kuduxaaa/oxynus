@@ -30,7 +30,7 @@ const statusLabel: Record<TaskStatus, string> = {
  */
 export function roadmapTasks(md: MarkdownRenderer, repository: string): void {
   md.core.ruler.push('kuro_roadmap', (state) => {
-    const page = String(state.env?.relativePath ?? '')
+    const page = String(state.env?.relativePath ?? '').replace(/^en\//, '')
 
     if (!page.startsWith('roadmap/')) {
       return

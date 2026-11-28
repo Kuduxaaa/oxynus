@@ -2,13 +2,15 @@
 /**
  * Roadmap overview (layout `RoadmapOverview`, docs/roadmap/index.md):
  * overall progress, milestone cards, what is being built now, what shipped
- * most recently, and every task by status.
+ * most recently, and every task by status. Used by the English and the
+ * Russian overview; task text comes from the English milestone files.
  */
 
 import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 
 import { data } from '../../data/roadmap.data'
+import { useKuro } from '../../i18n'
 
 import RoadmapBar from './RoadmapBar.vue'
 import RoadmapCommit from './RoadmapCommit.vue'
@@ -20,6 +22,8 @@ import RoadmapTaskRow from './RoadmapTaskRow.vue'
 import RoadmapText from './RoadmapText.vue'
 
 const buildingLimit = 8
+
+const { strings, link } = useKuro()
 
 const showAllBuilding = ref<boolean>(false)
 
@@ -42,24 +46,22 @@ const shownBuilding = computed(() =>
   <div class="kuro-rm">
     <header class="kuro-rm__hero">
       <div class="kuro-rm__intro">
-        <p class="kuro-eyebrow">Roadmap</p>
-        <h1 class="kuro-rm__title">Building Phantom in the open</h1>
-        <p class="kuro-rm__lede">
-          {{ data.counts.total }} tasks across {{ data.milestones.length }} milestones, read from the
-          milestone files when this site is built. Done is a checked task, in progress is an open
-          task with delivered work recorded against it, planned has nothing delivered yet.
-        </p>
+        <p class="kuro-eyebrow">{{ strings.roadmap.eyebrow }}</p>
+        <h1 class="kuro-rm__title">{{ strings.roadmap.title }}</h1>
+        <p class="kuro-rm__lede">{{ strings.roadmap.lede(data.counts.total, data.milestones.length) }}</p>
+
+        <p v-if="strings.roadmap.note" class="kuro-rm__note">{{ strings.roadmap.note }}</p>
 
         <div class="kuro-rm__overall">
           <RoadmapBar :counts="data.counts" />
           <RoadmapCounts :counts="data.counts" />
         </div>
 
-        <nav class="kuro-rm__links" aria-label="Roadmap references">
-          <a :href="withBase('/roadmap/status')">Status and limitations</a>
-          <a :href="withBase('/roadmap/verification-log')">Verification log</a>
-          <a :href="withBase('/roadmap/parity-matrix')">Parity matrix</a>
-          <a :href="withBase('/roadmap/definition-of-done')">Definition of done</a>
+        <nav class="kuro-rm__links" :aria-label="strings.roadmap.references">
+          <a :href="withBase(link('/roadmap/status'))">{{ strings.roadmap.status }}</a>
+          <a :href="withBase(link('/roadmap/verification-log'))">{{ strings.roadmap.log }}</a>
+          <a :href="withBase(link('/roadmap/parity-matrix'))">{{ strings.roadmap.parity }}</a>
+          <a :href="withBase(link('/roadmap/definition-of-done'))">{{ strings.roadmap.done }}</a>
         </nav>
       </div>
 
@@ -67,7 +69,7 @@ const shownBuilding = computed(() =>
     </header>
 
     <section aria-labelledby="kuro-rm-milestones">
-      <h2 id="kuro-rm-milestones" class="kuro-rm__h2">Milestones</h2>
+      <h2 id="kuro-rm-milestones" class="kuro-rm__h2">{{ strings.roadmap.milestones }}</h2>
 
       <div class="kuro-mcards">
         <RoadmapMilestoneCard
@@ -81,7 +83,7 @@ const shownBuilding = computed(() =>
     <div class="kuro-rm__split">
       <section aria-labelledby="kuro-rm-building">
         <h2 id="kuro-rm-building" class="kuro-rm__h2">
-          Now building
+          {{ strings.roadmap.building }}
           <span class="kuro-rm__h2-count">{{ building.length }}</span>
         </h2>
 
@@ -100,12 +102,12 @@ const shownBuilding = computed(() =>
           class="kuro-rm__more"
           @click="showAllBuilding = !showAllBuilding"
         >
-          {{ showAllBuilding ? 'Show fewer' : `Show all ${building.length}` }}
+          {{ showAllBuilding ? strings.roadmap.showFewer : strings.roadmap.showAll(building.length) }}
         </button>
       </section>
 
       <section aria-labelledby="kuro-rm-shipped">
-        <h2 id="kuro-rm-shipped" class="kuro-rm__h2">Recently shipped</h2>
+        <h2 id="kuro-rm-shipped" class="kuro-rm__h2">{{ strings.roadmap.shipped }}</h2>
 
         <ol class="kuro-shipped kuro-panel">
           <li v-for="entry in data.shipped" :key="entry.commit" class="kuro-shipped__item">
@@ -114,7 +116,7 @@ const shownBuilding = computed(() =>
           </li>
         </ol>
 
-        <a class="kuro-rm__more" :href="withBase('/roadmap/verification-log')">Full verification log →</a>
+        <a class="kuro-rm__more" :href="withBase(link('/roadmap/verification-log'))">{{ strings.roadmap.fullLog }}</a>
       </section>
     </div>
 

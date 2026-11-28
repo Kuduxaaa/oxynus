@@ -186,7 +186,7 @@ export function parseMilestone(source: string, path: string): RoadmapMilestone {
     id,
     name,
     path,
-    link     : `/${path.replace(/\.md$/, '')}`,
+    link     : `/en/${path.replace(/\.md$/, '')}`,
     priority : priorityRange(sections.map((section) => section.priority)),
     sections,
     counts,

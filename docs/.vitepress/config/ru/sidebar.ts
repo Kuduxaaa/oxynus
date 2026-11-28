@@ -1,0 +1,172 @@
+import type { DefaultTheme } from 'vitepress'
+
+/**
+ * Sidebar item for a page that exists only in English: the Russian name,
+ * a quiet EN mark, and the English URL.
+ *
+ * @param text Russian label.
+ * @param link English page link without the `/en` prefix.
+ */
+function english(text: string, link: string): DefaultTheme.SidebarItem {
+  return { text: `${text}<span class="kuro-lang-mark">EN</span>`, link: `/en${link}` }
+}
+
+/**
+ * Russian sidebar, the English sidebar one for one. Translated pages link
+ * under `/ru/`; design notes and the roadmap trackers link to the English
+ * pages and carry an EN mark.
+ */
+export const ruSidebar: DefaultTheme.SidebarItem[] = [
+  {
+    text  : 'Введение',
+    items : [
+      { text: 'Начало работы',      link: '/ru/getting-started' },
+      { text: 'Основные понятия',   link: '/ru/concepts' },
+      { text: 'Архитектура',        link: '/ru/architecture' },
+      { text: 'Карта документации', link: '/ru/README' },
+    ],
+  },
+  {
+    text      : 'Перехват',
+    collapsed : false,
+    items     : [
+      { text: 'Хранилища и скоуп',     link: '/ru/guides/vaults' },
+      { text: 'Прокси',                link: '/ru/guides/proxy/' },
+      { text: 'HTTP-история',          link: '/ru/guides/proxy/history' },
+      { text: 'Протоколы и Intercept', link: '/ru/guides/proxy/protocols' },
+      { text: 'Перехват и хранение',   link: '/ru/guides/proxy/capture' },
+      { text: 'Импорт и экспорт HAR',  link: '/ru/guides/proxy/har' },
+      { text: 'Сессии WebSocket',      link: '/ru/guides/proxy/websocket' },
+    ],
+  },
+  {
+    text      : 'Исследование',
+    collapsed : false,
+    items     : [
+      { text: 'Repeater',                    link: '/ru/guides/repeater' },
+      { text: 'Intruder',                    link: '/ru/guides/intruder' },
+      { text: 'Коллекции полезных нагрузок', link: '/ru/guides/payloads' },
+      { text: 'Comparer',                    link: '/ru/guides/comparer' },
+      { text: 'Decoder',                     link: '/ru/guides/decoder' },
+      { text: 'Сканирования',                link: '/ru/guides/scans' },
+    ],
+  },
+  {
+    text      : 'Документирование',
+    collapsed : false,
+    items     : [
+      { text: 'Исследовательские заметки', link: '/ru/guides/notes' },
+      { text: 'Аннотации и теги',          link: '/ru/guides/annotations' },
+      { text: 'Находки',                   link: '/ru/guides/findings' },
+      { text: 'Asset Intelligence',        link: '/ru/guides/assets' },
+      { text: 'Report Studio',             link: '/ru/guides/reports' },
+    ],
+  },
+  {
+    text      : 'Агенты и MCP',
+    collapsed : false,
+    items     : [
+      { text: 'MCP-сервер',                        link: '/ru/agents/mcp' },
+      { text: 'Claude Code',                       link: '/ru/agents/claude-code' },
+      { text: 'Claude Code: устранение неполадок', link: '/ru/agents/claude-code-troubleshooting' },
+      { text: 'Ресурсы и события MCP',             link: '/ru/agents/mcp-realtime' },
+      { text: 'Аутентификация агентов',            link: '/ru/agents/authentication' },
+      { text: 'Разрешения агентов',                link: '/ru/agents/permissions' },
+      { text: 'Agent Bridge',                      link: '/ru/agents/bridge' },
+      { text: 'Протокол Bridge',                   link: '/ru/agents/bridge-protocol' },
+      { text: 'Маршруты Bridge',                   link: '/ru/agents/bridge-routes' },
+      { text: 'Управление интерфейсом',            link: '/ru/agents/ui-control' },
+      { text: 'Провайдеры моделей',                link: '/ru/agents/model-providers' },
+    ],
+  },
+  {
+    text      : 'Навыки',
+    collapsed : true,
+    items     : [
+      { text: 'Навыки',            link: '/ru/skills/' },
+      { text: 'Формат навыка',     link: '/ru/skills/format' },
+      { text: 'Написание навыков', link: '/ru/skills/development' },
+    ],
+  },
+  {
+    text      : 'Файлы',
+    collapsed : true,
+    items     : [
+      { text: 'Файлы хранилища',          link: '/ru/files/' },
+      { text: 'Хранение файлов',          link: '/ru/files/storage' },
+      { text: 'Markdown-файлы и заметки', link: '/ru/files/markdown-notes' },
+    ],
+  },
+  {
+    text      : 'Справочник',
+    collapsed : false,
+    items     : [
+      {
+        text      : 'Модели данных',
+        link      : '/ru/reference/models/',
+        collapsed : true,
+        items     : [
+          { text: 'Хранилища, цели, сканирования, находки', link: '/ru/reference/models/workspace' },
+          { text: 'Трафик и настройки',                     link: '/ru/reference/models/traffic' },
+          { text: 'Исследовательские объекты',              link: '/ru/reference/models/research' },
+          { text: 'Агенты и система',                       link: '/ru/reference/models/agents' },
+        ],
+      },
+      {
+        text      : 'Написание сигнатур',
+        link      : '/ru/reference/signatures/',
+        collapsed : true,
+        items     : [
+          { text: 'Запросы',                   link: '/ru/reference/signatures/requests' },
+          { text: 'Матчеры',                   link: '/ru/reference/signatures/matchers' },
+          { text: 'Экстракторы',               link: '/ru/reference/signatures/extractors' },
+          { text: 'Переменные и DSL',          link: '/ru/reference/signatures/variables' },
+          { text: 'Полезные нагрузки и атаки', link: '/ru/reference/signatures/attacks' },
+          { text: 'Примеры',                   link: '/ru/reference/signatures/examples' },
+        ],
+      },
+      { text: 'Доступность',          link: '/ru/reference/accessibility' },
+      { text: 'Локализация',          link: '/ru/reference/localization' },
+      { text: 'Лицензия',             link: '/ru/reference/license' },
+      { text: 'Сторонние компоненты', link: '/ru/reference/third-party-attributions' },
+      { text: 'Поддержка',            link: '/ru/support' },
+    ],
+  },
+  {
+    text      : 'Проектные заметки',
+    collapsed : true,
+    items     : [
+      english('Рабочее пространство агента', '/design/agent-workspace'),
+      english('Контекст рабочего пространства', '/design/workspace-context'),
+      english('Skills Engine', '/design/skills-engine'),
+      english('Intruder', '/design/intruder'),
+      english('Полезные нагрузки Intruder', '/design/intruder-payloads'),
+      english('Аннотации и представления', '/design/research-annotations'),
+      english('Файлы', '/design/vault-files'),
+    ],
+  },
+  {
+    text      : 'Дорожная карта',
+    collapsed : true,
+    items     : [
+      { text: 'Обзор', link: '/ru/roadmap/' },
+      english('Статус', '/roadmap/status'),
+      english('Журнал проверок', '/roadmap/verification-log'),
+      english('Матрица соответствия', '/roadmap/parity-matrix'),
+      english('Направление продукта', '/roadmap/product-direction'),
+      english('Критерии готовности', '/roadmap/definition-of-done'),
+      english('Контроль качества', '/roadmap/quality-gates'),
+      english('Ссылки', '/roadmap/references'),
+      english('M0 Целостность ядра', '/roadmap/m0-core-integrity'),
+      english('M1 Прокси и HTTP', '/roadmap/m1-proxy-http-workspace'),
+      english('M2 Инструменты исследования', '/roadmap/m2-research-utilities'),
+      english('M3 Сканер и активы', '/roadmap/m3-scanner-assets'),
+      english('M4 Интеграции с баг-баунти', '/roadmap/m4-bounty-integrations'),
+      english('M5 Доказательства и отчёты', '/roadmap/m5-evidence-reporting'),
+      english('M6 Рабочие процессы', '/roadmap/m6-workflows-extensibility'),
+      english('M7 ИИ в исследованиях', '/roadmap/m7-ai-research'),
+      english('M8 Enterprise', '/roadmap/m8-enterprise'),
+      english('M9 Распространение', '/roadmap/m9-distribution'),
+    ],
+  },
+]

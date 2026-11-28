@@ -2,10 +2,13 @@
 /**
  * The product pillars from the home page frontmatter, each with an honest
  * status: available, or partial with a short note on what is missing.
+ * The frontmatter of each language's home page carries its own text.
  */
 
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
+
+import { useKuro } from '../i18n'
 
 interface Pillar {
   title  : string
@@ -16,6 +19,7 @@ interface Pillar {
 }
 
 const { frontmatter } = useData()
+const { strings }     = useKuro()
 
 const pillars = computed<Pillar[]>(() => frontmatter.value.pillars ?? [])
 
@@ -25,7 +29,7 @@ const pillars = computed<Pillar[]>(() => frontmatter.value.pillars ?? [])
  * @param pillar Pillar from frontmatter.
  */
 function statusLabel(pillar: Pillar): string {
-  return pillar.status === 'available' ? 'Available' : (pillar.note ?? 'In progress')
+  return pillar.status === 'available' ? strings.value.pillars.available : (pillar.note ?? strings.value.pillars.inProgress)
 }
 </script>
 
@@ -33,8 +37,8 @@ function statusLabel(pillar: Pillar): string {
   <section v-if="pillars.length" class="kuro-section" aria-labelledby="kuro-pillars">
     <div class="kuro-section__inner">
       <header class="kuro-section__head">
-        <p class="kuro-eyebrow">The workstation</p>
-        <h2 id="kuro-pillars" class="kuro-section__title">One vault per engagement, every tool inside it</h2>
+        <p class="kuro-eyebrow">{{ strings.pillars.eyebrow }}</p>
+        <h2 id="kuro-pillars" class="kuro-section__title">{{ strings.pillars.title }}</h2>
       </header>
 
       <div class="kuro-pillars">

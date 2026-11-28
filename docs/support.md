@@ -11,7 +11,7 @@ reviews of everything that touches captured traffic, and the documentation
 you are reading.
 
 If Phantom helps your research, any amount is appreciated. Organizations
-that use Phantom commercially need a [commercial license](/reference/license)
+that use Phantom commercially need a [commercial license](/en/reference/license)
 instead; a donation does not replace it.
 
 ## Crypto

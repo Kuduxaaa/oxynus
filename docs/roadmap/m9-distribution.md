@@ -4,7 +4,8 @@
 
 - [ ] Reproducible setup and upgrades on supported operating systems.
 - [ ] Package dependencies with pinned, documented versions; evaluate desktop packaging after core service contracts stabilize.
-- [ ] Provide first-run setup, sample lab workspace and contextual onboarding.
+- [x] Provide first-run setup: language, theme, first vault and agent connection at `/welcome`, shown while `GET /system/setup` reports it pending (`POST /system/setup/complete`, user only).
+- [ ] Provide a sample lab workspace and contextual onboarding.
 - [ ] Publish user guides for Proxy, Scanner, Vaults, Programs, Reports, MCP and supported integrations.
 - [ ] Add migration guides, changelogs, release notes, compatibility matrix and known limitations.
 - [ ] Establish contribution guidelines, issue templates, code style and test requirements.

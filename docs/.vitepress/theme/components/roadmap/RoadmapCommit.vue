@@ -4,10 +4,13 @@
  */
 
 import { data } from '../../data/roadmap.data'
+import { useKuro } from '../../i18n'
 
 defineProps<{
   hash: string
 }>()
+
+const { strings } = useKuro()
 </script>
 
 <template>
@@ -16,6 +19,6 @@ defineProps<{
     :href="`${data.repository}/commit/${hash}`"
     target="_blank"
     rel="noreferrer"
-    :title="`Commit ${hash} on GitHub`"
+    :title="strings.roadmap.commit(hash)"
   ><code>{{ hash }}</code></a>
 </template>

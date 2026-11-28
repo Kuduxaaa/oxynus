@@ -47,6 +47,12 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   selected URL, host, wildcard domain or IP.
 - Torii favicon, app icons, web manifest, page metadata and per-route
   titles.
+- First-run setup: a full-screen onboarding at `/welcome` (language,
+  theme, first vault, agent connection with the one-time token and the
+  client's steps, summary) shown while `GET /api/v1/system/setup` reports
+  setup as pending; installs that already hold vaults count as set up;
+  finishing is user only (`POST /api/v1/system/setup/complete`). Settings
+  > Appearance > Run setup again opens it on purpose.
 - Payload collections (`5e60241`): global and vault-owned reusable
   payload lists with categories, tags, search, duplicate and archive;
   ordered items with per-item provenance (including selections from a

@@ -1,11 +1,33 @@
 /**
  * Top bar: a translucent black sheet with one hairline, the torii mark and
  * a Syne word mark. The appearance switch does not exist (dark only).
+ *
+ * The blur sits on a pseudo-element, never on .VPNav or .VPLocalNav
+ * themselves: a backdrop-filter makes an element the containing block of
+ * its fixed descendants, and the mobile menu (VPNavScreen, fixed, inside
+ * .VPNav) would then be clipped to the 64px bar and never appear.
+ *
+ * Tablets: the default theme swaps the hamburger for the full top menu at
+ * 768px, where six items, the search and the "…" menu do not fit (Russian
+ * labels are wider still) and the bar overflows sideways. Below 1200px the
+ * hamburger and the full-screen menu stay, carrying the language switch
+ * and the GitHub link.
  */
 
-.VPNav {
+.VPNav::before,
+.VPLocalNav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   backdrop-filter: blur(14px) saturate(120%);
   -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+
+.VPNav::before {
+  bottom: auto;
+  height: var(--vp-nav-height);
 }
 
 .VPNav .VPNavBar,
@@ -82,6 +104,21 @@
   background: var(--k-bg);
 }
 
+@media (min-width: 768px) and (max-width: 1199px) {
+  .VPNav .VPNavBar .VPNavBarMenu,
+  .VPNav .VPNavBar .VPNavBarExtra {
+    display: none;
+  }
+
+  .VPNav .VPNavBar .VPNavBarHamburger {
+    display: flex;
+  }
+
+  .VPNav .VPNavScreen {
+    display: block;
+  }
+}
+
 .VPNavScreenMenuLink {
   font-size: 15px;
   border-bottom-color: var(--k-line);
@@ -89,8 +126,6 @@
 
 .VPLocalNav {
   border-bottom: 1px solid var(--k-line);
-  backdrop-filter: blur(14px) saturate(120%);
-  -webkit-backdrop-filter: blur(14px) saturate(120%);
 }
 
 .VPLocalNav .menu,

@@ -14,7 +14,7 @@ import RoadmapCounts from './RoadmapCounts.vue'
 
 const { page } = useData()
 
-const milestone = computed(() => data.milestones.find((entry) => entry.path === page.value.relativePath))
+const milestone = computed(() => data.milestones.find((entry) => entry.path === page.value.filePath))
 
 const donePercent = computed(() => {
   const counts = milestone.value?.counts
@@ -26,7 +26,7 @@ const donePercent = computed(() => {
 <template>
   <section v-if="milestone" class="kuro-mhead" aria-label="Milestone progress">
     <div class="kuro-mhead__top">
-      <a class="kuro-mhead__back" :href="withBase('/roadmap/')">Roadmap</a>
+      <a class="kuro-mhead__back" :href="withBase('/en/roadmap/')">Roadmap</a>
       <span class="kuro-mhead__sep" aria-hidden="true">/</span>
       <span class="kuro-mhead__id">{{ milestone.id }}</span>
       <span v-if="milestone.priority" class="kuro-mcard__priority">{{ milestone.priority }}</span>

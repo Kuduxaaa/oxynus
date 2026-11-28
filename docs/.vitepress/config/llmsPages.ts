@@ -1,5 +1,7 @@
 import type { RoadmapData, TextRun } from '../roadmap/types'
 
+import type { LlmsLabels } from './llmsLabels'
+
 /**
  * Markdown text of task or log runs.
  *
@@ -23,10 +25,11 @@ function absolute(link: string, siteUrl: string): string {
  * The home page as Markdown, from its frontmatter: hero, pillars with
  * their status, and principles.
  *
- * @param frontmatter Parsed frontmatter of docs/index.md.
+ * @param frontmatter Parsed frontmatter of docs/index.md or docs/ru/index.md.
  * @param siteUrl     Published site URL.
+ * @param labels      Fixed text in the page's language.
  */
-export function homeMarkdown(frontmatter: Record<string, any>, siteUrl: string): string {
+export function homeMarkdown(frontmatter: Record<string, any>, siteUrl: string, labels: LlmsLabels): string {
   const hero       = frontmatter.hero ?? {}
   const pillars    = frontmatter.pillars ?? []
   const principles = frontmatter.principles ?? []
@@ -41,17 +44,17 @@ export function homeMarkdown(frontmatter: Record<string, any>, siteUrl: string):
     ...(hero.actions ?? []).map((action: { text: string, link: string }) =>
       `- [${action.text}](${absolute(action.link, siteUrl)})`),
     '',
-    '## The workstation',
+    `## ${labels.workstation}`,
     '',
   ]
 
   pillars.forEach((pillar: { title: string, body: string, link: string, status: string, note?: string }) => {
-    const status = pillar.status === 'available' ? 'Available' : (pillar.note ?? 'In progress')
+    const status = pillar.status === 'available' ? labels.available : (pillar.note ?? labels.inProgress)
 
-    lines.push(`### ${pillar.title}`, '', `Status: ${status}.`, '', pillar.body, '', `Read more: ${absolute(pillar.link, siteUrl)}`, '')
+    lines.push(`### ${pillar.title}`, '', `${labels.status}: ${status}.`, '', pillar.body, '', `${labels.readMore}: ${absolute(pillar.link, siteUrl)}`, '')
   })
 
-  lines.push('## Principles', '')
+  lines.push(`## ${labels.principles}`, '')
 
   principles.forEach((principle: { title: string, body: string }) => {
     lines.push(`- **${principle.title}.** ${principle.body}`)
@@ -66,25 +69,26 @@ export function homeMarkdown(frontmatter: Record<string, any>, siteUrl: string):
  *
  * @param roadmap Roadmap data built from docs/roadmap.
  * @param siteUrl Published site URL.
+ * @param labels  Fixed text in the page's language.
  */
-export function roadmapMarkdown(roadmap: RoadmapData, siteUrl: string): string {
+export function roadmapMarkdown(roadmap: RoadmapData, siteUrl: string, labels: LlmsLabels): string {
   const { counts } = roadmap
   const percent    = counts.total ? Math.round((counts.done / counts.total) * 100) : 0
 
   const lines = [
-    '# Roadmap',
+    `# ${labels.roadmap}`,
     '',
-    `${counts.total} tasks across ${roadmap.milestones.length} milestones: ${counts.done} done (${percent}%), ${counts.progress} in progress, ${counts.planned} planned.`,
-    'Done is a checked task; in progress is an open task with delivered work recorded against it; planned has nothing delivered yet.',
+    labels.roadmapLede(counts.total, roadmap.milestones.length, counts.done, percent, counts.progress, counts.planned),
+    labels.roadmapNote,
     '',
-    '## Milestones',
+    `## ${labels.milestones}`,
     '',
-    '| Milestone | Priority | Done | In progress | Planned | Total |',
+    labels.tableHead,
     '|---|---|---|---|---|---|',
     ...roadmap.milestones.map((milestone) =>
       `| [${milestone.id} — ${milestone.name}](${absolute(milestone.link, siteUrl)}.md) | ${milestone.priority} | ${milestone.counts.done} | ${milestone.counts.progress} | ${milestone.counts.planned} | ${milestone.counts.total} |`),
     '',
-    '## Now building',
+    `## ${labels.building}`,
     '',
   ]
 
@@ -100,7 +104,7 @@ export function roadmapMarkdown(roadmap: RoadmapData, siteUrl: string): string {
     })
   })
 
-  lines.push('', '## Recently shipped', '')
+  lines.push('', `## ${labels.shipped}`, '')
 
   roadmap.shipped.forEach((entry) => {
     lines.push(`- [\`${entry.commit}\`](${roadmap.repository}/commit/${entry.commit}): ${runsText(entry.delivered)}`)

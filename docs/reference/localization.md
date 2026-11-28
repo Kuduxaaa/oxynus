@@ -29,7 +29,7 @@ Anything a language lacks falls back to English.
 
 One area per catalogue module, named after the part of the interface
 (`shell`, `palette`, `menus`, `settings`, `ai`, `connections`, `agent`,
-`common`, `time`). When a module grows past about 250 lines it becomes a
+`common`, `time`, `welcome`). When a module grows past about 250 lines it becomes a
 folder with an `index.ts` that merges its parts (`agent/page.ts`,
 `agent/composer.ts`, ...). The import in `en/index.ts` does not change.
 
@@ -180,6 +180,102 @@ Comparer.
 
 Buttons use the infinitive (Сохранить, Удалить); toasts are phrased so
 they read correctly for any noun gender («Добавлено: {name}»).
+
+The documentation uses the same terms, plus these:
+
+| English | Russian |
+|---|---|
+| flow (a captured exchange) | запись трафика, коротко запись |
+| HTTP history | HTTP-история |
+| intercept (verb) | перехватывать; the Intercept tool keeps its name |
+| proxy, listener | прокси, слушатель |
+| replay | повторная отправка |
+| research note, template | исследовательская заметка, шаблон |
+| annotation, tag, backlink | аннотация, тег, обратная ссылка |
+| evidence, proof of concept | доказательства, PoC |
+| triage, severity | триаж, критичность |
+| report, section, snapshot | отчёт, раздел, снимок |
+| asset, observation, provenance | актив, наблюдение, происхождение |
+| workspace | рабочее пространство |
+| engagement, program | проект, программа |
+| researcher, bug bounty | исследователь, баг-баунти |
+| agent, tool (MCP), resource, prompt | агент, инструмент, ресурс, промпт |
+| permission, capability, grant | разрешение, возможность, выданное право |
+| personal access token | персональный токен доступа |
+| model provider | провайдер моделей |
+| turn (in a conversation), streaming | ход, потоковая передача |
+| skill | навык; the Skills Engine keeps its name |
+| matcher, extractor | матчер, экстрактор |
+| wordlist, attack, position | словарь, атака, позиция |
+| endpoint, route, event | эндпоинт, маршрут, событие |
+| redaction, secret | маскирование, секрет |
+| file storage | хранение файлов (not хранилище, which is the vault) |
+| backend, frontend | бэкенд, фронтенд |
+| roadmap, milestone | дорожная карта, этап |
+| verification log, parity matrix | журнал проверок, матрица соответствия |
+| body, upstream, handshake | тело, вышестоящий сервер (upstream), рукопожатие |
+| draft, revision, retention | черновик, ревизия, срок хранения |
+| dry run, false positive | пробный запуск, ложное срабатывание |
+| credentials, placeholder | учётные данные, плейсхолдер |
+| principal, lease, approval | субъект, аренда, подтверждение |
+| rail, command palette, bookmark | панель навигации, палитра команд, закладка |
+| saved view, inspector | сохранённое представление, инспектор |
+
+## Documentation in Russian
+
+The documentation site has the same two languages, and every address
+names its language, so a shared link opens in the language it was copied
+in. English pages live at the root of docs/ and are the source; they are
+published under `/en/` without moving the files. The Russian translation
+of `docs/<path>.md` is `docs/ru/<path>.md`, published under `/ru/`. The
+sidebar, navigation and theme strings for Russian are in
+`docs/.vitepress/config/ru/` and `docs/.vitepress/theme/i18n/`.
+
+The site root sends a visitor to `/en/` or `/ru/`: the language last read
+on this browser first, then the browser's languages. Addresses from
+before the language prefix, such as `/guides/proxy/history`, redirect to
+the English page and keep their fragment. Each language has its own
+`llms.txt` and `llms-full.txt` (`/en/`, `/ru/`); the copies at the root
+are English.
+
+Not every page is translated. Design notes (`design/`) are engineering
+documents that change with the code, and the roadmap pages other than
+its overview are trackers updated with almost every commit, two of them
+generated. The Russian sidebar lists them under their Russian names and
+opens the English page.
+
+### Keeping translations in sync
+
+- A new English page under guides, agents, files, skills or reference
+  gets its Russian counterpart in the same change, at the same path under
+  `docs/ru/`, and an entry in the Russian sidebar.
+- A Russian page keeps the English page's headings one for one, in the
+  same order. The build gives each Russian heading the English heading's
+  anchor, so links such as `vaults.md#scope` work in both languages.
+- Links inside a Russian page point to Russian pages. A link to a page
+  that is not translated goes to its English address, one folder further
+  up and under `en/` (`../../en/roadmap/status.md` instead of
+  `../roadmap/status.md`); a link to a file outside docs/ only goes one
+  folder further up. Absolute links name the language (`/ru/support`,
+  `/en/roadmap/status`).
+- Code, commands, API paths, tool names, configuration keys and product
+  names stay as they are. Interface labels use the wording of the Russian
+  interface catalogue (`frontend/src/i18n/ru`).
+- Containers carry an explicit Russian title (`::: tip Совет`), because
+  the default labels are English.
+
+`docs/.vitepress/scripts/translations.mjs` lists English pages without a
+Russian counterpart, Russian pages whose heading count differs from the
+English one, and Russian pages whose English source has newer commits.
+The docs build prints the report as warnings, and the docs workflow runs
+it as its own step with GitHub annotations. Neither fails: a missing
+translation shows the reader the English page through the sidebar, it
+does not break the site.
+
+```sh
+cd docs
+npm run docs:i18n
+```
 
 ## Adding a language
 

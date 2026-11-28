@@ -25,6 +25,12 @@ export const pageMeta = new Map<string, PageMeta>()
 export const siteUrl = 'https://kuduxaaa.github.io/phantom-framework/'
 
 /**
+ * English page paths with a Russian counterpart, filled by the config
+ * from docs/ru when it loads.
+ */
+export const translated = new Set<string>()
+
+/**
  * Clean URL path of a page, relative to the site root: `notes`,
  * `roadmap/` for `roadmap/index.md`, empty for the home page.
  *
@@ -110,7 +116,7 @@ export function describe(source: string): string {
  * @param context  Transform context with the site config.
  */
 export function transformPageData(pageData: PageData, context: { siteConfig: SiteConfig }): Partial<PageData> {
-  const source      = readFileSync(join(context.siteConfig.srcDir, pageData.relativePath), 'utf-8')
+  const source      = readFileSync(join(context.siteConfig.srcDir, pageData.filePath || pageData.relativePath), 'utf-8')
   const body        = stripFrontmatter(source)
   const title       = cleanTitle(pageData.title)
   const description = pageData.description || describe(body) || context.siteConfig.site.description
@@ -121,8 +127,28 @@ export function transformPageData(pageData: PageData, context: { siteConfig: Sit
 }
 
 /**
- * Per-page head tags: canonical URL, the Markdown alternate, and Open
- * Graph title, description and URL.
+ * Language alternates of a page: English, Russian and the English page
+ * as the default, only when the page exists in both languages. Paths are
+ * published paths (`en/…`, `ru/…`).
+ *
+ * @param relativePath Page path relative to docs/.
+ */
+function languageLinks(relativePath: string): HeadConfig[] {
+  const english = relativePath.replace(/^(en|ru)\//, '')
+
+  if (!translated.has(english)) {
+    return []
+  }
+
+  const link = (hreflang: string, path: string): HeadConfig =>
+    ['link', { rel: 'alternate', hreflang, href: `${siteUrl}${cleanPath(path)}` }]
+
+  return [link('en', `en/${english}`), link('ru', `ru/${english}`), link('x-default', `en/${english}`)]
+}
+
+/**
+ * Per-page head tags: canonical URL, the Markdown alternate, language
+ * alternates, and Open Graph title, description, URL and locale.
  *
  * @param context Head transform context.
  */
@@ -139,7 +165,9 @@ export function transformHead(context: TransformContext): HeadConfig[] {
   return [
     ['link', { rel: 'canonical', href: url }],
     ['link', { rel: 'alternate', type: 'text/markdown', href: markdown, title: 'This page as Markdown' }],
+    ...languageLinks(relativePath),
     ['meta', { property: 'og:type', content: 'article' }],
+    ['meta', { property: 'og:locale', content: relativePath.startsWith('ru/') ? 'ru_RU' : 'en_US' }],
     ['meta', { property: 'og:url', content: url }],
     ['meta', { property: 'og:title', content: context.title }],
     ['meta', { property: 'og:description', content: context.description }],

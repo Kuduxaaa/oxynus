@@ -6,6 +6,7 @@
 
 import type { StatusCounts } from '../../../roadmap/types'
 
+import { useKuro } from '../../i18n'
 import { percent, useReveal } from './useReveal'
 
 const props = withDefaults(defineProps<{
@@ -15,10 +16,11 @@ const props = withDefaults(defineProps<{
   size: 'md',
 })
 
-const revealed = useReveal()
+const revealed    = useReveal()
+const { strings } = useKuro()
 
 const label = (): string =>
-  `${props.counts.done} done, ${props.counts.progress} in progress, ${props.counts.planned} planned of ${props.counts.total}`
+  strings.value.roadmap.barLabel(props.counts.done, props.counts.progress, props.counts.planned, props.counts.total)
 </script>
 
 <template>

@@ -72,9 +72,34 @@ python run.py --help
 Local development uses SQLite in `backend/phantom.db` unless
 `DATABASE_URL` says otherwise.
 
+## First run
+
+The first time the interface opens on a workstation that has never been
+set up, it shows a short full-screen setup before anything else:
+
+1. **Language**: English or Russian. The interface switches at once.
+2. **Theme**: Dark, Light, or System, which follows your operating system.
+3. **First vault**: the program's name, platform and target domain, with
+   an optional program URL and scope rules. This step is required while
+   the workstation has no vault.
+4. **Connect an agent**: the MCP switch, then Claude Code, Codex or
+   another MCP client, its permissions and expiry. The token is shown
+   once, together with the steps for that client (for Claude Code the
+   live channel commands of this machine, with a Windows or WSL choice
+   when the backend runs in WSL). You can skip this step and do it later
+   in **Settings → AI & Agents**.
+5. **Done**: a summary, and **Open Phantom** takes you to the new vault.
+
+Enter continues and Escape goes one step back. Language and theme are
+preferences of this browser; the vault and the token are created on the
+backend only when you press Create. A workstation that already holds
+vaults counts as set up, so upgrading never shows this flow. To walk
+through it again, open **Settings → Appearance → Run setup again**.
+
 ## Your first session
 
-1. Open the interface and create a vault on the **Vaults** page. Write its
+1. Open the interface and create a vault on the **Vaults** page (or keep
+   the one from the first run). Write its
    scope rules: the hosts you are allowed to test, and the ones you are
    not ([Vaults and scope](./guides/vaults.md)).
 2. Open **Proxy** and press **Start**. Download the CA from the proxy

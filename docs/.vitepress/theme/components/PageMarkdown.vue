@@ -2,13 +2,16 @@
 /**
  * Quiet actions above the doc footer: open this page as Markdown, copy it
  * as Markdown, or open llms.txt. The Markdown copies are written next to
- * the HTML at build time.
+ * the HTML at build time; llms.txt is the one of the page's language.
  */
 
 import { computed, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
 
-const { page } = useData()
+import { useKuro } from '../i18n'
+
+const { page }    = useData()
+const { strings } = useKuro()
 
 const state = ref<'idle' | 'copied' | 'failed'>('idle')
 
@@ -34,20 +37,24 @@ async function copyPage(): Promise<void> {
   window.setTimeout(() => (state.value = 'idle'), 1800)
 }
 
-const copyLabel = computed(() => ({ idle: 'Copy page as Markdown', copied: 'Copied', failed: 'Copy failed' })[state.value])
+const copyLabel = computed(() => {
+  const labels = strings.value.pageMd
+
+  return { idle: labels.copy, copied: labels.copied, failed: labels.failed }[state.value]
+})
 </script>
 
 <template>
-  <nav v-if="page.relativePath" class="kuro-pagemd" aria-label="This page for tools and models">
+  <nav v-if="page.relativePath" class="kuro-pagemd" :aria-label="strings.pageMd.label">
     <a class="kuro-pagemd__action" :href="markdownUrl" target="_blank" rel="noreferrer">
       <span class="kuro-pagemd__glyph" aria-hidden="true">MD</span>
-      View as Markdown
+      {{ strings.pageMd.view }}
     </a>
 
     <button type="button" class="kuro-pagemd__action" @click="copyPage">
       {{ copyLabel }}
     </button>
 
-    <a class="kuro-pagemd__action is-quiet" :href="withBase('/llms.txt')" target="_blank" rel="noreferrer">llms.txt</a>
+    <a class="kuro-pagemd__action is-quiet" :href="withBase(strings.pageMd.llms)" target="_blank" rel="noreferrer">llms.txt</a>
   </nav>
 </template>

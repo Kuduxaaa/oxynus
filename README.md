@@ -241,7 +241,7 @@ for each address.
 | SOL | Solana | `5q6dVaKN6rh8haGVkYF8iZvg6aiXSzdkNzjbeRcPS4gM` |
 | ETH | Ethereum (ERC-20) | `0x2cf277dd62d803f094426bc42ecaa426e9695f97` |
 
-More on the [Support page](https://kuduxaaa.github.io/phantom-framework/support).
+More on the [Support page](https://kuduxaaa.github.io/phantom-framework/en/support).
 
 ---
 

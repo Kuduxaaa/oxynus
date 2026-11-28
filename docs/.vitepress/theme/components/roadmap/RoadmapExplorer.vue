@@ -10,17 +10,24 @@ import { withBase } from 'vitepress'
 import type { RoadmapMilestone, TaskStatus } from '../../../roadmap/types'
 
 import { data } from '../../data/roadmap.data'
+import { useKuro } from '../../i18n'
 
 import RoadmapTaskRow from './RoadmapTaskRow.vue'
 
 type Filter = 'all' | TaskStatus
 
-const filters: { value: Filter, label: string, count: number }[] = [
-  { value: 'all',      label: 'All',         count: data.counts.total },
-  { value: 'done',     label: 'Done',        count: data.counts.done },
-  { value: 'progress', label: 'In progress', count: data.counts.progress },
-  { value: 'planned',  label: 'Planned',     count: data.counts.planned },
-]
+const { strings } = useKuro()
+
+const filters = computed<{ value: Filter, label: string, count: number }[]>(() => {
+  const labels = strings.value.roadmap
+
+  return [
+    { value: 'all',      label: labels.all,             count: data.counts.total },
+    { value: 'done',     label: labels.states.done,     count: data.counts.done },
+    { value: 'progress', label: labels.states.progress, count: data.counts.progress },
+    { value: 'planned',  label: labels.states.planned,  count: data.counts.planned },
+  ]
+})
 
 const active = ref<Filter>('progress')
 
@@ -59,9 +66,9 @@ function taskCount(milestone: RoadmapMilestone): number {
 <template>
   <section class="kuro-explorer" aria-labelledby="kuro-explorer-title">
     <header class="kuro-explorer__head">
-      <h2 id="kuro-explorer-title" class="kuro-rm__h2">Every task</h2>
+      <h2 id="kuro-explorer-title" class="kuro-rm__h2">{{ strings.roadmap.every }}</h2>
 
-      <div class="kuro-tabs" role="tablist" aria-label="Filter tasks by status">
+      <div class="kuro-tabs" role="tablist" :aria-label="strings.roadmap.filterBy">
         <button
           v-for="filter in filters"
           :key="filter.value"
@@ -104,7 +111,7 @@ function taskCount(milestone: RoadmapMilestone): number {
           </ul>
         </div>
 
-        <a class="kuro-group__link" :href="withBase(milestone.link)">Open {{ milestone.id }} →</a>
+        <a class="kuro-group__link" :href="withBase(milestone.link)">{{ strings.roadmap.open(milestone.id) }}</a>
       </details>
     </div>
   </section>

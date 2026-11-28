@@ -1,5 +1,5 @@
 import { existsSync, statSync } from 'node:fs'
-import { posix, resolve } from 'node:path'
+import { posix, relative, resolve } from 'node:path'
 
 import type { MarkdownRenderer } from 'vitepress'
 
@@ -27,8 +27,10 @@ const scheme        = /^[a-z][a-z0-9+.-]*:/i
  * `examples/bridge_client.py`, folders without an index such as
  * `roadmap/`, and files outside docs/ such as `../ROADMAP.md`. On the site
  * those would 404, so they are rewritten to GitHub `blob` or `tree` URLs.
- * Only targets that exist on disk are rewritten; a missing target is left
- * alone so the VitePress dead link check still reports it.
+ * Links resolve against the source file (`env.realPath`), not the
+ * published `en/…` path. Only targets that exist on disk are rewritten;
+ * a missing target is left alone so the VitePress dead link check still
+ * reports it.
  *
  * @param md      Markdown renderer from `markdown.config`.
  * @param options Source root and repository coordinates.
@@ -40,8 +42,10 @@ export function repoLinks(md: MarkdownRenderer, options: RepoLinkOptions): void 
     const token = tokens[idx]
     const href  = token.attrGet('href')
 
-    if (href && env?.relativePath) {
-      const target = repositoryTarget(href, env.relativePath, options)
+    const source = env?.realPath ? relative(options.srcDir, env.realPath).replace(/\\/g, '/') : env?.relativePath
+
+    if (href && source) {
+      const target = repositoryTarget(href, source, options)
 
       if (target) {
         token.attrSet('href', target)

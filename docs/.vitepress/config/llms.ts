@@ -1,45 +1,60 @@
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import type { DefaultTheme, SiteConfig } from 'vitepress'
 
 import { buildRoadmap } from '../roadmap/load'
-import { cleanPath, pageMeta, plainText, siteUrl } from './pageMeta'
+import { llmsLabels } from './llmsLabels'
 import { homeMarkdown, roadmapMarkdown } from './llmsPages'
+import { cleanPath, pageMeta, plainText, siteUrl } from './pageMeta'
 
-const summary = [
-  'Phantom is a local-first security research workstation. It brings an intercepting',
-  'proxy, a manual HTTP workspace, a scanner and findings triage, research notes and',
-  'reports into one workspace organised around vaults (one per program or engagement),',
-  'with scope enforced by the backend for every interface. People and AI agents work in',
-  'the same context: the web interface, the REST API and the built-in MCP server share',
-  'one service layer. Everything runs on the researcher\'s machine and listens on 127.0.0.1.',
-].join(' ')
+import type { LlmsLang } from './llmsLabels'
+
+/**
+ * Where each language's pages and exports live: English under en/,
+ * Russian under ru/. The site root also keeps llms.txt and
+ * llms-full.txt as English copies, for tools that look there.
+ */
+const prefix: Record<LlmsLang, string> = { en: 'en/', ru: 'ru/' }
+
+const languages: LlmsLang[] = ['en', 'ru']
+
+/**
+ * Language of a page from its published path (`en/…` or `ru/…`).
+ *
+ * @param relativePath Published page path.
+ */
+export function pageLang(relativePath: string): LlmsLang {
+  return relativePath.startsWith('ru/') ? 'ru' : 'en'
+}
 
 /**
  * Plain Markdown for one page: frontmatter-driven pages (home, roadmap
- * overview) are rendered from their data, custom containers become
- * blockquotes with a bold title.
+ * overview, in either language) are rendered from their data, custom
+ * containers become blockquotes with a bold title.
  *
  * @param relativePath Page path relative to docs/.
  * @param srcDir       Absolute docs/ path.
  */
 export function pageMarkdown(relativePath: string, srcDir: string): string {
-  const meta = pageMeta.get(relativePath)
+  const meta   = pageMeta.get(relativePath)
+  const lang   = pageLang(relativePath)
+  const labels = llmsLabels(lang)
+  const page   = relativePath.slice(prefix[lang].length)
 
   if (!meta) {
     return ''
   }
 
-  if (relativePath === 'index.md') {
-    return homeMarkdown(meta.frontmatter, siteUrl)
+  if (page === 'index.md') {
+    return homeMarkdown(meta.frontmatter, siteUrl, labels)
   }
 
-  if (relativePath === 'roadmap/index.md') {
+  if (page === 'roadmap/index.md') {
     const folder = join(srcDir, 'roadmap')
     const files  = readdirSync(folder).map((file) => join(folder, file))
 
-    return roadmapMarkdown(buildRoadmap(files), siteUrl)
+    return roadmapMarkdown(buildRoadmap(files), siteUrl, labels)
   }
 
   return containersToQuotes(meta.source).trim() + '\n'
@@ -84,32 +99,41 @@ export function containersToQuotes(source: string): string {
 }
 
 /**
- * The llms.txt index: title, summary, then every published page grouped
- * like the sidebar, each as an absolute `.md` URL with a one-line note.
+ * The llms.txt index of one language: title, summary, a pointer to the
+ * other language, then every published page grouped like that
+ * language's sidebar, each as an absolute `.md` URL with a one-line note.
+ * Pages of another language in the sidebar (the Russian sidebar links
+ * English-only pages) are marked as such.
  *
- * @param sidebar Sidebar groups from the theme config.
+ * @param sidebar Sidebar groups of the language.
+ * @param lang    Index language.
  */
-export function llmsIndex(sidebar: DefaultTheme.SidebarItem[]): string {
+export function llmsIndex(sidebar: DefaultTheme.SidebarItem[], lang: LlmsLang): string {
+  const labels = llmsLabels(lang)
+  const other  = lang === 'en' ? 'ru' : 'en'
+
   const lines = [
-    '# Phantom Framework',
+    `# ${labels.title}`,
     '',
-    `> ${summary}`,
+    `> ${labels.summary}`,
     '',
-    `Every page is available as Markdown at the URLs below; ${siteUrl}llms-full.txt holds all of them in one file.`,
+    labels.everyPage(`${siteUrl}${prefix[lang]}llms-full.txt`),
     '',
-    '## Start',
+    labels.otherLang(`${siteUrl}${prefix[other]}llms.txt`),
     '',
-    entry('index.md', 'Overview'),
+    `## ${labels.start}`,
+    '',
+    entry(`${prefix[lang]}index.md`, labels.overview, lang),
   ]
 
   sidebar.forEach((group) => {
-    lines.push('', `## ${group.text}`, '')
+    lines.push('', `## ${plainText(group.text ?? '')}`, '')
 
     flatten(group.items ?? []).forEach((item) => {
       const relativePath = item.link ? sourcePath(item.link) : ''
 
       if (pageMeta.has(relativePath)) {
-        lines.push(entry(relativePath, item.text ?? ''))
+        lines.push(entry(relativePath, item.text ?? '', lang))
       }
     })
   })
@@ -127,20 +151,24 @@ function flatten(items: DefaultTheme.SidebarItem[]): DefaultTheme.SidebarItem[] 
 }
 
 /**
- * One llms.txt list line.
+ * One llms.txt list line, with a note when the page is in another
+ * language than the index.
  *
  * @param relativePath Page path relative to docs/.
- * @param label        Link text.
+ * @param label        Link text, possibly with sidebar markup.
+ * @param lang         Index language.
  */
-function entry(relativePath: string, label: string): string {
+function entry(relativePath: string, label: string, lang: LlmsLang): string {
   const description = plainText(pageMeta.get(relativePath)?.description ?? '')
+  const text        = label.replace(/<[^>]+>[^<]*<\/[^>]+>/g, '').replace(/<[^>]+>/g, '').trim()
+  const foreign     = pageLang(relativePath) !== lang ? llmsLabels(lang).english : ''
 
-  return `- [${label}](${siteUrl}${relativePath})${description ? `: ${description}` : ''}`
+  return `- [${text}${foreign}](${siteUrl}${relativePath})${description ? `: ${description}` : ''}`
 }
 
 /**
  * Source file path for a sidebar link: `/notes` → `notes.md`,
- * `/roadmap/` → `roadmap/index.md`.
+ * `/roadmap/` → `roadmap/index.md`, `/ru/skills/` → `ru/skills/index.md`.
  *
  * @param link Sidebar link.
  */
@@ -151,15 +179,25 @@ function sourcePath(link: string): string {
 }
 
 /**
- * Write the Markdown copy of every page, llms.txt and llms-full.txt into
- * the build output.
+ * Write the Markdown copy of every page, and per language llms.txt and
+ * llms-full.txt, into the build output under each page's published path
+ * (en/…, ru/…), plus English copies of llms.txt and llms-full.txt at the
+ * root.
  *
  * @param siteConfig Resolved site config at build end.
  */
 export function writeLlmsFiles(siteConfig: SiteConfig): void {
-  const sidebar = (siteConfig.site.themeConfig.sidebar ?? []) as DefaultTheme.SidebarItem[]
-  const pages   = [...siteConfig.pages].sort()
-  const full: string[] = [`# Phantom Framework documentation`, '', `> ${summary}`, '']
+  const sidebars: Record<LlmsLang, DefaultTheme.SidebarItem[]> = {
+    en : (siteConfig.site.themeConfig.sidebar ?? []) as DefaultTheme.SidebarItem[],
+    ru : (siteConfig.site.locales.ru?.themeConfig?.sidebar ?? []) as DefaultTheme.SidebarItem[],
+  }
+
+  const full: Record<LlmsLang, string[]> = {
+    en : [`# ${llmsLabels('en').fullTitle}`, '', `> ${llmsLabels('en').summary}`, ''],
+    ru : [`# ${llmsLabels('ru').fullTitle}`, '', `> ${llmsLabels('ru').summary}`, ''],
+  }
+
+  const pages = siteConfig.pages.map((page) => siteConfig.rewrites.map[page] ?? page).sort()
 
   pages.forEach((relativePath) => {
     const markdown = pageMarkdown(relativePath, siteConfig.srcDir)
@@ -173,9 +211,17 @@ export function writeLlmsFiles(siteConfig: SiteConfig): void {
     mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target, markdown)
 
-    full.push('---', '', `Source: ${siteUrl}${cleanPath(relativePath)}`, '', markdown.trim(), '')
+    full[pageLang(relativePath)].push('---', '', `Source: ${siteUrl}${cleanPath(relativePath)}`, '', markdown.trim(), '')
   })
 
-  writeFileSync(join(siteConfig.outDir, 'llms.txt'), llmsIndex(sidebar))
-  writeFileSync(join(siteConfig.outDir, 'llms-full.txt'), full.join('\n'))
+  languages.forEach((lang) => {
+    const folder = join(siteConfig.outDir, prefix[lang])
+
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(join(folder, 'llms.txt'), llmsIndex(sidebars[lang], lang))
+    writeFileSync(join(folder, 'llms-full.txt'), full[lang].join('\n'))
+  })
+
+  copyFileSync(join(siteConfig.outDir, 'en', 'llms.txt'), join(siteConfig.outDir, 'llms.txt'))
+  copyFileSync(join(siteConfig.outDir, 'en', 'llms-full.txt'), join(siteConfig.outDir, 'llms-full.txt'))
 }

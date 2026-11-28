@@ -6,9 +6,9 @@
  */
 
 :root {
-  --k-font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --k-font-display: 'Syne', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
-  --k-font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --k-font-sans: 'Plus Jakarta Sans', 'Onest', ui-sans-serif, system-ui, sans-serif;
+  --k-font-display: 'Syne', 'Unbounded', 'Plus Jakarta Sans', 'Onest', ui-sans-serif, sans-serif;
+  --k-font-mono: 'IBM Plex Mono', 'IBM Plex Mono Cyrillic', ui-monospace, Menlo, Consolas, monospace;
 
   --k-tracking-label: 0.08em;
   --k-tracking-tight: -0.01em;

@@ -8,18 +8,19 @@ import type { RoadmapTask } from '../../../roadmap/types'
 
 import RoadmapCommit from './RoadmapCommit.vue'
 import RoadmapText from './RoadmapText.vue'
+import { useKuro } from '../../i18n'
 
 defineProps<{
   task       : RoadmapTask
   milestone? : string
 }>()
 
-const label = { done: 'Done', progress: 'In progress', planned: 'Planned' }
+const { strings } = useKuro()
 </script>
 
 <template>
   <li class="kuro-row" :class="`is-${task.status}`">
-    <span class="kuro-task__check" role="img" :aria-label="label[task.status]" />
+    <span class="kuro-task__check" role="img" :aria-label="strings.roadmap.states[task.status]" />
 
     <div class="kuro-row__body">
       <span v-if="milestone" class="kuro-row__tag">{{ milestone }}</span>
