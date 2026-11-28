@@ -19,7 +19,33 @@
     0 0 0 1px var(--edge),
     0 24px 60px rgba(0, 0, 0, 0.5);
   overflow: hidden;
-  animation: p-agent-panel-in var(--dur-slow) var(--ease-out);
+}
+
+.p-agent-panel > :not(.p-resize-handle) {
+  min-width: var(--panel-w);
+}
+
+.p-agent-panel-enter-active,
+.p-agent-panel-leave-active {
+  transition:
+    width 320ms var(--ease-out),
+    margin 320ms var(--ease-out),
+    opacity 240ms var(--ease-out),
+    transform 320ms var(--ease-out);
+}
+
+.p-agent-panel-enter-from:not(.is-overlay),
+.p-agent-panel-leave-to:not(.is-overlay) {
+  width: 0 !important;
+  margin-left: 0;
+  margin-right: 0;
+  opacity: 0 !important;
+}
+
+.p-agent-panel-enter-from.is-overlay,
+.p-agent-panel-leave-to.is-overlay {
+  transform: translateX(calc(100% + 16px));
+  opacity: 0 !important;
 }
 
 .p-agent-panel.is-overlay {
@@ -38,16 +64,10 @@
   transition: none;
 }
 
-@keyframes p-agent-panel-in {
-  from {
-    opacity: 0;
-    transform: translateX(12px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .p-agent-panel {
-    animation: none;
+  .p-agent-panel-enter-active,
+  .p-agent-panel-leave-active {
+    transition: none;
   }
 }
 
