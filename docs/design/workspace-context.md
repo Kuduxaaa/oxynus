@@ -3,7 +3,7 @@
 Status: backend **implemented** (Phase B, `590b515`:
 `app/core/bridge/context_schema.py`, `context_view.py`,
 `app/runtime/workspace_context.py`, `app/services/bridge/context.py`);
-interface implemented in Phase C (uncommitted, see
+interface implemented in Phase C (`d568dd0`, see
 [The interface](#the-interface-phase-c)). A core part
 of the Agent Bridge, not an add-on: the assistant always knows what the
 user is looking at, so the user never has to explain it.

@@ -1,6 +1,6 @@
 # Design: Agent workspace and side panel
 
-Status: **implemented** (Phase C, uncommitted; see [What shipped](#what-shipped-phase-c)).
+Status: **implemented** (Phase C, `d568dd0`; see [What shipped](#what-shipped-phase-c)).
 Interface for the Agent Bridge (`../agents/bridge.md`).
 
 The goal is an assistant that feels part of Phantom the way Copilot feels

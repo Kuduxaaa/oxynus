@@ -172,7 +172,7 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   `phantom://bridge/inbox` (136 tools, 8 resources); reference client.
   See `docs/agents/bridge-protocol.md`, `docs/agents/bridge-routes.md`,
   `docs/design/workspace-context.md`.
-- Agent workspace (Agent Bridge Phase C, uncommitted): the Agent page
+- Agent workspace (Agent Bridge Phase C, `d568dd0`): the Agent page
   (`/agent`, `G A`) and the agent panel on every page (Ctrl+J), two views
   of one conversation store; streamed Markdown replies, tool and task
   rows, approval cards, delivery states with Retry, `[[` mentions and
