@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import type { Message } from '@/api/bridgeTypes'
+import type { TimelineRow } from '@/utils/agent/timeline'
+import { elapsedLabel, workingState } from '@/utils/agent/working'
+
+function message(id: number, sender: Message['sender']['kind'], type: Message['type'], extra: Partial<Message> = {}): Message {
+  return {
+    id, seq: id, conversation_id: 1, vault_id: 1, sender: { kind: sender, agent_id: sender === 'user' ? null : 'agt_1' }, type, content: 'x',
+    refs: [], task_id: null, delivery: 'delivered', failed_reason: null, streaming: false, attempts: 0,
+    created_at: '2026-11-28T10:00:00Z', delivered_at: '2026-11-28T10:00:02Z', failed_at: null, ...extra,
+  }
+}
+
+function rows(...items: Message[]): TimelineRow[] {
+  return items.map((item) => ({ kind: 'message', key: `message-${item.id}`, message: item }))
+}
+
+describe('agent working state', () => {
+  it('is working once the agent took the user message and until it answers', () => {
+    expect(workingState(rows(message(1, 'user', 'text')), true)).toEqual({ since: '2026-11-28T10:00:02Z' })
+    expect(workingState(rows(message(1, 'user', 'text'), message(2, 'agent', 'text')), true)).toBeNull()
+  })
+
+  it('counts intermediate steps as working, not answers, approvals or failures', () => {
+    expect(workingState(rows(message(1, 'user', 'text'), message(2, 'provider', 'tool_call')), true)).not.toBeNull()
+    expect(workingState(rows(message(1, 'user', 'text'), message(2, 'provider', 'reasoning')), true)).not.toBeNull()
+    expect(workingState(rows(message(1, 'user', 'text'), message(2, 'agent', 'approval_request')), true)).toBeNull()
+    expect(workingState(rows(message(1, 'user', 'text'), message(2, 'agent', 'error')), true)).toBeNull()
+    expect(workingState(rows(message(1, 'user', 'text', { delivery: 'failed' })), true)).toBeNull()
+  })
+
+  it('leaves queued messages, visible streams and offline agents alone', () => {
+    expect(workingState(rows(message(1, 'user', 'text', { delivery: 'queued' })), true)).toBeNull()
+    expect(workingState(rows(message(1, 'user', 'text')), false)).toBeNull()
+    expect(workingState(rows(message(1, 'agent', 'text', { streaming: true })), true)).toBeNull()
+    expect(workingState(rows(message(1, 'agent', 'text', { streaming: true, content: '' })), true)).not.toBeNull()
+    expect(workingState([], true)).toBeNull()
+  })
+
+  it('formats the elapsed time', () => {
+    const start = '2026-11-28T10:00:00Z'
+
+    expect(elapsedLabel(start, Date.parse(start) + 12_000)).toBe('12s')
+    expect(elapsedLabel(start, Date.parse(start) + 185_000)).toBe('3m 05s')
+    expect(elapsedLabel(null, 0)).toBe('')
+  })
+})

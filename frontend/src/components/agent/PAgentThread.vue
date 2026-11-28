@@ -3,10 +3,11 @@
  * The open conversation as turns (`utils/agent/turns.ts`): the user's
  * messages as quiet surfaces, each agent turn under one header with its
  * reasoning, grouped tool steps, tasks, approvals and text in a tight
- * rhythm, a wider gap between turns. It follows the newest text while
- * the reader is at the bottom (streams, cards that grow, expanded rows
- * included) and leaves the scroll alone when they scrolled up. A polite
- * live region announces completed replies.
+ * rhythm, a wider gap between turns, and a Working turn at the end
+ * while the agent is busy (`utils/agent/working.ts`). It follows the
+ * newest text while the reader is at the bottom (streams, cards that
+ * grow, expanded rows included) and leaves the scroll alone when they
+ * scrolled up. A polite live region announces completed replies.
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -18,6 +19,7 @@ import type { TimelineRow } from '@/utils/agent/timeline'
 import { messageShape } from '@/utils/agent/activity'
 import { displayText } from '@/utils/agent/stream'
 import { threadTurns } from '@/utils/agent/turns'
+import { workingState } from '@/utils/agent/working'
 import PAgentApproval from './PAgentApproval.vue'
 import PAgentPendingTurn from './PAgentPendingTurn.vue'
 import PAgentReasoning from './PAgentReasoning.vue'
@@ -25,6 +27,7 @@ import PAgentTask from './PAgentTask.vue'
 import PAgentTools from './PAgentTools.vue'
 import PAgentTurn from './PAgentTurn.vue'
 import PAgentTurnHead from './PAgentTurnHead.vue'
+import PAgentWorking from './PAgentWorking.vue'
 import './agent-thread.css'
 
 interface Props {
@@ -33,10 +36,12 @@ interface Props {
   online:    boolean
   loading:   boolean
   compact?:  boolean
+  external?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  compact: false,
+  compact:  false,
+  external: false,
 })
 
 const conversations = useAgentConversationsStore()
@@ -48,6 +53,7 @@ const column = ref<HTMLElement | null>(null)
 const pinned = ref<boolean>(true)
 
 const turns = computed(() => threadTurns(props.rows))
+const working = computed(() => workingState(props.rows, props.online))
 const streamed = computed<number>(() => props.rows.reduce((sum, row) => sum + (row.kind === 'message' ? messages.streams[row.message.id]?.text.length ?? 0 : 0), 0))
 
 function text(message: Message): string {
@@ -81,7 +87,7 @@ async function follow(force = false): Promise<void> {
   }
 }
 
-watch(() => [props.rows.length, streamed.value], () => void follow())
+watch(() => [props.rows.length, streamed.value, Boolean(working.value)], () => void follow())
 watch(() => conversations.activeId, () => {
   pinned.value = true
   void follow(true)
@@ -147,6 +153,8 @@ defineExpose({ follow })
           />
         </template>
       </section>
+
+      <PAgentWorking v-if="working" :working="working" :name="agentName" :external="external" />
     </div>
 
     <p class="sr-only" aria-live="polite">{{ messages.announcement }}</p>

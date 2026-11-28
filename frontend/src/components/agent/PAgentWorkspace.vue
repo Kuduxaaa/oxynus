@@ -51,6 +51,7 @@ defineExpose({ focus: () => composer.value?.focus() })
         :rows="session.rows.value"
         :agent-name="agentName"
         :online="session.online.value"
+        :external="session.agent.value?.connection_type !== 'provider'"
         :loading="session.loading.value"
         :compact="compact"
       >
