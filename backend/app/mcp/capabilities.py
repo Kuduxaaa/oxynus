@@ -96,6 +96,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'Read-only',
     ),
     Capability(
+        name   = 'First-run setup (onboarding)',
+        rest   = ('GET /system/setup', 'POST /system/setup/complete'),
+        gui    = ('systemApi.setup', 'systemApi.completeSetup'),
+        tests  = ('test_setup.py', 'setupGuard.spec.ts', 'onboardingSteps.spec.ts'),
+        policy = 'User only; an install that already holds vaults counts as set up; agents refused',
+        notes  = (
+            ('mcp', 'not exposed: setup is a user interface concern'),
+            ('gui', 'full-screen onboarding at /welcome (language, theme, first vault, agent connection, done); Settings > Appearance > Run setup again'),
+        ),
+    ),
+    Capability(
         name   = 'Vault list / details',
         rest   = ('GET /vaults', 'GET /vaults/{vault_id}'),
         mcp    = ('vault_list', 'vault_get', 'phantom://vaults', 'phantom://vault/{vault_id}'),

@@ -91,6 +91,12 @@ const settings = {
     ru:      'Interface in Russian',
     changed: 'Interface language: English',
   },
+
+  setup: {
+    title:  'First-run setup',
+    text:   'Walk through language, theme, a vault and an agent connection again. Nothing you already have is changed.',
+    action: 'Run setup again',
+  },
 }
 
 export type SettingsMessages = typeof settings

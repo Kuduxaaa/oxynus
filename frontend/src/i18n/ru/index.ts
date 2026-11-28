@@ -13,6 +13,7 @@ import palette from './palette'
 import settings from './settings'
 import shell from './shell'
 import time from './time'
+import welcome from './welcome'
 
 const ru: Messages = {
   agent,
@@ -24,6 +25,7 @@ const ru: Messages = {
   settings,
   shell,
   time,
+  welcome,
 }
 
 export default ru

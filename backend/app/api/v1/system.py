@@ -1,12 +1,20 @@
 """
 System endpoints.
+
+The setup endpoints tell the interface whether to show its first-run
+onboarding. Finishing setup is user only: requests that arrive with MCP
+transport headers or a bearer token are refused here, and the service
+refuses calls made on an agent's behalf.
 """
 
 from typing import Any, Dict
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
-from app.api.deps import ContainerDep
+from app.api.deps import ContainerDep, Setup
+from app.api.v1.settings import refuse_agent_transport
+from app.schemas.setup import SetupRead
+from app.services.setup_service import SETUP_SETTING
 
 
 router = APIRouter(prefix='/system', tags=['system'])
@@ -42,3 +50,25 @@ async def info(container: ContainerDep) -> Dict[str, Any]:
         'engines': [engine.name for engine in container.registry.available()],
         'proxy':   container.proxy.status().model_dump(mode='json'),
     }
+
+
+@router.get('/setup', response_model=SetupRead)
+async def get_setup(setup: Setup) -> SetupRead:
+    """
+    Whether first-run setup is complete, and the vault count. An install
+    that already holds vaults counts as set up.
+    """
+
+    return await setup.status()
+
+
+@router.post('/setup/complete', response_model=SetupRead)
+async def complete_setup(request: Request, setup: Setup) -> SetupRead:
+    """
+    Mark first-run setup as finished (user only). Announces
+    `settings.updated` with key `setup.completed`.
+    """
+
+    refuse_agent_transport(request, SETUP_SETTING, 'Setup')
+
+    return await setup.complete()

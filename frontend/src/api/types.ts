@@ -238,6 +238,16 @@ export interface SystemInfo {
   proxy: ProxyStatus
 }
 
+/**
+ * First-run setup state (`GET /system/setup`): whether the onboarding
+ * was finished (an install that already holds vaults counts as set up)
+ * and how many vaults exist.
+ */
+export interface SetupState {
+  completed: boolean
+  vaults:    number
+}
+
 export interface RealtimeMessage<T = unknown> {
   type: string
   vault_id: number | null

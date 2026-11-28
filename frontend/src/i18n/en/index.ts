@@ -16,6 +16,7 @@ import palette from './palette'
 import settings from './settings'
 import shell from './shell'
 import time from './time'
+import welcome from './welcome'
 
 const en = {
   agent,
@@ -27,6 +28,7 @@ const en = {
   settings,
   shell,
   time,
+  welcome,
 }
 
 export type Messages = typeof en

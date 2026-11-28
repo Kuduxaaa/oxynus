@@ -14,7 +14,7 @@ from app.schemas.settings import ExportRedactionPolicy, McpRedactionPolicy, Reda
 from app.services.base import BaseService
 
 
-USER_ONLY = ('redaction.', 'intruder.', 'mcp.')
+USER_ONLY = ('redaction.', 'intruder.', 'mcp.', 'setup.')
 """
 Setting key prefixes only the user may write.
 """
@@ -63,7 +63,7 @@ class SettingService(BaseService):
         """
 
         if key.startswith(USER_ONLY) and in_agent_call():
-            raise PermissionDeniedError('Redaction policies, the Intruder agent policy and the MCP switch can only be changed by the user in the interface')
+            raise PermissionDeniedError('Redaction policies, the Intruder agent policy, the MCP switch and the setup state can only be changed by the user in the interface')
 
         await self.settings.put(key, value)
         await self.commit()

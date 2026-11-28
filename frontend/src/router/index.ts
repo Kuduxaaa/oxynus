@@ -5,12 +5,25 @@
  * the route as "<title> · Phantom", so browser tabs and history read
  * clearly when several Phantom views are open. A route marked
  * `dynamicTitle` (a tag's page) sets the title itself once its data is
- * known.
+ * known. A `standalone` route (the first-run onboarding) renders
+ * full-screen instead of inside the app shell.
+ *
+ * Before every navigation the setup guard asks the backend once whether
+ * first-run setup is complete and sends an unset workstation to
+ * `/welcome` (`utils/setup/guard.ts`).
  */
 
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { useSetupStore } from '@/stores/setup'
+import { WELCOME_PATH, setupRedirect } from '@/utils/setup/guard'
 
 const routes: RouteRecordRaw[] = [
+  {
+    path: WELCOME_PATH,
+    name: 'welcome',
+    meta: { title: 'Welcome', standalone: true },
+    component: () => import('@/views/WelcomeView.vue'),
+  },
   {
     path: '/',
     name: 'vaults',
@@ -102,6 +115,12 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+})
+
+router.beforeEach(async (to) => {
+  const state = await useSetupStore().ensure()
+
+  return setupRedirect({ path: to.path, query: to.query }, state, import.meta.env.DEV) ?? true
 })
 
 router.afterEach((to) => {

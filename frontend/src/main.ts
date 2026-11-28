@@ -27,4 +27,4 @@ app.use(createPinia())
 app.use(i18n)
 app.use(router)
 
-app.mount('#app')
+void router.isReady().finally(() => app.mount('#app'))

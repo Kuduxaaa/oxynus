@@ -44,13 +44,18 @@ import type {
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
-  SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
+  SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
 } from './types'
 
 export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
 
+/** Model discovery asks the provider itself, which may take as long as its own 60 s limit. */
+const MODEL_DISCOVERY_MS = 90_000
+
 export const systemApi = {
   info: () => http.get<SystemInfo>('/system/info'),
+  setup: (signal?: AbortSignal) => http.get<SetupState>('/system/setup', undefined, signal),
+  completeSetup: () => http.post<SetupState>('/system/setup/complete'),
 }
 
 export const vaultsApi = {
@@ -341,7 +346,7 @@ export const providersApi = {
   clearSecret: (id: number) => http.delete<Provider>(`/connections/providers/${id}/secret`),
   grants: (id: number, input: ProviderGrantsUpdate) => http.put<Provider>(`/connections/providers/${id}/grants`, input),
   test: (id: number) => http.post<TestResult>(`/connections/providers/${id}/test`),
-  models: (id: number) => http.get<ModelInfo[]>(`/connections/providers/${id}/models`),
+  models: (id: number) => http.get<ModelInfo[]>(`/connections/providers/${id}/models`, undefined, undefined, MODEL_DISCOVERY_MS),
   discover: (input: DraftDiscover) => http.post<TestResult>('/connections/providers/discover', input),
   preview: (id: number, input: PreviewRequest) => http.post<SharingPreview>(`/connections/providers/${id}/preview`, input),
   usage: (days = 30, providerId?: number) => http.get<UsageSummary>('/connections/providers/usage', { days, provider_id: providerId }),
