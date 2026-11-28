@@ -3,7 +3,9 @@
  * Segmented switch of the exchange detail: Request, Response (with its
  * status), Cookies (when there are any) and Messages for a WebSocket
  * session, plus the Split toggle that shows request and response
- * together.
+ * together. `together` says both are on screen, so both segments read
+ * as active; `splittable` is off below the table, where request and
+ * response sit side by side whenever they fit.
  */
 
 import { computed } from 'vue'
@@ -12,13 +14,17 @@ import PIcon from '@/components/atoms/PIcon.vue'
 type View = 'request' | 'response' | 'cookies' | 'messages'
 
 interface Props {
-  active:   View
-  status:   number
-  cookies:  number
-  messages: number | null
+  active:      View
+  together:    boolean
+  splittable?: boolean
+  status:      number
+  cookies:     number
+  messages:    number | null
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  splittable: true,
+})
 
 const view = defineModel<View>('view', { required: true })
 const split = defineModel<boolean>('split', { required: true })
@@ -33,7 +39,7 @@ const statusClass = computed<string>(() => `tok-status-${String(props.status)[0]
         type="button"
         role="tab"
         class="p-detail__segment"
-        :class="{ 'is-active': active === 'request' || (split && active !== 'cookies' && active !== 'messages') }"
+        :class="{ 'is-active': active === 'request' || together }"
         :aria-selected="active === 'request'"
         @click="view = 'request'"
       >
@@ -44,7 +50,7 @@ const statusClass = computed<string>(() => `tok-status-${String(props.status)[0]
         type="button"
         role="tab"
         class="p-detail__segment"
-        :class="{ 'is-active': active === 'response' || (split && active !== 'cookies' && active !== 'messages') }"
+        :class="{ 'is-active': active === 'response' || together }"
         :aria-selected="active === 'response'"
         @click="view = 'response'"
       >
@@ -78,6 +84,7 @@ const statusClass = computed<string>(() => `tok-status-${String(props.status)[0]
     </div>
 
     <button
+      v-if="splittable"
       type="button"
       class="p-detail__layout"
       :class="{ 'is-on': split }"

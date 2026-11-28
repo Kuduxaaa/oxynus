@@ -50,6 +50,7 @@ export type IconName =
   | 'bug'
   | 'sidebar'
   | 'inspector'
+  | 'panel-bottom'
   | 'payload'
   | 'upload'
   | 'download'
@@ -110,6 +111,7 @@ export const ICON_PATHS: Record<IconName, string> = {
   bug: '<rect x="8" y="6" width="8" height="14" rx="4"/><path d="M12 6V4"/><path d="M9 4l-2-1"/><path d="M15 4l2-1"/><path d="M8 12H4"/><path d="M16 12h4"/><path d="M8 16H5"/><path d="M16 16h3"/>',
   sidebar: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9 4v16"/>',
   inspector: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M15 4v16"/>',
+  'panel-bottom': '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 14h18"/>',
   payload: '<path d="M8 4H6a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-2"/><path d="M9 9h6"/><path d="M9 12h6"/><path d="M9 15h4"/>',
   upload: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',

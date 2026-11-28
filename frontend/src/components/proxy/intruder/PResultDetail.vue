@@ -2,7 +2,9 @@
 /**
  * The selected result: what was sent and what came back, in the shared
  * message viewer with the payload values marked, secrets masked and the
- * selection menu (scope, Add to payloads) available.
+ * selection menu (scope, Add to payloads) available. Below the table
+ * (`below`) the request and the response sit side by side once the
+ * detail is at least 900px wide, and stacked otherwise.
  */
 
 import { computed } from 'vue'
@@ -15,16 +17,19 @@ interface Props {
   attack: Attack
   detail: AttackResultDetail | null
   index:  number | null
+  below?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  below: false,
+})
 
 const flow = computed(() => (props.detail ? resultAsFlow(props.detail, props.attack) : null))
 const marks = computed<string[]>(() => (props.detail ? payloadMarks(props.detail) : []))
 </script>
 
 <template>
-  <aside class="p-result-detail">
+  <aside class="p-result-detail" :class="{ 'is-below': below }">
     <template v-if="detail && flow">
       <header>
         <strong>#{{ detail.index }}</strong>
@@ -95,6 +100,22 @@ const marks = computed<string[]>(() => (props.detail ? payloadMarks(props.detail
 
 .p-result-detail__messages > * + * {
   box-shadow: inset 0 1px 0 var(--line-soft);
+}
+
+.p-result-detail.is-below {
+  container-type: inline-size;
+  box-shadow: inset 0 1px 0 var(--line-soft);
+}
+
+@container (min-width: 900px) {
+  .is-below .p-result-detail__messages {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .is-below .p-result-detail__messages > * + * {
+    box-shadow: inset 1px 0 0 var(--line-soft);
+  }
 }
 
 .p-result-detail__loading {

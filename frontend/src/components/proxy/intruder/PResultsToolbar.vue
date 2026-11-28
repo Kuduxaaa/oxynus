@@ -3,7 +3,7 @@
  * Filters of the results (status codes, matched only, errors only,
  * payload search), all applied by the backend, and the export menu:
  * CSV or JSON lines, masked always, as captured only when the export
- * policy allows it.
+ * policy allows it. The `layout` slot holds the detail layout switch.
  */
 
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -32,6 +32,8 @@ function exportAs(format: 'csv' | 'jsonl', reveal: boolean): void {
     <button type="button" class="p-results-bar__toggle" :class="{ 'is-on': state.filters.value.errors }" :aria-pressed="state.filters.value.errors" @click="state.filters.value.errors = !state.filters.value.errors">Errors</button>
 
     <span class="p-results-bar__count">{{ state.rows.value.length.toLocaleString() }}{{ state.cursor.value ? '+' : '' }} shown</span>
+
+    <slot name="layout" />
 
     <DropdownMenu @update:open="(open: boolean) => open && actions.loadPolicy()">
       <DropdownMenuTrigger as-child>

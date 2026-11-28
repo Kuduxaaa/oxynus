@@ -7,7 +7,8 @@
  * `horizontal` for cards stacked on top of each other, `vertical` for
  * cards side by side. Dragging measures the parent element; double-click
  * restores `reset`. With `step` it is focusable and the arrow keys move
- * it by that much.
+ * it by that much. The share is announced as a percentage
+ * (`aria-valuenow`).
  */
 
 import { ref } from 'vue'
@@ -89,6 +90,9 @@ function onKeydown(event: KeyboardEvent): void {
     role="separator"
     :aria-orientation="orientation"
     :aria-label="label"
+    :aria-valuenow="Math.round(ratio * 100)"
+    :aria-valuemin="Math.round(min * 100)"
+    :aria-valuemax="Math.round(max * 100)"
     :tabindex="step !== null ? 0 : undefined"
     @pointerdown="onPointerDown"
     @dblclick="ratio = reset"

@@ -9,7 +9,8 @@
  * Shift+click select several (`selectedIds`); arrow keys move the
  * selection, R sends the row to the repeater, and a right click opens the
  * actions of the row or of the selected rows. Scrolling near the end asks
- * for older history (`nearEnd`).
+ * for older history (`nearEnd`). The selected row is kept in view when
+ * it changes and when the table is resized under it (`useRowReveal`).
  */
 
 import { computed, ref, watch } from 'vue'
@@ -20,6 +21,7 @@ import PFlowTableHead from './PFlowTableHead.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useFlowTable } from '@/composables/useFlowTable'
 import { useFlowTableKeys } from '@/composables/useFlowTableKeys'
+import { useRowReveal } from '@/composables/useRowReveal'
 import type { ProxyEntry } from '@/types'
 import { rowFromEvent, selectMode, type SelectMode } from '@/utils/rowSelection'
 
@@ -46,6 +48,7 @@ const ROW_HEIGHT = 32
 const { table, rows, visibleColumns, gridTemplate, minWidth, prefs } = useFlowTable(() => props.rows)
 
 const scroller = ref<HTMLElement | null>(null)
+const body = ref<HTMLElement | null>(null)
 const menuRow = ref<ProxyEntry | null>(null)
 
 const virtualizer = useVirtualizer(
@@ -86,16 +89,14 @@ watch(
   },
 )
 
-watch(
-  () => props.selectedId,
-  (id) => {
-    const index = rows.value.findIndex((row) => row.original.id === id)
-
-    if (index >= 0) {
-      virtualizer.value.scrollToIndex(index, { align: 'auto' })
-    }
-  },
-)
+useRowReveal({
+  scroller,
+  body,
+  rowHeight: ROW_HEIGHT,
+  bodyGap:   4,
+  selected:  () => props.selectedId,
+  indexOf:   (id) => rows.value.findIndex((row) => row.original.id === id),
+})
 
 function onContextMenu(event: MouseEvent): void {
   menuRow.value = rowFromEvent(event, props.rows)
@@ -139,6 +140,7 @@ defineExpose({ table, resetLayout: prefs.resetLayout })
     <ContextMenu :modal="false">
       <ContextMenuTrigger as-child>
         <div
+          ref="body"
           class="p-flows__body"
           :style="{ height: `${totalHeight}px`, minWidth: `${minWidth}px` }"
           @contextmenu.capture="onContextMenu"

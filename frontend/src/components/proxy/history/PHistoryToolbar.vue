@@ -2,8 +2,9 @@
 /**
  * Toolbar of the HTTP history: search, type, method, status and tag filters,
  * the sidebar's host filter as a removable chip, Clear, Save view, the
- * request count, HAR import and export, and the table settings. Filters run on the backend, so
- * the count reads "200+" while older matches are still to be loaded.
+ * request count, the detail layout switch (`layout` slot), HAR import and
+ * export, and the table settings. Filters run on the backend, so the
+ * count reads "200+" while older matches are still to be loaded.
  * `focusSearch()` is exposed for the pane's `/` shortcut.
  */
 
@@ -146,6 +147,8 @@ defineExpose({ focusSearch })
       <template v-if="shown !== total || more"> of {{ total.toLocaleString() }}</template>
       {{ shown === 1 && !more ? 'request' : 'requests' }}
     </span>
+
+    <slot name="layout" />
 
     <PHistoryHarMenu :scope="harScope" :filtered="harFiltered" />
 

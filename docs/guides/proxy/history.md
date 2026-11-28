@@ -63,6 +63,38 @@ Every request and response view in Phantom uses the same viewer:
   image dimensions in Preview.
 - Long bodies are virtualized: only visible lines are rendered.
 
+## Layout
+
+The request detail opens **below** the table by default, as in Burp and
+Caido: the table keeps the full width, so paths are not cut short, and the
+right side stays free for the agent panel.
+
+- **Bottom:** the summary row (method, URL, status, timing and the
+  Repeater, Intruder, Replay, cURL, Ask agent and delete actions) spans
+  the width, with bookmark, tags and note under it. Request and Response
+  sit side by side, each with its own viewer toolbar (modes, find, wrap,
+  copy). When the detail is narrower than 900 px they become Request /
+  Response tabs. Cookies and Messages (WebSocket) keep their own tabs.
+- **Right:** the detail opens beside the table as before, one part at a
+  time or both stacked with **Split**.
+- **Switching:** the two icons in the History toolbar, **Alt+L**, or the
+  palette command *History: show request detail beside / below the
+  table*. The choice is an interface preference kept in the browser.
+- **Dividers:** the divider between table and detail and the one between
+  Request and Response can be dragged, moved with the arrow keys when
+  focused (5 % per step), and reset with a double-click (55 / 45 for the
+  table, 50 / 50 for the messages). Both are remembered. The table keeps
+  at least 120 px and the detail at least 200 px.
+- **Agent panel:** when it is open and the history is narrower than
+  1,100 px, the detail is shown below even if Right was chosen. The
+  choice is kept; the Right icon carries a dot and its tooltip says why.
+- The selected row stays in view when the detail opens, when a divider
+  is dragged and when the arrow keys move the selection.
+
+Intruder results offer the same Bottom / Right switch and Alt+L, with a
+preference of their own. The WebSocket Messages view already lists
+messages above the selected payload and is unchanged.
+
 ## Listing and filtering
 
 `GET /api/v1/vaults/{vault_id}/flows` pages the history, newest first,

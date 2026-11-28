@@ -9,6 +9,7 @@ import { computed, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { IconName } from '@/components/icons/icon-paths'
 import { useAgentCommands } from '@/composables/useAgentCommands'
+import { useDetailLayout } from '@/composables/useDetailLayout'
 import { useAnnotationsStore } from '@/stores/annotations'
 import { useDecoderStore } from '@/stores/decoder'
 import { useFindingsStore } from '@/stores/findings'
@@ -40,6 +41,7 @@ export function usePaletteCommands(query: Ref<string>) {
   const proxy = useProxyStore()
   const annotations = useAnnotationsStore()
   const agentCommands = useAgentCommands()
+  const historyLayout = useDetailLayout('history')
 
   function openDecoder(): void {
     decoder.focus()
@@ -89,6 +91,15 @@ export function usePaletteCommands(query: Ref<string>) {
               ui.fail(error)
             }
           },
+        },
+        {
+          id:    'history-layout',
+          group: 'Actions',
+          label: historyLayout.chosen.value === 'bottom' ? 'History: show request detail beside the table' : 'History: show request detail below the table',
+          sub:   'Proxy history layout',
+          kbd:   'Alt L',
+          icon:  historyLayout.chosen.value === 'bottom' ? 'inspector' : 'panel-bottom',
+          run:   historyLayout.toggle,
         },
       )
     }

@@ -1,0 +1,119 @@
+<script setup lang="ts">
+/**
+ * The request and the response of an exchange as two separate cards.
+ *
+ * One card alone fills the space. Together they share it through a
+ * draggable divider: stacked (`rows`, the request panel beside the
+ * table) or side by side (`columns`, the detail below the table). Each
+ * card keeps its own viewer toolbar. `ratio` is the request's share and
+ * is remembered by the caller.
+ */
+
+import { computed } from 'vue'
+import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
+import PRequestFailure from '@/components/proxy/PRequestFailure.vue'
+import PMessageView from '@/components/proxy/message/PMessageView.vue'
+import { useVaultsStore } from '@/stores/vaults'
+import { API_BASE } from '@/api/http'
+import { requestHead, responseHead } from '@/utils/httpMessage'
+import { MESSAGE_SPLIT } from '@/utils/detailLayout'
+import type { FlowDetail } from '@/api/types'
+
+interface Props {
+  flow:         FlowDetail
+  showRequest:  boolean
+  showResponse: boolean
+  direction:    'rows' | 'columns'
+}
+
+const props = defineProps<Props>()
+
+const ratio = defineModel<number>('ratio', { required: true })
+
+const vaults = useVaultsStore()
+
+const together = computed<boolean>(() => props.showRequest && props.showResponse)
+
+const limits = computed(() => (props.direction === 'columns' ? MESSAGE_SPLIT : { min: 0.2, max: 0.8, reset: 0.45 }))
+
+const tracks = computed<Record<string, string> | undefined>(() => {
+  if (!together.value) {
+    return undefined
+  }
+
+  const template = `minmax(0, ${ratio.value}fr) 10px minmax(0, ${1 - ratio.value}fr)`
+
+  return { [props.direction === 'columns' ? 'gridTemplateColumns' : 'gridTemplateRows']: template }
+})
+
+function bodyUrl(part: 'request' | 'response'): string | null {
+  return vaults.activeId === null ? null : `${API_BASE}/vaults/${vaults.activeId}/flows/${props.flow.id}/body/${part}`
+}
+</script>
+
+<template>
+  <div class="p-detail__stack" :class="[`is-${direction}`, { 'is-split': together }]" :style="tracks">
+    <section v-if="showRequest" class="p-detail__card">
+      <PMessageView
+        label="Request"
+        :head="requestHead(flow)"
+        :body="flow.request_body"
+        :download-url="bodyUrl('request')"
+        :flow-id="flow.id"
+        part="request"
+      />
+    </section>
+
+    <PSplitDivider
+      v-if="together"
+      v-model="ratio"
+      :orientation="direction === 'columns' ? 'vertical' : 'horizontal'"
+      :min="limits.min"
+      :max="limits.max"
+      :reset="limits.reset"
+      :step="0.05"
+      label="Resize request and response"
+    />
+
+    <section v-if="showResponse" class="p-detail__card">
+      <PRequestFailure v-if="flow.error" :error="flow.error" :host="flow.host" />
+
+      <PMessageView
+        v-else
+        label="Response"
+        :flow-id="flow.id"
+        part="response"
+        :head="responseHead(flow)"
+        :body="flow.response_body"
+        :mime="flow.mime_type"
+        :download-url="bodyUrl('response')"
+        empty-text="No response was recorded"
+      />
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.p-detail__stack {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0 10px 10px;
+}
+
+.p-detail__stack.is-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.p-detail__card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-3);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+</style>

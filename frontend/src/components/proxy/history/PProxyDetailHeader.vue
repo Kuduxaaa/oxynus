@@ -5,6 +5,8 @@
  * (Repeater, Intruder, Replay, copy as cURL with secrets redacted, attach
  * to the agent conversation), and
  * delete, confirmed in place like every delete in the history.
+ * `inline` lays it out as one row across the width, for the detail
+ * below the table; the URL then takes the room left by the actions.
  */
 
 import { computed } from 'vue'
@@ -23,9 +25,12 @@ import { maskText, maskUrl } from '@/utils/secrets'
 interface Props {
   request: ProxyEntry
   flow:    FlowDetail | null
+  inline?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  inline: false,
+})
 
 const emit = defineEmits<{ repeat: [send: boolean] }>()
 
@@ -58,7 +63,7 @@ async function copyCurl(): Promise<void> {
 </script>
 
 <template>
-  <header class="p-detail__head">
+  <header class="p-detail__head" :class="{ 'is-inline': inline }">
     <div class="p-detail__url" :title="maskUrl(`${request.scheme}://${request.host}${request.path}`)">
       <span class="tok-method" :class="`tok-method-${request.method.toLowerCase()}`">{{ request.method }}</span>
       <span class="p-detail__host">{{ request.host }}</span><span class="p-detail__path">{{ maskUrl(request.path) }}</span>
@@ -102,6 +107,29 @@ async function copyCurl(): Promise<void> {
   flex-direction: column;
   gap: 10px;
   padding: 16px 16px 12px 18px;
+}
+
+.p-detail__head.is-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 52px 8px 16px;
+}
+
+.p-detail__head.is-inline .p-detail__url {
+  flex: 1 1 240px;
+  min-width: 240px;
+  padding-right: 0;
+}
+
+.p-detail__head.is-inline .p-detail__meta,
+.p-detail__head.is-inline .p-detail__actions {
+  flex-shrink: 0;
+}
+
+.p-detail__head.is-inline .p-detail__delete {
+  margin-left: 4px;
 }
 
 .p-detail__url {

@@ -11,17 +11,27 @@
  * bookmarking, tagging and deleting (always confirmed in place). The
  * open request, the selection, the first rows and the filters are
  * published to the workspace context, so an agent knows what is shown.
+ *
+ * The request detail opens below the table by default (full-width rows,
+ * request and response side by side) or beside it; the toolbar switch,
+ * Alt+L and the palette change it, and the agent panel in a narrow
+ * window shows it below whatever was chosen (`useDetailLayout`). Below,
+ * a divider shares the height between table and detail.
  */
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import PSplitDivider from '@/components/atoms/PSplitDivider.vue'
+import PDetailLayoutSwitch from '@/components/proxy/PDetailLayoutSwitch.vue'
 import PFlowDeleteConfirm from './PFlowDeleteConfirm.vue'
 import PFlowTable from './PFlowTable.vue'
 import PHistoryBulkBar from './PHistoryBulkBar.vue'
 import PHistoryDetailAside from './PHistoryDetailAside.vue'
+import PHistoryDetailBottom from './PHistoryDetailBottom.vue'
 import PHistoryEmpty from './PHistoryEmpty.vue'
 import PHistoryToolbar from './PHistoryToolbar.vue'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
+import { useDetailGrid } from '@/composables/useDetailLayout'
 import { useHistoryFilters } from '@/composables/useHistoryFilters'
 import { useHistoryRowActions } from '@/composables/useHistoryRowActions'
 import { useContextPart } from '@/composables/useWorkspaceContext'
@@ -33,7 +43,9 @@ import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
 import { tagIdsFromQuery } from '@/utils/annotationObjects'
 import { flowItem, historyFilters } from '@/utils/agent/contextParts'
+import { isLayoutShortcut, TABLE_SPLIT } from '@/utils/detailLayout'
 import type { HistoryScope } from '@/utils/historyQuery'
+import './history-pane.css'
 
 interface Props {
   host?:      string | null
@@ -60,6 +72,7 @@ const flowDelete = useFlowDeleteStore()
 const ui = useUiStore()
 
 const toolbar = ref<InstanceType<typeof PHistoryToolbar> | null>(null)
+const pane = ref<HTMLElement | null>(null)
 const noteFocus = ref<number>(0)
 
 const { search, methods, statuses, tagIds, kinds, filters, filtered, activeFilters, clearFilters } = useHistoryFilters({
@@ -78,6 +91,10 @@ const { repeat, compare } = useHistoryRowActions({
 })
 
 const openRow = computed<ProxyEntry | undefined>(() => history.rows.find((row) => row.id === proxy.selectedId) ?? proxy.selected)
+
+const detailRow = computed<ProxyEntry | undefined>(() => (selection.multi.value ? undefined : openRow.value))
+
+const { state: layout, effective, below, rows } = useDetailGrid('history', pane, () => Boolean(detailRow.value))
 
 const total = computed<number>(() => proxy.hosts.reduce((sum, host) => sum + host.count, 0))
 
@@ -115,9 +132,17 @@ function loadOlder(): void {
 }
 
 /**
- * "/" focuses the search field; B, T and Esc act on the selection.
+ * "/" focuses the search field, Alt+L switches the detail layout; B, T
+ * and Esc act on the selection.
  */
 function onKeydown(event: KeyboardEvent): void {
+  if (isLayoutShortcut(event)) {
+    event.preventDefault()
+    layout.toggle()
+
+    return
+  }
+
   if (event.key === '/' && !isTyping(event.target)) {
     event.preventDefault()
     toolbar.value?.focusSearch()
@@ -135,7 +160,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <PHistoryEmpty v-if="!proxy.items.length" />
 
-  <div v-else class="p-history">
+  <div v-else ref="pane" class="p-history">
     <PHistoryToolbar
       ref="toolbar"
       v-model:search="search"
@@ -154,9 +179,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       @clear-host="emit('update:host', null)"
       @clear="clearFilters"
       @saved="(id: number) => emit('update:scope', `view:${id}`)"
-    />
+    >
+      <template #layout>
+        <PDetailLayoutSwitch v-model="layout.chosen.value" :effective="effective" />
+      </template>
+    </PHistoryToolbar>
 
-    <div class="p-history__body">
+    <div class="p-history__body" :class="{ 'is-bottom': below }" :style="rows">
       <div v-if="!filtered.length && history.loading" class="p-history__none">
         <span class="p-history__spinner" />
       </div>
@@ -180,9 +209,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         @near-end="loadOlder"
       />
 
+      <template v-if="below && detailRow">
+        <PSplitDivider
+          v-model="layout.tableRatio.value"
+          orientation="horizontal"
+          :min="TABLE_SPLIT.min"
+          :max="TABLE_SPLIT.max"
+          :reset="TABLE_SPLIT.reset"
+          :step="0.05"
+          label="Resize history table and request detail"
+        />
+
+        <PHistoryDetailBottom
+          v-model:tags-open="selection.panelTags.value"
+          :request="detailRow"
+          :note-focus="noteFocus"
+          @repeat="(send: boolean) => emit('repeat', send)"
+        />
+      </template>
+
       <PHistoryDetailAside
+        v-else-if="!below"
         v-model:tags-open="selection.panelTags.value"
-        :request="selection.multi.value ? undefined : openRow"
+        :request="detailRow"
         :note-focus="noteFocus"
         @repeat="(send: boolean) => emit('repeat', send)"
       />
@@ -199,63 +248,3 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     </div>
   </div>
 </template>
-
-<style scoped>
-.p-history {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.p-history__body {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
-
-.p-history__none {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--fg-subtle);
-}
-
-.p-history__none button {
-  font-size: 12.5px;
-  color: var(--accent);
-}
-
-.p-history__spinner {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line-strong);
-  border-top-color: var(--fg-muted);
-  animation: p-history-spin 700ms linear infinite;
-}
-
-@keyframes p-history-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.p-history__bulk-enter-active,
-.p-history__bulk-leave-active {
-  transition:
-    opacity var(--dur) var(--ease-out),
-    transform var(--dur-slow) var(--ease-out);
-}
-
-.p-history__bulk-enter-from,
-.p-history__bulk-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 10px);
-}
-</style>
