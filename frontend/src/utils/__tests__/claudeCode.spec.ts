@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { McpLauncher } from '@/api/settingsTypes'
 import {
-  claudeCodeSteps, launchCommand, quote, registerCommand, registerCommandViaWsl, removeCommand, toolsOnlyCommand, TOKEN_PLACEHOLDER,
+  claudeCodeSteps, launchCommand, quote, registerCommand, registerCommandViaWsl, registration, removeCommand, toolsOnlyCommand, TOKEN_PLACEHOLDER,
 } from '../connections/claudeCode'
 
 const LINUX: McpLauncher = {
@@ -40,6 +40,17 @@ describe('Claude Code channel commands', () => {
       expect(command.startsWith('claude mcp add phantom ')).toBe(true)
       expect(command.slice(command.indexOf('--env'), command.indexOf(' -- '))).not.toMatch(/ phantom\b/)
     }
+  })
+
+  it('leads with wsl.exe when the backend is in WSL and the browser on Windows', () => {
+    const wsl = { ...LINUX, wsl_distro: 'Ubuntu' }
+    const steps = claudeCodeSteps(wsl, { token: TOKEN, windows: true })
+    const register = steps.find((step) => step.key === 'register')!
+
+    expect(register.command).toBe(registerCommandViaWsl(wsl, TOKEN))
+    expect(register.alternate?.command).toBe(registerCommand(wsl, TOKEN))
+    expect(steps.find((step) => step.key === 'relay')!.command).toBe(registerCommandViaWsl(wsl, TOKEN, true))
+    expect(registration(LINUX, TOKEN, false, true)).toEqual({ command: registerCommand(LINUX, TOKEN) })
   })
 
   it('offers the wsl.exe variant when the backend runs in WSL', () => {

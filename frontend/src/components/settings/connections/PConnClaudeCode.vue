@@ -11,7 +11,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useMcpSwitchStore } from '@/stores/mcpSwitch'
 import { useUiStore } from '@/stores/ui'
-import { claudeCodeSteps } from '@/utils/connections/claudeCode'
+import { browserOnWindows, claudeCodeSteps } from '@/utils/connections/claudeCode'
 import './connections.css'
 
 interface Props {
@@ -29,7 +29,7 @@ const ui = useUiStore()
 const launcher = computed(() => mcp.state?.launcher ?? null)
 
 const steps = computed(() => launcher.value
-  ? claudeCodeSteps(launcher.value, { token: props.token, enabled: mcp.state?.enabled })
+  ? claudeCodeSteps(launcher.value, { token: props.token, enabled: mcp.state?.enabled, windows: browserOnWindows() })
   : [])
 
 /**
@@ -81,7 +81,7 @@ onMounted(() => {
             <span class="p-claude__alt">{{ step.alternate.label }}</span>
             <div class="p-claude__command">
               <pre class="p-conn-mono">{{ step.alternate.command }}</pre>
-              <PButton variant="secondary" size="sm" :aria-label="`Copy: ${step.alternate.label}`" @click="copy(step.alternate.command, 'the Windows command')">
+              <PButton variant="secondary" size="sm" :aria-label="`Copy: ${step.alternate.label}`" @click="copy(step.alternate.command, 'the command')">
                 <template #icon><PIcon name="copy" :size="13" /></template>
                 Copy
               </PButton>

@@ -24,7 +24,7 @@ never logged.
 | No channel notice under the banner | A Claude Code version without channels, or a non-interactive session (`-p`), where the flag is ignored | `claude update`, then start an interactive session |
 | "blocked by org policy" at startup | Team or Enterprise without channels enabled | An Owner enables channels for the organization |
 | `phantom` failed in `/mcp`, "Is the backend running" in the log | Phantom not running, or `PHANTOM_URL` points at the wrong port (5173 is the interface, not the backend) | Start Phantom; register again with the command from Settings, which uses the backend's own port |
-| `phantom` failed in `/mcp` right away | The registered Python or script path does not exist on the side where Claude Code runs | See [Windows and WSL](#windows-and-wsl) |
+| `phantom` failed in `/mcp` right away, or `claude mcp get phantom` says "Connection closed" | The registered Python or script path does not exist on the side where Claude Code runs, typically a `/home/…` path registered from Windows without `wsl.exe` | Remove it (`claude mcp remove phantom --scope user`) and register the `wsl.exe` command; see [Windows and WSL](#windows-and-wsl) |
 | A relayed approval never reaches Claude | The relay is off, or the session has not received a message yet (the card goes to the conversation you last wrote from) | Register with `PHANTOM_CHANNEL_PERMISSIONS=1`; write once from Phantom first |
 
 ### Windows and WSL
@@ -35,10 +35,11 @@ backend:
 
 - Phantom and Claude Code both on Windows, or both in WSL: the command is
   right as shown.
-- Phantom in WSL, Claude Code on Windows: Settings shows a second
-  registration command for this case. It starts the script through
-  `wsl.exe` in Phantom's distribution and passes the variables across with
-  `WSLENV`, for example:
+- Phantom in WSL, Claude Code on Windows: opened from a browser on
+  Windows, Settings shows the `wsl.exe` command first (the Linux command
+  stays below it for a Claude Code inside WSL). It starts the script
+  through `wsl.exe` in Phantom's distribution and passes the variables
+  across with `WSLENV`, for example:
 
   ```powershell
   claude mcp add phantom --scope user --transport stdio --env PHANTOM_URL=http://127.0.0.1:8000 --env PHANTOM_MCP_TOKEN=<token> --env WSLENV=PHANTOM_URL:PHANTOM_MCP_TOKEN -- wsl.exe -d <distribution> -e <python> <checkout>/backend/mcp_server.py --channel

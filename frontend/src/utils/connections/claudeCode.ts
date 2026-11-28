@@ -30,6 +30,12 @@ export interface StepOptions {
   token?:       string | null
   permissions?: boolean
   enabled?:     boolean
+  windows?:     boolean
+}
+
+export interface Registration {
+  command:    string
+  alternate?: Alternate
 }
 
 /**
@@ -83,12 +89,32 @@ export function registerCommandViaWsl(launcher: McpLauncher, token: string, perm
 }
 
 /**
- * The Windows variant of a registration, when the backend runs in WSL.
+ * Which registration to show first. Claude Code launches the command on
+ * its own side, so with the backend in WSL and this browser on Windows
+ * the `wsl.exe` command leads (a Linux path cannot start from Windows)
+ * and the plain one is offered for a Claude Code inside WSL; otherwise
+ * the plain command leads and the `wsl.exe` one is the Windows variant.
  */
-function viaWsl(launcher: McpLauncher, token: string, permissions = false): Alternate | undefined {
-  return launcher.wsl_distro
-    ? { label: 'Claude Code on Windows (Phantom runs in WSL):', command: registerCommandViaWsl(launcher, token, permissions) }
-    : undefined
+export function registration(launcher: McpLauncher, token: string, permissions = false, windows = false): Registration {
+  const plain = registerCommand(launcher, token, permissions)
+
+  if (!launcher.wsl_distro) {
+    return { command: plain }
+  }
+
+  const wsl = registerCommandViaWsl(launcher, token, permissions)
+
+  return windows
+    ? { command: wsl, alternate: { label: 'Claude Code inside WSL instead:', command: plain } }
+    : { command: plain, alternate: { label: 'Claude Code on Windows (Phantom runs in WSL):', command: wsl } }
+}
+
+/**
+ * Whether this browser runs on Windows, where a Claude Code started
+ * from PowerShell or cmd launches the registered command.
+ */
+export function browserOnWindows(): boolean {
+  return typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent)
 }
 
 /**
@@ -118,6 +144,8 @@ export function toolsOnlyCommand(launcher: McpLauncher, token: string): string {
 export function claudeCodeSteps(launcher: McpLauncher, options: StepOptions = {}): Step[] {
   const token = options.token || TOKEN_PLACEHOLDER
   const haveToken = Boolean(options.token)
+  const register = registration(launcher, token, false, options.windows)
+  const relay = registration(launcher, token, true, options.windows)
 
   return [
     {
@@ -132,14 +160,14 @@ export function claudeCodeSteps(launcher: McpLauncher, options: StepOptions = {}
       title: 'Create a token',
       text:  haveToken
         ? 'Done: the command below already holds the token you just created.'
-        : 'Create a token under Tokens: Read only to explore, Research assistant to reply and work tasks, plus testing.execute only if Claude may replay and scan. The commands then show it filled in.',
+        : 'Add connection → Bridge → Claude Code: Research assistant to reply and work tasks, Full access only if Claude may replay and scan. The commands then show the token filled in.',
     },
     {
       key:     'register',
       title:   'Register Phantom in Claude Code',
-      text:    'Run once in a terminal. The token is stored in Claude Code\'s user configuration (~/.claude.json); never paste it into chats or issues.',
-      command: registerCommand(launcher, token),
-      alternate: viaWsl(launcher, token),
+      text:    'Run once in the terminal you start Claude Code from. If a phantom entry already exists, remove it first (step 9). The token is stored in Claude Code\'s user configuration (~/.claude.json); never paste it into chats or issues.',
+      command:   register.command,
+      alternate: register.alternate,
     },
     {
       key:     'launch',
@@ -161,14 +189,14 @@ export function claudeCodeSteps(launcher: McpLauncher, options: StepOptions = {}
       key:      'relay',
       title:    'Approve tool prompts from Phantom',
       text:     'Optional. Claude Code\'s local tool prompts (Bash, Write, ...) also appear as approval cards in the conversation. Whoever can use this Phantom can then approve commands on this machine. Remove the registration first, then run:',
-      command:   registerCommand(launcher, token, true),
-      alternate: viaWsl(launcher, token, true),
+      command:   relay.command,
+      alternate: relay.alternate,
       optional:  true,
     },
     {
       key:     'verify',
       title:   'Check the connection',
-      text:    'phantom should be listed as connected; External agents here shows claude-code online.',
+      text:    'phantom should be listed as Connected; its row under Connections here then shows it online.',
       command: 'claude mcp list',
     },
     {
