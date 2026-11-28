@@ -65,61 +65,65 @@ const tabs = computed<TargetTab<SignatureTab>[]>(() => [
 
   <PMainPanel>
     <Transition name="p-sig-swap" mode="out-in">
-      <div v-if="templates.active" :key="templates.active.id" class="p-sig">
-        <PSignatureHero
-          v-model:confirming="confirmingDelete"
-          :template="templates.active"
-          :summary="summary"
-          :is-user="isUser"
-          :success-rate="successRate"
-          :toggling="toggling"
-          :duplicating="duplicating"
-          :deleting="deleting"
-          :can-copy="loadedYaml !== null"
-          @toggle="setEnabled"
-          @duplicate="duplicate"
-          @remove="remove"
-          @create="ui.open('signature')"
-        />
+      <div v-if="templates.active" :key="templates.active.id" class="p-sig p-page">
+        <div class="p-page__head">
+          <PSignatureHero
+            v-model:confirming="confirmingDelete"
+            :template="templates.active"
+            :summary="summary"
+            :is-user="isUser"
+            :success-rate="successRate"
+            :toggling="toggling"
+            :duplicating="duplicating"
+            :deleting="deleting"
+            :can-copy="loadedYaml !== null"
+            @toggle="setEnabled"
+            @duplicate="duplicate"
+            @remove="remove"
+            @create="ui.open('signature')"
+          />
 
-        <PTargetTabs v-model="tab" :tabs="tabs" />
+          <PTargetTabs v-model="tab" :tabs="tabs" />
+        </div>
 
-        <PSignatureOverview
-          v-if="tab === 'overview'"
-          :template="templates.active"
-          :summary="summary"
-          :loading="loadedYaml === null"
-          @source="tab = 'source'"
-        />
+        <div class="p-page__body">
+          <PSignatureOverview
+            v-if="tab === 'overview'"
+            :template="templates.active"
+            :summary="summary"
+            :loading="loadedYaml === null"
+            @source="tab = 'source'"
+          />
 
-        <PSignatureBuilder
-          v-else-if="tab === 'builder'"
-          :builder="builder"
-          :is-user="isUser"
-          :dirty="dirty"
-          :saving="saving"
-          :duplicating="duplicating"
-          :can-copy="loadedYaml !== null"
-          :status="status"
-          @save="save"
-          @revert="revert"
-          @duplicate="duplicate"
-          @source="tab = 'source'"
-        />
+          <PSignatureBuilder
+            v-else-if="tab === 'builder'"
+            :builder="builder"
+            :is-user="isUser"
+            :dirty="dirty"
+            :saving="saving"
+            :duplicating="duplicating"
+            :can-copy="loadedYaml !== null"
+            :status="status"
+            @save="save"
+            @revert="revert"
+            @duplicate="duplicate"
+            @source="tab = 'source'"
+          />
 
-        <PSignatureSource
-          v-else
-          v-model="draft"
-          :is-user="isUser"
-          :dirty="dirty"
-          :saving="saving"
-          :duplicating="duplicating"
-          :can-copy="loadedYaml !== null"
-          :status="status"
-          @save="save"
-          @revert="revert"
-          @duplicate="duplicate"
-        />
+          <PSignatureSource
+            v-else
+            v-model="draft"
+            :is-user="isUser"
+            :dirty="dirty"
+            :saving="saving"
+            :duplicating="duplicating"
+            :can-copy="loadedYaml !== null"
+            :status="status"
+            @save="save"
+            @revert="revert"
+            @duplicate="duplicate"
+          />
+        </div>
       </div>
 
       <PEmptyTorii
@@ -144,23 +148,18 @@ const tabs = computed<TargetTab<SignatureTab>[]>(() => [
 </template>
 
 <style scoped>
-.p-sig {
+.p-sig--loading {
   flex: 1;
-  min-height: 0;
-  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: 32px 40px 48px;
-}
-
-.p-sig > * {
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
+  padding: 32px 48px;
 }
 
 .p-sig--loading span {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
   height: 120px;
   border-radius: var(--r-4);
 }

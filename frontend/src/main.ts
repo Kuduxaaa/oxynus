@@ -8,6 +8,7 @@ import '@/styles/syntax.css'
 import '@/styles/base.css'
 import '@/styles/utilities.css'
 import '@/styles/menus.css'
+import '@/styles/page.css'
 
 import App from './App.vue'
 import router from './router'

@@ -31,10 +31,17 @@ const activeId = computed<number | null>(() => vaults.activeId)
 const pulse = useVaultPulse(activeId)
 
 const totalFindings = computed<number>(() => vaults.items.reduce((sum, vault) => sum + vault.stats.findings, 0))
+
+const footer = computed<string>(() => {
+  const count    = vaults.items.length
+  const findings = totalFindings.value
+
+  return `${count} ${count === 1 ? 'vault' : 'vaults'} · ${findings} ${findings === 1 ? 'finding' : 'findings'}`
+})
 </script>
 
 <template>
-  <PSecondaryNav title="Vaults" :footer="`${vaults.items.length} programs · ${totalFindings} findings`">
+  <PSecondaryNav title="Vaults" :footer="footer">
     <template #action>
       <PIconButton tooltip="New vault" shortcut="N" @click="ui.open('vault')">
         <PIcon name="plus" :size="14" />

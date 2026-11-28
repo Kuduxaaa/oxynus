@@ -104,13 +104,15 @@ async function submit(): Promise<void> {
     :description="modalDescription"
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField label="Identifier" required hint="Domain, URL, or wildcard. e.g., api.example.com or *.example.com">
-      <PInput v-model="identifier" placeholder="api.example.com" mono autofocus />
-    </PFormField>
+    <div class="p-composer-row p-composer-row--wide-first">
+      <PFormField label="Identifier" required hint="Domain, URL, or wildcard. e.g., api.example.com or *.example.com">
+        <PInput v-model="identifier" placeholder="api.example.com" mono autofocus />
+      </PFormField>
 
-    <PFormField label="Type">
-      <PSelect v-model="targetType" :options="TYPE_OPTIONS" />
-    </PFormField>
+      <PFormField label="Type">
+        <PSelect v-model="targetType" :options="TYPE_OPTIONS" />
+      </PFormField>
+    </div>
 
     <PFormField label="Description" hint="Optional. Notes about scope or testing constraints.">
       <PInput v-model="description" placeholder="Public REST API used by the mobile app" />

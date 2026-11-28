@@ -23,6 +23,12 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   transition:
     background-color var(--dur) var(--ease),

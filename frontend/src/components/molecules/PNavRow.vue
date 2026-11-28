@@ -3,7 +3,10 @@
  * Sidebar list row — leading slot (icon/glyph), label + optional sub line, trailing slot.
  *
  * Selection state is purely visual; routing/selection logic lives in the parent.
+ * A label or sub line cut off by the sidebar width shows in full on hover.
  */
+
+import { vOverflowTitle } from '@/utils/overflowTitle'
 
 interface Props {
   active?: boolean
@@ -29,8 +32,8 @@ defineEmits<{ click: [] }>()
       <slot name="leading" />
     </span>
     <span class="p-nav-row__body">
-      <span class="p-nav-row__label">{{ label }}</span>
-      <span v-if="sub" class="p-nav-row__sub">{{ sub }}</span>
+      <span v-overflow-title class="p-nav-row__label">{{ label }}</span>
+      <span v-if="sub" v-overflow-title class="p-nav-row__sub">{{ sub }}</span>
     </span>
     <span v-if="$slots.trailing" class="p-nav-row__trailing">
       <slot name="trailing" />

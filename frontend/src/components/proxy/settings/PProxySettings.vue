@@ -82,14 +82,16 @@ watch(() => vaults.activeId, () => void capture.loadStats())
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
 }
 
 .p-settings__column {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 760px;
+  max-width: 880px;
   margin: 0 auto;
   padding: 28px 28px 120px;
 }

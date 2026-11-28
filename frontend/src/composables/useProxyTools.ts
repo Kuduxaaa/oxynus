@@ -1,7 +1,8 @@
 /**
  * The tools of the proxy page and the counts shown beside them in the
- * sidebar: history size, held requests, repeater tabs, running attacks
- * and comparer slots.
+ * sidebar: held requests, repeater tabs, running attacks and comparer
+ * slots. History carries no count; the traffic scopes below it show the
+ * real totals, where the loaded page size would only mislead.
  */
 
 import { computed } from 'vue'
@@ -9,7 +10,6 @@ import type { IconName } from '@/components/icons/icon-paths'
 import { useComparerStore } from '@/stores/comparer'
 import { useInterceptStore } from '@/stores/intercept'
 import { useIntruderStore } from '@/stores/intruder'
-import { useProxyStore } from '@/stores/proxy'
 import type { HistoryScope } from '@/utils/historyQuery'
 
 export type ProxyTool = 'history' | 'intercept' | 'repeater' | 'intruder' | 'comparer' | 'decoder' | 'timeline' | 'settings'
@@ -29,13 +29,12 @@ export interface ToolItem {
  * repeater tabs, which only the mounted repeater knows.
  */
 export function useProxyTools(repeaterCount: () => number) {
-  const proxy = useProxyStore()
   const intercept = useInterceptStore()
   const comparer = useComparerStore()
   const intruder = useIntruderStore()
 
   const tools = computed<ToolItem[]>(() => [
-    { id: 'history',   label: 'History',   icon: 'layers',   count: proxy.items.length },
+    { id: 'history',   label: 'History',   icon: 'layers' },
     { id: 'intercept', label: 'Intercept', icon: 'pause',    count: intercept.held.length, urgent: intercept.held.length > 0 },
     { id: 'repeater',  label: 'Repeater',  icon: 'refresh',  count: repeaterCount() },
     { id: 'intruder',  label: 'Intruder',  icon: 'crosshair', count: intruder.running },

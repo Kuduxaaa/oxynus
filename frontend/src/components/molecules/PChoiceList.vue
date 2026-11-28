@@ -58,6 +58,7 @@ const model = defineModel<T>({ required: true })
 }
 
 .p-choice {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 12px;

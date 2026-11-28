@@ -135,21 +135,23 @@ async function submit(): Promise<void> {
     description="Log an issue you found by hand. It joins the triage queue next to scan results."
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField
-      label="Target"
-      required
-      :hint="targets.items.length ? undefined : 'Add a target to this vault first.'"
-    >
-      <PSelect v-model="targetId" :options="targetOptions" :disabled="!targets.items.length" />
-    </PFormField>
-
     <PFormField label="Title" required>
       <PInput v-model="title" placeholder="Stored XSS in profile bio" autofocus />
     </PFormField>
 
-    <PFormField label="Severity">
-      <PSelect v-model="severity" :options="SEVERITY_OPTIONS" />
-    </PFormField>
+    <div class="p-composer-row p-composer-row--wide-first">
+      <PFormField
+        label="Target"
+        required
+        :hint="targets.items.length ? undefined : 'Add a target to this vault first.'"
+      >
+        <PSelect v-model="targetId" :options="targetOptions" :disabled="!targets.items.length" />
+      </PFormField>
+
+      <PFormField label="Severity">
+        <PSelect v-model="severity" :options="SEVERITY_OPTIONS" />
+      </PFormField>
+    </div>
 
     <PFormField label="Affected URL">
       <PInput v-model="affectedUrl" placeholder="https://api.example.com/v2/users" mono type="url" />

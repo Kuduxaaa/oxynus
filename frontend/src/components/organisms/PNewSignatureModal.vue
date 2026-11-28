@@ -186,21 +186,25 @@ async function submit(): Promise<void> {
     description="Starts as one GET request with a word matcher. Refine requests and matchers in the source editor afterwards."
     @update:open="(v: boolean) => emit('update:open', v)"
   >
-    <PFormField label="Name" required>
-      <PInput v-model="name" placeholder="GraphQL introspection enabled" autofocus />
-    </PFormField>
+    <div class="p-composer-row">
+      <PFormField label="Name" required>
+        <PInput v-model="name" placeholder="GraphQL introspection enabled" autofocus />
+      </PFormField>
 
-    <PFormField label="ID" required hint="Unique across all signatures. Generated from the name until you edit it.">
-      <PInput :model-value="id" placeholder="graphql-introspection-enabled" @update:model-value="onIdInput" />
-    </PFormField>
+      <PFormField label="ID" required hint="Unique across all signatures. Generated from the name until you edit it.">
+        <PInput :model-value="id" placeholder="graphql-introspection-enabled" @update:model-value="onIdInput" />
+      </PFormField>
+    </div>
 
-    <PFormField label="Severity">
-      <PSelect v-model="severity" :options="SEVERITY_OPTIONS" />
-    </PFormField>
+    <div class="p-composer-row">
+      <PFormField label="Severity">
+        <PSelect v-model="severity" :options="SEVERITY_OPTIONS" />
+      </PFormField>
 
-    <PFormField label="Category">
-      <PSelect v-model="category" :options="CATEGORY_OPTIONS" />
-    </PFormField>
+      <PFormField label="Category">
+        <PSelect v-model="category" :options="CATEGORY_OPTIONS" />
+      </PFormField>
+    </div>
 
     <PFormField label="Tags" hint="Comma separated. The category is added as the first tag.">
       <PInput v-model="tags" placeholder="graphql, api" />

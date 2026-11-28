@@ -82,11 +82,11 @@ function statusClass(entry: ProxyEntry): string {
     <span v-if="entry.kind === 'websocket'" class="p-flows__method p-flows__ws" :title="sessionTooltip(entry.ws)">WS</span>
     <span v-else class="p-flows__method" :class="`tok-method-${entry.method.toLowerCase()}`">{{ entry.method }}</span>
   </span>
-  <span v-else-if="column === 'host'" role="gridcell" class="p-flows__td p-flows__host">
+  <span v-else-if="column === 'host'" role="gridcell" class="p-flows__td p-flows__host" :title="entry.host">
     <PIcon v-if="entry.is_https" name="lock" :size="10" class="p-flows__lock" />
-    {{ entry.host }}
+    <span class="p-flows__host-name">{{ entry.host }}</span>
   </span>
-  <span v-else-if="column === 'path'" role="gridcell" class="p-flows__td p-flows__mono">{{ maskUrl(entry.path) }}</span>
+  <span v-else-if="column === 'path'" role="gridcell" class="p-flows__td p-flows__mono" :title="maskUrl(entry.path)">{{ maskUrl(entry.path) }}</span>
   <span v-else-if="column === 'status'" role="gridcell" class="p-flows__td p-flows__mono" :class="statusClass(entry)">
     {{ entry.error ? 'ERR' : entry.status || '—' }}
   </span>
@@ -184,6 +184,12 @@ function statusClass(entry: ProxyEntry): string {
 
 .p-flows__host {
   color: var(--fg-muted);
+}
+
+.p-flows__host-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .p-flows__lock {

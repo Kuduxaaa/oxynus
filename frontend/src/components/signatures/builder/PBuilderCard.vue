@@ -2,7 +2,8 @@
 /**
  * One section of the signature builder: a faint uppercase title, an
  * optional one-line hint and actions, and its fields. Fields inside use
- * `.p-bfield` (label above control) and `.p-bgrid` (a responsive grid).
+ * `.p-bfield` (label above control) and `.p-bgrid` (a responsive grid;
+ * `.p-bgrid.is-meta` is the identity row, with the name widest).
  */
 
 interface Props {
@@ -68,6 +69,16 @@ withDefaults(defineProps<Props>(), {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 14px 16px;
+}
+
+.p-bcard :deep(.p-bgrid.is-meta) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 0.6fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1280px) {
+  .p-bcard :deep(.p-bgrid.is-meta) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .p-bcard :deep(.p-bfield) {

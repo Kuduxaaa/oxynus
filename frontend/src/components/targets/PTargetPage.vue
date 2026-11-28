@@ -46,86 +46,74 @@ const tabs = computed<TargetTab<TabId>[]>(() => [
 </script>
 
 <template>
-  <div class="p-target">
-    <PTargetHero
-      :target="target"
-      :can-open="Boolean(detail.openUrl.value)"
-      :scanned="detail.targetScans.value.length > 0"
-      @open="detail.openInBrowser"
-      @rescan="detail.rescan"
-      @scan="detail.runScan"
-    />
+  <div class="p-target p-page">
+    <div class="p-page__head">
+      <PTargetHero
+        :target="target"
+        :can-open="Boolean(detail.openUrl.value)"
+        :scanned="detail.targetScans.value.length > 0"
+        @open="detail.openInBrowser"
+        @rescan="detail.rescan"
+        @scan="detail.runScan"
+      />
 
-    <PTargetPulse :target="target" :scans="detail.targetScans.value.length" :mix="detail.mix.value" @tab="(id) => (tab = id)" />
+      <PTargetPulse :target="target" :scans="detail.targetScans.value.length" :mix="detail.mix.value" @tab="(id) => (tab = id)" />
 
-    <PTargetTabs v-model="tab" :tabs="tabs" />
+      <PTargetTabs v-model="tab" :tabs="tabs" />
+    </div>
 
-    <Transition name="p-target-swap" mode="out-in">
-      <div v-if="tab === 'overview'" key="overview" class="p-target__grid">
-        <div class="p-target__column">
-          <div class="p-target__card" data-region="target-annotations">
-            <h2 class="p-target__label">Bookmark, tags and note</h2>
-            <PObjectAnnotations kind="target" :object-id="target.id" />
+    <div class="p-page__body">
+      <Transition name="p-target-swap" mode="out-in">
+        <div v-if="tab === 'overview'" key="overview" class="p-target__grid">
+          <div class="p-target__column">
+            <div class="p-target__card" data-region="target-annotations">
+              <h2 class="p-target__label">Bookmark, tags and note</h2>
+              <PObjectAnnotations kind="target" :object-id="target.id" />
+            </div>
+
+            <div class="p-target__card">
+              <PObjectNotes kind="target" :id="target.id" :label="target.identifier" />
+            </div>
+
+            <div class="p-target__card">
+              <PTargetDetails :target="target" />
+            </div>
           </div>
 
           <div class="p-target__card">
-            <PObjectNotes kind="target" :id="target.id" :label="target.identifier" />
-          </div>
-
-          <div class="p-target__card">
-            <PTargetDetails :target="target" />
+            <h2 class="p-target__label">Latest findings</h2>
+            <PTargetFindings
+              :findings="detail.targetFindings.value"
+              :limit="6"
+              @inspect="detail.inspectFinding"
+              @all="tab = 'findings'"
+            />
           </div>
         </div>
 
-        <div class="p-target__card">
-          <h2 class="p-target__label">Latest findings</h2>
-          <PTargetFindings
-            :findings="detail.targetFindings.value"
-            :limit="6"
-            @inspect="detail.inspectFinding"
-            @all="tab = 'findings'"
-          />
+        <div v-else-if="tab === 'findings'" key="findings" class="p-target__card">
+          <PTargetFindings :findings="detail.targetFindings.value" @inspect="detail.inspectFinding" />
         </div>
-      </div>
 
-      <div v-else-if="tab === 'findings'" key="findings" class="p-target__card">
-        <PTargetFindings :findings="detail.targetFindings.value" @inspect="detail.inspectFinding" />
-      </div>
+        <div v-else-if="tab === 'scans'" key="scans" class="p-target__card">
+          <PTargetScans :scans="detail.targetScans.value" @open="detail.openScan" @scan="detail.runScan" />
+        </div>
 
-      <div v-else-if="tab === 'scans'" key="scans" class="p-target__card">
-        <PTargetScans :scans="detail.targetScans.value" @open="detail.openScan" @scan="detail.runScan" />
-      </div>
+        <div v-else-if="tab === 'assets'" key="assets" class="p-target__card">
+          <PEmptyTorii title="No asset inventory yet" hint="Asset inventory is not built yet; it is on the roadmap." />
+        </div>
 
-      <div v-else-if="tab === 'assets'" key="assets" class="p-target__card">
-        <PEmptyTorii title="No asset inventory yet" hint="Asset inventory is not built yet; it is on the roadmap." />
-      </div>
-
-      <div v-else key="notes" class="p-target__card" data-region="target-notes">
-        <h2 class="p-target__label">Bookmark, tags and note</h2>
-        <PObjectAnnotations kind="target" :object-id="target.id" />
-        <PObjectNotes class="p-target__notes" kind="target" :id="target.id" :label="target.identifier" />
-      </div>
-    </Transition>
+        <div v-else key="notes" class="p-target__card" data-region="target-notes">
+          <h2 class="p-target__label">Bookmark, tags and note</h2>
+          <PObjectAnnotations kind="target" :object-id="target.id" />
+          <PObjectNotes class="p-target__notes" kind="target" :id="target.id" :label="target.identifier" />
+        </div>
+      </Transition>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.p-target {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 32px 40px 64px;
-}
-
-.p-target > * {
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-}
-
 .p-target__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);

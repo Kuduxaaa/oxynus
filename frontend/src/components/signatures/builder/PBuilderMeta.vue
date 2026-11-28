@@ -2,7 +2,8 @@
 /**
  * What the signature is: its id, name, version and author, the severity
  * of the findings it reports, tags, description, and whether a scan stops
- * at its first match.
+ * at its first match. The name gets the widest column, the version the
+ * narrowest.
  */
 
 import { computed } from 'vue'
@@ -44,7 +45,7 @@ function change(edit: () => void): void {
 
 <template>
   <PBuilderCard title="Signature" hint="What it is and how its findings are reported.">
-    <div class="p-bgrid">
+    <div class="p-bgrid is-meta">
       <label v-for="field in FIELDS" :key="field.key" class="p-bfield">
         <span>{{ field.label }}</span>
         <input
@@ -77,3 +78,4 @@ function change(edit: () => void): void {
     </div>
   </PBuilderCard>
 </template>
+

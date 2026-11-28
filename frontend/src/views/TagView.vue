@@ -46,7 +46,7 @@ watch(state.tag, (tag) => {
 </script>
 
 <template>
-  <PSecondaryNav title="Tags" :footer="`${annotations.tags.length} tags`">
+  <PSecondaryNav title="Tags" :footer="`${annotations.tags.length} ${annotations.tags.length === 1 ? 'tag' : 'tags'}`">
     <template #action>
       <button type="button" class="p-tag-view__manage" title="Manage tags" @click="ui.open('tags')">
         <PIcon name="settings" :size="13" />

@@ -62,15 +62,19 @@ function close(): void {
 
 /**
  * On open, focus the field marked `autofocus` (the browser ignores the
- * attribute on content inserted later); otherwise keep the default.
+ * attribute on content inserted later), else the first field of the
+ * body; a panel without fields takes focus itself, so the resize handle
+ * or the close button never opens with a focus ring.
  */
 function focusFirst(event: Event): void {
-  const field = (event.target as HTMLElement | null)?.querySelector<HTMLElement>('[autofocus]')
+  const content = event.target as HTMLElement | null
+  const field   = content?.querySelector<HTMLElement>('[autofocus]')
+    ?? content?.querySelector<HTMLElement>('.p-composer__body :is(input, textarea, select, [contenteditable="true"]):not(:disabled)')
 
-  if (field) {
-    event.preventDefault()
-    field.focus()
-  }
+  const target  = field ?? content
+
+  event.preventDefault()
+  target?.focus()
 }
 
 /**
@@ -100,8 +104,6 @@ function backdrop(): void {
         @open-auto-focus="focusFirst"
         @close-auto-focus="restore"
       >
-        <PResizeHandle :panel="panel" edge="start" label="Resize panel" />
-
         <header class="p-composer__head">
           <span v-if="icon" class="p-composer__icon" aria-hidden="true">
             <PIcon :name="icon" :size="18" />
@@ -131,6 +133,8 @@ function backdrop(): void {
             <slot name="footer" :close="close" />
           </div>
         </footer>
+
+        <PResizeHandle :panel="panel" edge="start" label="Resize panel" />
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

@@ -89,48 +89,52 @@ function exportJson(): void {
   </PSecondaryNav>
 
   <PMainPanel>
-    <div class="p-findings">
-      <PFindingsHeader
-        v-model:query="query"
-        :vault-name="vaults.active?.name ?? 'No vault'"
-        :all="findings.items"
-        :shown="filtered.length"
-        :can-record="Boolean(vaults.active)"
-        @export="exportJson"
-        @record="record"
-      />
-
-      <div v-if="findings.loading && !findings.items.length" class="p-findings__loading" role="status" aria-busy="true" aria-label="Loading">
-        <span v-for="index in 5" :key="index" class="phantom-skeleton" aria-hidden="true" />
+    <div class="p-findings p-page">
+      <div class="p-page__head p-page__head--rule">
+        <PFindingsHeader
+          v-model:query="query"
+          :vault-name="vaults.active?.name ?? 'No vault'"
+          :all="findings.items"
+          :shown="filtered.length"
+          :can-record="Boolean(vaults.active)"
+          @export="exportJson"
+          @record="record"
+        />
       </div>
 
-      <PEmptyTorii
-        v-else-if="!findings.items.length"
-        title="No findings yet"
-        :hint="targets.items.length
-          ? 'Findings appear here as scans match signatures, or record one by hand.'
-          : 'Add a target to this vault, then scan it or record a finding by hand.'"
-      >
-        <template #action>
-          <PButton v-if="targets.items.length" variant="accent" @click="ui.open('scan')">
-            <template #icon><PIcon name="scan" :size="12" /></template>
-            Start a scan
-          </PButton>
-          <PButton v-else variant="accent" :disabled="!vaults.active" @click="ui.open('target')">
-            <template #icon><PIcon name="plus" :size="12" /></template>
-            Add a target first
-          </PButton>
-        </template>
-      </PEmptyTorii>
+      <div class="p-page__body">
+        <div v-if="findings.loading && !findings.items.length" class="p-findings__loading" role="status" aria-busy="true" aria-label="Loading">
+          <span v-for="index in 5" :key="index" class="phantom-skeleton" aria-hidden="true" />
+        </div>
 
-      <PEmptyTorii
-        v-else-if="!filtered.length"
-        title="Nothing matches"
-        hint="Clear the search or widen the severity and status filters."
-      />
+        <PEmptyTorii
+          v-else-if="!findings.items.length"
+          title="No findings yet"
+          :hint="targets.items.length
+            ? 'Findings appear here as scans match signatures, or record one by hand.'
+            : 'Add a target to this vault, then scan it or record a finding by hand.'"
+        >
+          <template #action>
+            <PButton v-if="targets.items.length" variant="accent" @click="ui.open('scan')">
+              <template #icon><PIcon name="scan" :size="12" /></template>
+              Start a scan
+            </PButton>
+            <PButton v-else variant="accent" :disabled="!vaults.active" @click="ui.open('target')">
+              <template #icon><PIcon name="plus" :size="12" /></template>
+              Add a target first
+            </PButton>
+          </template>
+        </PEmptyTorii>
 
-      <div v-else class="p-findings__card">
-        <PFindingsTable :findings="filtered" :active-id="findings.inspectedId" @select="(finding) => findings.inspect(finding.id)" />
+        <PEmptyTorii
+          v-else-if="!filtered.length"
+          title="Nothing matches"
+          hint="Clear the search or widen the severity and status filters."
+        />
+
+        <div v-else class="p-findings__card">
+          <PFindingsTable :findings="filtered" :active-id="findings.inspectedId" @select="(finding) => findings.inspect(finding.id)" />
+        </div>
       </div>
     </div>
   </PMainPanel>
@@ -140,20 +144,8 @@ function exportJson(): void {
 
 <style scoped>
 .p-findings {
-  flex: 1;
-  min-height: 0;
+  --page-width: 1240px;
   min-width: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 36px 40px 48px;
-}
-
-.p-findings > * {
-  width: 100%;
-  max-width: 1240px;
-  margin: 0 auto;
 }
 
 .p-findings__card {

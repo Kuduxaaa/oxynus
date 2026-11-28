@@ -117,7 +117,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 36px 48px 120px;
+  padding: 36px 48px 0;
+  overscroll-behavior: contain;
 }
 
 .p-note-editor__page > * {
@@ -126,6 +127,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   margin: 0 auto;
 }
 
+.p-note-editor__body {
+  padding-bottom: 96px;
+}
 
 .p-note-editor__preview {
   font-size: 15px;
@@ -133,7 +137,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   color: var(--fg-muted);
   overflow-wrap: anywhere;
 }
-
 
 .p-note-editor__foot {
   position: sticky;
