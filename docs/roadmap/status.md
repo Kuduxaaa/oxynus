@@ -217,7 +217,7 @@
 - [ ] Technology fingerprinting (passive header fingerprints from history done, `docs/assets.md`; active probing open)
 - [ ] JavaScript analysis (endpoints, secrets)
 - [ ] API discovery (REST, GraphQL, WebSocket)
-- [ ] Asset inventory and change tracking (backend done, uncommitted, `docs/assets.md`; interface and monitoring open)
+- [ ] Asset inventory and change tracking (backend done `c58c34e`, `docs/assets.md`; interface and monitoring open)
 
 ### Research workflow
 - [ ] Research Object Model: provenance-linked assets, traffic, tests,
