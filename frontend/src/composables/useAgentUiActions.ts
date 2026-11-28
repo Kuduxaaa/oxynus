@@ -4,12 +4,16 @@
  * `ui.action` aimed at this window runs through `runAction` with the
  * router and the stores, and is answered with `{"op": "ui.ack"}` over
  * the same WebSocket. Nothing is sent, saved or deleted on the agent's
- * behalf beyond the autosave flush of unsaved work.
+ * behalf beyond the autosave flush of unsaved work. When an agent takes
+ * the window to another page, the agent panel opens there, so the
+ * conversation that asked for it (for example from the Agent page,
+ * which has no panel) stays in view.
  */
 
 import { onScopeDispose } from 'vue'
 import { useRouter } from 'vue-router'
 import { realtime } from '@/api/realtime'
+import { useAgentPanel } from '@/composables/usePanels'
 import type { UiAction, UiObjectRef } from '@/api/uiControlTypes'
 import { useComparerStore } from '@/stores/comparer'
 import { useFindingsStore } from '@/stores/findings'
@@ -30,6 +34,7 @@ export function useAgentUiActions(): void {
   const findings = useFindingsStore()
   const comparer = useComparerStore()
   const repeater = useRepeaterStore()
+  const panel = useAgentPanel()
 
   /**
    * Select the object where its page shows one at a time (routes do the
@@ -49,10 +54,21 @@ export function useAgentUiActions(): void {
     return control.highlight(key, spec)
   }
 
+  /**
+   * Go where the agent asked and keep its conversation visible there.
+   */
+  async function go(route: Parameters<RunnerDeps['go']>[0]): Promise<void> {
+    await router.push(route)
+
+    if (router.currentRoute.value.path !== '/agent' && panel.collapsed.value) {
+      panel.toggle()
+    }
+  }
+
   const deps: Omit<RunnerDeps, 'windowId'> = {
     allows:    (id) => control.allows(id),
     flush:     flushUnsaved,
-    go:        async (route) => void (await router.push(route)),
+    go,
     focus,
     highlight,
     select:    (module, ids) => control.select(module, ids),

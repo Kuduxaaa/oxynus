@@ -79,6 +79,10 @@ The tool answers with one of:
   header, on by default. Off, the conversation's agent gets
   `window_declined` and your window does not move. It is an interface
   preference of this browser.
+- **The conversation stays in view.** When an agent takes the window to
+  another page, the agent panel opens there (Ctrl+J or the rail button
+  closes it again), so a conversation started on the Agent page follows
+  you.
 - **Unsaved work.** Before the window moves, the open note and the report
   section being written are saved. If a save fails the window stays where
   it is and the agent is told `unsaved_work`.
