@@ -3,10 +3,21 @@ Lookups, checks and events shared by the note services.
 
 Everything is vault-scoped: a note, folder or tag of another vault is
 reported exactly like one that does not exist.
+
+A note can back a Markdown file of the vault's file workspace
+(`docs/files/markdown-notes.md`). Every save, move and archive keeps that
+file row in step in the same transaction (`follow_files`), and
+`changed` announces `file.updated` for it next to `note.updated`.
 """
 
-from typing import Iterable, List, Sequence, Tuple
+import hashlib
 
+from typing import Any, Dict, Iterable, List, Sequence, Tuple
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.agents.context import current_principal
+from app.core.events import EventBus
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.redaction import in_agent_call
 from app.models import Note, NoteFolder, Tag
@@ -17,10 +28,11 @@ from app.repositories import (
     NoteRepository,
     NoteRevisionRepository,
     TagRepository,
+    VaultFileRepository,
 )
 from app.schemas.notes import NoteSummary
 from app.services.base import BaseService
-from app.services.notes.views import note_summary
+from app.services.notes.views import note_summary, utcnow
 from app.services.vault_service import VaultService
 
 
@@ -29,6 +41,10 @@ EVENT = 'note.updated'
 DELETED_EVENT = 'note.deleted'
 
 FOLDER_EVENT = 'note.folder.updated'
+
+FILE_EVENT = 'file.updated'
+
+FILE_DELETED_EVENT = 'file.deleted'
 
 
 def current_actor() -> str:
@@ -42,7 +58,16 @@ def current_actor() -> str:
 class NoteAccess(BaseService):
     """
     Repositories, ownership checks and events of the note services.
+
+    Attributes:
+        followed: Files brought in step with a note in this unit of
+            work, announced by `changed`.
     """
+
+    def __init__(self, session: AsyncSession, bus: EventBus):
+        super().__init__(session, bus)
+
+        self.followed: List[Dict[str, Any]] = []
 
     @property
     def notes(self) -> NoteRepository:
@@ -164,3 +189,41 @@ class NoteAccess(BaseService):
         summary = (await self.summaries([(note, '')]))[0].model_dump(mode='json', exclude={'excerpt'})
 
         await self.announce(EVENT, {'action': action, 'note': summary}, vault_id=note.vault_id)
+
+        for file in self.followed:
+            await self.announce(FILE_EVENT, {'action': 'note_changed', 'file': file}, vault_id=file['vault_id'])
+
+        self.followed = []
+
+    async def follow_files(self, note: Note) -> None:
+        """
+        Bring the files this note backs in step with it (size, checksum,
+        folder, archive state, writer), in the caller's transaction.
+        """
+
+        principal = current_principal()
+        agent = principal is not None and principal.is_agent
+        checksum = hashlib.sha256(note.body.encode('utf-8')).hexdigest()
+
+        self.followed += await VaultFileRepository(self.session).follow_note(
+            note,
+            checksum,
+            'agent' if agent else 'user',
+            principal.agent_id if agent else None,
+            utcnow(),
+        )
+
+    async def backed_files(self, note_id: int) -> List[int]:
+        """
+        Ids of the files a note backs.
+        """
+
+        return [file.id for file in await VaultFileRepository(self.session).for_note(note_id)]
+
+    async def files_gone(self, vault_id: int, ids: Iterable[int]) -> None:
+        """
+        Announce files deleted with their note.
+        """
+
+        for file_id in ids:
+            await self.announce(FILE_DELETED_EVENT, {'id': file_id, 'vault_id': vault_id}, vault_id=vault_id)

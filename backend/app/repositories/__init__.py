@@ -24,6 +24,8 @@ from app.repositories.bridge_event import EventRepository, WorkspaceContextRepos
 from app.repositories.bridge_message import MessageRepository
 from app.repositories.bridge_task import ApprovalRepository, TaskFilter, TaskRepository
 from app.repositories.comparison import ComparisonRepository
+from app.repositories.file_query import FileFilter
+from app.repositories.file_revision import FileRevisionRepository
 from app.repositories.finding import FindingFilter, FindingRepository
 from app.repositories.flow_delete import FlowDeleteRepository
 from app.repositories.flow_match import FlowMatch
@@ -44,10 +46,12 @@ from app.repositories.report_review import ReportCommentRepository, ReportSnapsh
 from app.repositories.report_source import ReportSourceRepository
 from app.repositories.saved_view import SavedViewRepository
 from app.repositories.scan import ScanRepository
+from app.repositories.skill import SkillRepository, SkillUsageRepository, SkillVaultSettingRepository, SkillVersionRepository
 from app.repositories.signature import SignatureRepository
 from app.repositories.tag import TagRepository
 from app.repositories.target import TargetRepository
 from app.repositories.vault import VaultRepository
+from app.repositories.vault_file import VaultFileRepository
 from app.repositories.ws_frame import FrameFilter, WsFrameRepository
 from app.repositories.ws_session import WsSessionRepository
 
@@ -83,6 +87,8 @@ __all__ = [
     'AttackResultRepository',
     'CollectionFilter',
     'ComparisonRepository',
+    'FileFilter',
+    'FileRevisionRepository',
     'FindingFilter',
     'FindingRepository',
     'FlowDeleteRepository',
@@ -112,8 +118,13 @@ __all__ = [
     'SavedViewRepository',
     'ScanRepository',
     'SignatureRepository',
+    'SkillRepository',
+    'SkillUsageRepository',
+    'SkillVaultSettingRepository',
+    'SkillVersionRepository',
     'TagRepository',
     'TargetRepository',
+    'VaultFileRepository',
     'VaultRepository',
     'WsFrameRepository',
     'WsSessionRepository',

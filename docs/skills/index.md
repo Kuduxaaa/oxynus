@@ -1,6 +1,8 @@
 # Skills
 
-Status: **planned** (design in [Skills Engine](../design/skills-engine.md)).
+Status: **backend available** (registry, REST, read-only MCP, three
+built-in skills); the Skills page and the composer picker are planned
+([Skills Engine](../design/skills-engine.md)).
 
 Skills are Phantom's research method, written down. Each skill describes
 how to do one part of security research well: validate a finding, rule
@@ -44,6 +46,27 @@ permissions.
 - Grant an agent access. A skill can mention sending a request; only the
   agent's permissions and your approvals decide whether it may.
 - Override scope, redaction, vault isolation or approvals.
+
+## Built-in skills
+
+| Skill | For |
+|---|---|
+| Authorization and scope validation | Checking the authorization, the vault scope, ownership and the rules of engagement before you test |
+| Finding validation | Proving a suspected issue with a baseline, a marker and reproducible evidence; common false positives |
+| Severity assessment | Rating a validated finding from what was demonstrated, its preconditions and its reach, with a written rationale |
+
+More are planned: methodology, threat modeling, code review, asset
+classification, evidence integrity, duplicate review, remediation,
+regression, research memory and reporting.
+
+## For integrations
+
+The registry is served at `/api/v1/skills` (built-in and global skills)
+and `/api/v1/vaults/{id}/skills` (a vault's view): list, search,
+categories, one skill with its checks, content by part under a token
+budget, suggestions for a context, versions, diff, validate, import and
+export. Agents use the read-only MCP tools `skill_list`, `skill_get` and
+`skill_suggest` with the `skills.read` grant ([MCP](../agents/mcp.md)).
 
 ## Writing your own
 

@@ -18,4 +18,5 @@ HARD_RULES = (
     'Turn the MCP server on or off',
     'Change the privacy policies: what agents and exports receive of secrets, the Intruder agent policy and the history retention policy',
     'Submit anything to an external program or platform',
+    'Create, change, enable, disable, import or delete skills (agents only read them)',
 )

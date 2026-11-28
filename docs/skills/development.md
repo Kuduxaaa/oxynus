@@ -1,6 +1,7 @@
 # Writing skills
 
-Status: **planned** (design in [Skills Engine](../design/skills-engine.md)).
+Status: **available** through the API; the editor on the Skills page is
+planned ([Skills Engine](../design/skills-engine.md)).
 
 A good skill reads like advice from an experienced colleague: what to
 check, in what order, what counts as proof, and when to stop.
@@ -45,6 +46,15 @@ skill.
 
 ## Checking your skill
 
-The Skills page validates on save: front matter, limits, references,
-dependencies and flagged instructions. Try the skill on a test vault with
-an agent and look at which sections it loaded and why.
+Phantom validates on every save: front matter, limits, references,
+dependencies and flagged instructions. `POST /api/v1/skills/validate`
+shows the same report without saving, compared with the current version
+when the id exists. Try the skill on a test vault with an agent and look
+at which sections it loaded (`GET /api/v1/vaults/{id}/skills/usage`).
+
+## Starting from a built-in skill
+
+Built-in skills are read-only. Copy one into your library or a vault
+(`POST /api/v1/skills/{id}/copy`); the copy keeps its author, license and
+attribution, records where it came from, and shadows the built-in skill
+with the same id until you delete it.

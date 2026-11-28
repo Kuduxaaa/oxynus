@@ -56,6 +56,7 @@ READ_ONLY = grants(
     (Resource.REPORTS, READ),
     (Resource.WORKSPACE, READ),
     (Resource.BRIDGE, (Action.READ, Action.CREATE)),
+    (Resource.SKILLS, READ),
 )
 
 RESEARCH_ASSISTANT = READ_ONLY.union(grants(

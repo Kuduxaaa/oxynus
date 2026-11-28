@@ -140,3 +140,44 @@ The initial schema's `notes` table (fields `title`, `content`,
 early draft that nothing used. It stays in existing databases, is no
 longer mapped, and is ignored by `alembic check` (`RETIRED_TABLES` in
 `migrations/env.py`).
+
+---
+
+## VaultFile, FileRevision
+
+**File:** `vault_file.py` · **Tables:** `vault_files`, `file_revisions`,
+`file_tags` · **Exposure:** API ([Vault files](../../files/index.md))
+
+A VaultFile (`vault_files`) is the metadata of one file of a vault;
+contents live in the managed storage outside the database
+([File storage](../../files/storage.md)).
+
+| Field | Type | Notes |
+|---|---|---|
+| `vault_id` | FK → `vaults.id` | Not null, `ON DELETE CASCADE` |
+| `folder_id` | FK → `note_folders.id` | Nullable, `ON DELETE SET NULL`; the folder tree shared with notes |
+| `note_id` | FK → `research_notes.id` | Nullable, unique, `ON DELETE CASCADE`; set for Markdown files that are notes |
+| `name`, `name_key` | String(255) | NFC name; case-folded key for the per-folder uniqueness check |
+| `extension` | String(32) | Lower case, without the dot |
+| `mime`, `kind` | String(127), String(16) | Read from the bytes; kind `markdown`, `text`, `image`, `pdf`, `archive`, `executable`, `binary` |
+| `size` | BigInteger | Bytes of the current content |
+| `sha256` | String(64) | Checksum of the current content |
+| `storage_ref` | String(96) | `local:v<vault>/<sha256>`; null for note-backed files |
+| `revision`, `version` | Integer | Current revision number; change counter for optimistic concurrency |
+| `flags` | JSON | `executable`, `script`, `active_content`, `mime_mismatch` |
+| `quarantined` | Boolean | Never read as text or sent to agents |
+| `source`, `origin` | String(16), String(255) | `upload`, `created`, `duplicate`; uploaded name or `file:<id>` |
+| `pinned` | Boolean | Bookmark (a note-backed file uses the note's) |
+| `actor`, `agent_id` | String(8), FK → `agents.id` | Last writer, `SET NULL` |
+| `creator`, `creator_agent_id` | String(8), FK → `agents.id` | First writer, `SET NULL` |
+| `archived_at`, `trashed_at` | DateTime (tz) | Nullable |
+
+**Relationships:** `tags` (many-to-many with `Tag` through `file_tags`,
+both sides `ON DELETE CASCADE`).
+
+FileRevision (`file_revisions`): `file_id` (CASCADE), `vault_id`
+(CASCADE), `number` (unique per file), `size`, `sha256`, `storage_ref`,
+`mime`, `message`, `actor`, `agent_id` (SET NULL), `created_at`.
+Revisions are immutable and reference content-addressed bytes; stored
+contents are removed only when no revision references them.
+

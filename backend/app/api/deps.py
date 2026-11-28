@@ -18,6 +18,7 @@ from app.services.assets import AssetServices
 from app.services.capture import RetentionService
 from app.services.comparer import ComparerService
 from app.services.flow_delete_service import FlowDeleteService
+from app.services.files import FileServices
 from app.services.finding_service import FindingService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
@@ -32,6 +33,7 @@ from app.services.scan_service import ScanService
 from app.services.body_export_service import BodyExportService
 from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
+from app.services.skills import SkillServices
 from app.services.target_service import TargetService
 from app.services.vault_service import VaultService
 from app.services.websocket import WsFrameService
@@ -224,6 +226,22 @@ def note_services(session: SessionDep, container: ContainerDep) -> NoteServices:
     return NoteServices(session, container.bus)
 
 
+def file_services(session: SessionDep, container: ContainerDep) -> FileServices:
+    """
+    Provide the vault file services.
+    """
+
+    return FileServices(session, container.bus, container.files)
+
+
+def skill_services(session: SessionDep, container: ContainerDep) -> SkillServices:
+    """
+    Provide the skill registry services.
+    """
+
+    return SkillServices(session, container.bus)
+
+
 def report_services(session: SessionDep, container: ContainerDep) -> ReportServices:
     """
     Provide the Report Studio services.
@@ -283,7 +301,9 @@ WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
 Intruder = Annotated[IntruderServices, Depends(intruder_services)]
 Repeater = Annotated[RepeaterServices, Depends(repeater_services)]
 Notes = Annotated[NoteServices, Depends(note_services)]
+Files = Annotated[FileServices, Depends(file_services)]
 Reports = Annotated[ReportServices, Depends(report_services)]
+Skills = Annotated[SkillServices, Depends(skill_services)]
 Comparisons = Annotated[ComparerService, Depends(comparer_service)]
 Assets = Annotated[AssetServices, Depends(asset_services)]
 Connections = Annotated[AgentServices, Depends(agent_services)]

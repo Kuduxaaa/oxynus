@@ -13,6 +13,7 @@ from typing import Dict, List, Optional
 from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.notes.limits import MAX_FOLDER_DEPTH, MAX_FOLDERS_PER_VAULT
 from app.models import NoteFolder
+from app.repositories import VaultFileRepository
 from app.schemas.notes import FolderCreate, FolderRead, FolderUpdate
 from app.services.notes.access import FOLDER_EVENT, NoteAccess
 from app.services.notes.views import folder_read, utcnow
@@ -178,10 +179,12 @@ class NoteFolderService(NoteAccess):
 
     async def delete(self, vault_id: int, folder_id: int) -> None:
         """
-        Delete a folder; its notes and subfolders move to its parent.
+        Delete a folder; its notes, files and subfolders move to its
+        parent.
 
         Raises:
-            ConflictError: A subfolder's name is taken in the parent.
+            ConflictError: A subfolder's or file's name is taken in the
+                parent.
         """
 
         async with tree_lock(vault_id):
@@ -196,7 +199,20 @@ class NoteFolderService(NoteAccess):
                     details = {'field': 'name', 'names': clashes},
                 )
 
-            await self.notes.move_out_of(folder.id, folder.parent_id, utcnow())
+            files = VaultFileRepository(self.session)
+            taken = await files.keys_in(vault_id, folder.parent_id)
+            moving = await files.keys_in(vault_id, folder.id)
+
+            if taken & moving:
+                raise ConflictError(
+                    'Rename these files first: the parent folder already has files with their names',
+                    details = {'field': 'name', 'files': sorted(taken & moving)},
+                )
+
+            now = utcnow()
+
+            await self.notes.move_out_of(folder.id, folder.parent_id, now)
+            await files.move_out_of(folder.id, folder.parent_id, now)
             await self.folders.reparent_children(folder.id, folder.parent_id)
             await self.folders.delete(folder)
             await self.commit()

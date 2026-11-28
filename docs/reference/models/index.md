@@ -26,6 +26,7 @@ Each model is marked with how it is exposed today:
 | [Module](research.md#module) | `modules` | Schema only, not exposed yet |
 | [Workflow](research.md#workflow) | `workflows` | Schema only, not exposed yet |
 | [Note, NoteFolder, NoteRevision, NoteLink](research.md#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/vaults/{id}/notes` ([Research notes](../../guides/notes.md)) |
+| [VaultFile, FileRevision](research.md#vaultfile-filerevision) | `vault_files`, `file_revisions`, `file_tags` | API: `/vaults/{id}/files` ([Vault files](../../files/index.md)) |
 | Comparison | `comparisons` | API: `/vaults/{id}/comparisons` ([Comparer](../../guides/comparer.md)) |
 | [AgentToken, Agent, AgentAudit](agents.md#agenttoken-agent-agentaudit) | `agent_tokens`, `agent_token_vaults`, `agents`, `agent_audit` | API: `/connections/...` (user only; [Agent authentication](../../agents/authentication.md)) |
 | [Agent Bridge models](agents.md#agent-bridge-models) | `agent_conversations`, `agent_messages`, `agent_tasks`, `agent_approvals`, `agent_events`, `workspace_contexts` | API: `/bridge/...` (agents with `bridge` grants and the user; [Agent Bridge protocol](../../agents/bridge-protocol.md)) |
@@ -37,7 +38,7 @@ Each model is marked with how it is exposed today:
 |---|---|
 | [Vaults, targets, scans and findings](./workspace.md) | Vault, Target, Scan, Finding, Signature |
 | [Traffic and settings](./traffic.md) | ProxyFlow, WsSession, WsFrame, AppSetting |
-| [Research objects](./research.md) | ResearchAsset, AssetObservation, AssetRelation, AssetEvent, AssetSyncState, Module, Workflow, Note, NoteFolder, NoteRevision, NoteLink |
+| [Research objects](./research.md) | ResearchAsset, AssetObservation, AssetRelation, AssetEvent, AssetSyncState, Module, Workflow, Note, NoteFolder, NoteRevision, NoteLink, VaultFile, FileRevision |
 | [Agents and system](./agents.md) | AgentToken, Agent, AgentAudit, Agent Bridge models, SystemConfig |
 
 ## BaseModel

@@ -1,67 +1,77 @@
 # File storage
 
-Status: **design** (Phase E).
+Status: **available** (Phase E): managed local storage.
 
-Metadata lives in the database; contents live behind a storage adapter.
-The first adapter is managed local storage. S3-compatible and private
-remote storage can be added behind the same interface; none is required.
+Metadata lives in the database (`vault_files`, `file_revisions`,
+`file_tags`); contents live behind the storage layer
+(`backend/app/core/files/`). Only managed local storage exists today;
+the layer is written so another adapter (S3-compatible, private remote)
+can sit behind the same calls. None is required.
 
 ## Layout
 
 ```
-~/.phantom/files/                  (PHANTOM_DATA_DIR/files)
-  tmp/                             uploads in progress
-  v<vault_id>/objects/ab/<sha256>  immutable contents, one per checksum per vault
+FILES_DIR (default ~/.phantom/files, env PHANTOM_FILES_DIR)
+  tmp/<random>                        uploads being received
+  v<vault_id>/objects/ab/<sha256>     immutable contents
 ```
 
 - Content-addressed **per vault**: identical contents inside a vault are
-  stored once; nothing is ever shared between vaults, so deleting or
-  exporting a vault touches one directory.
-- Directories are created 0700 and files 0600 with the existing helpers
-  (`core/secure_files.py`).
-- A storage reference looks like `local:v3/ab/<sha256>`. It is produced and
-  resolved only by the adapter, never built from a user-supplied name, so
-  file names cannot steer where bytes are read or written. Resolved paths
-  must stay under the storage root after following links (`realpath`),
-  and symbolic links are not followed when opening.
+  stored once; nothing is shared between vaults, so deleting a vault
+  removes one directory and its files never mix with another vault's.
+- Directories are created 0700 and files 0600 on POSIX
+  (`core/secure_files.py`); on Windows the profile's ACL applies.
+- A storage reference is `local:v<vault_id>/<sha256>`. Only the storage
+  produces it, and it is parsed back with a strict pattern that must name
+  the caller's vault. The resolved path must stay under the root after
+  following links, and contents are opened with `O_NOFOLLOW`: a symbolic
+  link planted in the storage is refused, never followed.
 
 ## Writing
 
-1. Stream the upload in chunks into `tmp/`, hashing as it arrives and
-   stopping at the per-file limit or the vault quota.
-2. `fsync`, then move it into `objects/` with an atomic rename on the same
-   filesystem (skipped when that checksum already exists in the vault).
-3. Insert the metadata and revision rows in one database transaction.
-4. If the transaction fails, remove the object unless another revision
-   references it.
+1. The name, folder and file count are checked before any byte is read.
+2. The content streams into `tmp/` in pieces, hashed and counted as it
+   arrives, and stops at the smaller of the file limit and what is left
+   of the vault's quota. A `Content-Length` over the limit is refused
+   before reading. Over the limit, the partial file is removed.
+3. The type is read from the first 8 KiB.
+4. Markdown of at most 1 MiB of UTF-8 becomes a note instead (see
+   [Markdown files and notes](markdown-notes.md)) and the received copy
+   is dropped.
+5. Otherwise, under the vault's folder lock, the name is checked again,
+   the content is flushed to disk and renamed into `objects/` (atomic on
+   one filesystem; dropped when that checksum is already stored), and the
+   file and revision rows are inserted in one transaction.
+6. If that transaction fails, the placed content is removed unless
+   another revision already referenced it.
 
-On start a sweeper removes stale `tmp/` entries and objects no revision
-references, and reports what it removed.
+## Removing
 
-## Names
-
-Names are normalised (Unicode NFC), trimmed and checked: no path
-separators, no `.` or `..`, no control characters, no reserved device
-names (`CON`, `NUL`, …), at most 255 bytes. Names are unique per folder,
-case-insensitively.
-
-## Limits
-
-Configurable per installation: maximum file size (default 100 MiB), vault
-quota (default 5 GiB), revisions kept per file (count and bytes). Uploads
-over the limit are refused before they are stored.
+Contents are removed only when no revision references them: after a
+purge, after retention drops old revisions, and after a failed insert.
+When a vault is deleted, its rows go with it (`ON DELETE CASCADE`) and its
+directory is removed. On start, before the API serves, a sweep removes
+everything in `tmp/`, directories of vaults that no longer exist and
+contents no revision references, and logs what it removed.
 
 ## Reading
 
-Downloads stream from the adapter with `Content-Disposition: attachment`,
-`X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox;
-default-src 'none'` and `Cache-Control: no-store`. Text previews and agent
-reads are bounded and pass through the redaction policy that applies to
-the reader.
+Downloads stream from storage. A missing content answers `409` with
+reason `missing`, a refused reference `404`. Text previews and agent
+reads are bounded; whole-text reads (agents, the text endpoint) check the
+SHA-256 first.
+
+## Limits
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `FILES_MAX_BYTES` | 100 MiB | largest content one upload or save may store |
+| `FILES_VAULT_QUOTA` | 5 GiB | stored contents per vault (each distinct content once) |
+| `FILES_REVISIONS_KEPT` | 50 | newest revisions kept per file |
+| `FILES_REVISION_BYTES` | 1 GiB | bytes the revisions of one file may keep |
 
 ## Backup and restore
 
-The database plus the `files/` directory are the complete state; a vault's
-files are the `v<vault_id>` directory plus its rows. The portable export
-writes the folder structure, the files and a `manifest.json` with
-metadata, checksums and revisions.
+The database plus `FILES_DIR` are the complete state; one vault's files
+are its `v<vault_id>` directory plus its rows. Copy both while Phantom is
+stopped. A portable export with a manifest is not built yet.

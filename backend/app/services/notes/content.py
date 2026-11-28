@@ -105,6 +105,7 @@ class NoteContent(NoteAccess):
         await self.session.flush()
         await self.links.replace(note, pairs)
         await self.record(note, actor, now, new or force)
+        await self.follow_files(note)
 
         return True
 

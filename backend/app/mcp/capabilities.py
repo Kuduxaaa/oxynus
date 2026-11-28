@@ -81,7 +81,9 @@ def payload_routes(*routes: str) -> Tuple[str, ...]:
 
 
 from app.mcp.capabilities_bridge import BRIDGE
+from app.mcp.capabilities_files import FILES
 from app.mcp.capabilities_providers import PROVIDERS
+from app.mcp.capabilities_skills import SKILLS
 
 
 CAPABILITIES: Tuple[Capability, ...] = (
@@ -579,6 +581,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     *BRIDGE,
     *PROVIDERS,
+    *FILES,
+    *SKILLS,
     Capability(
         name   = 'Payload collections',
         rest   = payload_routes(

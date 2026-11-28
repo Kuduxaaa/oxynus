@@ -294,6 +294,55 @@ Vault-scoped; see `docs/guides/notes.md`. Notes an agent writes record
   a title, body or append carrying a placeholder is refused. Revisions,
   archive, delete, export and folder changes are user actions.
 
+### Vault files
+Vault-scoped; see [Vault files](../files/index.md). Files an agent writes
+record `actor: agent` with its agent id.
+- `file_list` (filters `search`, `folder_id`, `recursive`, `state`,
+  `kinds`, `tag_ids`; `sort`, `order`, `offset`, `limit`), `file_get`
+  (metadata: type read from the bytes, size, SHA-256, revision, version,
+  flags, provenance), `file_stats`, `file_folder_list`.
+- `file_create` (a text file by `name` or relative `path`; a `.md` file
+  of at most 1 MiB is a research note), `file_update` (rename, move with
+  `folder_id: 0` for the top level, tags, bookmark), `file_folder_create`.
+- `file_read` (text from `offset`, at most 100,000 characters per call,
+  continue while `truncated`), `file_write` (new text as a new revision;
+  `expected_version` refuses a save based on an older version with
+  `conflict`), `file_revisions`.
+- `file_delete` moves a file to the trash. Restoring, purging, emptying
+  the trash, archiving, uploading binary content and restoring revisions
+  are user actions.
+- Only text files are read: binary, image, PDF, archive and quarantined
+  (executable) content is refused, never forwarded. Text and names are
+  redacted by policy; text carrying a placeholder is refused on write. A
+  Markdown file that is a note also needs the `notes` grant for the same
+  action.
+
+### Skills
+Read-only, `skills.read`; see [Skills](../skills/index.md). Without
+`vault_id` the tools see built-in and global skills; with it, the vault's
+own skills join (and shadow skills with the same id) and the vault's
+on/off switches apply.
+- `skill_list` (`search`, `category`, `include_disabled`): metadata only.
+- `skill_suggest` (`module`, `objects` as `{kind, id?, status?}`,
+  `technologies`, `topic`, `limit`): enabled skills ranked by what they
+  apply to; `preselect` marks a deterministic match such as a finding in
+  `triaging`. With a vault, the status of a finding or report named by id
+  is looked up when the token may read it. Metadata only.
+- `skill_get` (`skill_id`, `part` = `metadata`, `core` or
+  `section:<name>`, `max_tokens` 200 to 8,000, default 2,500,
+  `conversation_id`): one part, wrapped between reference markers with a
+  notice that it is reference material and not policy, cut at a
+  paragraph when over the budget (`truncated`). With a conversation of
+  the calling agent, the part is recorded as in use and counts against
+  the conversation's 24,000-token skill budget; once spent, only
+  metadata comes back (`budget_exhausted`). A skill the user turned off
+  cannot be loaded (`invalid_state`).
+- Every result lists `missing_grants`: what the skill expects that the
+  token lacks. A skill never grants anything; references to objects the
+  token cannot read come back with `visible: false` and no label. Skill
+  text is redacted by policy. Creating, editing, enabling and importing
+  skills are user actions.
+
 ### Agent Bridge
 For agents that speak only MCP ([Agent Bridge protocol](bridge-protocol.md)).
 MCP has no reliable server push on the stateless endpoint, so these
@@ -328,6 +377,8 @@ always redacted by the MCP policy:
 | `phantom://proxy/status` | Proxy status |
 | `phantom://intercept/queue` | Intercept options and held messages |
 | `phantom://bridge/inbox` | The calling agent's Bridge inbox (like `bridge_inbox`; reading delivers the waiting messages). Updated on every Bridge message, task, approval and conversation event |
+| `phantom://skills` | Enabled built-in and global skills, metadata only (`skills.read`) |
+| `phantom://skills/{skill_id}` | One built-in or global skill's core, wrapped as reference material |
 
 Errors use the REST error body as the JSON-RPC error message. Clients on
 the 2026-07-28 protocol can listen for `notifications/resources/updated`
@@ -358,7 +409,7 @@ the interface):
 - `allow_reveal_argument: true`: `flow_get`, `flow_body`, `flow_replay`,
   `repeater_tab_get`, `repeater_send`, `repeater_send_get`,
   `intercept_get_item`, `finding_get`, `scan_logs`, `payload_items_list`,
-  `payload_export`, `annotation_get` and `note_get` accept
+  `payload_export`, `annotation_get`, `note_get` and `file_read` accept
   `reveal_secrets: true` for one call. While it is false, that argument is
   refused with `permission_denied`. It is never silently ignored.
 
@@ -374,7 +425,8 @@ Redacted results: `flow_list`, `flow_get`, `flow_body`, `flow_replay`,
 `scan_logs`, `scan_cancel`, `payload_items_list`, `payload_export`,
 `annotation_get`, `annotation_set`, `annotation_batch` (notes), `note_list`,
 `note_get`, `note_create`, `note_update`, `note_backlinks`, `note_graph`
-(titles, bodies, labels), and every
+(titles, bodies, labels), every `file_*` tool (names, text, revision
+messages), and every
 resource. Detail results carry
 `redacted: true|false`. Stored data is never changed, and the REST API
 returns data as stored (the interface masks it on screen).

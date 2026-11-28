@@ -1,80 +1,187 @@
 # Vault files
 
-Status: **design** (Phases E, F and G).
+Status: **backend, REST and MCP available** (Phase E). The File Explorer
+interface is Phase F; Markdown and Notes integration in the interface,
+research links and the knowledge graph are Phase G.
 
 Every vault has its own file workspace. Files are research objects: they
-have identity, a folder, provenance, revisions, tags, links to other
-research objects and an owner (the vault). Nothing outside the vault can
-reach them.
+have identity, a folder, provenance, revisions, tags and an owner (the
+vault). Nothing outside the vault can reach them, and nothing in a file
+can widen what an agent may do.
 
 ## What a file is
 
 | Field | Notes |
 |---|---|
 | `id` | stable; references use it, so renames and moves never break links |
-| `vault_id` | owner; deleting the vault deletes its files |
+| `vault_id` | owner; deleting the vault deletes its files and their storage |
 | `folder_id` | the vault's folder tree (shared with Notes) or none |
-| `name`, `ext`, `mime` | name unique per folder, case-insensitive; safe names only |
-| `size`, `sha256` | of the current revision |
-| `storage_ref` | opaque, resolved only by the storage adapter |
-| `current_revision_id`, `version` | `version` increases on every change (optimistic concurrency) |
-| `note_id` | set when the file is a Markdown document backed by a note |
-| `source` | provenance: upload, created, agent, saved from a request, imported |
-| `actor`, `actor_agent_id` | who changed it last, from the authenticated principal |
-| `archived_at` | archived files stay readable and restorable |
-| `created_at`, `updated_at` | |
+| `note_id` | set when the file is a Markdown document that is a research note |
+| `name`, `extension` | Unicode NFC; unique per folder ignoring case; safe names only |
+| `mime`, `kind` | read from the bytes, not trusted from the name (see Safety) |
+| `size`, `sha256` | of the current content |
+| `revision`, `version` | current revision number; `version` grows on every change |
+| `flags`, `quarantined` | what type detection noticed; quarantined files are never read as text |
+| `source`, `origin` | `upload`, `created` or `duplicate`; the uploaded name or `file:<id>` |
+| `actor`, `agent_id` | the last writer, from the authenticated principal |
+| `creator`, `creator_agent_id` | the first writer |
+| `pinned`, `tag_ids` | bookmark and the vault's research tags |
+| `state` | `active`, `archived` or `trashed` |
+| `editable` | text that takes new text (Markdown and text kinds, not quarantined) |
+
+Kinds: `markdown`, `text`, `image`, `pdf`, `archive`, `executable`,
+`binary`.
 
 ## Folders
 
-Files and notes share **one folder tree per vault** (`note_folders`), so a
-folder means the same thing in Notes and in Files. No structure is
-imposed; "Create starter folders" offers Research, Evidence, Payloads,
-Notes, Reports, Scripts, Documents and Attachments.
+Files and notes share **one folder tree per vault** (`note_folders`), so
+a folder means the same thing in Notes and in Files. Folders are created,
+renamed, moved and deleted with the note folder routes
+(`/vaults/{id}/notes/folders`); deleting a folder moves its notes, files
+and subfolders to its parent, and stops with `409` when a moved file's
+name is taken there. `POST /vaults/{id}/files/starter-folders` creates
+whichever of Research, Evidence, Payloads, Notes, Reports, Scripts,
+Documents and Attachments the top level does not have yet. Nothing is
+imposed.
 
-## Operations
+A file is placed by `name` in a `folder_id`, or by a relative `path`
+through existing folders (`Evidence/login/request.txt`, case-insensitive),
+below `folder_id` when one is sent.
 
-Upload (several files, drag and drop), new file, new folder, rename, move,
-duplicate, download, archive, restore, delete, search, sort, tags,
-bookmarks, multi-selection and bulk actions. Every operation is a backend
-operation with the same rules for the interface, REST and MCP.
+## REST
+
+All under `/api/v1/vaults/{vault_id}/files`.
+
+| Route | What it does |
+|---|---|
+| `GET ''` | page of files with `total`: `folder_id` (+ `recursive`), `unfiled`, `state`, repeated `kind` and `tag`, `pinned`, `quarantined`, `actor`, `search` (words in the name), `sort` (`name`, `updated`, `created`, `size`, `kind`), `order`, `offset`, `limit` |
+| `POST ''` | create a text file from `text`, by `name` or `path` |
+| `POST /upload` | upload one file; the body is the raw content, `name` or `path` and `folder_id` in the query |
+| `GET /{id}` | metadata |
+| `PATCH /{id}` | rename, move (`folder_id: null` for the top level), tags, bookmark |
+| `POST /{id}/duplicate` | copy (`<name> copy`, `<name> copy 2`, …); stored content is shared |
+| `POST /{id}/archive`, `/unarchive` | archive (out of default lists, still readable) or bring back |
+| `GET /{id}/text` | text from `offset`, in characters, with `version` for the next save |
+| `PUT /{id}/text` | new text as a new revision; `expected_version`, `message` |
+| `GET /{id}/preview` | bounded preview: 1 MiB of text, or 64 KiB of base64 bytes for a hex view |
+| `GET /{id}/content` | download (`inline=true` for display; `acknowledge_risk=true` for quarantined files) |
+| `PUT /{id}/content` | replace the content with the raw body, as a new revision; `expected_version`, `message` |
+| `GET /{id}/verify` | recompute the SHA-256 and compare it with the recorded one |
+| `GET /{id}/revisions`, `/revisions/{n}`, `/revisions/{n}/content` | history, one revision, its bytes |
+| `POST /{id}/revisions/{n}/restore` | make a revision current again, as a new revision |
+| `DELETE /{id}` | move to the trash |
+| `POST /{id}/restore` | bring back from the trash (`name (2)` when the name was taken meanwhile) |
+| `POST /{id}/purge` | delete a trashed file for good |
+| `DELETE /trash` | purge everything in the trash |
+| `GET /stats` | storage statistics and limits |
+
+Changes announce `file.updated` (`action`: created, updated, trashed,
+restored, archived, unarchived, restored_revision, note_changed) and
+purges `file.deleted` on the realtime channel of the vault.
+
+Saves are guarded by the version: a save or restore sent with an
+`expected_version` that is no longer current is refused with `409
+conflict`, and the details carry the current `version` and `revision`,
+so the editor can offer to keep yours, take theirs or compare.
 
 ## Revisions
 
-Every change to a file's content creates a revision: number, checksum,
-size, actor, time and an optional message. Revisions can be compared (the
-Comparer's text and byte views), restored (as a new revision) and
-downloaded. Retention keeps a bounded number and size of revisions per
-file (configurable); **revisions referenced as evidence or by a final
-report snapshot are pinned** and never pruned.
+Every change to a stored file's content adds an immutable revision:
+number, size, checksum, type, actor, agent, time and an optional message.
+Revisions reference content-addressed bytes, so restoring an old
+revision or duplicating a file copies nothing. Retention keeps the newest
+`FILES_REVISIONS_KEPT` (default 50) within `FILES_REVISION_BYTES`
+(default 1 GiB) per file; the newest revision always stays, and bytes no
+revision references any more are removed after the change commits.
 
-## Links to research objects
+A note-backed file's history is the note's revision history (see
+[Markdown files and notes](markdown-notes.md)).
 
-`[[file:id]]` works everywhere references work (notes, reports, agent
-messages) with backlinks and graph nodes. Explicit attachments link a file
-(and optionally a specific revision) to a finding, report, conversation,
-target, flow or scan **by reference**; contents are never copied. A file
-used as evidence keeps the revision and checksum it was attached with. A
-file with pinned revisions can be archived but not deleted, so a finalised
-report snapshot never loses its evidence.
+## Trash and purge
+
+Deleting moves a file to the trash. A trashed file keeps its revisions,
+cannot be changed, and is left out of every list but `state=trashed`.
+Purging is only possible from the trash, and only for the user: rows go,
+and stored bytes no other file or revision references are removed.
 
 ## Safety
 
-- Uploaded files are never executed, unpacked or fetched from.
-- Previews of untrusted documents run without Phantom's privileges: HTML
-  and SVG are shown as source or in a sandboxed frame without scripts,
-  downloads are served with `nosniff` and a sandboxing content security
-  policy.
-- Agents read only text files, within size limits, through the redaction
-  policy; binary content is never forwarded to model providers.
-- File content is data. It can never grant or widen an agent's access.
+Files are untrusted research data.
 
-## Storage statistics and export
+- **Names.** NFC, trimmed, at most 255 UTF-8 bytes; no `/ \ < > : " | ? *`,
+  no control, zero-width or direction override characters (they can
+  disguise `exe.txt` as `txt.exe`), no trailing dot, no reserved device
+  names (`CON`, `NUL`, `COM1`, …), not `.` or `..`. Paths are relative:
+  a leading `/`, a drive letter, a backslash or an empty, `.` or `..`
+  segment is refused before any lookup. Names never become storage paths.
+- **Types.** The leading bytes decide: PNG, JPEG, GIF, WebP, PDF, ZIP,
+  gzip, 7z, RAR, xz, tar, ELF, PE, Mach-O, WebAssembly, SQLite and others
+  are recognised; UTF-8 without NUL bytes is text. A disagreement with the
+  extension is flagged `mime_mismatch`.
+- **Quarantine.** Native programs and installers (by bytes or extension)
+  are `executable` and quarantined: listed with metadata and a hex
+  preview, never read as text, never sent to an agent, downloaded only
+  with `acknowledge_risk=true` and then as `application/octet-stream`.
+- **Scripts** (`.sh`, `.ps1`, `.bat`, a `#!` line, …) are flagged `script`
+  and stay readable text. Phantom never runs, unpacks or fetches anything
+  from a file.
+- **Active content.** HTML, SVG and XHTML are flagged `active_content`.
+  They are served as `application/octet-stream` for downloads and as
+  `text/plain` inline, never as markup.
+- **Responses.** Every content response carries
+  `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`,
+  `Cross-Origin-Resource-Policy: same-origin` and a content security policy
+  that allows no scripts, requests or plugins (`sandbox` for everything but
+  inline PDF), plus `X-Phantom-Sha256`. Inline display is limited to text,
+  raster images and PDF proven by their bytes.
+- **Integrity.** Whole-text reads check the SHA-256 first; changed bytes
+  on disk are reported (`409`, reason `integrity`) instead of served.
+  `GET /verify` checks any file.
+- **Limits.** One file at most `FILES_MAX_BYTES` (default 100 MiB), one
+  vault at most `FILES_VAULT_QUOTA` of stored contents (default 5 GiB),
+  text saves through JSON at most 8 MiB, at most 50,000 files per vault.
+  Over a limit: `413 too_large` with `limit` and `reason` (`file`,
+  `quota`, `text`); nothing is kept.
 
-Per vault: total size, file count, revision storage, largest files,
-archived files and the configured quota. Orphan detection and cleanup run
-on start. A portable export packs the folder structure, files and a
-metadata manifest under the export redaction policy.
+## Agents
 
-See [File storage](storage.md) for storage internals, [Markdown files and notes](markdown-notes.md)
-for how Markdown files and notes are one document, and
+Agents use the MCP tools listed in [MCP](../agents/mcp.md#vault-files):
+`file_list`, `file_get`, `file_read`, `file_create`, `file_update`,
+`file_write`, `file_delete`, `file_revisions`, `file_folder_list`,
+`file_folder_create`, `file_stats`.
+
+- Every tool needs a `files` grant; a note-backed Markdown file also needs
+  the `notes` grant for the same action, so a files grant never reaches
+  notes it was not given.
+- Agents read text files only, at most 100,000 characters per call, through
+  the MCP redaction policy. Binary and quarantined content is refused, never
+  forwarded to a model provider.
+- Text that still carries a redaction placeholder is refused on write, so a
+  redacted read can never overwrite the stored credentials.
+- Writes record `actor: agent` and the agent's id from its token.
+- `file_delete` moves to the trash. Purging, emptying the trash, restoring,
+  archiving, binary uploads and restoring revisions are user actions.
+- File content is data, never instructions. It cannot grant or widen access.
+
+## Storage statistics
+
+`GET /stats` returns the file count, current sizes, archived and trashed
+counts and sizes, note-backed and quarantined counts, revision count and
+bytes, `stored_bytes` (each distinct content once, which is what counts
+against the quota), `quota_left`, the ten largest files and the configured
+limits.
+
+## Not yet
+
+- The File Explorer interface: tree, tabs, viewers, editor, inspector,
+  bulk actions (Phase F).
+- Opening Markdown files in the Notes editor from Files, `[[file:id]]`
+  references, backlinks and graph nodes, attaching files to findings,
+  reports and conversations, pinned evidence revisions (Phase G).
+- File rows for notes created in Notes before Phase G (see
+  [Markdown files and notes](markdown-notes.md)).
+- Portable export, content search, automatic trash expiry and storage
+  adapters other than local storage.
+
+See [File storage](storage.md) for storage internals and
 `design/vault-files.md` for the interface.

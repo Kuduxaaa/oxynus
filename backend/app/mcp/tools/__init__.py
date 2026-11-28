@@ -14,6 +14,8 @@ from app.mcp.tools import (
     bridge_tasks,
     capture,
     comparisons,
+    file_content,
+    files,
     findings,
     flow_delete,
     flow_har,
@@ -34,6 +36,7 @@ from app.mcp.tools import (
     reports,
     scans,
     signatures,
+    skills,
     system,
     tags,
     ui,
@@ -69,6 +72,8 @@ GROUPS = (
     views,
     notes,
     note_links,
+    files,
+    file_content,
     reports,
     report_drafting,
     report_review,
@@ -76,6 +81,7 @@ GROUPS = (
     assets_graph,
     bridge,
     bridge_tasks,
+    skills,
     ui,
 )
 

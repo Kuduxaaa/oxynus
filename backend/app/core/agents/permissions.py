@@ -4,7 +4,8 @@ What an agent may do: resources, actions and validated grant sets
 
 A grant set maps a resource to the actions allowed on it. Not every action
 applies to every resource (sensitive data can only be read, a vault's
-metadata is never "executed"); `APPLICABLE` lists what may be granted and
+metadata is never "executed", skills are only ever read: creating,
+editing, enabling and importing them are user actions); `APPLICABLE` lists what may be granted and
 `GrantSet.parse` refuses anything else, so a stored grant can never mean
 more than the matrix in the interface shows.
 """
@@ -33,6 +34,7 @@ class Resource(str, Enum):
     SENSITIVE       = 'sensitive'
     TESTING         = 'testing'
     BRIDGE          = 'bridge'
+    SKILLS          = 'skills'
 
 
 class Action(str, Enum):
@@ -63,6 +65,7 @@ APPLICABLE: Dict[Resource, Tuple[Action, ...]] = {
     Resource.SENSITIVE:       (Action.READ,),
     Resource.TESTING:         (*CRUD, Action.EXECUTE),
     Resource.BRIDGE:          (*CRUD, Action.EXECUTE),
+    Resource.SKILLS:          (Action.READ,),
 }
 
 

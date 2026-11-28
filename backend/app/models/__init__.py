@@ -27,6 +27,8 @@ from app.models.bridge_work import AgentApproval, AgentTask
 from app.models.bridge_events import AgentEvent, WorkspaceContextRecord
 from app.models.ai_provider import AiProvider, AiUsage
 from app.models.system_config import SystemConfig
+from app.models.vault_file import FileRevision, VaultFile, file_tags
+from app.models.skill import Skill, SkillUsage, SkillVaultSetting, SkillVersion
 
 __all__ = [
     'BaseModel',
@@ -104,5 +106,12 @@ __all__ = [
     'AiProvider',
     'AiUsage',
     'SystemConfig',
+    'VaultFile',
+    'FileRevision',
+    'file_tags',
     'WorkspaceContextRecord',
+    'Skill',
+    'SkillVersion',
+    'SkillVaultSetting',
+    'SkillUsage',
 ]

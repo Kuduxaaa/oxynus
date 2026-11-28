@@ -70,6 +70,7 @@ def settings(tmp_path: Path) -> Settings:
         PROXY_PORT      = free_port(),
         PROXY_CA_DIR    = tmp_path / 'ca',
         CONFIG_KEY_FILE = tmp_path / 'config.key',
+        FILES_DIR       = tmp_path / 'files',
     )
 
 

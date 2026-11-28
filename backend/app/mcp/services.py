@@ -13,6 +13,7 @@ from app.services.bridge import BridgeServices
 from app.services.assets import AssetServices
 from app.services.capture import RetentionService
 from app.services.comparer import ComparerService
+from app.services.files import FileServices
 from app.services.finding_service import FindingService
 from app.services.flow_delete_service import FlowDeleteService
 from app.services.har import HarExportService, HarImportService
@@ -26,6 +27,7 @@ from app.services.reports import ReportServices
 from app.services.scan_service import ScanService
 from app.services.setting_service import SettingService
 from app.services.signature_service import SignatureService
+from app.services.skills import SkillServices
 from app.services.target_service import TargetService
 from app.services.vault_service import VaultService
 from app.services.websocket import WsFrameService
@@ -197,6 +199,14 @@ class Services:
         return NoteServices(self.session, self.container.bus)
 
     @property
+    def files(self) -> FileServices:
+        """
+        Vault files, contents, revisions and storage.
+        """
+
+        return FileServices(self.session, self.container.bus, self.container.files)
+
+    @property
     def reports(self) -> ReportServices:
         """
         Reports, sections, review and renderings.
@@ -219,3 +229,11 @@ class Services:
         """
 
         return AssetServices(self.session, self.container.bus)
+
+    @property
+    def skills(self) -> SkillServices:
+        """
+        The skill registry: library, versions, transfer and disclosure.
+        """
+
+        return SkillServices(self.session, self.container.bus)

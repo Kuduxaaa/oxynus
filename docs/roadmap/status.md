@@ -213,6 +213,32 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   reduced to tokens, providers, connections, the MCP switch, privacy
   policies and external submission. Old `?section=` addresses redirect.
   See `docs/agents/permissions.md`.
+- **Vault files, backend** (Phase E, migration `50be3d049ba1`): per-vault
+  file workspace over REST (`/vaults/{id}/files`) and 11 MCP tools;
+  streamed, bounded uploads into content-addressed per-vault storage
+  (SHA-256, atomic placement, private permissions, start-up sweep of
+  incomplete and orphaned contents); safe NFC names and relative paths;
+  type read from the bytes with `mime_mismatch`, `script`,
+  `active_content` flags and quarantine of executables; downloads with
+  `nosniff`, sandbox CSP and opaque types for active content; revisions
+  with bounded retention and restore without copying; optimistic
+  concurrency with `expected_version`; trash, restore and user-only
+  purge; storage statistics, quota and starter folders. Markdown files
+  of at most 1 MiB are research notes (one document, the note body is
+  the content). The File Explorer interface is Phase F. See
+  `docs/files/index.md`.
+- **Skills Engine, backend** (phase 1, migration `ce9c93cf6e6c`): one
+  registry for built-in, global and vault skills with immutable versions,
+  diff and restore, shadowing by scope, switches per vault, `SKILL.md`
+  validation, import and export, instruction scanning that refuses the
+  worst cases, dependency, capability and grant checks, and references
+  resolved through the reader's grants. REST `/skills` and
+  `/vaults/{id}/skills`; read-only MCP `skill_list`, `skill_get`,
+  `skill_suggest` and `phantom://skills`; new grant `skills.read`.
+  Progressive disclosure under per-call and per-conversation token
+  budgets, wrapped as reference material, with usage recorded per
+  conversation. Built-in: authorization and scope validation, finding
+  validation, severity assessment. See `docs/design/skills-engine.md`.
 - Docker Compose deployment, loopback-only by default.
 
 ---
@@ -302,6 +328,8 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 - [ ] Research Object Model: provenance-linked assets, traffic, tests,
       evidence and findings (`docs/architecture.md`)
 - [ ] Notes interface (backend available: `docs/guides/notes.md`)
+- [ ] Skills page, composer skill picker and in-use chips (backend
+      available: `docs/skills/index.md`); the remaining built-in skills
 - [ ] Workflows: chain engines and modules into reusable pipelines
 - [ ] Reporting interface (backend available: `docs/guides/reports.md`); platform formats and DOCX
 - [ ] Bug bounty platform integration (scope import, report submission)

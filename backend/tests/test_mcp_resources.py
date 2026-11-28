@@ -24,13 +24,14 @@ from tests.test_mcp_redaction import JWT, QUERY_TOKEN, capture, leaks
 from tests.test_proxy_intercept import EchoServer, echo, pool  # noqa: F401
 
 
-RESOURCES = {'phantom://vaults', 'phantom://proxy/status', 'phantom://intercept/queue', 'phantom://bridge/inbox'}
+RESOURCES = {'phantom://vaults', 'phantom://proxy/status', 'phantom://intercept/queue', 'phantom://bridge/inbox', 'phantom://skills'}
 
 TEMPLATES = {
     'phantom://vault/{vault_id}',
     'phantom://vault/{vault_id}/flows/recent',
     'phantom://vault/{vault_id}/findings',
     'phantom://vault/{vault_id}/scan/{scan_id}',
+    'phantom://skills/{skill_id}',
 }
 
 

@@ -3,7 +3,8 @@ Runtime container.
 
 Holds the long-lived components of a running workstation (event bus, scan
 runner, proxy runtime, Intruder executor, Repeater sends in flight,
-engine registry, agent runtime, Agent Bridge, model provider turns) and manages their lifecycle. One container is created
+engine registry, agent runtime, Agent Bridge, model provider turns, vault
+file storage) and manages their lifecycle. One container is created
 per application instance, which keeps tests isolated and avoids
 module-level singletons.
 """
@@ -19,12 +20,14 @@ from app.engines import engine_registry
 from app.engines.registry import EngineRegistry
 from app.runtime.agents import AgentRuntime
 from app.runtime.bridge import BridgeRuntime
+from app.runtime.files import FilesRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.providers import ProviderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
 from app.runtime.scan_runner import ScanRunner
 from app.services.signature_service import SignatureService
+from app.services.skills import sync_builtin_skills
 from app.utils.logger import logger
 
 
@@ -45,6 +48,7 @@ class Container:
         agents: Token pepper, MCP authentication mode, open agent streams.
         bridge: Agent Bridge recovery, sweeps and in-memory state.
         providers: Model provider turns, egress ports, the tool registry.
+        files: Vault file storage, limits and housekeeping.
     """
 
     settings:        Settings
@@ -58,6 +62,7 @@ class Container:
     agents:          AgentRuntime
     bridge:          BridgeRuntime
     providers:       ProviderRuntime
+    files:           FilesRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -118,11 +123,12 @@ class Container:
             agents          = agents,
             bridge          = bridge,
             providers       = ProviderRuntime(session_factory, bus, agents, bridge, settings),
+            files           = FilesRuntime(settings, session_factory, bus),
         )
 
     async def start(self) -> None:
         """
-        Sync built-in signatures and start background components.
+        Sync built-in signatures and skills and start background components.
         """
 
         if self.settings.TEMPLATES_DIR.is_dir():
@@ -131,6 +137,8 @@ class Container:
 
             logger.info('Synced %d built-in signatures', count)
 
+        await sync_builtin_skills(self.session_factory, self.bus)
+        await self.files.start()
         await self.runner.start()
         await self.proxy.open()
         await self.intruder.recover()
@@ -148,3 +156,4 @@ class Container:
         await self.intruder.close()
         await self.proxy.close()
         await self.runner.stop()
+        await self.files.stop()

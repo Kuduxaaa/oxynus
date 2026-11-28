@@ -22,6 +22,7 @@ from mcp.server.subscriptions import InMemorySubscriptionBus, ResourceUpdated, S
 from app.core.events import Event, EventBus, Subscription
 from app.mcp.resources.bridge import BRIDGE_INBOX
 from app.mcp.resources.catalog import INTERCEPT_QUEUE, PROXY_STATUS, VAULT, VAULT_FINDINGS, VAULT_FLOWS, VAULT_SCAN, VAULTS
+from app.mcp.resources.skills import SKILL, SKILLS
 
 
 COALESCE_SECONDS = 0.2
@@ -111,6 +112,10 @@ def resource_uris(event: Event) -> Set[str]:
 
     if kind.startswith('intercept.'):
         uris.add(INTERCEPT_QUEUE)
+
+    if kind.startswith('skill.') and event.data.get('vault_id') is None:
+        uris.add(SKILLS)
+        uris.add(SKILL.format(skill_id=event.data.get('id')))
 
     if kind in BRIDGE_EVENTS:
         uris.add(BRIDGE_INBOX)

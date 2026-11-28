@@ -21,7 +21,7 @@ granted; anything else is refused with `invalid_value`.
 | `vault_meta` | vaults (create, change, delete), scope, targets, scans (read), workstation status | read create update delete |
 | `http_evidence` | proxy history, bodies, WebSocket frames, held intercept messages, Repeater send results, HAR; `delete` deletes, clears and prunes history | read create update delete export |
 | `notes` | research notes, folders, links, templates | read create update delete export |
-| `files` | vault files (Phase E; no tools yet) | read create update delete export |
+| `files` | vault files: metadata, text contents, revisions, folders, storage statistics; `delete` moves to the trash; a Markdown file that is a note also needs the matching `notes` action ([Vault files](../files/index.md)) | read create update delete export |
 | `findings` | findings and their evidence | read create update delete export |
 | `payloads` | the vault's payload collections, and reading the global library | read create update delete export |
 | `payloads_global` | changing global payload collections (shared by every vault) | read create update delete export |
@@ -30,6 +30,7 @@ granted; anything else is refused with `invalid_value`.
 | `sensitive` | unmasked values, where the user's redaction policy allows reveal | read |
 | `testing` | replay, Repeater send, intercept decisions, proxy start/stop, scans, Intruder, signatures, proxy and intercept settings | read create update delete execute |
 | `bridge` | conversations, messages, tasks, approvals, events, workspace context (Bridge API and MCP inbox tools; nothing uses `delete` yet); `execute` lets an agent open, highlight, select and navigate in your window ([Interface control](ui-control.md)) | read create update delete execute |
+| `skills` | reading the skill library, suggestions and skill content ([Skills](../skills/index.md)); creating, editing, enabling and importing skills are user actions, so nothing else can be granted | read |
 
 AI access is **global**: tokens created in Settings → AI & Agents reach
 every vault, including vaults created later, and model providers work in
@@ -45,7 +46,7 @@ match no preset as Custom.
 
 | Preset | Grants |
 |---|---|
-| **Read only** (default) | `read` on `vault_meta`, `http_evidence`, `notes`, `files`, `findings`, `payloads`, `reports`, `workspace`; `bridge` read and create. Nothing on `sensitive`, `testing`, `payloads_global`; no export, no delete. |
+| **Read only** (default) | `read` on `vault_meta`, `http_evidence`, `notes`, `files`, `findings`, `payloads`, `reports`, `workspace`, `skills`; `bridge` read and create. Nothing on `sensitive`, `testing`, `payloads_global`; no export, no delete. |
 | **Research assistant** | Read only, plus read, create, update on `notes`, `files`, `findings`, `payloads`, `workspace`, `bridge`, and `bridge.execute` (control the interface). No testing, no deletes, no exports, no secrets. |
 | **Report drafting** | Read only, plus read, create, update on `reports`, `notes`, `bridge`; read and update on `findings` (triage). No testing, no deletes, no exports, no secrets. |
 | **Full access** (`full_access`; the former key `full_research` is still accepted) | Literally every grantable action on every resource: `testing.execute`, `sensitive.read`, `payloads_global`, every delete and export, creating, changing (scope included) and deleting vaults, deleting, clearing and pruning history, finalising, reopening and exporting reports, `bridge.execute`. Only the hard rules below stay refused. |
@@ -95,6 +96,7 @@ Requirement of every capability (generated from the registry):
 | `http_evidence.create` / `delete` / `export` | `flow_import_har`; `flow_clear`, `flow_delete`, `flow_prune_apply` (all destructive); `flow_export_har` |
 | `findings.*` | `finding_list`, `finding_get`, `phantom://vault/{vault_id}/findings` (read); `finding_create`; `finding_update`; `finding_delete` |
 | `notes.*` | `note_list`, `note_get`, `note_backlinks`, `note_graph`, `note_folder_list`, `note_templates` (read); `note_create`; `note_update` |
+| `files.*` | read: `file_list`, `file_get`, `file_read`, `file_revisions`, `file_folder_list`, `file_stats`; create: `file_create`, `file_folder_create`; update: `file_update`, `file_write`; delete: `file_delete` (to the trash). Note-backed Markdown files also need `notes.read` / `create` / `update` for reading, creating, writing and trashing them. |
 | `payloads.*` | read: `payload_collection_list`, `payload_collection_get`, `payload_categories`, `payload_items_list`, `payload_import_preview`; create: `payload_collection_create`, `payload_collection_duplicate`, `payload_items_append`, `payload_import`; update: `payload_collection_update`, `payload_collection_archive`, `payload_items_update`, `payload_items_normalize`; delete: `payload_collection_delete`, `payload_items_delete`; export: `payload_export` |
 | `reports.*` | read: `report_templates`, `report_list`, `report_get`, `report_validate`, `report_render`; create: `report_create`, `report_section_add`, `report_comment_add`; update: `report_section_update`, `report_status` (submit, finalise, reopen); export: `report_export` (keeping secrets in the file also needs `sensitive.read` and an export policy that allows it) |
 | `workspace.*` | read: `tag_list`, `annotation_get`, `view_list`, `repeater_tab_list`, `repeater_tab_get`, `comparison_list`, `comparison_get`, `asset_list`, `asset_search`, `asset_get`, `asset_graph`, `asset_import_preview`; create: `tag_create`, `view_create`, `repeater_tab_create`, `comparison_create`, `asset_create`; update: `tag_update`, `annotation_set`, `annotation_batch`, `view_update`, `repeater_tab_update`, `asset_sync`; delete: `tag_delete`, `view_delete` |
@@ -124,7 +126,9 @@ user-only routes whatever the grants (also listed by
 - turning the MCP server on or off;
 - changing the privacy policies: the MCP and export redaction policies,
   the Intruder agent policy and the history retention policy;
-- submitting anything to an external program or platform.
+- submitting anything to an external program or platform;
+- creating, changing, enabling, disabling, importing or deleting skills
+  (agents only read them, and a skill never grants anything).
 
 Since the AI & Agents redesign these are **grants, not hard rules**:
 changing a vault's scope (`vault_meta.update`), creating and deleting

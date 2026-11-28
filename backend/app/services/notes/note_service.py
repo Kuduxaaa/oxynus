@@ -196,6 +196,7 @@ class NoteService(NoteContent):
 
         await self.write(note, payload.title or note.title, body, actor, now)
         await self.session.flush()
+        await self.follow_files(note)
         await self.commit()
         await self.changed('updated', note)
 
@@ -214,6 +215,7 @@ class NoteService(NoteContent):
         note.updated_at = now
 
         await self.session.flush()
+        await self.follow_files(note)
         await self.commit()
         await self.changed('archived' if archived else 'restored', note)
 
@@ -221,13 +223,16 @@ class NoteService(NoteContent):
 
     async def delete(self, vault_id: int, note_id: int) -> None:
         """
-        Delete a note with its revisions, references and tag links. Notes
-        that reference it keep the reference, read as missing.
+        Delete a note with its revisions, references and tag links, and
+        the file it backs. Notes that reference it keep the reference,
+        read as missing.
         """
 
         note = await self.owned(vault_id, note_id)
+        files = await self.backed_files(note.id)
 
         await self.notes.delete(note)
         await self.commit()
 
         await self.announce(DELETED_EVENT, {'id': note_id, 'vault_id': vault_id}, vault_id=vault_id)
+        await self.files_gone(vault_id, files)

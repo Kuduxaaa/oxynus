@@ -1,7 +1,9 @@
 # Design: Skills Engine
 
-Status: **design, for the owner's review**. Implementation follows the
-Agent Bridge (Phases A and B are in place; C and D are being built).
+Status: **phase 1 in place** (backend registry, data, REST, read-only
+MCP, the built-in seed and three built-in skills). Phase 2 is the
+interface: the Skills page, the composer picker and the chips of skills in
+use. See [Phase 1 as built](#phase-1-as-built).
 
 ## Why
 
@@ -170,6 +172,60 @@ restore, vault isolation, permission checks (a skill never widens access),
 context selection and token budgets, untrusted content and instruction
 scanning, import and export round trips, reference resolution, provider
 and MCP contracts, and the GUI, REST and MCP parity.
+
+## Phase 1 as built
+
+- **Data.** `skills` (id per scope, `scope_key` = `builtin`, `global` or
+  `vault:<id>`, the current version number, the user's switch),
+  `skill_versions` (immutable; front matter as validated, core and
+  sections, scanner flags, checksum, author, `restored_from`),
+  `skill_vault_settings` (a library skill switched for one vault) and
+  `skill_usage` (conversation, skill, version, part, tokens). Migration
+  `ce9c93cf6e6c`.
+- **Shadowing.** The same id may exist in several scopes; a vault's view
+  shows its own skill first, then a global one, then the built-in one.
+  Copying a built-in skill is how it is customised.
+- **Versions.** Saving unchanged content adds no version. A save without a
+  version raises the patch number; a stated version must be greater than
+  the current one. Restore copies an old version forward with the patch
+  number raised. Removing or rewording a check without a new major
+  version is a warning.
+- **Validation** refuses unknown keys (no scripts, tools or installers),
+  ungrantable `requires_grants`, unknown modules and object kinds, YAML
+  anchors, active markup (script tags, frames, event handlers,
+  `javascript:` addresses), link schemes other than http, https and
+  mailto, malformed references and anything over the limits. Unknown
+  capabilities, executable-looking code blocks, unmet dependencies and
+  references that do not resolve are warnings.
+- **Scanning** flags instructions that try to override the agent's
+  rules, skip approvals, widen scope, reveal secrets or instructions,
+  send data elsewhere, hide things from the user, turn off safeguards or
+  grant access. Critical flags refuse a save or import; warnings are kept
+  on the version. Advice that keeps a rule ("never skip approvals") is
+  not flagged.
+- **Disclosure.** Metadata, the core (summary, checklist, core
+  instructions, the names of the sections) or one section, cut at a
+  paragraph to a budget: 2,500 tokens by default, at most 8,000 per call
+  and 24,000 per conversation (estimated as four characters per token).
+  Text is wrapped between markers content cannot close, with a notice
+  that it is reference material, not policy.
+- **Suggestions** rank enabled skills by `applies_to` only: module (+3),
+  object kind (+4), object state (+6, preselects), technology (+2); topic
+  words only break ties and requirements met add one.
+- **Built-in collection.** `backend/app/skills/builtin/*.md`, synced at
+  startup: new file, new skill; changed file, new version; the user's
+  switch is kept; a removed file removes its skill. A file that fails
+  validation, or a database without the tables, is logged and skipped.
+- **Permissions.** New grant resource `skills` with `read` only, in every
+  preset. Changes are user actions: refused inside agent calls and on
+  requests that carry agent transport headers.
+
+Remaining built-in skills (follow-ups): research methodology and
+engagement types, defensive application security, threat modeling,
+secure code review, asset classification and ownership confidence,
+evidence collection and integrity, duplicate review, remediation
+guidance, regression verification, research documentation and memory,
+professional reporting.
 
 ## Related
 

@@ -69,6 +69,13 @@ class Settings(BaseSettings):
         BRIDGE_APPROVAL_MINUTES: Default lifetime of an approval request.
         BRIDGE_EVENT_RETENTION: Newest Bridge events kept.
         BRIDGE_EVENT_MAX_DAYS: Bridge events older than this are deleted.
+        FILES_DIR: Root of the managed vault file storage (env
+            PHANTOM_FILES_DIR); one private directory per vault.
+        FILES_MAX_BYTES: Largest file one upload or save may store.
+        FILES_VAULT_QUOTA: Bytes of file contents one vault may keep.
+        FILES_REVISIONS_KEPT: Newest revisions kept per file.
+        FILES_REVISION_BYTES: Bytes the revisions of one file may keep;
+            the newest revision is always kept.
     """
 
     model_config = SettingsConfigDict(
@@ -123,6 +130,12 @@ class Settings(BaseSettings):
     BRIDGE_APPROVAL_MINUTES: int = Field(default=30, ge=1, le=1440)
     BRIDGE_EVENT_RETENTION: int = Field(default=50_000, ge=100, le=5_000_000)
     BRIDGE_EVENT_MAX_DAYS: int = Field(default=30, ge=1, le=3650)
+
+    FILES_DIR: Path = Field(default=Path.home() / '.phantom' / 'files', validation_alias=AliasChoices('PHANTOM_FILES_DIR', 'FILES_DIR'))
+    FILES_MAX_BYTES: int = Field(default=100 * 1_048_576, ge=1)
+    FILES_VAULT_QUOTA: int = Field(default=5 * 1_073_741_824, ge=1)
+    FILES_REVISIONS_KEPT: int = Field(default=50, ge=1, le=10_000)
+    FILES_REVISION_BYTES: int = Field(default=1_073_741_824, ge=1)
 
 
 settings = Settings()

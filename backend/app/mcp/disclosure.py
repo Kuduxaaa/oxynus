@@ -3,10 +3,10 @@ What an agent may see of captured data.
 
 Every MCP result that can carry captured data (flows and their bodies,
 held intercept messages, findings, scans and their logs, replay results,
-payload items, annotation notes, research notes, reports) goes through a
-`Disclosure`. It applies the MCP redaction policy that the user sets in
-the interface; agents can read that policy's effect but have no tool that
-changes it.
+payload items, annotation notes, research notes, reports, vault files)
+goes through a `Disclosure`. It applies the MCP redaction policy that the
+user sets in the interface; agents can read that policy's effect but have
+no tool that changes it.
 
 Tools that return captured data in detail accept `reveal_secrets`. It is
 honoured only when the user allowed the argument and the token holds
@@ -32,6 +32,7 @@ from app.core.redaction import (
     redact_log,
     redact_scan,
 )
+from app.core.files.redaction import redact_file_record
 from app.core.notes.redaction import redact_note_record
 from app.core.reports.redaction import redact_report_record
 from app.core.payloads import redact_items
@@ -195,3 +196,12 @@ class Disclosure:
         """
 
         return as_record(record) if self.reveal else redact_report_record(record)
+
+    def files(self, record: Any) -> Any:
+        """
+        Vault files, text reads and revisions: text content, names and
+        revision messages go through the text redactor, since files are
+        untrusted research data that can carry credentials.
+        """
+
+        return as_record(record) if self.reveal else redact_file_record(record)

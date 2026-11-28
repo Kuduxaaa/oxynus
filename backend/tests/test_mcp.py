@@ -58,12 +58,15 @@ EXPECTED_TOOLS = {
     'view_list', 'view_create', 'view_update', 'view_delete',
     'note_list', 'note_get', 'note_create', 'note_update', 'note_backlinks', 'note_graph',
     'note_folder_list', 'note_templates',
+    'file_list', 'file_get', 'file_create', 'file_update', 'file_delete', 'file_read', 'file_write', 'file_revisions',
+    'file_folder_list', 'file_folder_create', 'file_stats',
     'report_templates', 'report_list', 'report_get', 'report_create', 'report_section_add', 'report_section_update',
     'report_comment_add', 'report_validate', 'report_render', 'report_status', 'report_export',
     'comparison_list', 'comparison_get', 'comparison_create',
     'asset_list', 'asset_search', 'asset_get', 'asset_create', 'asset_graph', 'asset_sync', 'asset_import_preview',
     'bridge_inbox', 'bridge_reply', 'task_claim', 'task_update', 'workspace_context_get',
     'ui_open', 'ui_highlight', 'ui_select', 'ui_navigate',
+    'skill_list', 'skill_get', 'skill_suggest',
 }
 
 

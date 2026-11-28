@@ -72,6 +72,14 @@ class InvalidValueError(PhantomError):
     code = 'invalid_value'
 
 
+class PayloadTooLargeError(InvalidValueError):
+    """
+    Raised when content is larger than a size limit or quota allows.
+    """
+
+    code = 'too_large'
+
+
 class InvalidStateError(PhantomError):
     """
     Raised when a lifecycle transition is not allowed.
