@@ -15,6 +15,7 @@ const shell: ShellMessages = {
     findings:   'Находки',
     signatures: 'Сигнатуры',
     skills:     'Навыки',
+    files:      'Файлы',
     payloads:   'Полезные нагрузки',
     notes:      'Заметки',
     reports:    'Отчёты',

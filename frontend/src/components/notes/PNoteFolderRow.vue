@@ -6,6 +6,7 @@
  * renames, or deletes with an in-place confirmation (notes move up);
  * the same actions, and showing its notes, are on its right-click menu
  * (also Shift+F10 on the folder). F2 renames, Delete asks to delete.
+ * Files reuses it with its own "show" label and count.
  */
 
 import { nextTick, ref } from 'vue'
@@ -15,12 +16,17 @@ import { onMenuKey } from '@/utils/menuKey'
 import type { FolderNode } from '@/utils/notes/folders'
 
 interface Props {
-  node:      FolderNode
-  active:    boolean
-  collapsed: boolean
+  node:       FolderNode
+  active:     boolean
+  collapsed:  boolean
+  showLabel?: string
+  count?:     number | null
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  showLabel: 'Show its notes',
+  count:     undefined,
+})
 
 const emit = defineEmits<{
   select:    []
@@ -115,7 +121,7 @@ function onDrop(event: DragEvent): void {
         >
           <PIcon name="layers" :size="13" />
           <span>{{ node.folder.name }}</span>
-          <em>{{ node.folder.note_count || '' }}</em>
+          <em>{{ (count === undefined ? node.folder.note_count : count) || '' }}</em>
         </button>
 
         <template v-if="!editing">
@@ -134,7 +140,7 @@ function onDrop(event: DragEvent): void {
 
     <ContextMenuContent class="w-52" @close-auto-focus="settleFocus">
       <ContextMenuLabel class="p-folder-row__menu-label">{{ node.folder.name }}</ContextMenuLabel>
-      <ContextMenuItem @select="emit('select')"><PIcon name="note" :size="14" /> Show its notes</ContextMenuItem>
+      <ContextMenuItem @select="emit('select')"><PIcon name="note" :size="14" /> {{ showLabel }}</ContextMenuItem>
       <ContextMenuItem @select="startRename"><PIcon name="decoder" :size="14" /> Rename <ContextMenuShortcut>F2</ContextMenuShortcut></ContextMenuItem>
       <ContextMenuItem @select="emit('subfolder')"><PIcon name="plus" :size="14" /> New subfolder</ContextMenuItem>
       <ContextMenuSeparator class="bg-hair" />

@@ -197,6 +197,7 @@ export type ViewKey =
   | 'scans'
   | 'signatures'
   | 'skills'
+  | 'files'
   | 'payloads'
   | 'proxy'
   | 'workflows'

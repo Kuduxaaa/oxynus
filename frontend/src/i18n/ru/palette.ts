@@ -28,6 +28,7 @@ const palette: PaletteMessages = {
     scans:      'Открыть сканирования',
     signatures: 'Открыть сигнатуры',
     skills:     'Открыть навыки',
+    files:      'Открыть файлы',
     payloads:   'Открыть полезные нагрузки',
     notes:      'Открыть заметки',
     reports:    'Открыть отчёты',

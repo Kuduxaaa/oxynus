@@ -35,9 +35,14 @@ RESOURCES_TS = FRONTEND_SRC / 'api' / 'resources.ts'
 GROUP = re.compile(r'export const (\w+) = \{(.*?)\n\}', re.DOTALL)
 
 FUNCTION = re.compile(
-    r'(\w+):\s*\([^)]*\)\s*=>\s*http\.(get|post|put|patch|delete)(?:<[^>(]*>)?\(\s*([\'`])([^\'`]+)\3',
+    r'(\w+):\s*\([^)]*\)\s*=>\s*http\.(get|post|put|patch|delete|upload)(?:<[^>(]*>)?\(\s*([\'`])([^\'`]+)\3',
     re.DOTALL,
 )
+
+UPLOAD_METHOD = 'POST'
+"""
+`http.upload` sends a raw body with POST unless a call passes another method.
+"""
 
 API_BASE_URL = re.compile(r'\$\{API_BASE\}(/[^`\s\x22\x27]*)')
 
@@ -192,7 +197,7 @@ def gui_calls() -> Dict[str, str]:
 
     for group, body in GROUP.findall(RESOURCES_TS.read_text(encoding='utf-8')):
         for function, method, _quote, path in FUNCTION.findall(body):
-            calls[f'{group}.{function}'] = shape(f'{method.upper()} {path}')
+            calls[f'{group}.{function}'] = shape(f'{UPLOAD_METHOD if method == "upload" else method.upper()} {path}')
 
     for source in sorted([*FRONTEND_SRC.rglob('*.ts'), *FRONTEND_SRC.rglob('*.vue')]):
         if '__tests__' in source.parts:

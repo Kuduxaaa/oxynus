@@ -33,6 +33,7 @@ export const PRIMARY: NavItem[] = [
   item('skills',     'skill',     'shell.nav.skills',     '/skills',     'G K'),
   item('payloads',   'payload',   'shell.nav.payloads',   '/payloads',   'G L'),
   item('notes',      'note',      'shell.nav.notes',      '/notes',      'G N'),
+  item('files',      'folder',    'shell.nav.files',      '/files',      'G E'),
   item('reports',    'report',    'shell.nav.reports',    '/reports',    'G R'),
   item('agent',      'agent',     'shell.nav.agent',      '/agent',      'G A'),
 ]

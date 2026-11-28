@@ -231,7 +231,10 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   concurrency with `expected_version`; trash, restore and user-only
   purge; storage statistics, quota and starter folders. Markdown files
   of at most 1 MiB are research notes (one document, the note body is
-  the content). The File Explorer interface is Phase F. See
+  the content). The Files page (Phase F): places, the folder tree shared
+  with Notes, list or grid, multi-select, drag to move, drop to upload,
+  text edited in place with version checks, image, PDF and hex viewers,
+  inspector with checksum verify and revisions. See
   `docs/files/index.md`.
 - **Skills Engine, backend** (phase 1, migration `ce9c93cf6e6c`): one
   registry for built-in, global and vault skills with immutable versions,

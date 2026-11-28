@@ -83,6 +83,7 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-scans', group: 'Navigate', label: t('palette.go.scans'), kbd: 'G S', icon: 'scan', run: nav('/scans') },
       { id: 'go-sigs', group: 'Navigate', label: t('palette.go.signatures'), kbd: 'G I', icon: 'signature', run: nav('/signatures') },
       { id: 'go-skills', group: 'Navigate', label: t('palette.go.skills'), kbd: 'G K', icon: 'skill', run: nav('/skills') },
+      { id: 'go-files', group: 'Navigate', label: t('palette.go.files'), kbd: 'G E', icon: 'folder', run: nav('/files') },
       { id: 'go-decoder', group: 'Navigate', label: t('palette.go.decoder'), sub: t('palette.go.decoderSub'), icon: 'decoder', run: openDecoder },
       { id: 'go-payloads', group: 'Navigate', label: t('palette.go.payloads'), kbd: 'G L', icon: 'payload', run: nav('/payloads') },
       { id: 'go-notes', group: 'Navigate', label: t('palette.go.notes'), kbd: 'G N', icon: 'note', run: nav('/notes') },

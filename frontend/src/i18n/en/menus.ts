@@ -137,6 +137,22 @@ const menus = {
     copy:      'Copy signature id',
   },
 
+  file: {
+    openInNotes: 'Open in Notes',
+    rename:      'Rename',
+    pin:         'Pin',
+    unpin:       'Unpin',
+    duplicate:   'Duplicate',
+    download:    'Download',
+    copyId:      'Copy file id',
+    copyHash:    'Copy SHA-256',
+    archive:     'Archive',
+    unarchive:   'Unarchive',
+    trash:       'Move to trash',
+    restore:     'Restore',
+    purge:       'Delete for good',
+  },
+
   skill: {
     customize:   'Customize (copy to my library)',
     copyToVault: 'Copy to this vault',

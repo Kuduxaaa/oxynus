@@ -16,6 +16,7 @@ import palette from './palette'
 import settings from './settings'
 import shell from './shell'
 import skills from './skills'
+import files from './files'
 import time from './time'
 import welcome from './welcome'
 
@@ -29,6 +30,7 @@ const en = {
   settings,
   shell,
   skills,
+  files,
   time,
   welcome,
 }

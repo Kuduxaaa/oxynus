@@ -33,6 +33,7 @@ import type {
   Skill, SkillCategory, SkillDiff, SkillPage, SkillQuery, SkillScope, SkillSuggestContext, SkillSuggestion, SkillUsage, SkillValidation,
   SkillVersion, SkillVersionSummary,
 } from './skillTypes'
+import type { FileCreate, FilePage, FilePreview, FileQuery, FileRevision, FileStats, FileText, FileUpdate, FileVerify, VaultFile } from './fileTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
 import type {
   Annotation, AnnotationBatchInput, AnnotationBatchResult, AnnotationInput, AnnotationKind, SavedView,
@@ -428,4 +429,35 @@ export const vaultSkillsApi = {
     http.post<{ items: SkillSuggestion[] }>(`/vaults/${vaultId}/skills/suggest`, context),
   usage: (vaultId: number, conversationId: number) =>
     http.get<SkillUsage[]>(`/vaults/${vaultId}/skills/usage`, { conversation_id: conversationId }),
+}
+
+/**
+ * A vault's files: listing and search, create and upload, rename, move,
+ * bookmark and tags, text and previews, revisions, archive, trash and
+ * storage statistics. Folders are the note folders (`notesApi`).
+ */
+export const filesApi = {
+  list: (vaultId: number, query: FileQuery = {}) => http.get<FilePage>(`/vaults/${vaultId}/files`, { ...query }),
+  get: (vaultId: number, id: number) => http.get<VaultFile>(`/vaults/${vaultId}/files/${id}`),
+  create: (vaultId: number, input: FileCreate) => http.post<VaultFile>(`/vaults/${vaultId}/files`, input),
+  upload: (vaultId: number, file: Blob, name: string, folderId: number | null) =>
+    http.upload<VaultFile>(`/vaults/${vaultId}/files/upload`, file, { name, folder_id: folderId }),
+  update: (vaultId: number, id: number, input: FileUpdate) => http.patch<VaultFile>(`/vaults/${vaultId}/files/${id}`, input),
+  duplicate: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/duplicate`, {}),
+  archive: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/archive`),
+  unarchive: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/unarchive`),
+  text: (vaultId: number, id: number) => http.get<FileText>(`/vaults/${vaultId}/files/${id}/text`),
+  saveText: (vaultId: number, id: number, text: string, expectedVersion: number) =>
+    http.put<VaultFile>(`/vaults/${vaultId}/files/${id}/text`, { text, expected_version: expectedVersion }),
+  preview: (vaultId: number, id: number) => http.get<FilePreview>(`/vaults/${vaultId}/files/${id}/preview`),
+  verify: (vaultId: number, id: number) => http.get<FileVerify>(`/vaults/${vaultId}/files/${id}/verify`),
+  revisions: (vaultId: number, id: number) => http.get<FileRevision[]>(`/vaults/${vaultId}/files/${id}/revisions`),
+  restoreRevision: (vaultId: number, id: number, number: number) =>
+    http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/revisions/${number}/restore`),
+  trash: (vaultId: number, id: number) => http.delete<VaultFile>(`/vaults/${vaultId}/files/${id}`),
+  restore: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/restore`),
+  purge: (vaultId: number, id: number) => http.post<void>(`/vaults/${vaultId}/files/${id}/purge`),
+  emptyTrash: (vaultId: number) => http.delete(`/vaults/${vaultId}/files/trash`),
+  stats: (vaultId: number) => http.get<FileStats>(`/vaults/${vaultId}/files/stats`),
+  starterFolders: (vaultId: number) => http.post(`/vaults/${vaultId}/files/starter-folders`),
 }

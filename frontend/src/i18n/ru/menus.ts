@@ -138,6 +138,22 @@ const menus: MenusMessages = {
     copy:      'Копировать id сигнатуры',
   },
 
+  file: {
+    openInNotes: 'Открыть в заметках',
+    rename:      'Переименовать',
+    pin:         'Закрепить',
+    unpin:       'Открепить',
+    duplicate:   'Дублировать',
+    download:    'Скачать',
+    copyId:      'Копировать id файла',
+    copyHash:    'Копировать SHA-256',
+    archive:     'В архив',
+    unarchive:   'Вернуть из архива',
+    trash:       'В корзину',
+    restore:     'Восстановить',
+    purge:       'Удалить навсегда',
+  },
+
   skill: {
     customize:   'Настроить (копия в мою библиотеку)',
     copyToVault: 'Копировать в это хранилище',

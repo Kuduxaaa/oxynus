@@ -16,6 +16,7 @@ const shell = {
     findings:   'Findings',
     signatures: 'Signatures',
     skills:     'Skills',
+    files:      'Files',
     payloads:   'Payloads',
     notes:      'Notes',
     reports:    'Reports',

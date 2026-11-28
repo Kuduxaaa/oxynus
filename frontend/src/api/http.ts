@@ -156,10 +156,13 @@ async function toError(response: Response): Promise<ApiError> {
 }
 
 /**
- * Perform a JSON request against the API.
+ * Perform a request against the API: JSON, form data, or raw bytes for a Blob.
  */
 export async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
-  const json: Record<string, string> = options.body === undefined || options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
+  const raw = options.body instanceof FormData || options.body instanceof Blob
+  const json: Record<string, string> = options.body === undefined || options.body instanceof FormData
+    ? {}
+    : { 'Content-Type': options.body instanceof Blob ? 'application/octet-stream' : 'application/json' }
   const limit = deadline(options.timeout ?? (method === 'GET' ? READ_TIMEOUT_MS : 0), options.signal)
 
   let answered = false
@@ -169,7 +172,7 @@ export async function request<T>(method: string, path: string, options: RequestO
       method,
       signal: limit.signal,
       headers: { ...json, ...options.headers },
-      body: options.body === undefined ? undefined : options.body instanceof FormData ? options.body : JSON.stringify(options.body),
+      body: options.body === undefined ? undefined : raw ? (options.body as BodyInit) : JSON.stringify(options.body),
     })
 
     answered = true
@@ -241,4 +244,8 @@ export const http = {
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body: body ?? {} }),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, { body }),
   delete: <T = void>(path: string) => request<T>('DELETE', path),
+  /**
+   * Send a file's bytes as the raw body (`application/octet-stream`), without a deadline.
+   */
+  upload: <T>(path: string, body: Blob, query?: Query, method = 'POST') => request<T>(method, path, { body, query, timeout: 0 }),
 }

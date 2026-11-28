@@ -1,8 +1,8 @@
 # Vault files
 
-Status: **backend, REST and MCP available** (Phase E). The File Explorer
-interface is Phase F; Markdown and Notes integration in the interface,
-research links and the knowledge graph are Phase G.
+Status: **available** (backend, REST and MCP in Phase E; the Files page
+in Phase F). Markdown and Notes integration in the interface, research
+links and the knowledge graph are Phase G.
 
 Every vault has its own file workspace. Files are research objects: they
 have identity, a folder, provenance, revisions, tags and an owner (the
@@ -171,10 +171,44 @@ bytes, `stored_bytes` (each distinct content once, which is what counts
 against the quota), `quota_left`, the ten largest files and the configured
 limits.
 
+## The Files page
+
+**Files** in the rail (`G E`) is the vault's file workspace.
+
+- **Sidebar.** Search by name, then the places: All files, Pinned,
+  Recent (the fifty changed last), Unfiled, Archived and Trash. Below
+  them is the folder tree, the same one Notes uses. Create a folder with
+  the plus, rename it with a double click or F2, and drag files or
+  folders onto a folder (or onto Unfiled) to move them. An empty tree
+  offers the usual top-level folders. The footer counts files and bytes.
+- **List.** A list or a grid. Click a column header to sort. Click
+  selects a file, Ctrl or Cmd adds to the selection, Shift extends it,
+  and Ctrl+A selects all. Double click or Enter opens a file. F2 renames
+  in place and Delete moves to the trash. A selection of several files
+  gets a bar with archive and trash (restore and delete for good in the
+  trash). Every row has a right-click menu with the same actions plus
+  pin, duplicate, download, and copying the reference (`file:<id>`) or
+  the SHA-256. Drop files from your computer onto the list to upload
+  them into the folder shown.
+- **Open file.** Text opens in place with line numbers and optional
+  wrapping. An editable file saves with Ctrl+S as a new revision. If
+  someone else (another window or an agent) saved since you opened it,
+  the save is refused and you can load their version. PNG, JPEG, GIF,
+  WebP, BMP, ICO and AVIF images, and PDF, are shown from the sandboxed
+  content route. Everything else, including SVG and quarantined files,
+  gets a hex view of its first 64 KiB. A Markdown file that is a
+  research note has **Open in Notes**.
+- **Inspector.** Type, size, folder, source, who created and last
+  changed the file, and its reference. **Verify** recomputes the
+  SHA-256. The revisions list restores an older revision as a new one,
+  after a confirmation in place.
+
+`?file=<id>` on `/files` opens a file directly.
+
 ## Not yet
 
-- The File Explorer interface: tree, tabs, viewers, editor, inspector,
-  bulk actions (Phase F).
+- In the Files page: tabs for several open files, replacing a file's
+  content by upload, and viewing the bytes of an older revision.
 - Opening Markdown files in the Notes editor from Files, `[[file:id]]`
   references, backlinks and graph nodes, attaching files to findings,
   reports and conversations, pinned evidence revisions (Phase G).

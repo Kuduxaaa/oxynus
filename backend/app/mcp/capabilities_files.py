@@ -1,15 +1,22 @@
 """
 Capability manifest entries of vault files (`docs/files/index.md`).
 
-The backend and MCP surface is Phase E; the File Explorer interface is
-Phase F, so no interface call is declared yet and the GUI column says
-so.
+The backend and MCP surface is Phase E; the File Explorer at `/files`
+is Phase F. Folder rename and delete go through the note folder routes,
+which Notes declares.
 """
+
+from typing import Tuple
 
 from app.mcp.capabilities import Capability
 
 
-PLANNED_GUI = ('gui', 'planned: File Explorer (Phase F)')
+def gui(*functions: str) -> Tuple[str, ...]:
+    """
+    Interface calls of `filesApi`.
+    """
+
+    return tuple(f'filesApi.{function}' for function in functions)
 
 FILES = (
     Capability(
@@ -29,8 +36,9 @@ FILES = (
         policy = 'Vault-isolated; safe names; type read from the bytes; executables quarantined; size limits and quota enforced on backend',
         notes  = (
             ('mcp', 'files grant (plus notes grant for note-backed Markdown); names redacted; text files only; binary upload, archive are user actions'),
-            PLANNED_GUI,
+            ('gui', 'Files page (G E): places, folder tree shared with Notes, list or grid, search, sort, multi-select, drag to move, drop to upload, rename in place, pin, duplicate, archive; every row has a right-click menu'),
         ),
+        gui    = gui('list', 'get', 'create', 'upload', 'update', 'duplicate', 'archive', 'unarchive'),
     ),
     Capability(
         name   = 'File contents (text, preview, download, save, replace, integrity)',
@@ -47,8 +55,9 @@ FILES = (
         policy = 'Untrusted content: never executed or rendered; nosniff and sandbox CSP on downloads; quarantined files need acknowledge_risk; optimistic concurrency with expected_version',
         notes  = (
             ('mcp', 'text only, bounded, redacted by policy, placeholders refused; binary and quarantined content never sent'),
-            PLANNED_GUI,
+            ('gui', 'text edited in place (Ctrl+S, version check, conflict offers their version); images and PDF from the sandboxed content route; a bounded hex view for the rest; Verify in the inspector; replacing content by upload is not offered yet'),
         ),
+        gui    = (*gui('text', 'saveText', 'preview', 'verify'), 'link:kinds:/vaults/{}/files/{}/content'),
     ),
     Capability(
         name   = 'File revisions',
@@ -63,8 +72,9 @@ FILES = (
         policy = 'Content-addressed (restore copies nothing); bounded retention per file; note-backed files use the note history',
         notes  = (
             ('mcp', 'history only; restoring is a user action'),
-            PLANNED_GUI,
+            ('gui', 'inspector lists revisions and restores one after a confirmation in place; the bytes of an older revision are not offered yet'),
         ),
+        gui    = gui('revisions', 'restoreRevision'),
     ),
     Capability(
         name   = 'File trash (delete, restore, purge)',
@@ -79,8 +89,9 @@ FILES = (
         policy = 'Delete moves to the trash; purge only from the trash and only by the user; unreferenced contents removed after commit',
         notes  = (
             ('mcp', 'file_delete moves to the trash (files.delete); restore, purge and emptying the trash are user actions'),
-            PLANNED_GUI,
+            ('gui', 'Trash place: restore, delete for good (confirmed in the row) and Empty trash (confirmed)'),
         ),
+        gui    = gui('trash', 'restore', 'purge', 'emptyTrash'),
     ),
     Capability(
         name   = 'File storage and folders (statistics, starter folders, shared folder tree)',
@@ -93,7 +104,8 @@ FILES = (
         policy = 'Quota and limits configured per installation; folders are the note folder tree',
         notes  = (
             ('mcp', 'statistics and folders with files grants; folder rename and delete use the note folder routes'),
-            PLANNED_GUI,
+            ('gui', 'sidebar footer counts files and bytes; an empty folder tree offers the starter folders'),
         ),
+        gui    = gui('stats', 'starterFolders'),
     ),
 )

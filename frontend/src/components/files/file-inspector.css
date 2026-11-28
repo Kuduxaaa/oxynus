@@ -1,0 +1,160 @@
+.p-file-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 300px;
+  flex-shrink: 0;
+  padding: 4px 0 24px 24px;
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.p-file-inspector h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-file-inspector dl {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 7px 12px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.p-file-inspector dt {
+  color: var(--fg-faint);
+}
+
+.p-file-inspector dd {
+  margin: 0;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.p-file-inspector dd.is-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.p-file-inspector__flags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--warn);
+}
+
+.p-file-inspector__hash {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.p-file-inspector__verify {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.is-ok {
+  color: var(--ok, var(--fg-muted));
+}
+
+.is-bad {
+  color: var(--danger, var(--warn));
+  font-weight: 600;
+}
+
+.p-file-inspector__revisions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-file-inspector__revisions li {
+  position: relative;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+}
+
+.p-file-inspector__revisions li:hover {
+  background: var(--hover);
+}
+
+.p-file-inspector__revisions li.is-current {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.p-file-inspector__rev-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.p-file-inspector__rev-head span {
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-file-inspector__rev-meta {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+  overflow-wrap: anywhere;
+}
+
+.p-file-inspector__current,
+.p-file-inspector__restore,
+.p-file-inspector__ask {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11.5px;
+}
+
+.p-file-inspector__current {
+  color: var(--accent);
+}
+
+.p-file-inspector__restore,
+.p-file-inspector__ask button {
+  color: var(--fg-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.p-file-inspector__restore:hover,
+.p-file-inspector__ask button:hover {
+  color: var(--fg);
+}
+
+.p-file-inspector__ask {
+  display: inline-flex;
+  gap: 8px;
+  color: var(--fg);
+}
+
+@media (max-width: 1100px) {
+  .p-file-inspector {
+    width: 100%;
+    padding: 20px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
