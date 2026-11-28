@@ -25,7 +25,7 @@ DOCUMENT = json.dumps({'user': 'alice', 'items': [1, 2, 3]}).encode()
 
 ROUTES = {
     '/json':    (200, 'application/json', DOCUMENT, None),
-    '/gzip':    (200, 'application/json', gzip.compress(DOCUMENT), 'gzip'),
+    '/gzip':    (200, 'application/json', gzip.compress(DOCUMENT, mtime=0), 'gzip'),
     '/png':     (200, 'image/png', PNG, None),
     '/missing': (404, 'text/html', b'<h1>Not here</h1>', None),
 }
@@ -193,7 +193,7 @@ def test_raw_export_keeps_coded_bytes(client: TestClient, vault: dict, lab: str)
 
         return client.get(f'{vault_url(vault_id)}/flows/{flow_id}/body/response').content
 
-    assert raw(target, copy['id']) == raw(vault['id'], original['id']) == gzip.compress(DOCUMENT)
+    assert raw(target, copy['id']) == raw(vault['id'], original['id']) == gzip.compress(DOCUMENT, mtime=0)
 
 
 def test_redacted_export_round_trips_with_placeholders(client: TestClient, vault: dict, lab: str) -> None:
