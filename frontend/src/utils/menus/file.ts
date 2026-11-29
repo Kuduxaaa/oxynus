@@ -1,6 +1,7 @@
 /**
  * The menu of a file in the File Explorer: open, open a Markdown note in
- * Notes, rename, bookmark, duplicate, download, copy its id or checksum,
+ * Notes, rename, bookmark, duplicate, download, copy its note link
+ * (`[[file:id]]`), id or checksum, attach it to the agent conversation,
  * archive, and move to the trash; in the trash, restore or delete for
  * good (confirmed in the row).
  */
@@ -10,7 +11,7 @@ import { t } from '@/i18n'
 import { grouped, type MenuItem } from './types'
 
 export type FileAction =
-  | 'open' | 'notes' | 'rename' | 'pin' | 'unpin' | 'duplicate' | 'download' | 'copyId' | 'copyHash'
+  | 'open' | 'notes' | 'rename' | 'pin' | 'unpin' | 'duplicate' | 'download' | 'link' | 'copyId' | 'copyHash' | 'attach'
   | 'archive' | 'unarchive' | 'trash' | 'restore' | 'purge'
 
 export function fileMenu(file: VaultFile): MenuItem<FileAction>[] {
@@ -33,8 +34,10 @@ export function fileMenu(file: VaultFile): MenuItem<FileAction>[] {
       { id: 'download', label: t('menus.file.download'), icon: 'download' },
     ],
     [
+      { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
       { id: 'copyId', label: t('menus.file.copyId'), icon: 'copy' },
       { id: 'copyHash', label: t('menus.file.copyHash'), icon: 'shield' },
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
     [
       file.state === 'archived'

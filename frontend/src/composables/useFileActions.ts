@@ -1,7 +1,8 @@
 /**
  * What the File Explorer does for a file's menu, buttons and keys:
  * open it, open its note in Notes, bookmark, duplicate, download, copy
- * its id or checksum, archive, trash, restore and delete for good.
+ * its note link, id or checksum, attach it to the agent conversation,
+ * archive, trash, restore and delete for good.
  * Rename and the confirmation of a final delete stay in the row that
  * asked, so they happen in place.
  */
@@ -9,6 +10,7 @@
 import { useRouter } from 'vue-router'
 import type { VaultFile } from '@/api/fileTypes'
 import { t } from '@/i18n'
+import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useFilesStore } from '@/stores/files'
 import { useUiStore } from '@/stores/ui'
 import { contentUrl } from '@/utils/files/kinds'
@@ -18,6 +20,7 @@ export function useFileActions() {
   const files = useFilesStore()
   const ui = useUiStore()
   const router = useRouter()
+  const shared = useObjectMenu()
 
   async function copy(text: string, message: string): Promise<void> {
     try {
@@ -55,7 +58,9 @@ export function useFileActions() {
       case 'unpin':     void files.update(file.id, { pinned: false }, t('files.done.unpinned')); return true
       case 'duplicate': void files.duplicate(file.id); return true
       case 'download':  download(file); return true
+      case 'link':      void shared.copyLink('file', file.id); return true
       case 'copyId':    void copy(`file:${file.id}`, t('files.done.copiedId')); return true
+      case 'attach':    shared.attach('file', file.id, file.name); return true
       case 'copyHash':  void copy(file.sha256, t('files.done.copiedHash')); return true
       case 'archive':   void files.archive(targets(file), true); return true
       case 'unarchive': void files.archive(targets(file), false); return true
