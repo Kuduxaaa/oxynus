@@ -29,6 +29,30 @@ class FileAttachmentRepository(BaseRepository[FileAttachment]):
             order_by = (FileAttachment.created_at.desc(), FileAttachment.id.desc()),
         )
 
+    async def of_objects(self, vault_id: int, kind: str, object_ids: Sequence[int]) -> Dict[int, List[FileAttachment]]:
+        """
+        The attachments of several objects of one kind, oldest first, by
+        object id.
+        """
+
+        wanted = sorted(set(object_ids))
+
+        if not wanted:
+            return {}
+
+        rows = await self.list(
+            FileAttachment.vault_id == vault_id,
+            FileAttachment.object_kind == kind,
+            FileAttachment.object_id.in_(wanted),
+            order_by = (FileAttachment.created_at, FileAttachment.id),
+        )
+        found: Dict[int, List[FileAttachment]] = {}
+
+        for row in rows:
+            found.setdefault(row.object_id, []).append(row)
+
+        return found
+
     async def of_file(self, file_id: int) -> List[FileAttachment]:
         """
         Where one file is attached, newest first.

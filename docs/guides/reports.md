@@ -61,6 +61,11 @@ report: it reads as missing and validation flags it. A snapshot is the
 only copy: it freezes the resolved document, so it renders the same
 forever.
 
+Files attached to a finding as evidence (`docs/files/index.md`) render
+under **Evidence files** in its section: name, pinned revision, size,
+SHA-256 and the note. They show the revision that was pinned, not the
+file as it is now, and they count as evidence for `no_evidence`.
+
 ## Templates
 
 | Template | Sections (required in bold) | Required details |

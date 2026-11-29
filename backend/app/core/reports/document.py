@@ -58,6 +58,23 @@ class EvidenceData:
 
 
 @dataclass(frozen=True)
+class FileEvidenceData:
+    """
+    One vault file attached to a finding as evidence, as it was pinned.
+
+    `exists` is False when the file was deleted for good; what it was
+    stays.
+    """
+
+    name:     str
+    sha256:   str
+    size:     int = 0
+    revision: Optional[int] = None
+    note:     Optional[str] = None
+    exists:   bool = True
+
+
+@dataclass(frozen=True)
 class DocSection:
     """
     One section as rendered.
@@ -70,6 +87,7 @@ class DocSection:
         included: Rendered at all.
         finding: Live finding of a `finding` section.
         evidence: Requests listed under it.
+        files: Vault files attached to its finding as evidence.
         note_id: Embedded note, if any.
         note_title: The note's title, None when it is gone.
         note_body: The note's body.
@@ -82,6 +100,7 @@ class DocSection:
     included:   bool = True
     finding:    Optional[FindingData] = None
     evidence:   List[EvidenceData] = field(default_factory=list)
+    files:      List[FileEvidenceData] = field(default_factory=list)
     note_id:    Optional[int] = None
     note_title: Optional[str] = None
     note_body:  str = ''
@@ -139,8 +158,9 @@ def section_from(data: Dict[str, Any]) -> DocSection:
 
     finding = FindingData(**data['finding']) if data.get('finding') else None
     evidence = [EvidenceData(**item) for item in data.get('evidence') or []]
+    files = [FileEvidenceData(**item) for item in data.get('files') or []]
 
-    return DocSection(**{**data, 'finding': finding, 'evidence': evidence})
+    return DocSection(**{**data, 'finding': finding, 'evidence': evidence, 'files': files})
 
 
 def document_from(data: Dict[str, Any]) -> ReportDocument:

@@ -120,6 +120,10 @@ characters saying what it shows.
   with the name and SHA-256 that were evidence.
 - Deleting the finding or report removes its attachments, never the file.
 - A final (locked) report's files only change once it is reopened.
+- A rendered report lists a finding's files under **Evidence files**:
+  name, pinned revision, size, SHA-256 and the note, as they were
+  pinned. A snapshot keeps them as they were when it was taken. A
+  finding with evidence files no longer gets the `no_evidence` warning.
 - File and object must be in the same vault. A trashed file cannot be
   attached.
 

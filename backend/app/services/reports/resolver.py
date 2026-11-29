@@ -1,7 +1,7 @@
 """
 A report resolved now: its sections with the live data of every finding,
-evidence request and embedded note, and the current label of every
-`[[kind:id]]` reference.
+evidence request, evidence file and embedded note, and the current label
+of every `[[kind:id]]` reference.
 
 Nothing a report shows is copied into it. Each read asks the database,
 one query per kind of object, so a fix to a finding or the deletion of a
@@ -12,10 +12,11 @@ document to freeze it.
 from typing import Any, Dict, List, Optional, Sequence
 
 from app.core.notes.links import distinct_links
-from app.core.reports.document import DocSection, EvidenceData, FindingData, ReportDocument
+from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData, ReportDocument
 from app.core.reports.limits import MAX_REFERENCES_PER_REPORT
 from app.core.reports.references import collect, label_key
-from app.models import Finding, Report, ReportSection
+from app.models import FileAttachment, Finding, Report, ReportSection
+from app.repositories.file_attachment import FileAttachmentRepository
 from app.schemas.reports import SectionRead
 from app.services.notes.link_service import NoteLinkService
 from app.services.notes.views import as_utc
@@ -58,6 +59,22 @@ def evidence_of(flow_id: int, row: Optional[Dict[str, Any]]) -> EvidenceData:
         status_code = row['status_code'],
         source      = str(source),
         captured_at = captured,
+    )
+
+
+def file_evidence(item: FileAttachment) -> FileEvidenceData:
+    """
+    One evidence file as it was pinned; the file's current state is not
+    read, so the report shows what was evidence.
+    """
+
+    return FileEvidenceData(
+        name     = item.name,
+        sha256   = item.sha256,
+        size     = item.size,
+        revision = item.revision,
+        note     = item.note,
+        exists   = item.file_id is not None,
     )
 
 
@@ -127,6 +144,7 @@ class ReportResolver(ReportAccess):
         findings = await self.sources.findings(report.vault_id, [row.finding_id for row in rows if row.finding_id is not None])
         flows = await self.sources.flows(report.vault_id, [flow_id for row in rows for flow_id in row.evidence_flow_ids or []])
         notes = await self.sources.notes(report.vault_id, [row.note_id for row in rows if row.note_id is not None])
+        attached = await FileAttachmentRepository(self.session).of_objects(report.vault_id, 'finding', list(findings))
 
         resolved = []
 
@@ -141,6 +159,7 @@ class ReportResolver(ReportAccess):
                 included   = row.included,
                 finding    = finding_data(row.finding_id, findings.get(row.finding_id)) if row.finding_id is not None else None,
                 evidence   = [evidence_of(flow_id, flows.get(flow_id)) for flow_id in row.evidence_flow_ids or []],
+                files      = [file_evidence(item) for item in attached.get(row.finding_id, [])] if row.finding_id is not None else [],
                 note_id    = row.note_id,
                 note_title = note[0] if note else None,
                 note_body  = note[1] if note else '',

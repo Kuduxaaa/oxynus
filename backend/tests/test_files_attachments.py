@@ -203,3 +203,45 @@ def test_a_final_report_keeps_its_files(client: TestClient, vault: dict) -> None
     assert client.post(attachments_url(vault['id']), json={'file_id': second['id'], 'kind': 'report', 'object_id': report['id']}).status_code == 409
     assert client.delete(f'{attachments_url(vault["id"])}/{made["id"]}').status_code == 409
     assert len(listed(client, vault['id'], 'report', report['id'])) == 1
+
+
+def test_rendered_reports_list_evidence_files(client: TestClient, vault: dict) -> None:
+    """
+    A finding section lists its evidence files as pinned (name, revision,
+    SHA-256, note), not as the file is now, and they count as evidence.
+    """
+
+    issue = finding(client, vault['id'], target(client, vault['id'], '127.0.0.1')['id'], title='Token leak')
+    file = create(client, vault['id'], name='response.txt', text='token=abc')
+
+    attach(client, vault['id'], file['id'], 'finding', issue['id'], note='the leaked token')
+    write(client, vault['id'], file['id'], 'token=xyz')
+
+    report = create_report(client, vault['id'], template='pentest', finding_ids=[issue['id']])
+    url = f'/api/v1/vaults/{vault["id"]}/reports/{report["id"]}'
+    content = client.get(f'{url}/render').json()['content']
+
+    assert '#### Evidence files' in content
+    assert f'`response.txt` (revision 1, 9 B), SHA-256 `{sha(b"token=abc")}` — the leaked token' in content
+
+    issues = client.get(f'{url}/validate').json()
+
+    assert 'no_evidence' not in {item['code'] for item in issues.get('warnings', [])}
+
+
+def test_snapshots_keep_evidence_files() -> None:
+    """
+    A stored document reads its evidence files back, and an older one
+    without them still reads.
+    """
+
+    from app.core.reports.document import DocSection, FileEvidenceData, ReportDocument, document_from
+
+    item = FileEvidenceData(name='dump.bin', sha256='a' * 64, size=2048, revision=3, exists=False)
+    stored = ReportDocument(title='R', template='pentest', status='draft', sections=[DocSection(1, 'finding', 'F', files=[item])]).to_dict()
+
+    assert document_from(stored).sections[0].files == [item]
+
+    del stored['sections'][0]['files']
+
+    assert document_from(stored).sections[0].files == []

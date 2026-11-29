@@ -13,7 +13,7 @@ are shown but never block. Each issue names the section it concerns.
 | `rejected_finding` | error | A finding is marked false positive or duplicate |
 | `unvalidated_finding` | warning | A finding is still new or in triage |
 | `duplicate_finding` | warning | One finding has two sections |
-| `no_evidence` | warning | A finding has neither evidence requests nor steps |
+| `no_evidence` | warning | A finding has no evidence requests, files or steps |
 | `missing_evidence` | error | An evidence request was deleted from history |
 | `missing_note` | error | An embedded note was deleted |
 | `broken_reference` | error | A `[[kind:id]]` names an object that is gone |
@@ -142,8 +142,8 @@ def finding_checks(document: ReportDocument, spec: TemplateSpec, issues: List[Is
         elif finding.status in UNVALIDATED:
             issues.append(Issue('warning', 'unvalidated_finding', f'"{finding.title}" is not validated yet ({finding.status})', section.id, {'status': finding.status}))
 
-        if not section.evidence and not (finding.poc or '').strip() and not finding.matches:
-            issues.append(Issue('warning', 'no_evidence', f'"{finding.title}" has no evidence requests or steps to reproduce', section.id))
+        if not section.evidence and not section.files and not (finding.poc or '').strip() and not finding.matches:
+            issues.append(Issue('warning', 'no_evidence', f'"{finding.title}" has no evidence requests, files or steps to reproduce', section.id))
 
 
 def reference_checks(document: ReportDocument, issues: List[Issue]) -> None:

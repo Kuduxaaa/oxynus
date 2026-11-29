@@ -1,14 +1,14 @@
 """
 A finding section in Markdown: the finding's fields read live (or from a
-snapshot), the researcher's own text, the evidence requests and the
-weakness references.
+snapshot), the researcher's own text, the evidence requests and files,
+and the weakness references.
 """
 
 import re
 
 from typing import List, Optional
 
-from app.core.reports.document import DocSection, EvidenceData, FindingData
+from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData
 from app.core.reports.references import Labels, as_text
 from app.core.reports.severity import cell, severity_name
 
@@ -74,6 +74,35 @@ def evidence_line(item: EvidenceData) -> str:
     captured = f', captured {item.captured_at}' if item.captured_at else ''
 
     return f'- {code(item.method + " " + item.url)}{status}{captured} ({item.source or "proxy"}, request {item.flow_id})'
+
+
+def size_text(size: int) -> str:
+    """
+    A byte count in the largest whole unit.
+    """
+
+    value = float(size)
+
+    for unit in ('B', 'KB', 'MB', 'GB'):
+        if value < 1024 or unit == 'GB':
+            return f'{int(value)} {unit}' if unit == 'B' else f'{value:.1f} {unit}'
+
+        value /= 1024
+
+    return f'{size} B'
+
+
+def file_line(item: FileEvidenceData) -> str:
+    """
+    One evidence file: name, pinned revision, size, SHA-256 and the note
+    saying what it shows.
+    """
+
+    revision = f'revision {item.revision}, ' if item.revision is not None else ''
+    gone = ', deleted from the vault' if not item.exists else ''
+    note = f' — {cell(item.note)}' if item.note else ''
+
+    return f'- {code(item.name)} ({revision}{size_text(item.size)}{gone}), SHA-256 {code(item.sha256)}{note}'
 
 
 def evidence_list(items: List[EvidenceData]) -> str:
@@ -168,6 +197,9 @@ def render_finding(section: DocSection, number: Optional[str], labels: Labels, r
 
     if section.evidence:
         parts += ['#### Evidence', evidence_list(section.evidence)]
+
+    if section.files:
+        parts += ['#### Evidence files', '\n'.join(file_line(item) for item in section.files)]
 
     if finding.exists and finding.matches:
         lines = [

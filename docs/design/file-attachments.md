@@ -41,7 +41,8 @@ the current revision instead (`repinned`).
   added, changed or removed until it is reopened.
 - **Deleting the object.** Its attachments go with it; the file stays.
 - **Report snapshots** are frozen documents and never change when an
-  attachment or a file does.
+  attachment or a file does; they store a finding's evidence files as
+  they were.
 - **Permissions.** Agents need `files.read` and the object's update
   grant (`findings.update`, `reports.update`) to attach or detach;
   reading attachments needs the object's read grant. File contents never
@@ -78,4 +79,7 @@ file), with the same checks.
   right-click menu (open, re-pin, copy SHA-256, detach), and Attach to…
   searching the vault's findings and reports; a final report is listed
   but cannot be picked. The file menu's Attach as evidence… opens it.
-- **Not yet**: listing attached files in rendered reports.
+- **Rendered reports**: a finding section lists its files under
+  Evidence files (name, pinned revision, size, SHA-256, note) as
+  pinned; snapshots store them with the document, and they count as
+  evidence for `no_evidence`.
