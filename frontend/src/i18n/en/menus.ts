@@ -153,6 +153,15 @@ const menus = {
     purge:       'Delete for good',
   },
 
+  attachment: {
+    openFile:   'Open file',
+    download:   'Download the pinned revision',
+    repin:      'Pin the current version',
+    note:       'Edit note',
+    copyHash:   'Copy SHA-256',
+    detach:     'Detach',
+  },
+
   skill: {
     customize:   'Customize (copy to my library)',
     copyToVault: 'Copy to this vault',

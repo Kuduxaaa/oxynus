@@ -308,6 +308,10 @@ record `actor: agent` with its agent id.
   continue while `truncated`), `file_write` (new text as a new revision;
   `expected_version` refuses a save based on an older version with
   `conflict`), `file_revisions`.
+- `file_attachments` (by `kind` and `object_id`, or where a `file_id` is
+  attached), `file_attach` (pins the current revision; attaching again
+  re-pins), `file_detach`. Attaching and detaching also need
+  `findings.update` or `reports.update`.
 - `file_delete` moves a file to the trash. Restoring, purging, emptying
   the trash, archiving, uploading binary content and restoring revisions
   are user actions.

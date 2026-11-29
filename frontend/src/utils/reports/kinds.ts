@@ -88,7 +88,7 @@ export const EXPORT_FORMATS: { kind: 'markdown' | 'html' | 'pdf'; label: string 
   { kind: 'pdf',      get label() { return t('menus.report.pdf') } },
 ]
 
-export type PanelTab = 'validation' | 'comments' | 'details'
+export type PanelTab = 'validation' | 'comments' | 'files' | 'details'
 
 /**
  * Whether the executive view shows a section.

@@ -160,6 +160,22 @@ const files = {
     noVaultHint: 'Files belong to a vault. Open one to see its files.',
   },
 
+  attached: {
+    title:      'Evidence files',
+    attach:     'Attach file',
+    search:     'Search files to attach',
+    none:       'No files attached. Attach a response dump, a screenshot or a script as evidence.',
+    noMatch:    'No files match',
+    revision:   'revision {number}',
+    changed:    'changed since',
+    changedHint: 'The file has a newer version than the one pinned as evidence',
+    deleted:    'file deleted',
+    deletedHint: 'The file was deleted for good; this is what it was',
+    renamed:    'now {name}',
+    notePlaceholder: 'What this file shows',
+    attachedTo: 'Attached to',
+  },
+
   errors: {
     noVault: 'Choose a vault first',
   },
@@ -179,6 +195,9 @@ const files = {
     unpinned:   'Unpinned',
     copiedId:   'Reference copied',
     copiedHash: 'SHA-256 copied',
+    attached:   'Attached to {name}',
+    repinned:   'Pinned the current version',
+    detached:   'Detached',
   },
 }
 

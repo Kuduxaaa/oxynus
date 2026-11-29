@@ -72,9 +72,9 @@ FILES = (
         policy = 'Content-addressed (restore copies nothing); bounded retention per file; note-backed files use the note history',
         notes  = (
             ('mcp', 'history only; restoring is a user action'),
-            ('gui', 'inspector lists revisions and restores one after a confirmation in place; the bytes of an older revision are not offered yet'),
+            ('gui', 'inspector lists revisions and restores one after a confirmation in place; an evidence file downloads its pinned revision'),
         ),
-        gui    = gui('revisions', 'restoreRevision'),
+        gui    = (*gui('revisions', 'restoreRevision'), 'link:kinds:/vaults/{}/files/{}/revisions/{}/content'),
     ),
     Capability(
         name   = 'File trash (delete, restore, purge)',
@@ -107,5 +107,23 @@ FILES = (
             ('gui', 'sidebar footer counts files and bytes; an empty folder tree offers the starter folders'),
         ),
         gui    = gui('stats', 'starterFolders'),
+    ),
+    Capability(
+        name   = 'File attachments (evidence files of findings and reports)',
+        rest   = (
+            'GET /vaults/{vault_id}/attachments',
+            'POST /vaults/{vault_id}/attachments',
+            'PATCH /vaults/{vault_id}/attachments/{attachment_id}',
+            'DELETE /vaults/{vault_id}/attachments/{attachment_id}',
+            'GET /vaults/{vault_id}/files/{file_id}/attachments',
+        ),
+        mcp    = ('file_attachments', 'file_attach', 'file_detach'),
+        tests  = ('test_files_attachments.py', 'test_mcp_files.py'),
+        policy = 'Same vault for file and object; the pinned revision is kept by retention; evidence outlives a purged file; the object grant is checked on top of files',
+        notes  = (
+            ('mcp', 'files grant plus findings or reports read (list) or update (attach, detach); contents never travel with an attachment'),
+            ('gui', 'Evidence files on the finding Evidence tab and the Report Studio Files tab (attach by search, re-pin, note, detach, right-click menu); Attached to in the file inspector; attaching from the file menu is not offered yet'),
+        ),
+        gui    = ('attachmentsApi.list', 'attachmentsApi.create', 'attachmentsApi.update', 'attachmentsApi.remove', 'attachmentsApi.ofFile'),
     ),
 )

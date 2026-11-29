@@ -59,6 +59,7 @@ EXPECTED_TOOLS = {
     'note_list', 'note_get', 'note_create', 'note_update', 'note_backlinks', 'note_graph',
     'note_folder_list', 'note_templates',
     'file_list', 'file_get', 'file_create', 'file_update', 'file_delete', 'file_read', 'file_write', 'file_revisions',
+    'file_attachments', 'file_attach', 'file_detach',
     'file_folder_list', 'file_folder_create', 'file_stats',
     'report_templates', 'report_list', 'report_get', 'report_create', 'report_section_add', 'report_section_update',
     'report_comment_add', 'report_validate', 'report_render', 'report_status', 'report_export',

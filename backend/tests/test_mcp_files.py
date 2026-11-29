@@ -16,7 +16,7 @@ from app.core.agents.context import agent_call
 from app.core.exceptions import PermissionDeniedError
 from app.services.files import FileServices
 from tests.agent_support import issue_token
-from tests.annotations_support import two_vaults
+from tests.annotations_support import finding, target, two_vaults
 from tests.files_support import ELF, PNG, create, get, upload
 from tests.notes_support import JWT, read as read_note
 from tests.test_agent_permissions import call, denied
@@ -180,3 +180,31 @@ def test_agents_trash_but_never_purge(client: TestClient, vault: dict) -> None:
         client.portal.call(purge)
 
     assert get(client, vault['id'], file['id'])['state'] == 'trashed'
+
+
+def test_agents_attach_files_with_the_object_grant(client: TestClient, vault: dict) -> None:
+    """
+    Attaching needs the object's update grant on top of files; the
+    attachment records the agent, and listing needs the object's read.
+    """
+
+    issue = finding(client, vault['id'], target(client, vault['id'], '127.0.0.1')['id'])
+    file = create(client, vault['id'], name='proof.txt', text='200 OK')
+
+    files_only, _token = issue_token(client, grants={'files': ['read']}, all_vaults=False, vault_ids=[vault['id']])
+    reviewer, _token = issue_token(client, grants={'files': ['read'], 'findings': ['read']})
+    writer, _token = issue_token(client, grants={'files': ['read'], 'findings': ['read', 'update']})
+
+    assert denied(call(client, files_only, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id']))['resource'] == 'findings'
+    assert denied(call(client, reviewer, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id']))['action'] == 'update'
+
+    made = call(client, writer, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id'], note='proof')
+    listed = call(client, reviewer, 'file_attachments', vault_id=vault['id'], kind='finding', object_id=issue['id'])
+    where = call(client, reviewer, 'file_attachments', vault_id=vault['id'], file_id=file['id'])
+    hidden = call(client, files_only, 'file_attachments', vault_id=vault['id'], file_id=file['id'])
+
+    assert made['created'] is True and made['attachment']['actor'] == 'agent' and made['attachment']['revision'] == 1
+    assert [item['id'] for item in listed['attachments']] == [made['attachment']['id']] == [item['id'] for item in where['attachments']]
+    assert hidden['attachments'] == []
+    assert denied(call(client, reviewer, 'file_detach', vault_id=vault['id'], attachment_id=made['attachment']['id']))['action'] == 'update'
+    assert call(client, writer, 'file_detach', vault_id=vault['id'], attachment_id=made['attachment']['id']) == {'detached': made['attachment']['id']}

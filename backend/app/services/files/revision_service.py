@@ -20,7 +20,7 @@ from app.core.exceptions import ConflictError, NotFoundError
 from app.core.files import Received, classify
 from app.core.files.limits import SNIFF_BYTES
 from app.models import FileRevision, VaultFile
-from app.repositories import NoteRevisionRepository
+from app.repositories import FileAttachmentRepository, NoteRevisionRepository
 from app.schemas.files import FileRead, FileRevisionRead
 from app.services.files.access import actor_identity
 from app.services.files.ingest import FileIngest
@@ -106,7 +106,9 @@ class FileRevisionService(FileIngest):
 
     async def prune(self, file: VaultFile) -> List[str]:
         """
-        Drop the oldest revisions past the count or byte bound.
+        Drop the oldest revisions past the count or byte bound. A revision
+        an attachment pins as evidence is never dropped and does not count
+        toward the bounds.
 
         Returns:
             References the dropped revisions held.
@@ -116,8 +118,12 @@ class FileRevisionService(FileIngest):
         total = 0
         drop = []
         refs = []
+        pinned = await self.revisions.ids_of(file.id, await FileAttachmentRepository(self.session).pinned(file.id))
 
         for revision_id, size, ref in await self.revisions.sizes(file.id):
+            if revision_id in pinned:
+                continue
+
             if drop or (kept and (kept >= self.limits.revisions_kept or total + size > self.limits.revision_bytes)):
                 drop.append(revision_id)
                 refs.append(ref)

@@ -154,6 +154,15 @@ const menus: MenusMessages = {
     purge:       'Удалить навсегда',
   },
 
+  attachment: {
+    openFile:   'Открыть файл',
+    download:   'Скачать закреплённую ревизию',
+    repin:      'Закрепить текущую версию',
+    note:       'Изменить заметку',
+    copyHash:   'Копировать SHA-256',
+    detach:     'Открепить',
+  },
+
   skill: {
     customize:   'Настроить (копия в мою библиотеку)',
     copyToVault: 'Копировать в это хранилище',

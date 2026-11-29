@@ -62,6 +62,13 @@ export function contentUrl(vaultId: number, id: number, inline = false): string 
 }
 
 /**
+ * The download URL of one stored revision of a file.
+ */
+export function revisionUrl(vaultId: number, id: number, number: number): string {
+  return `${API_BASE}/vaults/${vaultId}/files/${id}/revisions/${number}/content`
+}
+
+/**
  * Rows of a hex view: offset, hex bytes and printable characters, 16 per row.
  */
 export function hexRows(bytes: Uint8Array, start = 0): { offset: string; hex: string; ascii: string }[] {

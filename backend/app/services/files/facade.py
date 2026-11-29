@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import EventBus
 from app.runtime.files import FilesRuntime
+from app.services.files.attachment_service import FileAttachmentService
 from app.services.files.content_service import FileContentService
 from app.services.files.file_service import FileService
 from app.services.files.lifecycle_service import FileLifecycle
@@ -17,8 +18,8 @@ from app.services.files.storage_service import FileStorageService
 
 class FileServices:
     """
-    Files, contents, revisions, lifecycle and storage bound to one
-    session.
+    Files, contents, revisions, lifecycle, storage and attachments bound
+    to one session.
 
     Attributes:
         session: Database session of the unit of work.
@@ -64,3 +65,11 @@ class FileServices:
         """
 
         return FileStorageService(self.session, self.bus, self.runtime)
+
+    @property
+    def attachments(self) -> FileAttachmentService:
+        """
+        Files attached to findings and reports.
+        """
+
+        return FileAttachmentService(self.session, self.bus, self.runtime)

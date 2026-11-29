@@ -1,0 +1,80 @@
+# Design: File attachments
+
+Status: **available** (Phase G). Files attached to findings and reports as
+evidence (`../files/index.md`).
+
+A finding or a report often rests on a file: a response dump, a
+screenshot, a script that reproduces the issue. Attaching links the
+file to the object without copying its bytes, and pins the revision
+that was evidence, so later edits never change what a finding showed.
+
+## The record
+
+One table, `file_attachments`:
+
+| Column | Meaning |
+|---|---|
+| `vault_id` | The vault of the file and of the object |
+| `file_id` | The file; set to null when the file is deleted for good |
+| `object_kind` | `finding` or `report` |
+| `object_id` | The object's id; no foreign key, like report sources |
+| `revision` | The file revision pinned as evidence; null for a note's file, whose history is the note's |
+| `name`, `size`, `sha256`, `mime` | What the file was when attached, kept after the file goes |
+| `note` | Optional text, up to 200 characters ("response with the token") |
+| `actor`, `agent_id`, `created_at` | Who attached it and when |
+
+A file is attached to an object at most once: attaching it again pins
+the current revision instead (`repinned`).
+
+## Rules
+
+- **Same vault.** The file and the object must be in the vault of the
+  route; anything else reads as not found.
+- **No copies.** The pinned revision keeps its bytes because revision
+  retention never drops a pinned revision. It does not count toward the
+  per-file revision bounds, so a pin cannot push other history out.
+- **Deleting the file.** Trashing or archiving changes nothing.
+  Deleting a file for good is allowed and keeps the attachment rows with
+  `file_id` null: the object still shows the name, size and SHA-256 that
+  were evidence, marked deleted.
+- **Final reports.** A final (locked) report's attachments cannot be
+  added, changed or removed until it is reopened.
+- **Deleting the object.** Its attachments go with it; the file stays.
+- **Report snapshots** are frozen documents and never change when an
+  attachment or a file does.
+- **Permissions.** Agents need `files.read` and the object's update
+  grant (`findings.update`, `reports.update`) to attach or detach;
+  reading attachments needs the object's read grant. File contents never
+  travel with an attachment.
+
+## REST
+
+| Method | Route | Does |
+|---|---|---|
+| GET | `/vaults/{id}/attachments?kind=&object_id=` | Files attached to one object, newest first |
+| POST | `/vaults/{id}/attachments` | Attach `{file_id, kind, object_id, note?}`; 201, or 200 when re-pinned |
+| PATCH | `/vaults/{id}/attachments/{attachment_id}` | Change the note, or `repin: true` |
+| DELETE | `/vaults/{id}/attachments/{attachment_id}` | Detach |
+| GET | `/vaults/{id}/files/{file_id}/attachments` | Where a file is attached |
+
+Events: `attachment.updated` (`action`, `attachment`) and
+`attachment.deleted` (`id`, `kind`, `object_id`).
+
+## MCP
+
+`file_attach`, `file_detach` and `file_attachments` (by object or by
+file), with the same checks.
+
+## Interface
+
+- **Finding inspector**: an Evidence files section listing attachments
+  (icon, name, pinned revision, size, the note, "changed since" when the
+  file has a newer revision, "deleted" when purged) with a right-click
+  menu (open, open the pinned revision, re-pin, edit note, detach), and
+  Attach file… opening a file picker of the vault.
+- **Report Studio**: the same section in the side panel's Files tab;
+  read-only while the report is final.
+- **File inspector**: Attached to, listing findings and reports with
+  links.
+- **Not yet**: attaching from the file menu (a picker of findings and
+  reports), and listing attached files in rendered reports.

@@ -52,6 +52,7 @@ from app.repositories.tag import TagRepository
 from app.repositories.target import TargetRepository
 from app.repositories.vault import VaultRepository
 from app.repositories.vault_file import VaultFileRepository
+from app.repositories.file_attachment import FileAttachmentRepository
 from app.repositories.ws_frame import FrameFilter, WsFrameRepository
 from app.repositories.ws_session import WsSessionRepository
 
@@ -125,6 +126,7 @@ __all__ = [
     'TagRepository',
     'TargetRepository',
     'VaultFileRepository',
+    'FileAttachmentRepository',
     'VaultRepository',
     'WsFrameRepository',
     'WsSessionRepository',

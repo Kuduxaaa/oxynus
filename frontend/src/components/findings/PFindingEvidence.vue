@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
  * Evidence of a finding: each matched request in the shared message
- * viewer (secrets masked, payloads marked), extracted values, and the
- * reproduction steps.
+ * viewer (secrets masked, payloads marked), extracted values, the
+ * reproduction steps, and the vault files attached as evidence.
  */
 
 import { computed } from 'vue'
 import PCodeBlock from '@/components/atoms/PCodeBlock.vue'
+import PAttachedFiles from '@/components/files/PAttachedFiles.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
 import type { EvidenceMatch, Finding } from '@/types'
 import { extractedEntries, matchBody, matchTitle } from '@/utils/findingView'
@@ -24,7 +25,7 @@ const total = computed<number>(() => props.finding.evidence?.total_matches ?? ma
 
 <template>
   <div class="p-finding-evidence">
-    <p v-if="!matches.length && !finding.poc" class="p-finding-evidence__muted">No evidence recorded for this finding.</p>
+    <p v-if="!matches.length && !finding.poc" class="p-finding-evidence__muted">No requests or reproduction recorded for this finding.</p>
 
     <section v-if="matches.length">
       <h3>
@@ -52,6 +53,8 @@ const total = computed<number>(() => props.finding.evidence?.total_matches ?? ma
       <h3>Reproduction</h3>
       <PCodeBlock multiline>{{ maskText(finding.poc) }}</PCodeBlock>
     </section>
+
+    <PAttachedFiles kind="finding" :object-id="finding.id" />
   </div>
 </template>
 

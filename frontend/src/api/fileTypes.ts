@@ -167,3 +167,44 @@ export interface FileStats {
   largest:        FileBrief[]
   limits:         FileLimits
 }
+
+export type AttachmentKind = 'finding' | 'report'
+
+/**
+ * A file attached to a finding or report as evidence: what it was when
+ * attached (pinned revision, name, size, SHA-256) and how it is now.
+ */
+export interface FileAttachment {
+  id:           number
+  vault_id:     number
+  file_id:      number | null
+  kind:         AttachmentKind
+  object_id:    number
+  object_label: string | null
+  revision:     number | null
+  name:         string
+  size:         number
+  sha256:       string
+  mime:         string
+  note:         string | null
+  actor:        'user' | 'agent'
+  agent_id:     number | null
+  created_at:   string
+  updated_at:   string
+  file_exists:  boolean
+  file_name:    string | null
+  file_state:   FileState | null
+  changed:      boolean
+}
+
+export interface AttachmentCreate {
+  file_id:   number
+  kind:      AttachmentKind
+  object_id: number
+  note?:     string | null
+}
+
+export interface AttachmentUpdate {
+  note?:  string | null
+  repin?: boolean
+}

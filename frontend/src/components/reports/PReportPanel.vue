@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
- * Side panel of the open report, in three tabs: Validation (errors and
+ * Side panel of the open report, in four tabs: Validation (errors and
  * warnings, each leading to its fix), Comments (on the open section, or
- * the whole report) and Details (who it is for, branding). Arrow keys
+ * the whole report), Files (vault files attached as evidence, fixed
+ * while the report is final) and Details (who it is for, branding). Arrow keys
  * move between tabs. The width is dragged from its left edge and
  * remembered.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PAttachedFiles from '@/components/files/PAttachedFiles.vue'
 import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
 import type { Report, ReportSection } from '@/api/reportTypes'
 import { useResizable } from '@/composables/useResizable'
@@ -38,6 +40,7 @@ const open = computed<number>(() => review.comments.filter((comment) => !comment
 const TABS = computed(() => [
   { id: 'validation' as const, label: 'Validation', count: review.validation ? review.validation.errors.length || review.validation.warnings.length : 0, tone: review.validation?.errors.length ? 'error' : 'warning' },
   { id: 'comments' as const,   label: 'Comments',   count: open.value, tone: 'neutral' },
+  { id: 'files' as const,      label: 'Files',      count: 0, tone: 'neutral' },
   { id: 'details' as const,    label: 'Details',    count: 0, tone: 'neutral' },
 ])
 
@@ -78,6 +81,7 @@ function move(delta: number): void {
     <div :id="`p-report-pane-${tab}`" class="p-panel__pane" role="tabpanel" :aria-labelledby="`p-report-tab-${tab}`">
       <PReportValidation v-if="tab === 'validation'" :report="report" @go="(target) => emit('go', target)" />
       <PReportComments v-else-if="tab === 'comments'" :report="report" :section="section" />
+      <PAttachedFiles v-else-if="tab === 'files'" kind="report" :object-id="report.id" :editable="report.status !== 'final'" />
       <PReportDetails v-else :report="report" />
     </div>
   </aside>

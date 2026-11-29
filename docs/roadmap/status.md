@@ -238,7 +238,12 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   every note backs a Markdown file (new notes at once, older ones by an
   idempotent startup backfill, names from titles made safe and unique),
   `[[file:id]]` references, and a note and its file are one node and one
-  set of backlinks; Show in Files in the note header. See
+  set of backlinks; Show in Files in the note header. Evidence
+  attachments (migration `a7c3e9f1d2b4`): files attached to findings and
+  reports pin the revision that was evidence, survive retention and a
+  purge, and lock with a final report; REST, MCP (`file_attach`,
+  `file_detach`, `file_attachments`), the finding Evidence tab, the Report
+  Studio Files tab and Attached to in the file inspector. See
   `docs/files/index.md`.
 - **Skills Engine, backend** (phase 1, migration `ce9c93cf6e6c`): one
   registry for built-in, global and vault skills with immutable versions,

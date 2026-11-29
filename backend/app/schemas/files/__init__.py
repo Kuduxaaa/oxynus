@@ -2,6 +2,7 @@
 Vault file schemas (`docs/files/index.md`).
 """
 
+from app.schemas.files.attachment import AttachmentCreate, AttachmentKind, AttachmentRead, AttachmentUpdate
 from app.schemas.files.file import (
     FileCreate,
     FileDuplicate,
@@ -16,6 +17,10 @@ from app.schemas.files.storage import FileBrief, FileRevisionRead, FileVerify, S
 
 
 __all__ = [
+    'AttachmentCreate',
+    'AttachmentKind',
+    'AttachmentRead',
+    'AttachmentUpdate',
     'FileBrief',
     'FileCreate',
     'FileDuplicate',

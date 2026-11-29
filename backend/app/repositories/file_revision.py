@@ -47,6 +47,22 @@ class FileRevisionRepository(BaseRepository[FileRevision]):
 
         return [(int(row[0]), int(row[1]), row[2]) for row in result.all()]
 
+    async def ids_of(self, file_id: int, numbers: Iterable[int]) -> Set[int]:
+        """
+        Ids of a file's revisions with the given numbers.
+        """
+
+        wanted = sorted(set(numbers))
+
+        if not wanted:
+            return set()
+
+        result = await self.session.execute(
+            select(FileRevision.id).where(FileRevision.file_id == file_id, FileRevision.number.in_(wanted))
+        )
+
+        return {int(revision_id) for revision_id in result.scalars().all()}
+
     async def refs_of_files(self, file_ids: Iterable[int]) -> Set[str]:
         """
         Storage references the revisions of some files hold.

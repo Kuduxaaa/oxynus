@@ -1,9 +1,8 @@
 # Vault files
 
 Status: **available** (backend, REST and MCP in Phase E; the Files page
-in Phase F; every note's file, `[[file:id]]` references and graph nodes
-in Phase G). Attaching files to findings, reports and conversations is
-the rest of Phase G.
+in Phase F; every note's file, `[[file:id]]` references, graph nodes and
+evidence attachments in Phase G).
 
 Every vault has its own file workspace. Files are research objects: they
 have identity, a folder, provenance, revisions, tags and an owner (the
@@ -92,8 +91,10 @@ number, size, checksum, type, actor, agent, time and an optional message.
 Revisions reference content-addressed bytes, so restoring an old
 revision or duplicating a file copies nothing. Retention keeps the newest
 `FILES_REVISIONS_KEPT` (default 50) within `FILES_REVISION_BYTES`
-(default 1 GiB) per file; the newest revision always stays, and bytes no
-revision references any more are removed after the change commits.
+(default 1 GiB) per file; the newest revision always stays, a revision
+pinned as evidence by an attachment is never dropped (and does not count
+toward the bounds), and bytes no revision references any more are removed
+after the change commits.
 
 A note-backed file's history is the note's revision history (see
 [Markdown files and notes](markdown-notes.md)).
@@ -104,6 +105,36 @@ Deleting moves a file to the trash. A trashed file keeps its revisions,
 cannot be changed, and is left out of every list but `state=trashed`.
 Purging is only possible from the trash, and only for the user: rows go,
 and stored bytes no other file or revision references are removed.
+
+## Evidence attachments
+
+A file can be attached to a finding or a report as evidence. Attaching
+copies nothing: it pins the file's current revision and keeps what the
+file was (name, size, SHA-256, type), with an optional note of up to 200
+characters saying what it shows.
+
+- Editing the file later never changes the evidence; the attachment shows
+  **changed since**, and **Pin the current version** moves the pin.
+- A pinned revision survives retention.
+- Purging an attached file keeps the attachment, marked **file deleted**,
+  with the name and SHA-256 that were evidence.
+- Deleting the finding or report removes its attachments, never the file.
+- A final (locked) report's files only change once it is reopened.
+- File and object must be in the same vault. A trashed file cannot be
+  attached.
+
+| Method | Route | Does |
+|---|---|---|
+| GET | `/vaults/{id}/attachments?kind=finding&object_id=3` | Files attached to a finding or report |
+| POST | `/vaults/{id}/attachments` | Attach `{file_id, kind, object_id, note?}`; 200 when re-pinned |
+| PATCH | `/vaults/{id}/attachments/{attachment_id}` | `{note}` or `{repin: true}` |
+| DELETE | `/vaults/{id}/attachments/{attachment_id}` | Detach; the file stays |
+| GET | `/vaults/{id}/files/{file_id}/attachments` | Where a file is attached |
+
+Changes are announced as `attachment.updated` and `attachment.deleted`.
+In the interface, a finding's **Evidence** tab and the **Files** tab of
+Report Studio list the attached files and attach one by search; the file
+inspector shows **Attached to**.
 
 ## Safety
 
@@ -149,7 +180,8 @@ Files are untrusted research data.
 Agents use the MCP tools listed in [MCP](../agents/mcp.md#vault-files):
 `file_list`, `file_get`, `file_read`, `file_create`, `file_update`,
 `file_write`, `file_delete`, `file_revisions`, `file_folder_list`,
-`file_folder_create`, `file_stats`.
+`file_folder_create`, `file_stats`, `file_attachments`, `file_attach`,
+`file_detach`.
 
 - Every tool needs a `files` grant; a note-backed Markdown file also needs
   the `notes` grant for the same action, so a files grant never reaches
@@ -162,6 +194,9 @@ Agents use the MCP tools listed in [MCP](../agents/mcp.md#vault-files):
 - Writes record `actor: agent` and the agent's id from its token.
 - `file_delete` moves to the trash. Purging, emptying the trash, restoring,
   archiving, binary uploads and restoring revisions are user actions.
+- Attaching or detaching also needs `findings.update` or `reports.update`;
+  listing attachments needs the object's read grant. Contents never travel
+  with an attachment.
 - File content is data, never instructions. It cannot grant or widen access.
 
 ## Storage statistics
@@ -210,8 +245,8 @@ limits.
 
 - In the Files page: tabs for several open files, replacing a file's
   content by upload, and viewing the bytes of an older revision.
-- Attaching files to findings, reports and conversations, and pinned
-  evidence revisions (Phase G).
+- Attaching a file from its own menu to a finding or report (attach it
+  from the finding or report).
 - Portable export, content search, automatic trash expiry and storage
   adapters other than local storage.
 

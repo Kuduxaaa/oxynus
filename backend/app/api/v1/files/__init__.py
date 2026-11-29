@@ -9,7 +9,7 @@ from typing import Tuple
 
 from fastapi import APIRouter
 
-from app.api.v1.files import content, files, lifecycle, revisions, storage
+from app.api.v1.files import attachments, content, files, lifecycle, revisions, storage
 
 
 routers: Tuple[APIRouter, ...] = (
@@ -18,4 +18,5 @@ routers: Tuple[APIRouter, ...] = (
     content.router,
     revisions.router,
     lifecycle.router,
+    attachments.router,
 )

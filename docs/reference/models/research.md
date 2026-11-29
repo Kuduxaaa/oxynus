@@ -181,3 +181,10 @@ FileRevision (`file_revisions`): `file_id` (CASCADE), `vault_id`
 Revisions are immutable and reference content-addressed bytes; stored
 contents are removed only when no revision references them.
 
+FileAttachment (`file_attachments`, `file_attachment.py`): `vault_id`
+(CASCADE), `file_id` (SET NULL, so evidence outlives a purged file),
+`object_kind` (`finding` or `report`), `object_id` (no foreign key;
+removed with the object), `revision` (pinned; null for a note's file),
+`name`, `size`, `sha256`, `mime` as attached, `note`, `actor`, `agent_id`
+(SET NULL), `created_at`, `updated_at`. Unique per file and object.
+

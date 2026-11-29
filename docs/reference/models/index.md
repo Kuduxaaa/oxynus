@@ -26,7 +26,7 @@ Each model is marked with how it is exposed today:
 | [Module](research.md#module) | `modules` | Schema only, not exposed yet |
 | [Workflow](research.md#workflow) | `workflows` | Schema only, not exposed yet |
 | [Note, NoteFolder, NoteRevision, NoteLink](research.md#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/vaults/{id}/notes` ([Research notes](../../guides/notes.md)) |
-| [VaultFile, FileRevision](research.md#vaultfile-filerevision) | `vault_files`, `file_revisions`, `file_tags` | API: `/vaults/{id}/files` ([Vault files](../../files/index.md)) |
+| [VaultFile, FileRevision, FileAttachment](research.md#vaultfile-filerevision) | `vault_files`, `file_revisions`, `file_tags`, `file_attachments` | API: `/vaults/{id}/files` ([Vault files](../../files/index.md)) |
 | Comparison | `comparisons` | API: `/vaults/{id}/comparisons` ([Comparer](../../guides/comparer.md)) |
 | [AgentToken, Agent, AgentAudit](agents.md#agenttoken-agent-agentaudit) | `agent_tokens`, `agent_token_vaults`, `agents`, `agent_audit` | API: `/connections/...` (user only; [Agent authentication](../../agents/authentication.md)) |
 | [Agent Bridge models](agents.md#agent-bridge-models) | `agent_conversations`, `agent_messages`, `agent_tasks`, `agent_approvals`, `agent_events`, `workspace_contexts` | API: `/bridge/...` (agents with `bridge` grants and the user; [Agent Bridge protocol](../../agents/bridge-protocol.md)) |

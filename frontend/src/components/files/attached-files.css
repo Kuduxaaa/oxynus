@@ -1,0 +1,245 @@
+.p-attached {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p-attached__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.p-attached h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-attached h3 span {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.p-attached__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--r-1);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.p-attached__add:hover,
+.p-attached__add[aria-expanded='true'] {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-attached__pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-attached__pick input {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-1);
+  outline: none;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.p-attached__pick input:focus {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-attached__pick ul,
+.p-attached__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-attached__pick button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: var(--r-1);
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  text-align: left;
+}
+
+.p-attached__pick button:hover:not(:disabled),
+.p-attached__pick button:focus-visible {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-attached__pick button:disabled {
+  opacity: 0.45;
+}
+
+.p-attached__pick-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.p-attached__pick-size {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-attached__empty {
+  margin: 0;
+  padding: 4px 6px;
+  font-size: 12.5px;
+  color: var(--fg-faint);
+}
+
+.p-attached__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  outline: none;
+  cursor: default;
+}
+
+.p-attached__row:hover {
+  background: var(--hover);
+}
+
+.p-attached__row:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-attached__row.is-gone {
+  opacity: 0.75;
+}
+
+.p-attached__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--fg-faint);
+}
+
+.p-attached__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.p-attached__name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-attached__name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-attached__row.is-gone .p-attached__name > span:first-child {
+  text-decoration: line-through;
+  text-decoration-color: var(--fg-faint);
+}
+
+.p-attached__renamed {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--fg-faint);
+}
+
+.p-attached__mark {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.p-attached__mark.is-changed {
+  color: var(--warn);
+  box-shadow: inset 0 0 0 1px var(--warn);
+}
+
+.p-attached__mark.is-gone {
+  color: var(--fg-faint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-attached__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-attached__meta code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.p-attached__agent {
+  color: var(--accent);
+}
+
+.p-attached__note {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.p-attached__note-field {
+  height: 26px;
+  margin-top: 4px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-1);
+  outline: none;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--focus);
+  font-size: 12.5px;
+  color: var(--fg);
+}

@@ -9,6 +9,7 @@ from app.core.exceptions import InvalidValueError
 from app.core.reports.limits import MAX_REPORTS_PER_VAULT
 from app.core.reports.templates import TEMPLATES
 from app.models import Report
+from app.repositories import FileAttachmentRepository
 from app.schemas.reports import ReportCreate, ReportRead, ReportSummary, ReportUpdate, SectionSpecRead, TemplateRead
 from app.services.reports.access import DELETED_EVENT, current_actor
 from app.services.reports.builder import ReportBuilder
@@ -165,7 +166,8 @@ class ReportService(ReportBuilder):
 
     async def delete(self, vault_id: int, report_id: int) -> None:
         """
-        Delete a report with its sections, snapshots and comments.
+        Delete a report with its sections, snapshots, comments and file
+        attachments.
         Announces `report.deleted`.
 
         Raises:
@@ -174,6 +176,7 @@ class ReportService(ReportBuilder):
 
         report = await self.owned(vault_id, report_id)
 
+        await FileAttachmentRepository(self.session).drop_objects(vault_id, 'report', [report.id])
         await self.reports.delete(report)
         await self.commit()
         await self.announce(DELETED_EVENT, {'id': report_id, 'vault_id': vault_id}, vault_id=vault_id)

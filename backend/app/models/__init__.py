@@ -28,6 +28,7 @@ from app.models.bridge_events import AgentEvent, WorkspaceContextRecord
 from app.models.ai_provider import AiProvider, AiUsage
 from app.models.system_config import SystemConfig
 from app.models.vault_file import FileRevision, VaultFile, file_tags
+from app.models.file_attachment import FileAttachment
 from app.models.skill import Skill, SkillUsage, SkillVaultSetting, SkillVersion
 
 __all__ = [
@@ -107,6 +108,7 @@ __all__ = [
     'AiUsage',
     'SystemConfig',
     'VaultFile',
+    'FileAttachment',
     'FileRevision',
     'file_tags',
     'WorkspaceContextRecord',

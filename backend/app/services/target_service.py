@@ -7,7 +7,7 @@ from typing import List, Optional
 from app.core.exceptions import ConflictError, NotFoundError, ScopeViolationError
 from app.core.scope import extract_host
 from app.models import AnnotationKind, Target, TargetStatus, Vault
-from app.repositories import AnnotationRepository, TargetRepository, findings_of_target
+from app.repositories import AnnotationRepository, FileAttachmentRepository, TargetRepository, findings_of_target
 from app.schemas.target import TargetCreate, TargetRead, TargetUpdate
 from app.services.base import BaseService
 from app.services.vault_service import VaultService
@@ -187,8 +187,9 @@ class TargetService(BaseService):
 
     async def delete(self, vault_id: int, target_id: int) -> None:
         """
-        Delete a target with its scans and findings, and the annotations
-        of the target and of those findings, in one transaction.
+        Delete a target with its scans and findings, the annotations of
+        the target and of those findings, and the findings' file
+        attachments, in one transaction.
 
         Args:
             vault_id: Owning vault.
@@ -200,6 +201,7 @@ class TargetService(BaseService):
 
         await annotations.forget(AnnotationKind.FINDING, findings_of_target(target.id))
         await annotations.forget(AnnotationKind.TARGET, [target.id])
+        await FileAttachmentRepository(self.session).drop_objects(vault_id, 'finding', findings_of_target(target.id))
         await self.targets.delete(target)
         await self.commit()
 

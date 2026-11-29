@@ -33,7 +33,7 @@ import type {
   Skill, SkillCategory, SkillDiff, SkillPage, SkillQuery, SkillScope, SkillSuggestContext, SkillSuggestion, SkillUsage, SkillValidation,
   SkillVersion, SkillVersionSummary,
 } from './skillTypes'
-import type { FileCreate, FilePage, FilePreview, FileQuery, FileRevision, FileStats, FileText, FileUpdate, FileVerify, VaultFile } from './fileTypes'
+import type { AttachmentCreate, AttachmentKind, AttachmentUpdate, FileAttachment, FileCreate, FilePage, FilePreview, FileQuery, FileRevision, FileStats, FileText, FileUpdate, FileVerify, VaultFile } from './fileTypes'
 import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
 import type {
   Annotation, AnnotationBatchInput, AnnotationBatchResult, AnnotationInput, AnnotationKind, SavedView,
@@ -460,4 +460,17 @@ export const filesApi = {
   emptyTrash: (vaultId: number) => http.delete(`/vaults/${vaultId}/files/trash`),
   stats: (vaultId: number) => http.get<FileStats>(`/vaults/${vaultId}/files/stats`),
   starterFolders: (vaultId: number) => http.post(`/vaults/${vaultId}/files/starter-folders`),
+}
+
+/**
+ * Files attached to findings and reports as evidence: each pins the
+ * revision that was evidence and copies nothing.
+ */
+export const attachmentsApi = {
+  list: (vaultId: number, kind: AttachmentKind, objectId: number) =>
+    http.get<FileAttachment[]>(`/vaults/${vaultId}/attachments`, { kind, object_id: objectId }),
+  create: (vaultId: number, input: AttachmentCreate) => http.post<FileAttachment>(`/vaults/${vaultId}/attachments`, input),
+  update: (vaultId: number, id: number, input: AttachmentUpdate) => http.patch<FileAttachment>(`/vaults/${vaultId}/attachments/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/attachments/${id}`),
+  ofFile: (vaultId: number, fileId: number) => http.get<FileAttachment[]>(`/vaults/${vaultId}/files/${fileId}/attachments`),
 }
