@@ -64,6 +64,7 @@ const files = {
     upload:    'Uploaded',
     created:   'Created here',
     duplicate: 'Duplicate',
+    note:      'Written in Notes',
   },
 
   browser: {

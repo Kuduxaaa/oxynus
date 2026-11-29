@@ -64,6 +64,7 @@ const files: FilesMessages = {
     upload:    'Загружен',
     created:   'Создан здесь',
     duplicate: 'Копия',
+    note:      'Написан в заметках',
   },
 
   browser: {

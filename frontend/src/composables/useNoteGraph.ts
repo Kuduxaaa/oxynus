@@ -27,6 +27,7 @@ export const KIND_COLOUR: Record<NoteLinkKind, string> = {
   attack:     '--sev-high',
   repeater:   '--fg-subtle',
   comparison: '--sev-medium',
+  file:       '--fg-faint',
 }
 
 interface Options {

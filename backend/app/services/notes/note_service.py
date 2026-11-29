@@ -6,15 +6,16 @@ append, archive, restore and delete.
 from typing import List, Optional
 
 from app.core.exceptions import InvalidValueError
-from app.core.notes.limits import MAX_BACKLINKS, MAX_NOTES_PER_VAULT, MAX_SEARCH_TERMS
+from app.core.notes.limits import MAX_NOTES_PER_VAULT, MAX_SEARCH_TERMS
 from app.core.notes.links import LinkKind
 from app.core.notes.templates import TEMPLATES
 from app.models import Note
 from app.repositories import NoteFilter
 from app.schemas.notes import NoteCreate, NotePage, NoteRead, NoteRef, NoteUpdate, TemplateRead
-from app.services.notes.access import DELETED_EVENT, current_actor
+from app.services.notes.access import DELETED_EVENT, current_actor, current_agent_id
+from app.services.notes.backing import attach_file
 from app.services.notes.content import NoteContent
-from app.services.notes.folder_service import NoteFolderService
+from app.services.notes.folder_service import NoteFolderService, tree_lock
 from app.services.notes.link_service import NoteLinkService
 from app.services.notes.views import encode_cursor, note_summary, utcnow
 
@@ -100,8 +101,9 @@ class NoteService(NoteContent):
         The full representation of a note.
         """
 
-        links = await NoteLinkService(self.session, self.bus).resolve(note.vault_id, note.body)
-        citing = await self.links.backlinks(note.vault_id, LinkKind.NOTE, note.id, MAX_BACKLINKS)
+        linker = NoteLinkService(self.session, self.bus)
+        links = await linker.resolve(note.vault_id, note.body)
+        citing = await linker.citing(note.vault_id, LinkKind.NOTE, note.id)
         cited_by = await self.notes.titles(note.vault_id, citing)
         refs = [NoteRef(id=note_id, title=title, archived_at=archived_at) for note_id, title, archived_at in cited_by]
 
@@ -111,11 +113,13 @@ class NoteService(NoteContent):
             links          = links,
             backlinks      = refs,
             revision_count = await self.revisions.count_for(note.id),
+            file_id        = next(iter(await self.objects.note_files(note.vault_id, note.id)), None),
         )
 
     async def create(self, vault_id: int, payload: NoteCreate) -> NoteRead:
         """
-        Create a note, from a built-in template when one is named.
+        Create a note, from a built-in template when one is named, and
+        the Markdown file it backs in the same transaction.
 
         Raises:
             NotFoundError: The vault or the folder is not found.
@@ -149,8 +153,16 @@ class NoteService(NoteContent):
         title = payload.title or start['title']
         body = payload.body if payload.body is not None else start['body']
 
-        await self.write(note, title, body, actor, now)
-        await self.commit()
+        async with tree_lock(vault_id):
+            await self.write(note, title, body, actor, now)
+
+            file = await attach_file(self.session, note, current_agent_id(), now)
+
+            await self.commit()
+
+        if file is not None:
+            self.followed.append({'id': file.id, 'vault_id': file.vault_id, 'note_id': note.id, 'version': file.version})
+
         await self.changed('created', note)
 
         return await self.read(note)

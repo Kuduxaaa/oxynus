@@ -27,6 +27,7 @@ from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
 from app.runtime.scan_runner import ScanRunner
 from app.services.signature_service import SignatureService
+from app.services.notes.backing import backfill_note_files
 from app.services.skills import sync_builtin_skills
 from app.utils.logger import logger
 
@@ -128,7 +129,8 @@ class Container:
 
     async def start(self) -> None:
         """
-        Sync built-in signatures and skills and start background components.
+        Sync built-in signatures and skills, give every note its Markdown
+        file, and start background components.
         """
 
         if self.settings.TEMPLATES_DIR.is_dir():
@@ -138,6 +140,7 @@ class Container:
             logger.info('Synced %d built-in signatures', count)
 
         await sync_builtin_skills(self.session_factory, self.bus)
+        await backfill_note_files(self.session_factory)
         await self.files.start()
         await self.runner.start()
         await self.proxy.open()

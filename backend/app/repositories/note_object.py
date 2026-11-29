@@ -7,13 +7,13 @@ called now. One query per kind, never one per reference. Payload
 collections of the global library count as part of every vault.
 """
 
-from typing import Any, Dict, Iterable, Tuple
+from typing import Any, Dict, Iterable, List, Tuple
 
 from sqlalchemy import Select, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.notes.links import LinkKind
-from app.models import Attack, Comparison, Finding, Note, PayloadCollection, ProxyFlow, RepeaterTab, ResearchAsset, Scan, Target
+from app.models import Attack, Comparison, Finding, Note, PayloadCollection, ProxyFlow, RepeaterTab, ResearchAsset, Scan, Target, VaultFile
 
 
 LABEL_CHARS = 200
@@ -67,6 +67,9 @@ def label_query(kind: LinkKind, vault_id: int) -> Tuple[Select, Any]:
 
     if kind == LinkKind.COMPARISON:
         return select(Comparison.id, Comparison.title).where(Comparison.vault_id == vault_id), Comparison.id
+
+    if kind == LinkKind.FILE:
+        return select(VaultFile.id, VaultFile.name).where(VaultFile.vault_id == vault_id), VaultFile.id
 
     return select(RepeaterTab.id, RepeaterTab.name).where(RepeaterTab.vault_id == vault_id), RepeaterTab.id
 
@@ -128,3 +131,38 @@ class NoteObjectRepository:
         result = await self.session.execute(query.where(column.in_(candidates)))
 
         return {int(row[0]): label_of(kind, int(row[0]), tuple(row[1:]))[:LABEL_CHARS] for row in result.all()}
+
+    async def file_notes(self, vault_id: int, file_ids: Iterable[int]) -> Dict[int, int]:
+        """
+        The notes behind note-backed files of a vault.
+
+        Args:
+            vault_id: The vault.
+            file_ids: Referenced file ids.
+
+        Returns:
+            Note id by file id, for the files that are notes.
+        """
+
+        candidates = sorted(set(file_ids))
+
+        if not candidates:
+            return {}
+
+        result = await self.session.execute(
+            select(VaultFile.id, VaultFile.note_id)
+            .where(VaultFile.vault_id == vault_id, VaultFile.id.in_(candidates), VaultFile.note_id.is_not(None))
+        )
+
+        return {int(file_id): int(note_id) for file_id, note_id in result.all()}
+
+    async def note_files(self, vault_id: int, note_id: int) -> List[int]:
+        """
+        Ids of the files a note of a vault backs.
+        """
+
+        result = await self.session.execute(
+            select(VaultFile.id).where(VaultFile.vault_id == vault_id, VaultFile.note_id == note_id)
+        )
+
+        return [int(file_id) for file_id in result.scalars().all()]

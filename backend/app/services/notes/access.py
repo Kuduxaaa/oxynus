@@ -12,7 +12,7 @@ file row in step in the same transaction (`follow_files`), and
 
 import hashlib
 
-from typing import Any, Dict, Iterable, List, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,6 +53,16 @@ def current_actor() -> str:
     """
 
     return 'agent' if in_agent_call() else 'user'
+
+
+def current_agent_id() -> Optional[int]:
+    """
+    The agent writing inside an MCP or provider call, else None.
+    """
+
+    principal = current_principal()
+
+    return principal.agent_id if principal is not None and principal.is_agent else None
 
 
 class NoteAccess(BaseService):

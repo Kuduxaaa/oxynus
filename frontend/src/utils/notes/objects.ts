@@ -36,6 +36,7 @@ export function objectRoute(kind: NoteLinkKind, id: number): ObjectRoute {
     case 'payloads': return { path: '/payloads', query: {} }
     case 'note':     return { path: '/notes', query: { note: String(id) } }
     case 'asset':    return { path: '/targets', query: {} }
+    case 'file':     return { path: '/files', query: { file: String(id) } }
   }
 }
 

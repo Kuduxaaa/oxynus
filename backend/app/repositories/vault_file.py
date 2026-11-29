@@ -1,6 +1,6 @@
 """
 Vault file queries: filtered pages, name checks, the files that follow a
-note, folder moves and storage totals.
+note, notes without a file, folder moves and storage totals.
 """
 
 from datetime import datetime
@@ -189,3 +189,22 @@ class VaultFileRepository(BaseRepository[VaultFile]):
             return []
 
         return await self.list(VaultFile.vault_id == vault_id, VaultFile.id.in_(sorted(set(ids))), order_by=(VaultFile.id,))
+
+    async def unbacked_notes(self, after_id: int, limit: int) -> List[Note]:
+        """
+        Notes that back no file yet, by id after a cursor.
+
+        Args:
+            after_id: Only notes with a greater id.
+            limit: Most notes returned.
+        """
+
+        result = await self.session.execute(
+            select(Note)
+            .outerjoin(VaultFile, VaultFile.note_id == Note.id)
+            .where(VaultFile.id.is_(None), Note.id > after_id)
+            .order_by(Note.id)
+            .limit(limit)
+        )
+
+        return list(result.scalars().all())

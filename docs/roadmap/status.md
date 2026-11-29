@@ -234,7 +234,11 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   the content). The Files page (Phase F): places, the folder tree shared
   with Notes, list or grid, multi-select, drag to move, drop to upload,
   text edited in place with version checks, image, PDF and hex viewers,
-  inspector with checksum verify and revisions. See
+  inspector with checksum verify and revisions. Phase G, first part:
+  every note backs a Markdown file (new notes at once, older ones by an
+  idempotent startup backfill, names from titles made safe and unique),
+  `[[file:id]]` references, and a note and its file are one node and one
+  set of backlinks; Show in Files in the note header. See
   `docs/files/index.md`.
 - **Skills Engine, backend** (phase 1, migration `ce9c93cf6e6c`): one
   registry for built-in, global and vault skills with immutable versions,

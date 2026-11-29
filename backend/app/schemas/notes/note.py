@@ -102,10 +102,12 @@ class NotePage(ReadSchema):
 class NoteRead(NoteSummary):
     """
     A note with its body, resolved references in first-mention order,
-    the notes that reference it and how many revisions it keeps.
+    the notes that reference it, how many revisions it keeps and the
+    Markdown file it backs in the vault's file workspace.
     """
 
     body:           str
+    file_id:        Optional[int] = None
     links:          List[NoteLinkRead] = Field(default_factory=list)
     backlinks:      List[NoteRef] = Field(default_factory=list)
     revision_count: int = 0

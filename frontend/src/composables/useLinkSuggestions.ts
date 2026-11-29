@@ -7,7 +7,7 @@
  */
 
 import { ref, watch, type Ref } from 'vue'
-import { comparerApi, intruderApi, notesApi, payloadsApi, proxyApi, repeaterApi } from '@/api/resources'
+import { comparerApi, filesApi, intruderApi, notesApi, payloadsApi, proxyApi, repeaterApi } from '@/api/resources'
 import type { NoteLinkKind } from '@/api/notesTypes'
 import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
@@ -85,6 +85,10 @@ export function useLinkSuggestions(context: Ref<LinkQuery | null>, currentNoteId
         return (await comparerApi.list(vaultId))
           .filter((comparison) => matches(comparison.title ?? '', query))
           .map((comparison) => item('comparison', comparison.id, comparison.title ?? `Comparison ${comparison.id}`, 'Comparison'))
+      case 'file':
+        return (await filesApi.list(vaultId, { search: query.trim() || undefined, limit: LIMIT })).items
+          .filter((file) => file.note_id === null || file.note_id !== currentNoteId.value)
+          .map((file) => item('file', file.id, file.name, file.note_id !== null ? 'Note file' : file.kind))
       default:
         return local(kind, query)
     }

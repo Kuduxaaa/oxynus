@@ -13,6 +13,10 @@ References inside fenced code blocks and inline code spans are text,
 not references. Nothing is copied from the object: the note keeps only
 the kind and the id, and reads resolve them to the object's current
 label, or report it missing.
+
+`[[file:id]]` names a file of the vault's workspace. A Markdown file that
+is a note and the note itself are one document: graph and backlinks read
+`[[file:id]]` of such a file as `[[note:id]]` of its note.
 """
 
 import enum
@@ -37,6 +41,7 @@ class LinkKind(str, enum.Enum):
     ATTACK     = 'attack'
     REPEATER   = 'repeater'
     COMPARISON = 'comparison'
+    FILE       = 'file'
 
 
 KINDS = '|'.join(kind.value for kind in LinkKind)

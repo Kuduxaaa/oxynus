@@ -1,8 +1,8 @@
 # Markdown files and notes
 
-Status: **backend available** (Phase E). Opening Markdown files in the
-Notes editor from Files, `[[file:id]]` references and graph nodes are
-Phase G.
+Status: **available**. Phase E made Markdown files notes; Phase G gives
+every note its file, adds `[[file:id]]` references and joins the two
+names of one document in backlinks and the graph.
 
 A Markdown document in Phantom is **one** object with two views: the
 Research Notebook and the file workspace. There is never a second copy.
@@ -74,16 +74,41 @@ A note-backed file is a note. On top of the `files` grant, agents need
 to write, move, tag, archive or trash it. A files grant alone never
 reaches notes.
 
-## Existing notes
+## Every note has a file
 
-Phase E adds no rows for existing notes: notes created in Notes appear in
-Files once Phase G backfills them (a file row per note in its folder,
-named after its title, made unique in the folder) and creates file rows
-for new notes. Note ids, bodies, links, revisions, tags and folders are
-never changed by that.
+A note made in Notes (or by an agent's note tool) gets its Markdown file
+in the same transaction, in the note's folder. A note from before Phase G
+gets one at startup: the backfill gives a file row to every note that
+has none and never touches a note that has one, so running it again
+changes nothing.
 
-## References and the graph (Phase G)
+The file is named after the note's title: characters a file name cannot
+hold become spaces, trailing dots and spaces go, a reserved device name
+(`CON`, `NUL`, …) gets an underscore, and `.md` is added. When the folder
+already has that name, the file is `<title> (2).md`, `<title> (3).md` and
+so on. Its source is `note` ("Written in Notes" in the inspector). Note
+ids, bodies, links, revisions, tags and folders are never changed by
+giving a note its file.
 
-`[[file:id]]` and `[[note:id]]` for the same document will resolve to the
-same node in the graph (the note), and the backlinks of either will
-include links made with the other.
+A vault that already keeps the most files allowed (50,000) gets no new
+file rows; its notes work as before and get their files on a later
+start, once there is room.
+
+The open note's header has **Show in Files**, which saves the note and
+opens its file in Files; the file's **Open in Notes** goes the other way.
+
+## References and the graph
+
+`[[file:id]]` names a file of the vault. It resolves to the file's name,
+or reads as missing for an id that is not a file of this vault. A
+Markdown file that is a note and the note itself are one document:
+
+- backlinks of the note include notes that wrote `[[file:id]]` of its
+  file, and backlinks of the file include those that wrote
+  `[[note:id]]`;
+- the graph draws `[[file:id]]` of a note's file to the note's node, so
+  there is never a second node for the same document;
+- any other file is a graph node of its own, labelled with its name.
+
+Clicking a file reference opens a note's file as that note in Notes, and
+any other file in Files.

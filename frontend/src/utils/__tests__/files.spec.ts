@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { contentUrl, fromBase64, hexRows, kindIcon, utcDate, viewerFor } from '@/utils/files/kinds'
 import { placeQuery } from '@/utils/files/places'
+import { isLinkKind, parseRefs } from '@/utils/notes/links'
+import { kindLabel, objectRoute } from '@/utils/notes/objects'
 
 describe('viewerFor', () => {
   it('opens text kinds as text and quarantined files only as bytes', () => {
@@ -47,5 +49,16 @@ describe('placeQuery', () => {
     expect(placeQuery('unfiled', '', 'name', 'asc')).toMatchObject({ unfiled: true })
     expect(placeQuery('trash', 'log', 'size', 'desc')).toMatchObject({ state: 'trashed', search: 'log', sort: 'size' })
     expect(placeQuery(7, '', 'name', 'asc')).toMatchObject({ folder_id: 7 })
+  })
+})
+
+describe('file references in notes', () => {
+  it('parses [[file:id]] and leads to the Files page', () => {
+    const refs = parseRefs('see [[file:12|dump]] and `[[file:3]]`')
+
+    expect(isLinkKind('file')).toBe(true)
+    expect(refs.map((ref) => [ref.kind, ref.id, ref.alias])).toEqual([['file', 12, 'dump']])
+    expect(objectRoute('file', 12)).toEqual({ path: '/files', query: { file: '12' } })
+    expect(kindLabel('file')).toBe('File')
   })
 })

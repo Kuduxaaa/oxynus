@@ -4,7 +4,7 @@
 
 export type NoteTemplateName = 'journal' | 'hypothesis' | 'checklist' | 'timeline' | 'finding'
 
-export type NoteLinkKind = 'flow' | 'target' | 'finding' | 'scan' | 'asset' | 'note' | 'payloads' | 'attack' | 'repeater' | 'comparison'
+export type NoteLinkKind = 'flow' | 'target' | 'finding' | 'scan' | 'asset' | 'note' | 'payloads' | 'attack' | 'repeater' | 'comparison' | 'file'
 
 export interface NoteLink {
   kind:   NoteLinkKind
@@ -44,6 +44,8 @@ export interface Note extends NoteSummary {
   links:          NoteLink[]
   backlinks:      NoteRef[]
   revision_count: number
+  /** The Markdown file this note is in the vault's file workspace. */
+  file_id?:        number | null
 }
 
 export interface NotePage {

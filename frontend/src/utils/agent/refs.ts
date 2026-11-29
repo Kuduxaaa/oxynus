@@ -26,6 +26,7 @@ const TO_NOTE: Partial<Record<BridgeRefKind, NoteLinkKind>> = {
   repeater_tab:       'repeater',
   comparison:         'comparison',
   asset:              'asset',
+  file:               'file',
 }
 
 const FROM_NOTE: Record<string, BridgeRefKind> = {

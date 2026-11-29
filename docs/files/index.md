@@ -1,8 +1,9 @@
 # Vault files
 
 Status: **available** (backend, REST and MCP in Phase E; the Files page
-in Phase F). Markdown and Notes integration in the interface, research
-links and the knowledge graph are Phase G.
+in Phase F; every note's file, `[[file:id]]` references and graph nodes
+in Phase G). Attaching files to findings, reports and conversations is
+the rest of Phase G.
 
 Every vault has its own file workspace. Files are research objects: they
 have identity, a folder, provenance, revisions, tags and an owner (the
@@ -209,11 +210,8 @@ limits.
 
 - In the Files page: tabs for several open files, replacing a file's
   content by upload, and viewing the bytes of an older revision.
-- Opening Markdown files in the Notes editor from Files, `[[file:id]]`
-  references, backlinks and graph nodes, attaching files to findings,
-  reports and conversations, pinned evidence revisions (Phase G).
-- File rows for notes created in Notes before Phase G (see
-  [Markdown files and notes](markdown-notes.md)).
+- Attaching files to findings, reports and conversations, and pinned
+  evidence revisions (Phase G).
 - Portable export, content search, automatic trash expiry and storage
   adapters other than local storage.
 

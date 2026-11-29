@@ -4,7 +4,7 @@ Queries over the references notes make (`note_links`).
 
 from typing import Dict, List, Sequence, Tuple
 
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import and_, delete, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.notes.links import LinkKind
@@ -45,11 +45,26 @@ class NoteLinkRepository:
         recently changed first.
         """
 
+        return await self.citing(vault_id, [(kind, object_id)], limit)
+
+    async def citing(self, vault_id: int, targets: Sequence[Tuple[LinkKind, int]], limit: int) -> List[int]:
+        """
+        Ids of the notes of a vault that reference any of several objects
+        (one document under its names), most recently changed first, each
+        once.
+        """
+
+        if not targets:
+            return []
+
+        named = or_(*(and_(NoteLink.kind == kind.value, NoteLink.object_id == object_id) for kind, object_id in targets))
+
         result = await self.session.execute(
             select(NoteLink.note_id)
             .join(Note, Note.id == NoteLink.note_id)
-            .where(NoteLink.vault_id == vault_id, NoteLink.kind == kind.value, NoteLink.object_id == object_id)
-            .order_by(Note.updated_at.desc(), Note.id.desc())
+            .where(NoteLink.vault_id == vault_id, named)
+            .group_by(NoteLink.note_id, Note.updated_at)
+            .order_by(Note.updated_at.desc(), NoteLink.note_id.desc())
             .limit(limit)
         )
 

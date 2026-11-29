@@ -30,9 +30,9 @@ const files = useFilesStore()
 const folders = useNoteFoldersStore()
 const ui = useUiStore()
 
-type Source = 'upload' | 'created' | 'duplicate'
+type Source = 'upload' | 'created' | 'duplicate' | 'note'
 
-const SOURCES: Source[] = ['upload', 'created', 'duplicate']
+const SOURCES: Source[] = ['upload', 'created', 'duplicate', 'note']
 
 const revisions = ref<FileRevision[]>([])
 const verified = ref<FileVerify | null>(null)

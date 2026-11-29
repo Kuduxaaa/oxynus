@@ -36,7 +36,7 @@ const search = ref<string>('')
 const orphans = ref<boolean>(true)
 const hidden = ref<Set<NoteLinkKind>>(new Set())
 
-const ORDER: NoteLinkKind[] = ['note', 'finding', 'flow', 'target', 'scan', 'asset', 'payloads', 'attack', 'repeater', 'comparison']
+const ORDER: NoteLinkKind[] = ['note', 'finding', 'flow', 'target', 'scan', 'asset', 'payloads', 'attack', 'repeater', 'comparison', 'file']
 
 const present = computed<NoteLinkKind[]>(() => ORDER.filter((kind) => graph.value?.nodes.some((node) => node.kind === kind)))
 

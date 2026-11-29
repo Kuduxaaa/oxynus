@@ -244,12 +244,30 @@ export const useFilesStore = defineStore('files', () => {
     }
   }
 
+  /**
+   * Show the open file as changed elsewhere. A change that came through
+   * its note carries only id and version, so the file is read again.
+   */
+  async function refreshActive(file: Partial<VaultFile> & { id: number; vault_id: number }): Promise<void> {
+    if ('name' in file) {
+      active.value = file as VaultFile
+
+      return
+    }
+
+    const fresh = await filesApi.get(file.vault_id, file.id).catch(() => null)
+
+    if (fresh && activeId.value === fresh.id) {
+      active.value = fresh
+    }
+  }
+
   realtime.on('file.updated', (message) => {
     const data = message.data as { file?: VaultFile } | undefined
 
     if (data?.file && data.file.vault_id === vaultId.value) {
       if (activeId.value === data.file.id) {
-        active.value = data.file
+        void refreshActive(data.file)
       }
 
       later()

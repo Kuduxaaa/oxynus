@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * Top of the open note: the title written in place, save state, the
- * live / source / read switch, export, pin, archive and delete
- * (confirmed in place), and the side panel toggle.
+ * live / source / read switch, export, the note's file in Files, pin,
+ * archive and delete (confirmed in place), and the side panel toggle.
  */
 
 import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { Note } from '@/api/notesTypes'
 import type { SaveState } from '@/composables/useNoteAutosave'
@@ -29,6 +30,7 @@ const mode = defineModel<NoteMode>('mode', { required: true })
 const rail = defineModel<boolean>('rail', { required: true })
 
 const notes = useNotesStore()
+const router = useRouter()
 const ui = useUiStore()
 
 const confirming = ref<boolean>(false)
@@ -43,6 +45,16 @@ watch(() => props.note.id, () => (confirming.value = false))
 
 function pin(): void {
   notes.update(props.note.id, { pinned: !props.note.pinned }).catch(ui.fail)
+}
+
+/**
+ * The note's Markdown file in Files, saved first so it shows this text.
+ */
+async function showFile(): Promise<void> {
+  if (props.note.file_id) {
+    await props.flush()
+    await router.push({ path: '/files', query: { file: String(props.note.file_id) } })
+  }
 }
 
 function stateLabel(): string {
@@ -67,6 +79,10 @@ function stateLabel(): string {
       </div>
 
       <PNoteExport :note="note" :flush="flush" />
+
+      <button v-if="note.file_id" type="button" class="p-note-head__icon" aria-label="Show in Files" title="Show in Files" @click="showFile">
+        <PIcon name="folder" :size="14" />
+      </button>
 
       <button type="button" class="p-note-head__icon" :class="{ 'is-on': note.pinned }" :aria-pressed="note.pinned" :aria-label="note.pinned ? 'Unpin' : 'Pin'" :title="note.pinned ? 'Unpin' : 'Pin'" @click="pin">
         <PIcon name="star" :size="14" />

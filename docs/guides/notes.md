@@ -337,7 +337,7 @@ opens a note.
 - **Links.** Typing `[[` suggests kinds, then objects of the chosen kind
   (requests through the history search, notes through note search,
   findings, targets and scans from their lists, payload collections,
-  attacks and Repeater tabs); Enter or Tab inserts `[[kind:id]]`. In the
+  attacks, Repeater tabs and files); Enter or Tab inserts `[[kind:id]]`. In the
   reading view a reference is a chip that opens the object (requests
   open History on that request); a missing object is struck through and
   marked missing.

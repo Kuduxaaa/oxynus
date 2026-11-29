@@ -17,6 +17,7 @@ export const LINK_KINDS: { kind: NoteLinkKind; label: string }[] = [
   { kind: 'repeater', label: 'Repeater tab' },
   { kind: 'comparison', label: 'Comparison' },
   { kind: 'asset',    label: 'Asset' },
+  { kind: 'file',     label: 'File' },
 ]
 
 const KIND_SET = new Set<string>(LINK_KINDS.map((item) => item.kind))

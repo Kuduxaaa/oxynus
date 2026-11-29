@@ -15,7 +15,7 @@ SectionId = Annotated[int, Field(description='Section id within the report (from
 
 SectionText = Annotated[str, Field(description=(
     'Markdown, kept exactly as given, up to 256 KiB. Reference research objects with [[kind:id]] or '
-    '[[kind:id|text]]: kinds flow, target, finding, scan, asset, note, payloads, attack, repeater.'
+    '[[kind:id|text]]: kinds flow, target, finding, scan, asset, note, payloads, attack, repeater, comparison, file.'
 ))]
 """
 Annotated as plain `str` on purpose: the SDK JSON-decodes string

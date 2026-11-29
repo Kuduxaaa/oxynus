@@ -19,7 +19,7 @@ NoteTagIds = Annotated[List[int], Field(max_length=MAX_TAGS_PER_NOTE, descriptio
 
 MarkdownText = Annotated[str, Field(description=(
     'Markdown, kept exactly as given, up to 1 MiB. Reference research objects with [[kind:id]] or '
-    '[[kind:id|text]]: kinds flow, target, finding, scan, asset, note, payloads, attack, repeater.'
+    '[[kind:id|text]]: kinds flow, target, finding, scan, asset, note, payloads, attack, repeater, comparison, file.'
 ))]
 """
 Annotated as plain `str` on purpose: the SDK JSON-decodes string

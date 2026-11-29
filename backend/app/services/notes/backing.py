@@ -1,0 +1,131 @@
+"""
+The file every note backs (`docs/files/markdown-notes.md`).
+
+A note is a Markdown document of the vault's file workspace. A note made
+in Files starts with its file; a note made in Notes (or by an agent's
+note tool) gets its file in the same transaction, named after its title;
+a note from before Phase G gets one from the backfill run at startup.
+The file holds no bytes: the note's body stays the only content, and
+nothing about the note (id, body, links, revisions, tags, folder) is
+changed by giving it a file.
+
+A vault that already keeps the most files allowed gets no new file row;
+its notes work as before and are picked up by a later start once there
+is room.
+"""
+
+import hashlib
+
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy.exc import OperationalError, ProgrammingError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.core.files import name_key, note_file_name
+from app.core.files.limits import MAX_FILES_PER_VAULT
+from app.models import Note, VaultFile
+from app.repositories import VaultFileRepository
+from app.services.notes.folder_service import tree_lock
+from app.utils.logger import logger
+
+
+BACKFILL_BATCH = 500
+
+SOURCE = 'note'
+
+
+async def attach_file(session: AsyncSession, note: Note, agent_id: Optional[int] = None, now: Optional[datetime] = None) -> Optional[VaultFile]:
+    """
+    Add the file row of a note that backs none, in the caller's
+    transaction. Call it under the vault's `tree_lock`, so two new names
+    in one folder cannot collide.
+
+    Args:
+        session: The unit of work.
+        note: A flushed note.
+        agent_id: The agent that wrote the note, if one did.
+        now: Time of the change; the note's own times when omitted.
+
+    Returns:
+        The new file, or None when the vault keeps the most files allowed.
+    """
+
+    files = VaultFileRepository(session)
+
+    if await files.count_for_vault(note.vault_id) >= MAX_FILES_PER_VAULT:
+        logger.warning('Note %d of vault %d has no file: the vault keeps the most files allowed', note.id, note.vault_id)
+
+        return None
+
+    name = note_file_name(note.title, await files.keys_in(note.vault_id, note.folder_id))
+
+    file = VaultFile(
+        vault_id         = note.vault_id,
+        folder_id        = note.folder_id,
+        note_id          = note.id,
+        name             = name,
+        name_key         = name_key(name),
+        extension        = 'md',
+        mime             = 'text/markdown',
+        kind             = 'markdown',
+        size             = note.size,
+        sha256           = hashlib.sha256(note.body.encode('utf-8')).hexdigest(),
+        flags            = [],
+        source           = SOURCE,
+        pinned           = note.pinned,
+        actor            = note.actor,
+        agent_id         = agent_id,
+        creator          = note.actor,
+        creator_agent_id = agent_id,
+        archived_at      = note.archived_at,
+        created_at       = now or note.created_at,
+        updated_at       = now or note.updated_at,
+    )
+
+    session.add(file)
+    await session.flush()
+
+    return file
+
+
+async def backfill_note_files(session_factory: async_sessionmaker[AsyncSession]) -> int:
+    """
+    Give every note that backs no file its file, never failing the
+    startup. Safe to run again: notes with a file are never touched.
+
+    Args:
+        session_factory: Database session factory.
+
+    Returns:
+        How many files were added.
+    """
+
+    added = 0
+    cursor = 0
+
+    try:
+        while True:
+            async with session_factory() as session:
+                notes = await VaultFileRepository(session).unbacked_notes(cursor, BACKFILL_BATCH)
+
+                if not notes:
+                    break
+
+                for note in notes:
+                    async with tree_lock(note.vault_id):
+                        added += int(await attach_file(session, note) is not None)
+
+                await session.commit()
+
+            cursor = notes[-1].id
+
+    except (OperationalError, ProgrammingError) as error:
+        logger.warning('Note files not backfilled (apply the files migration): %s', str(error).splitlines()[0])
+
+        return added
+
+    if added:
+        logger.info('Gave %d notes their Markdown file', added)
+
+    return added
