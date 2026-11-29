@@ -2,18 +2,16 @@
 /**
  * What is known about the open file: type as read from its bytes, size,
  * SHA-256 (verified against the stored content on request), where it
- * came from and who wrote it, the findings and reports it is attached to
- * as evidence, and its revisions. A past revision is made current again
- * as a new revision, after a confirmation in place.
+ * came from and who wrote it, the findings and reports it is evidence
+ * for, and its revisions. A past revision is made current again as a new
+ * revision, after a confirmation in place.
  */
 
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import { attachmentsApi, filesApi } from '@/api/resources'
-import type { FileAttachment, FileRevision, FileVerify, VaultFile } from '@/api/fileTypes'
-import { useOpenObject } from '@/composables/useOpenObject'
+import { filesApi } from '@/api/resources'
+import type { FileRevision, FileVerify, VaultFile } from '@/api/fileTypes'
 import { t } from '@/i18n'
 import { formatDateTime } from '@/i18n/format'
 import { useFilesStore } from '@/stores/files'
@@ -22,6 +20,7 @@ import { useUiStore } from '@/stores/ui'
 import { formatBytes } from '@/utils/format'
 import { utcDate } from '@/utils/files/kinds'
 import { folderPath } from '@/utils/notes/folders'
+import PFileAttachTo from './PFileAttachTo.vue'
 
 interface Props {
   file: VaultFile
@@ -32,15 +31,12 @@ const props = defineProps<Props>()
 const files = useFilesStore()
 const folders = useNoteFoldersStore()
 const ui = useUiStore()
-const openObject = useOpenObject()
-const router = useRouter()
 
 type Source = 'upload' | 'created' | 'duplicate' | 'note'
 
 const SOURCES: Source[] = ['upload', 'created', 'duplicate', 'note']
 
 const revisions = ref<FileRevision[]>([])
-const attachedTo = ref<FileAttachment[]>([])
 const verified = ref<FileVerify | null>(null)
 const checking = ref<boolean>(false)
 const restoring = ref<number | null>(null)
@@ -80,21 +76,6 @@ async function loadRevisions(): Promise<void> {
   }
 }
 
-async function loadAttachments(): Promise<void> {
-  attachedTo.value = await attachmentsApi.ofFile(props.file.vault_id, props.file.id).catch(() => [])
-}
-
-/**
- * Open the finding or report an attachment belongs to.
- */
-function openAttached(item: FileAttachment): void {
-  if (item.kind === 'finding') {
-    openObject('finding', item.object_id)
-  } else {
-    void router.push({ path: '/reports', query: { report: String(item.object_id) } })
-  }
-}
-
 async function verify(): Promise<void> {
   checking.value = true
 
@@ -126,7 +107,6 @@ watch(() => [props.file.id, props.file.revision], () => {
   verified.value = null
   restoring.value = null
   void loadRevisions()
-  void loadAttachments()
 }, { immediate: true })
 </script>
 
@@ -160,18 +140,7 @@ watch(() => [props.file.id, props.file.revision], () => {
       </div>
     </section>
 
-    <section v-if="attachedTo.length">
-      <h3>{{ t('files.attached.attachedTo') }} <span>{{ attachedTo.length }}</span></h3>
-      <ul class="p-file-inspector__attached">
-        <li v-for="item in attachedTo" :key="item.id">
-          <button type="button" @click="openAttached(item)">
-            <PIcon :name="item.kind === 'finding' ? 'shield' : 'file'" :size="12" />
-            <span>{{ item.object_label ?? `${item.kind} ${item.object_id}` }}</span>
-            <em v-if="item.revision !== null">{{ t('files.attached.revision', { number: item.revision }) }}</em>
-          </button>
-        </li>
-      </ul>
-    </section>
+    <PFileAttachTo :file="file" />
 
     <section>
       <h3>{{ t('files.inspector.revisions') }} <span>{{ revisions.length }}</span></h3>

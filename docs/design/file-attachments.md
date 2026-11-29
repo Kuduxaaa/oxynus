@@ -74,7 +74,8 @@ file), with the same checks.
   Attach file… opening a file picker of the vault.
 - **Report Studio**: the same section in the side panel's Files tab;
   read-only while the report is final.
-- **File inspector**: Attached to, listing findings and reports with
-  links.
-- **Not yet**: attaching from the file menu (a picker of findings and
-  reports), and listing attached files in rendered reports.
+- **File inspector**: Attached to, listing findings and reports with a
+  right-click menu (open, re-pin, copy SHA-256, detach), and Attach to…
+  searching the vault's findings and reports; a final report is listed
+  but cannot be picked. The file menu's Attach as evidence… opens it.
+- **Not yet**: listing attached files in rendered reports.

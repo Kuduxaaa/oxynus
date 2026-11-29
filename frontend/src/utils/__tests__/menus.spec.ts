@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { FileAttachment } from '@/api/fileTypes'
+import type { FileAttachment, VaultFile } from '@/api/fileTypes'
 import type { Target } from '@/types'
-import { attachmentMenu } from '../menus/attachment'
+import { attachedToMenu, attachmentMenu } from '../menus/attachment'
+import { fileMenu } from '../menus/file'
 import { targetMenu } from '../menus/target'
 import { grouped, menuIds, noteRef } from '../menus/types'
 import { isMenuKey } from '../menuKey'
@@ -64,5 +65,25 @@ describe('attachmentMenu', () => {
   it('keeps what still works for a deleted file and a locked object', () => {
     expect(menuIds(attachmentMenu({ ...base, file_id: null, file_exists: false }))).toEqual(['note', 'copyHash', 'detach'])
     expect(menuIds(attachmentMenu(base, false))).toEqual(['open', 'download', 'copyHash'])
+  })
+
+  it('opens the object from a file and re-pins only a changed file', () => {
+    expect(menuIds(attachedToMenu(base))).toEqual(['object', 'copyHash', 'detach'])
+    expect(menuIds(attachedToMenu({ ...base, changed: true }))).toEqual(['object', 'repin', 'copyHash', 'detach'])
+    expect(menuIds(attachedToMenu({ ...base, changed: true }, false))).toEqual(['object', 'copyHash'])
+  })
+})
+
+describe('fileMenu', () => {
+  const file: VaultFile = {
+    id: 4, vault_id: 1, folder_id: null, note_id: null, name: 'dump.txt', extension: 'txt', mime: 'text/plain', kind: 'text', size: 3,
+    sha256: 'a'.repeat(64), revision: 1, version: 1, flags: [], quarantined: false, editable: true, state: 'active', source: 'upload',
+    origin: null, pinned: false, tag_ids: [], actor: 'user', agent_id: null, creator: 'user', creator_agent_id: null,
+    archived_at: null, trashed_at: null, created_at: null, updated_at: null,
+  }
+
+  it('attaches a live file as evidence, never one in the trash', () => {
+    expect(menuIds(fileMenu(file))).toContain('evidence')
+    expect(menuIds(fileMenu({ ...file, state: 'trashed' }))).toEqual(['restore', 'purge'])
   })
 })

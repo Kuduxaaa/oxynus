@@ -174,6 +174,13 @@ const files = {
     renamed:    'now {name}',
     notePlaceholder: 'What this file shows',
     attachedTo: 'Attached to',
+    attachTo:   'Attach to…',
+    searchObjects: 'Search findings and reports',
+    noObjects:  'No findings or reports match',
+    nowhere:    'Not attached anywhere yet.',
+    report:     'report',
+    final:      'final',
+    finalHint:  'A final report changes only after it is reopened',
   },
 
   errors: {

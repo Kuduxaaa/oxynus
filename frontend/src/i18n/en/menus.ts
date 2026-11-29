@@ -138,6 +138,7 @@ const menus = {
   },
 
   file: {
+    evidence:    'Attach as evidence…',
     openInNotes: 'Open in Notes',
     rename:      'Rename',
     pin:         'Pin',
@@ -154,6 +155,8 @@ const menus = {
   },
 
   attachment: {
+    openFinding: 'Open finding',
+    openReport: 'Open report',
     openFile:   'Open file',
     download:   'Download the pinned revision',
     repin:      'Pin the current version',

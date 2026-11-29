@@ -139,6 +139,7 @@ const menus: MenusMessages = {
   },
 
   file: {
+    evidence:    'Прикрепить как доказательство…',
     openInNotes: 'Открыть в заметках',
     rename:      'Переименовать',
     pin:         'Закрепить',
@@ -155,6 +156,8 @@ const menus: MenusMessages = {
   },
 
   attachment: {
+    openFinding: 'Открыть находку',
+    openReport: 'Открыть отчёт',
     openFile:   'Открыть файл',
     download:   'Скачать закреплённую ревизию',
     repin:      'Закрепить текущую версию',

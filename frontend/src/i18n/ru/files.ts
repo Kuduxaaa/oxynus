@@ -174,6 +174,13 @@ const files: FilesMessages = {
     renamed:    'сейчас {name}',
     notePlaceholder: 'Что показывает этот файл',
     attachedTo: 'Прикреплён к',
+    attachTo:   'Прикрепить к…',
+    searchObjects: 'Найти находку или отчёт',
+    noObjects:  'Нет подходящих находок или отчётов',
+    nowhere:    'Пока нигде не прикреплён.',
+    report:     'отчёт',
+    final:      'финальный',
+    finalHint:  'Финальный отчёт меняется только после того, как он снова открыт',
   },
 
   errors: {

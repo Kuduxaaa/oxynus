@@ -134,7 +134,9 @@ characters saying what it shows.
 Changes are announced as `attachment.updated` and `attachment.deleted`.
 In the interface, a finding's **Evidence** tab and the **Files** tab of
 Report Studio list the attached files and attach one by search; the file
-inspector shows **Attached to**.
+inspector shows **Attached to** and, with **Attach to…**, searches the
+vault's findings and reports. **Attach as evidence…** in the file menu
+opens that search.
 
 ## Safety
 
@@ -245,8 +247,6 @@ limits.
 
 - In the Files page: tabs for several open files, replacing a file's
   content by upload, and viewing the bytes of an older revision.
-- Attaching a file from its own menu to a finding or report (attach it
-  from the finding or report).
 - Portable export, content search, automatic trash expiry and storage
   adapters other than local storage.
 

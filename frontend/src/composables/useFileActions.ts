@@ -1,10 +1,10 @@
 /**
  * What the File Explorer does for a file's menu, buttons and keys:
  * open it, open its note in Notes, bookmark, duplicate, download, copy
- * its note link, id or checksum, attach it to the agent conversation,
- * archive, trash, restore and delete for good.
- * Rename and the confirmation of a final delete stay in the row that
- * asked, so they happen in place.
+ * its note link, id or checksum, attach it to the agent conversation or
+ * as evidence (in the inspector), archive, trash, restore and delete for
+ * good. Rename and the confirmation of a final delete stay in the row
+ * that asked, so they happen in place.
  */
 
 import { useRouter } from 'vue-router'
@@ -61,6 +61,7 @@ export function useFileActions() {
       case 'link':      void shared.copyLink('file', file.id); return true
       case 'copyId':    void copy(`file:${file.id}`, t('files.done.copiedId')); return true
       case 'attach':    shared.attach('file', file.id, file.name); return true
+      case 'evidence':  void files.pickEvidence(file.id); return true
       case 'copyHash':  void copy(file.sha256, t('files.done.copiedHash')); return true
       case 'archive':   void files.archive(targets(file), true); return true
       case 'unarchive': void files.archive(targets(file), false); return true

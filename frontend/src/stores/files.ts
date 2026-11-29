@@ -40,6 +40,7 @@ export const useFilesStore = defineStore('files', () => {
   const activeId = ref<number | null>(null)
   const active = ref<VaultFile | null>(null)
   const uploading = ref<number>(0)
+  const evidencePick = ref<number | null>(null)
 
   let ticket = 0
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -298,12 +299,21 @@ export const useFilesStore = defineStore('files', () => {
     void load()
   })
 
+  /**
+   * Open a file with its inspector asking where to attach it as evidence.
+   */
+  async function pickEvidence(id: number): Promise<void> {
+    await open(id)
+    evidencePick.value = id
+  }
+
   watch([place, sort, order], () => void load())
   watch(search, later)
 
   return {
-    place, search, sort, order, view, items, total, loading, loaded, selected, activeId, active, uploading,
+    place, search, sort, order, view, items, total, loading, loaded, selected, activeId, active, uploading, evidencePick,
     selection, folderId,
     load, open, show, toggle, selectAll, upload, create, update, move, duplicate, archive, trash, restore, purge, emptyTrash, replace,
+    pickEvidence,
   }
 })

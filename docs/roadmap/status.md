@@ -243,7 +243,9 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   reports pin the revision that was evidence, survive retention and a
   purge, and lock with a final report; REST, MCP (`file_attach`,
   `file_detach`, `file_attachments`), the finding Evidence tab, the Report
-  Studio Files tab and Attached to in the file inspector. See
+  Studio Files tab, and Attached to in the file inspector (attach to a
+  finding or report by search, or Attach as evidence from the file
+  menu). See
   `docs/files/index.md`.
 - **Skills Engine, backend** (phase 1, migration `ce9c93cf6e6c`): one
   registry for built-in, global and vault skills with immutable versions,
