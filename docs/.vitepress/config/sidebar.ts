@@ -121,6 +121,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Localization',  link: '/en/reference/localization' },
       { text: 'Diagnostics',   link: '/en/reference/diagnostics' },
       { text: 'Threat model',  link: '/en/reference/threat-model' },
+      { text: 'Access token',  link: '/en/reference/access' },
       { text: 'Data and backups', link: '/en/reference/backup' },
       { text: 'API conventions', link: '/en/reference/api-conventions' },
       { text: 'License',       link: '/en/reference/license' },

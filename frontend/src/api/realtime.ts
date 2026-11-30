@@ -10,8 +10,13 @@
  */
 
 import { ref, type Ref } from 'vue'
-import { API_BASE } from './http'
+import { API_BASE, sessionEnded } from './http'
 import type { RealtimeMessage } from './types'
+
+/**
+ * Close code of a socket refused for want of the access token.
+ */
+const SIGN_IN_REQUIRED = 4401
 
 export type ConnectionState = 'connecting' | 'open' | 'closed'
 
@@ -157,8 +162,14 @@ export class RealtimeClient {
       this.dispatch('*', message)
     }
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (this.socket !== socket) {
+        return
+      }
+
+      if (event.code === SIGN_IN_REQUIRED) {
+        sessionEnded()
+
         return
       }
 

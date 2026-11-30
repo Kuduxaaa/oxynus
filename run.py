@@ -18,6 +18,7 @@ launcher itself is killed.
 
 import argparse
 import importlib.util
+import ipaddress
 import json
 import os
 import platform
@@ -555,7 +556,7 @@ def backend_env(args: argparse.Namespace) -> Dict[str, str]:
     """
 
     origins = [f'http://{host}:{args.frontend_port}' for host in ('127.0.0.1', 'localhost')]
-    env     = {'CORS_ORIGINS': json.dumps(origins), 'API_PORT': str(args.backend_port)}
+    env     = {'CORS_ORIGINS': json.dumps(origins), 'API_HOST': args.host, 'API_PORT': str(args.backend_port)}
 
     if on_windows_drive(BACKEND):
         env['WATCHFILES_FORCE_POLLING'] = 'true'
@@ -631,6 +632,24 @@ def build_services(args: argparse.Namespace) -> List[Service]:
     return services
 
 
+def local_only(host: str) -> bool:
+    """
+    Whether a bind address accepts local connections only (`0.0.0.0`
+    and `::` listen on every interface).
+    """
+
+    name = host.strip('[]').lower()
+
+    if name == 'localhost':
+        return True
+
+    try:
+        return ipaddress.ip_address(name).is_loopback
+
+    except ValueError:
+        return False
+
+
 def parse_args() -> argparse.Namespace:
     """
     Parse the command line.
@@ -663,6 +682,12 @@ def main() -> int:
     install_signal_handlers()
 
     args = parse_args()
+
+    if not local_only(args.host) and not os.environ.get('PHANTOM_ACCESS_TOKEN'):
+        log(f'refusing to listen on {args.host} without an access token: other machines could drive this workstation.', RED)
+        log('set PHANTOM_ACCESS_TOKEN to a long random secret first (docs/reference/access.md), or keep the default 127.0.0.1.', RED)
+        return 2
+
     services = build_services(args)
 
     if not services:

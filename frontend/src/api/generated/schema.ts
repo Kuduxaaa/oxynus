@@ -6,6 +6,11 @@
 
 /* eslint-disable */
 
+export interface AccessSession {
+  required: boolean
+  signed_in: boolean
+}
+
 export interface AffixStep {
   op: 'prefix' | 'suffix'
   value: string
@@ -2524,6 +2529,10 @@ export interface SharingPreview {
   tools_offered: number
   tools_ask: number
   notice: string
+}
+
+export interface SignIn {
+  token: string
 }
 
 export interface SignatureCreate {

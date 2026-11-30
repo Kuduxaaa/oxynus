@@ -131,6 +131,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Локализация',          link: '/ru/reference/localization' },
       { text: 'Диагностика',          link: '/ru/reference/diagnostics' },
       { text: 'Модель угроз',         link: '/ru/reference/threat-model' },
+      { text: 'Токен доступа',        link: '/ru/reference/access' },
       { text: 'Данные и резервные копии', link: '/ru/reference/backup' },
       { text: 'Соглашения API',       link: '/ru/reference/api-conventions' },
       { text: 'Лицензия',             link: '/ru/reference/license' },

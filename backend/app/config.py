@@ -50,6 +50,10 @@ class Settings(BaseSettings):
             at rest. Takes precedence over CONFIG_KEY_FILE.
         CONFIG_KEY_FILE: Persisted Fernet key, created once (mode 0600)
             when PHANTOM_CONFIG_KEY is not set; never regenerated.
+        ACCESS_TOKEN: Shared secret (env PHANTOM_ACCESS_TOKEN) every API
+            request must prove when set: a session cookie from sign-in or
+            a bearer token (`docs/reference/access.md`). Unset: no
+            sign-in, for loopback use.
         API_HOST: Address the API is served on (the launcher's bind
             address; Docker sets 0.0.0.0). The development MCP mode is
             refused unless it is a loopback address.
@@ -120,6 +124,7 @@ class Settings(BaseSettings):
     PHANTOM_CONFIG_KEY: Optional[SecretStr] = None
     CONFIG_KEY_FILE: Path = Path.home() / '.phantom' / 'config.key'
 
+    ACCESS_TOKEN: Optional[SecretStr] = Field(default=None, validation_alias=AliasChoices('PHANTOM_ACCESS_TOKEN', 'ACCESS_TOKEN'))
     API_HOST: str = '127.0.0.1'
     API_PORT: int = Field(default=8000, ge=1, le=65535)
     MCP_AUTH: Literal['token', 'dev'] = Field(default='token', validation_alias=AliasChoices('PHANTOM_MCP_AUTH', 'MCP_AUTH'))

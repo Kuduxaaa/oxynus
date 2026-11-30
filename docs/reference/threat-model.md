@@ -46,9 +46,12 @@ control.
   own tokens and are bound by grants, but a local process does not have
   to use them.
 - **An API exposed to a network.** Docker publishes the interface on
-  loopback only. Binding it to other interfaces without putting an
-  authenticating proxy in front gives everyone who can reach it the
-  user's full authority.
+  loopback only, and the launcher refuses another address unless an
+  access token is set ([Access token](./access.md)). The token is one
+  shared secret, not user accounts: everyone who knows it has the user's
+  full authority, and without HTTPS it travels in the clear. Starting the
+  API another way (uvicorn directly) on an open address without a token
+  is not guarded.
 - **A compromised browser profile.** Use a separate profile for traffic
   under test, as the proxy guides say.
 - **Secrets the user chose to reveal.** Revealing to agents and exports

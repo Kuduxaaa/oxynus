@@ -23,7 +23,7 @@ Now:
 2. **A development mode** keeps the old behaviour for experiments:
    `PHANTOM_MCP_AUTH=dev` (or `MCP_AUTH=dev`). It refuses to start unless
    `API_HOST` is a loopback address (`127.0.0.1`, `::1`, `localhost`;
-   `0.0.0.0` is refused), logs a warning on every start, is reported as
+   `0.0.0.0` is refused; the launcher passes its `--host` as `API_HOST`), logs a warning on every start, is reported as
    `dev_mode: true` by `GET /api/v1/connections/status` (the interface
    shows a banner), and acts with every grant on every vault while every
    hard user-only rule still applies. The default is `token`.

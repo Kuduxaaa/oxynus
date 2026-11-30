@@ -19,6 +19,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.api.access import AccessGuard, Attempts
 from app.api.agent_auth import check_mode
 from app.api.body_limit import FRAMING, BodyLimitMiddleware
 from app.api.errors import register_error_handlers
@@ -104,12 +105,19 @@ def create_app(
     app.state.container = container
     app.state.mcp = mcp_server
     app.state.mcp_requirements = requirements
+    app.state.access_attempts = Attempts()
 
     app.add_middleware(BodyLimitMiddleware, default=settings.API_MAX_BODY_BYTES, routes=(
         ('POST', rf'{settings.API_V1_PREFIX}/vaults/\d+/files(/upload)?', settings.FILES_MAX_BYTES + FRAMING),
         ('PUT', rf'{settings.API_V1_PREFIX}/vaults/\d+/files/\d+/content', settings.FILES_MAX_BYTES + FRAMING),
         ('POST', rf'{settings.API_V1_PREFIX}/vaults/\d+/flows/import', MAX_HAR_BYTES + FRAMING),
     ))
+    app.add_middleware(
+        AccessGuard,
+        token      = settings.ACCESS_TOKEN.get_secret_value() if settings.ACCESS_TOKEN else None,
+        prefix     = settings.API_V1_PREFIX,
+        open_paths = (f'{settings.API_V1_PREFIX}/access/session', f'{settings.API_V1_PREFIX}/system/health'),
+    )
     app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.CORS_ORIGINS)
     app.add_middleware(TrustedHosts, allowed=settings.ALLOWED_HOSTS)
 

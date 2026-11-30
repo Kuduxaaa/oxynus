@@ -17,14 +17,33 @@ import '@/styles/page.css'
 import App from './App.vue'
 import { i18n } from './i18n'
 import router from './router'
+import { accessSession } from '@/api/access'
+import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
 import { startTheme } from '@/composables/useTheme'
 
 startTheme()
 
-const app = createApp(App)
+/**
+ * Mount Phantom, or the sign-in screen when this workstation has an
+ * access token and the browser has no session yet.
+ */
+async function boot(): Promise<void> {
+  const session = await accessSession()
 
-app.use(createPinia())
-app.use(i18n)
-app.use(router)
+  if (session.required && !session.signed_in) {
+    createApp(PAccessSignIn).mount('#app')
 
-void router.isReady().finally(() => app.mount('#app'))
+    return
+  }
+
+  const app = createApp(App)
+
+  app.use(createPinia())
+  app.use(i18n)
+  app.use(router)
+
+  await router.isReady().catch(() => undefined)
+  app.mount('#app')
+}
+
+void boot()

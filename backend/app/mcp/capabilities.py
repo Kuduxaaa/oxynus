@@ -270,6 +270,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'redacted; flow_clear needs http_evidence.delete'),),
     ),
     Capability(
+        name   = 'Access token sign-in',
+        rest   = ('GET /access/session', 'POST /access/session', 'DELETE /access/session'),
+        gui    = ('link:access:/access/session',),
+        tests  = ('test_access_token.py',),
+        policy = 'Only when PHANTOM_ACCESS_TOKEN is set; HttpOnly SameSite=Strict HMAC cookie or bearer token; failed sign-ins throttled per address',
+        notes  = (
+            ('mcp', 'not applicable: /mcp authenticates agents with their own tokens'),
+            ('gui', 'Sign-in screen before the app mounts when the workstation has an access token'),
+        ),
+    ),
+    Capability(
         name   = 'Session labels',
         rest   = ('PUT /proxy/session-label',),
         gui    = ('proxyApi.sessionLabel',),

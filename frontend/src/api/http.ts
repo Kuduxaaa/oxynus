@@ -17,6 +17,14 @@
 
 export const API_BASE = '/api/v1'
 
+/**
+ * The access session ended (the token changed or the cookie was
+ * cleared): reload, so the sign-in screen shows (`api/access.ts`).
+ */
+export function sessionEnded(): void {
+  window.location.reload()
+}
+
 export const READ_TIMEOUT_MS = 30_000
 
 /**
@@ -178,7 +186,13 @@ export async function request<T>(method: string, path: string, options: RequestO
     answered = true
 
     if (!response.ok) {
-      throw await toError(response)
+      const error = await toError(response)
+
+      if (error.status === 401 && error.code === 'login_required') {
+        sessionEnded()
+      }
+
+      throw error
     }
 
     if (response.status === 204) {
