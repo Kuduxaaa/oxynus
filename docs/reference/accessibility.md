@@ -43,6 +43,9 @@ syntax and tag colours added to the text set. Its weakest pairs, all on
 - Docked panels and the command palette return focus to the control that
   opened them (`composables/useReturnFocus.ts`), including panels opened
   from shortcuts.
+- What can be dragged to reorder can be moved from the keyboard too:
+  Alt+Left and Alt+Right on a focused History column header or Repeater
+  tab move it one place; report sections take Alt+Up and Alt+Down.
 - Focus rings use `--focus` everywhere (`:focus-visible`, 2px, offset 2px).
 - Every shortcut is declared once in `utils/shortcuts.ts`; the rail
   tooltips, the palette and the **Keyboard shortcuts** sheet read their
@@ -97,8 +100,6 @@ look and get an invisible hit area around them.
 - The message editor is a textarea under a highlighted overlay; screen
   readers read the textarea only, and its line numbers and find are not
   available there (native find works).
-- Drag-to-reorder (columns, Repeater tabs) has no keyboard alternative
-  yet.
 - Virtualized grids expose only the rendered rows; `aria-rowcount` gives
   the total.
 - Charts (Timeline) have no text alternative beyond their counts.

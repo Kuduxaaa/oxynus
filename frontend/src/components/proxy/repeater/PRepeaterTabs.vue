@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Tab strip of the Repeater. Tabs are dragged to reorder (the order is
- * saved on the backend); a thin accent line marks where a dragged tab
+ * Tab strip of the Repeater. Tabs are dragged to reorder, or moved one
+ * place with Alt+Left and Alt+Right while focused (the order is saved
+ * on the backend); a thin accent line marks where a dragged tab
  * will land. Each tab handles its own rename, duplicate, close and
  * reopen-last-closed from its menu.
  */
@@ -18,7 +19,7 @@ interface Props {
   error:      (id: number) => string | null
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   select:       [id: number]
@@ -40,6 +41,20 @@ function start(event: DragEvent, id: number): void {
 
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move'
+  }
+}
+
+/**
+ * Move a tab one place from the keyboard: before its left neighbour, or
+ * after its right one (before the tab after that, or to the end).
+ */
+function nudge(tabs: TabSummary[], id: number, delta: -1 | 1): void {
+  const index = tabs.findIndex((tab) => tab.id === id)
+
+  if (delta < 0 && index > 0) {
+    emit('move', id, tabs[index - 1]!.id)
+  } else if (delta > 0 && index >= 0 && index < tabs.length - 1) {
+    emit('move', id, tabs[index + 2]?.id ?? null)
   }
 }
 
@@ -75,6 +90,8 @@ function drop(before: number | null): void {
       @dragend="dragging = null; over = null"
       @dragover.prevent="over = tab.id"
       @drop.prevent.stop="drop(tab.id)"
+      @keydown.alt.left.prevent="nudge(props.tabs, tab.id, -1)"
+      @keydown.alt.right.prevent="nudge(props.tabs, tab.id, 1)"
     >
       <PRepeaterTab
         :tab="tab"

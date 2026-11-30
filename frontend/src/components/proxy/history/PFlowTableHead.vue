@@ -4,8 +4,9 @@
  *
  * Click a column to sort it, drag its right edge to resize (double-click
  * restores the default width), and drag the header onto another one to
- * move the column there. Only the columns in `shown` are drawn, the ones
- * the table fitted into its width.
+ * move the column there; from the keyboard, Alt+Left and Alt+Right on a
+ * focused header move its column one place. Only the columns in `shown`
+ * are drawn, the ones the table fitted into its width.
  */
 
 import { ref } from 'vue'
@@ -26,6 +27,29 @@ const props = defineProps<Props>()
 
 const draggingColumn = ref<string | null>(null)
 
+function currentOrder(): string[] {
+  const state = props.table.getState().columnOrder
+
+  return state.length ? [...state] : props.table.getAllLeafColumns().map((column) => column.id)
+}
+
+/**
+ * Move a column one place among the drawn columns (Alt+Left/Right).
+ */
+function nudge(id: string, delta: -1 | 1): void {
+  const order = currentOrder()
+  const visible = order.filter((column) => props.shown.includes(column))
+  const neighbour = visible[visible.indexOf(id) + delta]
+
+  if (!neighbour) {
+    return
+  }
+
+  order.splice(order.indexOf(id), 1)
+  order.splice(order.indexOf(neighbour) + (delta > 0 ? 1 : 0), 0, id)
+  props.table.setColumnOrder(order)
+}
+
 /**
  * Move the dragged column in front of the one it was dropped on.
  */
@@ -38,8 +62,7 @@ function onHeaderDrop(target: string): void {
     return
   }
 
-  const state = props.table.getState().columnOrder
-  const order = state.length ? [...state] : props.table.getAllLeafColumns().map((column) => column.id)
+  const order = currentOrder()
 
   order.splice(order.indexOf(source), 1)
   order.splice(order.indexOf(target), 0, source)
@@ -66,7 +89,14 @@ function onHeaderDrop(target: string): void {
       @dragover.prevent
       @drop="onHeaderDrop(header.id)"
     >
-      <button type="button" class="p-flows__sort" :aria-label="COLUMN_META[header.id as FlowColumn].label" @click="header.column.toggleSorting()">
+      <button
+        type="button"
+        class="p-flows__sort"
+        :aria-label="`${COLUMN_META[header.id as FlowColumn].label}: sort; Alt+Left or Alt+Right moves the column`"
+        @click="header.column.toggleSorting()"
+        @keydown.alt.left.prevent="nudge(header.id, -1)"
+        @keydown.alt.right.prevent="nudge(header.id, 1)"
+      >
         <PIcon v-if="header.id === 'star'" name="star" :size="12" class="p-flows__head-star" />
         <template v-else>{{ COLUMN_META[header.id as FlowColumn].label }}</template>
         <PIcon
