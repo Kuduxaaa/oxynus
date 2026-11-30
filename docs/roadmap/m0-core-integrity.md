@@ -9,11 +9,11 @@
 - [ ] Implement explicit long-running job states: queued, running, paused where supported, cancelled, failed and completed.
 - [ ] Add cancellation, timeout, retry, idempotency and restart recovery semantics.
 - [x] Stream real events and progress with reconnect/resume support; never simulate production activity. — realtime channel with reconnect, resync and stale-socket guards (`92f8f7b`, `fb462bc`); stores keep data across reconnects (`5a51ca1`).
-- [ ] Provide consistent service health, capability discovery and diagnostic information.
+- [x] Provide consistent service health, capability discovery and diagnostic information. — `/system/health` (liveness), `/system/info` and MCP `system_info` (version, engines, proxy), the generated GUI/REST/MCP parity matrix as capability discovery, and Diagnostics (Phase H): `/system/diagnostics` reads the database and its migration against the code's head, file storage writability, disk space, scan workers, background tasks and the proxy, user only, shown in Settings → Diagnostics with Copy report (`tests/test_diagnostics.py`, `docs/reference/diagnostics.md`).
 - [x] Introduce database migrations, transactional writes and backward-compatible project upgrades. — Alembic migrations applied by `run.py` (`92f8f7b`, `f768853`); services own the commit.
-- [ ] Store binary artifacts separately from metadata; provide integrity checks and bounded storage.
+- [ ] Store binary artifacts separately from metadata; provide integrity checks and bounded storage. — *Progress:* vault files are content-addressed on disk apart from their rows, with SHA-256 verification on read and on request, per-file and per-vault quotas and revision bounds (`1df0fe3`, `tests/test_files_*.py`); captured request and response bodies still live in the database.
 - [ ] Define retention, deletion, archival, backup and restore policies.
-- [ ] Add per-vault isolation and prohibit accidental cross-vault data access.
+- [x] Add per-vault isolation and prohibit accidental cross-vault data access. — every service resolves objects through the vault of the route; isolation suites per module (`test_annotation_isolation.py`, `test_assets_isolation.py`, `test_comparisons_isolation.py`, `test_files_isolation.py`, `test_intruder_isolation.py`, `test_notes_isolation.py`, `test_payload_isolation.py`, `test_repeater_isolation.py`, `test_reports_isolation.py`); tokens are bound to vaults at the MCP boundary; the Phase H security review closed the remaining path, agent requests to the workstation's own API.
 
 ### POLICY — Authorization & research scope [P0]
 
@@ -53,8 +53,8 @@
 - [x] Implement resizable/collapsible panes, persisted layout preferences and compact workspace tabs. — sidebar, request panel, inspector, comparer and repeater splits; preferences only in localStorage (`006ee60`, `952c330`).
 - [ ] Build a consistent command palette, shortcut registry and contextual actions.
 - [ ] Standardize virtualized tables, filters, sorting, loading, errors, empty states and confirmations.
-- [ ] Provide accessible light/dark or additional themes if supported by the design system, without hardcoded colors.
+- [x] Provide accessible light/dark or additional themes if supported by the design system, without hardcoded colors. — Dark, Light and System in Settings → Appearance, applied before first paint, contrast-checked, about 140 hardcoded colours turned into tokens (`37f3509`).
 - [x] Use motion only when it improves clarity; respect reduced-motion preferences. — global `prefers-reduced-motion` rule plus per-component fallbacks (`006ee60`).
-- [ ] Keep actual service state visible through compact indicators and diagnostics rather than decorative status elements.
+- [ ] Keep actual service state visible through compact indicators and diagnostics rather than decorative status elements. — *Progress:* Settings → Diagnostics shows every component as read now (Phase H); a compact indicator in the shell is still to come.
 
 **Exit gate:** Real backend data is the source of truth. Authorization, isolation, migrations, cancellation and secret-redaction tests pass. No fake enabled controls or simulated scan progress remain in release-ready screens.

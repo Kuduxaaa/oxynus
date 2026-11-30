@@ -54,6 +54,14 @@ class BridgeRuntime:
 
         self._task = asyncio.get_running_loop().create_task(self._sweep_forever())
 
+    @property
+    def sweeping(self) -> bool:
+        """
+        Whether the sweep task is alive.
+        """
+
+        return self._task is not None and not self._task.done()
+
     async def stop(self) -> None:
         """
         Stop sweeping and persist the last contexts.

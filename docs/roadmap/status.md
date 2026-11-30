@@ -259,6 +259,15 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   budgets, wrapped as reference material, with usage recorded per
   conversation. Built-in: authorization and scope validation, finding
   validation, severity assessment. See `docs/design/skills-engine.md`.
+- **Diagnostics** (Phase H): `GET /system/diagnostics` and Settings →
+  Diagnostics read the database and its migration against the code's
+  head, file storage, disk space, scan workers, background tasks and the
+  proxy; user only; the Settings rail button carries a mark while
+  something is wrong. See `docs/reference/diagnostics.md`.
+- **Agent request guard** (Phase H): agent-chosen requests (replay,
+  Intercept edits, Repeater, Intruder) never reach any path of the
+  workstation's own API or `/mcp` on this machine, by any address or
+  name that resolves to it.
 - Docker Compose deployment, loopback-only by default.
 
 ---

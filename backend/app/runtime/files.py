@@ -92,6 +92,14 @@ class FilesRuntime:
 
         return report
 
+    @property
+    def following(self) -> bool:
+        """
+        Whether vault deletions are being followed.
+        """
+
+        return self.task is not None and not self.task.done()
+
     async def follow_deletions(self) -> None:
         """
         Remove the storage directory of every deleted vault.

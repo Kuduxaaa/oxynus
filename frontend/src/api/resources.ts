@@ -49,7 +49,7 @@ import type {
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
-  SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
+  Diagnostics, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
 } from './types'
 
 export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
@@ -61,6 +61,7 @@ export const systemApi = {
   info: () => http.get<SystemInfo>('/system/info'),
   setup: (signal?: AbortSignal) => http.get<SetupState>('/system/setup', undefined, signal),
   completeSetup: () => http.post<SetupState>('/system/setup/complete'),
+  diagnostics: () => http.get<Diagnostics>('/system/diagnostics'),
 }
 
 export const vaultsApi = {

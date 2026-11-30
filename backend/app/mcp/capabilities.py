@@ -107,6 +107,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Diagnostics',
+        rest   = ('GET /system/diagnostics',),
+        gui    = ('systemApi.diagnostics',),
+        tests  = ('test_diagnostics.py', 'diagnostics.spec.ts'),
+        policy = 'User only: names local paths and the platform; agents refused',
+        notes  = (
+            ('mcp', 'not exposed: diagnostics name local paths; system_info covers what agents need'),
+            ('gui', 'Settings > Diagnostics: overall state, every component with its facts, Check again, Copy report'),
+        ),
+    ),
+    Capability(
         name   = 'Vault list / details',
         rest   = ('GET /vaults', 'GET /vaults/{vault_id}'),
         mcp    = ('vault_list', 'vault_get', 'phantom://vaults', 'phantom://vault/{vault_id}'),

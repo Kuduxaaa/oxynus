@@ -26,6 +26,7 @@ const shell: ShellMessages = {
   },
 
   rail: {
+    settingsAttention: 'Настройки · {state}',
     showSidebar: 'Показать боковую панель',
     hideSidebar: 'Скрыть боковую панель',
     showAgent:   'Показать панель агента',

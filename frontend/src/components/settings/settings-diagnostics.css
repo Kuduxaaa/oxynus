@@ -1,0 +1,145 @@
+.p-diag {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+}
+
+.p-diag__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-diag__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.p-diag__summary strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-diag__runtime {
+  flex-basis: 100%;
+  padding-left: 18px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-diag__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.p-diag__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-faint);
+}
+
+.is-ok > .p-diag__dot,
+.is-ok .p-diag__summary .p-diag__dot {
+  background: var(--ok);
+}
+
+.is-warn > .p-diag__dot,
+.is-warn .p-diag__summary .p-diag__dot {
+  background: var(--warn);
+}
+
+.is-fail > .p-diag__dot,
+.is-fail .p-diag__summary .p-diag__dot {
+  background: var(--err);
+}
+
+.p-diag__error {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--err);
+}
+
+.p-diag__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-diag__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.p-diag__row:last-child {
+  border-bottom: 0;
+}
+
+.p-diag__row > .p-diag__dot {
+  margin-top: 6px;
+}
+
+.p-diag__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.p-diag__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.p-diag__title strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-diag__badge {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.is-warn .p-diag__badge {
+  color: var(--warn);
+}
+
+.is-fail .p-diag__badge {
+  color: var(--err);
+}
+
+.p-diag__main p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.p-diag__main .p-diag__facts {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-faint);
+  overflow-wrap: anywhere;
+}

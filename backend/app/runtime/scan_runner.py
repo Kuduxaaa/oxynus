@@ -122,6 +122,19 @@ class ScanRunner:
 
         self._workers.clear()
 
+    def health(self) -> Dict[str, int]:
+        """
+        Workers alive and configured, scans queued and running, for
+        diagnostics.
+        """
+
+        return {
+            'workers':    self._concurrency,
+            'alive':      sum(1 for task in self._workers if not task.done()),
+            'queued':     self._queue.qsize(),
+            'running':    sum(1 for state in self._states.values() if state.task and not state.task.done()),
+        }
+
     async def submit(self, scan_id: int) -> None:
         """
         Queue a scan for execution.

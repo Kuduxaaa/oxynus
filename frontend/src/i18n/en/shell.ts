@@ -27,6 +27,7 @@ const shell = {
   },
 
   rail: {
+    settingsAttention: 'Settings · {state}',
     showSidebar: 'Show sidebar',
     hideSidebar: 'Hide sidebar',
     showAgent:   'Show agent panel',

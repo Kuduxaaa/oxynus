@@ -62,6 +62,10 @@ tests; what is partial or planned is marked, and the full list is on the
 - Findings with triage states, proof of concept and evidence.
 - Report Studio: reports built from findings and evidence by reference,
   review, frozen snapshots, Markdown and printable HTML export.
+- Vault files: upload, view and edit files of any type (text, Markdown,
+  images, PDF, hex), with revisions, trash, quarantine of active content
+  and checksums. Every note is a Markdown file, and files attach to
+  findings and reports as evidence with the revision pinned.
 - Asset Intelligence: typed assets with provenance and relations
   (backend and agent tools available; interface in progress).
 
@@ -69,8 +73,12 @@ tests; what is partial or planned is marked, and the full list is on the
 - MCP server inside the backend, with tools for what the interface does,
   personal access tokens, per-capability grants, server-side redaction and
   an audit trail.
-- Agent Bridge backend: persistent conversations, tasks and approvals
-  (the interface for it is in design).
+- An Agent page and side panel for persistent conversations with a
+  connected agent (Claude Code through the Bridge) or a model provider
+  Phantom calls itself, with tasks, approvals, attachments by reference
+  and live streaming.
+- Skills: reusable research procedures in `SKILL.md`, a built-in
+  collection and your own, picked per message in the agent composer.
 
 ---
 
@@ -102,7 +110,8 @@ interface on port 5173. It works on Windows, macOS, Linux and WSL;
 
 ### Connect an agent
 
-Create a token in **Settings → Connections → MCP tokens**, then register
+Create a token in **Settings → AI & Agents → Add connection → Bridge**,
+then register
 the server with your MCP client, for example:
 
 ```bash

@@ -127,6 +127,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       },
       { text: 'Доступность',          link: '/ru/reference/accessibility' },
       { text: 'Локализация',          link: '/ru/reference/localization' },
+      { text: 'Диагностика',          link: '/ru/reference/diagnostics' },
       { text: 'Лицензия',             link: '/ru/reference/license' },
       { text: 'Сторонние компоненты', link: '/ru/reference/third-party-attributions' },
       { text: 'Поддержка',            link: '/ru/support' },

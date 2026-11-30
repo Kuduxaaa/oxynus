@@ -238,6 +238,29 @@ export interface SystemInfo {
   proxy: ProxyStatus
 }
 
+export type DiagnosticState = 'ok' | 'warn' | 'fail' | 'off'
+
+export type DiagnosticId = 'database' | 'migrations' | 'storage' | 'disk' | 'scans' | 'background' | 'proxy'
+
+/**
+ * One component of a running workstation (`GET /system/diagnostics`).
+ */
+export interface DiagnosticCheck {
+  id:     DiagnosticId
+  state:  DiagnosticState
+  detail: string
+  facts:  Record<string, string | number | boolean | null>
+}
+
+export interface Diagnostics {
+  version:  string
+  python:   string
+  platform: string
+  pid:      number
+  state:    Exclude<DiagnosticState, 'off'>
+  checks:   DiagnosticCheck[]
+}
+
 /**
  * First-run setup state (`GET /system/setup`): whether the onboarding
  * was finished (an install that already holds vaults counts as set up)

@@ -5,7 +5,8 @@
  * Holds the torii logo, one button per workspace page, and at the bottom
  * the sidebar and agent panel toggles, the command palette opener and the proxy switch,
  * whose light shows whether traffic is captured into this vault and which
- * starts or stops capture when clicked. Pages are also
+ * starts or stops capture when clicked. Settings carries a mark while
+ * Diagnostics finds a warning or a failure, and then opens them. Pages are also
  * reachable with "G then letter" chords, shown in each tooltip.
  */
 
@@ -17,6 +18,7 @@ import PRailButton from '../molecules/PRailButton.vue'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import { t } from '@/i18n'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
+import { useDiagnosticsStore } from '@/stores/diagnostics'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { PLANNED, PRIMARY, SETTINGS, type NavItem } from '@/utils/navItems'
@@ -30,6 +32,7 @@ const proxy = useProxyStore()
 const ui = useUiStore()
 const sidebar = useSidebarPanel()
 const agentPanel = useAgentPanel()
+const diagnostics = useDiagnosticsStore()
 
 const isMac = /mac/i.test(navigator.platform)
 const paletteKey = isMac ? '⌘ K' : 'Ctrl K'
@@ -63,6 +66,15 @@ async function toggleProxy(): Promise<void> {
   } catch (error) {
     ui.fail(error)
   }
+}
+
+const settingsLabel = computed<string>(() => (diagnostics.attention ? t('shell.rail.settingsAttention', { state: t(`settings.diagnostics.state.${diagnostics.attention}`) }) : SETTINGS.label))
+
+/**
+ * Open Settings, at Diagnostics while something is wrong.
+ */
+function openSettings(): void {
+  void router.push(diagnostics.attention ? { path: SETTINGS.path, query: { section: 'diagnostics' } } : SETTINGS.path)
 }
 
 let chordUntil = 0
@@ -107,7 +119,10 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  diagnostics.watchHealth()
+})
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 const railRoot = ref<HTMLElement | null>(null)
@@ -147,8 +162,11 @@ useArrowNavigation(railRoot, 'a, button')
 
     <span class="p-rail__spacer" />
 
-    <PRailButton :label="SETTINGS.label" :shortcut="SETTINGS.shortcut" :active="activeId === SETTINGS.id" @click="go(SETTINGS)">
-      <PIcon :name="SETTINGS.icon" :size="18" />
+    <PRailButton :label="settingsLabel" :shortcut="SETTINGS.shortcut" :active="activeId === SETTINGS.id" @click="openSettings">
+      <span class="p-rail__badged">
+        <PIcon :name="SETTINGS.icon" :size="18" />
+        <span v-if="diagnostics.attention" class="p-rail__mark" :class="`is-${diagnostics.attention}`" />
+      </span>
     </PRailButton>
 
     <PRailButton :label="sidebar.collapsed.value ? t('shell.rail.showSidebar') : t('shell.rail.hideSidebar')" :shortcut="sidebarKey" @click="sidebar.toggle()">
@@ -206,6 +224,29 @@ useArrowNavigation(railRoot, 'a, button')
 
 .p-rail__spacer {
   flex: 1;
+}
+
+.p-rail__badged {
+  position: relative;
+  display: inline-flex;
+}
+
+.p-rail__mark {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.p-rail__mark.is-warn {
+  background: var(--warn);
+}
+
+.p-rail__mark.is-fail {
+  background: var(--err);
 }
 
 .p-rail__live {

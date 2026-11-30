@@ -15,6 +15,8 @@ const settings = {
   },
 
   sections: {
+    diagnostics:   'Diagnostics',
+    diagnosticsSub: 'Database, storage, workers',
     privacy:       'Privacy',
     privacySub:    'Secrets, exports, Intruder',
     appearance:    'Appearance',
@@ -30,6 +32,39 @@ const settings = {
     connections: 'Connections',
     access:      'Access',
     activity:    'Activity',
+  },
+
+  diagnostics: {
+    title:    'Diagnostics',
+    lead:     'The state of every part of this workstation, read from it just now. Copy the report into a bug report when something is wrong.',
+    checking: 'Checking…',
+    unknown:  'Not checked',
+    again:    'Check again',
+    copy:     'Copy report',
+    copied:   'Diagnostics report copied',
+    failed:   'Diagnostics could not be read: {reason}',
+    yes:      'yes',
+    no:       'no',
+    state: {
+      ok:   'Everything works',
+      warn: 'Works, with warnings',
+      fail: 'Something needs attention',
+    },
+    badge: {
+      ok:   'ok',
+      warn: 'warning',
+      fail: 'failing',
+      off:  'off',
+    },
+    checks: {
+      database:   'Database',
+      migrations: 'Schema migrations',
+      storage:    'File storage',
+      disk:       'Disk space',
+      scans:      'Scan workers',
+      background: 'Background tasks',
+      proxy:      'Proxy listener',
+    },
   },
 
   privacy: {
