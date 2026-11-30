@@ -19,6 +19,7 @@ import PVaultNavRow from '@/components/vaults/PVaultNavRow.vue'
 import PVaultPulse from '@/components/vaults/PVaultPulse.vue'
 import PVaultScope from '@/components/vaults/PVaultScope.vue'
 import PVaultEngagement from '@/components/vaults/PVaultEngagement.vue'
+import PVaultSessions from '@/components/vaults/PVaultSessions.vue'
 import PVaultTraffic from '@/components/vaults/PVaultTraffic.vue'
 import { useVaultPulse } from '@/composables/useVaultPulse'
 import { useUiStore } from '@/stores/ui'
@@ -71,6 +72,10 @@ const footer = computed<string>(() => {
 
             <div class="p-vault__card">
               <PVaultEngagement :vault-id="vaults.active.id" />
+            </div>
+
+            <div class="p-vault__card">
+              <PVaultSessions :vault-id="vaults.active.id" />
             </div>
           </div>
 

@@ -62,6 +62,7 @@ class RepeaterTab(BaseModel):
     update_content_length = Column(Boolean, default=True, server_default=true(), nullable=False)
 
     note = Column(Text, nullable=True)
+    session_profile_id = Column(Integer, ForeignKey('session_profiles.id', ondelete='SET NULL'), nullable=True)
 
     __table_args__ = (
         Index('ix_repeater_tab_order', 'vault_id', 'closed_at', 'position'),

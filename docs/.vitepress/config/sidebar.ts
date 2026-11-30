@@ -40,6 +40,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Decoder',             link: '/en/guides/decoder' },
       { text: 'Sequencer',           link: '/en/guides/sequencer' },
       { text: 'Collections',         link: '/en/guides/collections' },
+      { text: 'Test accounts',       link: '/en/guides/session-profiles' },
       { text: 'Scans',               link: '/en/guides/scans' },
     ],
   },

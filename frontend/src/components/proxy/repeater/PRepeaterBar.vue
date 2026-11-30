@@ -65,6 +65,7 @@ function errorOf(id: number): string | null {
         :tab="store.activeDetail"
         @settings="tabs.patch(store.activeDetail.id, { settings: $event })"
         @note="tabs.patch(store.activeDetail.id, { note: $event })"
+        @profile="tabs.patch(store.activeDetail.id, { session_profile_id: $event })"
       />
 
       <PButton variant="ghost" :disabled="!canSend" title="Send to Intruder" @click="emit('intruder')">

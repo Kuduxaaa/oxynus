@@ -9,6 +9,7 @@ import type {
 } from './intruderTypes'
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
+import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
@@ -97,6 +98,18 @@ export const collectionsApi = {
   updateItem: (vaultId: number, id: number, itemId: number, input: Partial<CollectionItemInput> & { position?: number }) =>
     http.patch<CollectionItem>(`/vaults/${vaultId}/collections/${id}/items/${itemId}`, input),
   removeItem: (vaultId: number, id: number, itemId: number) => http.delete(`/vaults/${vaultId}/collections/${id}/items/${itemId}`),
+}
+
+/**
+ * Session profiles: test identities applied to Repeater sends; values
+ * are write-only (`docs/guides/session-profiles.md`).
+ */
+export const sessionProfilesApi = {
+  list: (vaultId: number) => http.get<SessionProfile[]>(`/vaults/${vaultId}/session-profiles`),
+  create: (vaultId: number, input: SessionProfileInput) => http.post<SessionProfile>(`/vaults/${vaultId}/session-profiles`, input),
+  update: (vaultId: number, id: number, input: Partial<SessionProfileInput>) => http.patch<SessionProfile>(`/vaults/${vaultId}/session-profiles/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/session-profiles/${id}`),
+  check: (vaultId: number, id: number) => http.post<SessionProfile>(`/vaults/${vaultId}/session-profiles/${id}/check`),
 }
 
 export const scopeApi = {

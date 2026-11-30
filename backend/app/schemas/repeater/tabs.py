@@ -33,8 +33,9 @@ class TabCreate(Schema):
 class TabUpdate(Schema):
     """
     Changes to a tab; omitted fields are unchanged. An explicit null
-    clears `name`, `host`, `port` or `note`. `position` moves an open tab
-    to that index among the open tabs.
+    clears `name`, `host`, `port`, `note` or `session_profile_id`.
+    `position` moves an open tab to that index among the open tabs;
+    `session_profile_id` sends the tab as that test identity.
     """
 
     name:     Optional[TabName] = None
@@ -45,6 +46,7 @@ class TabUpdate(Schema):
     settings: Optional[TabSettingsUpdate] = None
     note:     Optional[NoteText] = None
     position: Optional[int] = Field(default=None, ge=0)
+    session_profile_id: Optional[int] = Field(default=None, ge=1)
 
 
 class TabReorder(Schema):
@@ -75,6 +77,7 @@ class TabSummary(ReadSchema):
     port:           Optional[int] = None
     request_line:   str
     note:           Optional[str] = None
+    session_profile_id: Optional[int] = None
     sending:        bool = False
     send_count:     int = 0
     last_send:      Optional[SendSummary] = None

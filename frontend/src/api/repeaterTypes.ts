@@ -56,6 +56,7 @@ export interface TabSummary {
   port:           number | null
   request_line:   string
   note:           string | null
+  session_profile_id?: number | null
   sending:        boolean
   send_count:     number
   last_send:      SendSummary | null
@@ -88,6 +89,7 @@ export interface TabUpdate {
   settings?: Partial<TabSettings>
   note?:     string | null
   position?: number
+  session_profile_id?: number | null
 }
 
 export interface SendResult {

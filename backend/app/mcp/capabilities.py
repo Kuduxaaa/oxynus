@@ -270,6 +270,22 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'redacted; flow_clear needs http_evidence.delete'),),
     ),
     Capability(
+        name   = 'Session profiles (test accounts)',
+        rest   = (
+            'GET /vaults/{vault_id}/session-profiles', 'POST /vaults/{vault_id}/session-profiles',
+            'GET /vaults/{vault_id}/session-profiles/{profile_id}', 'PATCH /vaults/{vault_id}/session-profiles/{profile_id}',
+            'DELETE /vaults/{vault_id}/session-profiles/{profile_id}', 'POST /vaults/{vault_id}/session-profiles/{profile_id}/check',
+        ),
+        mcp    = ('session_profile_list', 'session_profile_check'),
+        gui    = ('sessionProfilesApi.list', 'sessionProfilesApi.create', 'sessionProfilesApi.update', 'sessionProfilesApi.remove', 'sessionProfilesApi.check'),
+        tests  = ('test_session_profiles.py', 'test_session_profile_apply.py', 'sessionProfiles.spec.ts'),
+        policy = 'Values encrypted with the configuration key and never returned; only the user creates, changes or deletes; agents see names, roles and health and run checks under scope and the engagement rules',
+        notes  = (
+            ('mcp', 'no create, update or delete: identities are credentials only the user provides'),
+            ('gui', 'Vault page: Test accounts card with health, check, edit and delete; Repeater tab settings: Send as'),
+        ),
+    ),
+    Capability(
         name   = 'Access token sign-in',
         rest   = ('GET /access/session', 'POST /access/session', 'DELETE /access/session'),
         gui    = ('link:access:/access/session',),

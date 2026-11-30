@@ -21,6 +21,8 @@ class RepeaterRuntime:
 
     Attributes:
         api_prefix: REST API prefix, for the agent guard on destinations.
+        settings: Application settings, for the configuration key that
+            decrypts session profiles.
     """
 
     def __init__(self, api_prefix: str):
@@ -28,6 +30,7 @@ class RepeaterRuntime:
         self._running: Dict[int, asyncio.Task] = {}
         self.safety: Optional[Any] = None
         self.engagement: Optional[Any] = None
+        self.settings: Optional[Any] = None
 
     def sending(self, tab_id: int) -> bool:
         """

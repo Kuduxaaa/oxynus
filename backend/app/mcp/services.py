@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
 from app.services.collection_service import CollectionService
+from app.services.session_profile_service import SessionProfileService
 from app.services.engagement_service import EngagementService
 from app.services.scope_service import ScopeService
 from app.services.sequencer_service import SequencerService
@@ -89,6 +90,14 @@ class Services:
         """
 
         return SignatureService(self.session, self.container.bus)
+
+    @property
+    def session_profiles(self) -> SessionProfileService:
+        """
+        Session profiles (values never leave the service).
+        """
+
+        return SessionProfileService(self.session, self.container.bus, self.container.settings)
 
     @property
     def collections(self) -> CollectionService:

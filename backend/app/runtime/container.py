@@ -125,6 +125,7 @@ class Container:
         runner.safety = safety
         intruder.safety = safety
         repeater.safety = safety
+        repeater.settings = settings
         runner.engagement = engagement
         intruder.engagement = engagement
         repeater.engagement = engagement

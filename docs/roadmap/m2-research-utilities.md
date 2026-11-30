@@ -24,11 +24,11 @@
 
 ### SESSION — Authenticated research [P1]
 
-- [ ] Per-vault session profiles, user-provided test accounts and scoped cookie jars.
-- [ ] Session expiry detection and visible authentication health.
-- [ ] User-approved login/refresh workflows with secrets stored by reference.
-- [ ] Multiple authorized test identities with clear isolation and role labels.
+- [x] Per-vault session profiles, user-provided test accounts and scoped cookie jars. — Test accounts per vault with headers and a cookie jar scoped by domain (host-only or with subdomains) and path, encrypted with the configuration key and never returned (migration `f6b1d4e8a3c5`, `test_session_profiles.py`, `test_session_profile_apply.py`, `docs/guides/session-profiles.md`); Repeater tabs send as an account.
+- [x] Session expiry detection and visible authentication health. — Each account has a check request; Check now records Working, Expired (401/403) or Failing with the time, and a Repeater send as an account that meets 401/403 marks it Expired; health shows on the vault page and to agents (`session_profile_check`).
+- [ ] User-approved login/refresh workflows with secrets stored by reference. — *Progress:* account values are stored encrypted and referenced by id from Repeater tabs, never copied into requests or projects; recorded login and refresh sequences are open.
+- [x] Multiple authorized test identities with clear isolation and role labels. — Up to 50 accounts per vault, isolated by vault, each with a role label stored on the flows it sends and on proxy traffic captured under a session label (`label:` search, `test_session_label.py`).
 - [ ] Record reusable session steps without capturing plaintext credentials in project artifacts.
-- [ ] Detect authentication failures and stop or request user intervention instead of retrying indefinitely.
+- [ ] Detect authentication failures and stop or request user intervention instead of retrying indefinitely. — *Progress:* a Repeater send that meets 401/403 marks its account Expired for the user to renew; Intruder and scans do not use accounts yet.
 
 **Exit gate:** Manual workflows operate reliably with controlled authenticated test applications; browser and session data never leak across vaults or into external AI services without consent.

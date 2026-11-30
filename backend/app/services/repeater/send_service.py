@@ -18,8 +18,9 @@ stay in history.
 import asyncio
 import time
 
+from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Optional
+from typing import NamedTuple, Optional, Tuple
 
 import httpx
 
@@ -29,6 +30,7 @@ from app.core.redaction import in_agent_call
 from app.core.repeater import outgoing
 from app.core.repeater.limits import MAX_SENDS_PER_TAB
 from app.core.scope_resolve import resolved_refusal
+from app.core.sessions.profile import ProfileValues, apply_profile
 from app.mcp.guards import refuse_workstation_control
 from app.models import FlowSource, ProxyFlow, RepeaterSend, RepeaterTab, SendStatus, Vault
 from app.repositories import ProxyFlowRepository
@@ -43,11 +45,21 @@ from app.services.proxy_service import wire_header_pairs
 from app.services.repeater.access import EVENT, RepeaterAccess
 from app.services.repeater.tab_service import draft_changes
 from app.services.repeater.views import draft_of, send_read, settings_of
+from app.services.session_profile_service import EXPIRED_STATUSES, SessionProfileService
 from app.services.upstream_tls_service import UpstreamTLSService
 
 
 CANCELLED = 'Cancelled before the response was complete'
 
+
+
+class ProfileMeta(NamedTuple):
+    """
+    The test identity a send uses: its id and the label its flows carry.
+    """
+
+    id:    int
+    label: str
 
 class RepeaterSendService(RepeaterAccess):
     """
@@ -99,6 +111,25 @@ class RepeaterSendService(RepeaterAccess):
 
         return tab
 
+    async def profile(self, vault_id: int, tab: RepeaterTab) -> Optional[Tuple[ProfileMeta, ProfileValues]]:
+        """
+        The test identity a tab sends as, or None; a profile deleted since
+        it was chosen is simply not applied.
+        """
+
+        if tab.session_profile_id is None:
+            return None
+
+        service = SessionProfileService(self.session, self.bus, self.runtime.settings)
+
+        try:
+            row = await service.owned(vault_id, tab.session_profile_id)
+
+        except NotFoundError:
+            return None
+
+        return ProfileMeta(row.id, row.role or row.name), await service.values(vault_id, row.id)
+
     async def send(self, vault_id: int, tab_id: int, payload: Optional[SendRequest] = None) -> SendResult:
         """
         Send a tab's draft and record the send.
@@ -133,6 +164,11 @@ class RepeaterSendService(RepeaterAccess):
 
         except (RequestError, httpx.InvalidURL) as error:
             raise InvalidValueError(f'The request cannot be sent: {error}', details={'tab_id': tab.id}) from error
+
+        profile = await self.profile(vault_id, tab)
+
+        if profile is not None:
+            request = replace(request, headers=apply_profile(request.headers, request.host, httpx.URL(request.url).raw_path.decode('ascii', 'replace'), profile[1]))
 
         self.refuse(vault, request, agent)
 
@@ -183,7 +219,7 @@ class RepeaterSendService(RepeaterAccess):
         flow = None
 
         if not cancelled:
-            flow = await ProxyFlowRepository(self.session).add(ProxyFlow(**flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY)))
+            flow = await ProxyFlowRepository(self.session).add(ProxyFlow(**flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY, label=profile[0].label if profile else None)))
 
         if not await self.tabs.count(RepeaterTab.id == tab.id):
             await self.commit()
@@ -199,6 +235,11 @@ class RepeaterSendService(RepeaterAccess):
         else:
             status = SendStatus.FAILED if exchange.error else SendStatus.COMPLETED
             error, duration = exchange.error, int(exchange.duration_ms or 0)
+
+            if profile is not None and exchange.status_code in EXPIRED_STATUSES:
+                await SessionProfileService(self.session, self.bus, self.runtime.settings).mark(
+                    vault_id, profile[0].id, 'expired', f'A Repeater send to {request.host} answered {exchange.status_code}: sign in again and update the profile',
+                )
 
         send = await self.sends.add(RepeaterSend(
             tab_id        = tab.id,

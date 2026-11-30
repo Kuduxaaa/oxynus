@@ -16,6 +16,7 @@ import PSegmented from '@/components/atoms/PSegmented.vue'
 import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
 import PHistoryPresets from '@/components/proxy/history/PHistoryPresets.vue'
 import PRepeaterFields from '@/components/proxy/repeater/PRepeaterFields.vue'
+import PSessionProfileForm from '@/components/vaults/PSessionProfileForm.vue'
 import PSequencerReport from '@/components/proxy/sequencer/PSequencerReport.vue'
 import type { SequencerReport } from '@/api/types'
 
@@ -72,6 +73,10 @@ describe('accessibility (axe)', () => {
 
   it('the history presets trigger is a named button', async () => {
     expect(await violations(PHistoryPresets, { search: 'type:json', methods: new Set(), statuses: new Set() })).toEqual([])
+  })
+
+  it('the test account form labels every field', async () => {
+    expect(await violations(PSessionProfileForm)).toEqual([])
   })
 
   it('a segmented control is a named radio group', async () => {

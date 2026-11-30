@@ -140,7 +140,7 @@ export function useRepeaterTabs() {
     await patch(id, { name })
   }
 
-  async function patch(id: number, input: { name?: string | null; note?: string | null; settings?: Partial<TabSettings> }): Promise<void> {
+  async function patch(id: number, input: { name?: string | null; note?: string | null; settings?: Partial<TabSettings>; session_profile_id?: number | null }): Promise<void> {
     try {
       const detail = await repeaterApi.update(store.requireVault(), id, input)
 

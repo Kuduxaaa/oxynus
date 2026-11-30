@@ -50,6 +50,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Decoder',                     link: '/ru/guides/decoder' },
       { text: 'Sequencer',                   link: '/ru/guides/sequencer' },
       { text: 'Коллекции',                   link: '/ru/guides/collections' },
+      { text: 'Тестовые учётные записи',     link: '/ru/guides/session-profiles' },
       { text: 'Сканирования',                link: '/ru/guides/scans' },
     ],
   },

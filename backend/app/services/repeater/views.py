@@ -79,6 +79,7 @@ def tab_summary(tab: RepeaterTab, sending: bool, last: Optional[RepeaterSend], c
         port           = tab.port,
         request_line   = request_line(tab.raw or ''),
         note           = tab.note,
+        session_profile_id = tab.session_profile_id,
         sending        = sending,
         send_count     = count,
         last_send      = send_summary(last) if last is not None else None,

@@ -33,6 +33,7 @@ from app.models.skill import Skill, SkillUsage, SkillVaultSetting, SkillVersion
 from app.models.engagement import AuthorizationDecision, EngagementUsage
 from app.models.scope_entry import ScopeEntryRecord
 from app.models.request_collection import RequestCollection, RequestCollectionItem
+from app.models.session_profile import SessionProfile
 
 __all__ = [
     'BaseModel',
@@ -124,4 +125,5 @@ __all__ = [
     'ScopeEntryRecord',
     'RequestCollection',
     'RequestCollectionItem',
+    'SessionProfile',
 ]

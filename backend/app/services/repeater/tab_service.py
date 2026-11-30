@@ -11,6 +11,7 @@ from app.schemas.repeater import TabCreate, TabRead, TabSummary, TabUpdate
 from app.services.intruder.flow_template import request_text
 from app.services.payloads import current_actor
 from app.services.proxy_service import ProxyService
+from app.services.session_profile_service import SessionProfileService
 from app.services.repeater.access import EVENT, RepeaterAccess
 
 
@@ -149,6 +150,12 @@ class RepeaterTabService(RepeaterAccess):
 
         if payload.settings is not None:
             changes.update(payload.settings.model_dump(exclude_none=True))
+
+        if 'session_profile_id' in given:
+            if payload.session_profile_id is not None:
+                await SessionProfileService(self.session, self.bus, self.runtime.settings).owned(vault_id, payload.session_profile_id)
+
+            changes['session_profile_id'] = payload.session_profile_id
 
         if changes:
             tab = await self.tabs.update(tab, changes)

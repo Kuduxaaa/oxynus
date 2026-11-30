@@ -711,6 +711,22 @@ export interface ConversationUpdate {
   allowed_tools?: string[] | null
 }
 
+export interface CookieInput {
+  name: string
+  value?: string | null
+  domain: string
+  path?: string
+  host_only?: boolean
+}
+
+export interface CookieRead {
+  name: string
+  domain: string
+  path: string
+  host_only: boolean
+  hint?: string
+}
+
 export interface CrawlOptions {
   depth?: number
   max_pages?: number
@@ -1229,6 +1245,16 @@ export interface HarSkipped {
 export interface HashStep {
   op: 'hash'
   algorithm: 'md5' | 'sha1' | 'sha256' | 'sha512'
+}
+
+export interface HeaderInput {
+  name: string
+  value?: string | null
+}
+
+export interface HeaderRead {
+  name: string
+  hint?: string
 }
 
 export interface Hello {
@@ -1874,6 +1900,13 @@ export interface PreviewRequest {
   share_context?: boolean
 }
 
+export interface ProfileCheck {
+  method?: 'GET' | 'HEAD' | 'POST'
+  url: string
+  expect_status?: number | null
+  expect_text?: string | null
+}
+
 export interface ProviderBrief {
   id: number
   kind: string
@@ -2508,6 +2541,40 @@ export interface SessionLabelUpdate {
   label?: string | null
 }
 
+export interface SessionProfileCreate {
+  name: string
+  role?: string | null
+  description?: string | null
+  headers?: HeaderInput[]
+  cookies?: CookieInput[]
+  check?: ProfileCheck | null
+}
+
+export interface SessionProfileRead {
+  id: number
+  vault_id: number
+  name: string
+  role?: string | null
+  description?: string | null
+  headers: HeaderRead[]
+  cookies: CookieRead[]
+  check?: ProfileCheck | null
+  health: 'unknown' | 'healthy' | 'expired' | 'failing'
+  health_note?: string | null
+  health_checked_at?: string | null
+  created_at: string
+  updated_at?: string | null
+}
+
+export interface SessionProfileUpdate {
+  name?: string | null
+  role?: string | null
+  description?: string | null
+  headers?: HeaderInput[] | null
+  cookies?: CookieInput[] | null
+  check?: ProfileCheck | null
+}
+
 export interface SetupRead {
   completed: boolean
   vaults: number
@@ -2849,6 +2916,7 @@ export interface TabRead {
   port?: number | null
   request_line: string
   note?: string | null
+  session_profile_id?: number | null
   sending?: boolean
   send_count?: number
   last_send?: SendSummary | null
@@ -2887,6 +2955,7 @@ export interface TabSummary {
   port?: number | null
   request_line: string
   note?: string | null
+  session_profile_id?: number | null
   sending?: boolean
   send_count?: number
   last_send?: SendSummary | null
@@ -2903,6 +2972,7 @@ export interface TabUpdate {
   settings?: TabSettingsUpdate | null
   note?: string | null
   position?: number | null
+  session_profile_id?: number | null
 }
 
 export type TagColor = 'gray' | 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'violet' | 'pink'
