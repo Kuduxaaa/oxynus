@@ -57,6 +57,9 @@ class Settings(BaseSettings):
         BOUNTY_REFRESH_HOURS: Refresh the scope of watched programs when
             it is older than this (env PHANTOM_BOUNTY_REFRESH_HOURS; 0
             turns scheduled refresh off).
+        ASSET_SYNC_MINUTES: Sync every vault's asset inventory from its
+            recorded research this often (env PHANTOM_ASSET_SYNC_MINUTES;
+            0 turns it off). Passive: nothing is sent to targets.
         BROWSER_HEADLESS: Launch research browsers without a window
             (servers and tests).
         ACCESS_TOKEN: Shared secret (env PHANTOM_ACCESS_TOKEN) every API
@@ -149,6 +152,7 @@ class Settings(BaseSettings):
     BROWSER_DIR: Path = Field(default=Path.home() / '.phantom' / 'browser', validation_alias=AliasChoices('PHANTOM_BROWSER_DIR', 'BROWSER_DIR'))
     BROWSER_EXECUTABLE: Optional[str] = Field(default=None, validation_alias=AliasChoices('PHANTOM_BROWSER', 'BROWSER_EXECUTABLE'))
     BROWSER_HEADLESS: bool = False
+    ASSET_SYNC_MINUTES: int = Field(default=60, ge=0, le=10_080, validation_alias=AliasChoices('PHANTOM_ASSET_SYNC_MINUTES', 'ASSET_SYNC_MINUTES'))
     BOUNTY_REFRESH_HOURS: int = Field(default=12, ge=0, le=720, validation_alias=AliasChoices('PHANTOM_BOUNTY_REFRESH_HOURS', 'BOUNTY_REFRESH_HOURS'))
     FILES_DIR: Path = Field(default=Path.home() / '.phantom' / 'files', validation_alias=AliasChoices('PHANTOM_FILES_DIR', 'FILES_DIR'))
     FILES_MAX_BYTES: int = Field(default=100 * 1_048_576, ge=1)

@@ -36,7 +36,7 @@
 
 ### MONITOR — Continuous authorized monitoring [P2]
 
-- [ ] Schedule passive inventory refreshes and separately authorized periodic assessments. — *Progress:* periodic assessments are scan schedules checked at each run (`test_scan_schedules.py`) and watched bug bounty programs refresh their scope on a schedule; scheduled asset inventory sync is open.
+- [x] Schedule passive inventory refreshes and separately authorized periodic assessments. — The asset inventory syncs from recorded research every hour (`PHANTOM_ASSET_SYNC_MINUTES`, passive, nothing sent; `test_asset_schedule.py`); periodic assessments are scan schedules authorised at every run (`test_scan_schedules.py`); watched bug bounty programs refresh their scope on a schedule (`test_bounty_schedule.py`).
 - [ ] Notify about meaningful changes, newly observed assets, scope changes and confirmed regressions.
 - [ ] Deduplicate recurring observations; support notification throttling and maintenance windows.
 - [x] Revalidate authorization and program policy before each scheduled execution. — Every scheduled scan run is created through the same path as a new scan, so scope, engagement rules and the emergency stop are checked when it runs; refusals are recorded and retried at the next interval; watched program refreshes skip refused accounts and widening scope changes wait for adoption (`test_scan_schedules.py`, `test_bounty_schedule.py`).

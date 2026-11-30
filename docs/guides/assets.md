@@ -84,6 +84,16 @@ under the target's vault (`discovered`, origin `import`). Retiring was
 chosen over evolving it because its identity (target + global hash)
 cannot express per-vault dedup, and the new shape changes every column.
 
+
+## Scheduled sync
+
+Every hour (`PHANTOM_ASSET_SYNC_MINUTES`, 0 turns it off), Phantom syncs
+each vault's inventory from its recorded research, exactly as **Sync**
+does. It is passive: it reads the vault's own history, scans, findings
+and targets and sends nothing to any target. A vault whose sync fails is
+logged and tried again at the next interval. **Sync** and **Rebuild**
+still run on demand.
+
 ## Canonical keys
 
 | Type | Key | Example |
