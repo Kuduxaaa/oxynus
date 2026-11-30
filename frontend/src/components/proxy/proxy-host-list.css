@@ -1,0 +1,136 @@
+.p-proxy-nav__count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.p-proxy-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 18px;
+}
+
+.p-proxy-group__label {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-proxy-host {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  font-size: 13px;
+  color: var(--fg-muted);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.p-proxy-host:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.p-proxy-host:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-proxy-host.is-active {
+  background: var(--active);
+  color: var(--fg);
+}
+
+.p-proxy-host__dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--fg-faint);
+  opacity: 0.6;
+}
+
+.p-proxy-host__dot.is-in {
+  background: var(--ok);
+  opacity: 1;
+}
+
+.p-proxy-host__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-proxy-host__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 6px;
+}
+
+.p-proxy-host__search {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-1);
+  outline: none;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px;
+  color: var(--fg);
+}
+
+.p-proxy-host__search:focus {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-proxy-host__mode {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-1);
+  color: var(--fg-faint);
+}
+
+.p-proxy-host__mode:hover,
+.p-proxy-host__mode[aria-pressed='true'] {
+  color: var(--fg);
+  background: var(--hover);
+}
+
+.p-proxy-host__chevron {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.p-proxy-host__chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.p-proxy-host.is-child {
+  padding-left: 26px;
+}
+
+.p-proxy-host__empty {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--fg-faint);
+}

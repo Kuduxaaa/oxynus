@@ -1,17 +1,24 @@
 <script setup lang="ts">
 /**
  * The hosts seen in the proxy history with their request counts and
- * scope state; picking one filters the history to it. Right click (or
- * Shift+F10) on a host: filter to it or clear the filter, scan it, open
- * it in the browser, add it to or remove it from scope, exclude it, or
- * copy it (`hostMenu`).
+ * scope state, as a list or grouped by site (`api.app.example.com` under
+ * `example.com`), with a filter field; picking one filters the history to
+ * it. Groups expand and collapse; the group of the picked host stays
+ * open. Right click (or Shift+F10) on a host: filter to it or clear the
+ * filter, scan it, open it in the browser, add it to or remove it from
+ * scope, exclude it, or copy it (`hostMenu`). The grouping choice is an
+ * interface preference kept on this device.
  */
 
+import { computed, ref } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
+import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { HostSummary } from '@/api/types'
 import { useFlowActions } from '@/composables/useFlowActions'
 import { useObjectMenu } from '@/composables/useObjectMenu'
+import { filterHosts, groupHosts, siteOf } from '@/utils/hostTree'
 import { onMenuKey } from '@/utils/menuKey'
 import { hostMenu, type HostAction } from '@/utils/menus/proxy'
 
@@ -20,12 +27,35 @@ interface Props {
   active: string | null
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{ pick: [host: string] }>()
 
 const actions = useFlowActions()
 const menu = useObjectMenu()
+
+const query = ref<string>('')
+const grouped = useLocalStorage<boolean>('phantom.proxy.hostsBySite', false)
+const opened = ref<Set<string>>(new Set())
+
+const shown = computed<HostSummary[]>(() => filterHosts(props.hosts, query.value))
+const groups = computed(() => groupHosts(shown.value))
+
+function isOpen(site: string, size: number): boolean {
+  return size === 1 || query.value.trim() !== '' || opened.value.has(site) || (props.active !== null && siteOf(props.active) === site)
+}
+
+function toggle(site: string): void {
+  const next = new Set(opened.value)
+
+  if (next.has(site)) {
+    next.delete(site)
+  } else {
+    next.add(site)
+  }
+
+  opened.value = next
+}
 
 function run(item: HostSummary, action: HostAction): void {
   switch (action) {
@@ -45,100 +75,51 @@ function run(item: HostSummary, action: HostAction): void {
   <div class="p-proxy-group">
     <div class="p-proxy-group__label">Hosts <span>{{ hosts.length }}</span></div>
 
-    <ContextMenu v-for="item in hosts" :key="item.host" :modal="false">
-      <ContextMenuTrigger as-child>
-        <button
-          type="button"
-          class="p-proxy-host"
-          :class="{ 'is-active': active === item.host }"
-          :title="item.in_scope ? item.host : `${item.host} · out of scope`"
-          @click="emit('pick', item.host)"
-          @keydown="onMenuKey"
-        >
-          <span class="p-proxy-host__dot" :class="{ 'is-in': item.in_scope }" />
-          <span class="p-proxy-host__name">{{ item.host }}</span>
-          <span class="p-proxy-nav__count">{{ item.count.toLocaleString() }}</span>
-        </button>
-      </ContextMenuTrigger>
+    <div class="p-proxy-host__tools">
+      <input v-model="query" class="p-proxy-host__search" type="search" placeholder="Filter hosts" aria-label="Filter hosts" @keydown.esc="query = ''" />
+      <button type="button" class="p-proxy-host__mode" :aria-pressed="grouped" :title="grouped ? 'Show as a list' : 'Group by site'" :aria-label="grouped ? 'Show as a list' : 'Group by site'" @click="grouped = !grouped">
+        <PIcon :name="grouped ? 'list' : 'layers'" :size="13" />
+      </button>
+    </div>
 
-      <PObjectMenu :items="hostMenu(item, active === item.host)" :label="item.host" mono @pick="(action: HostAction) => run(item, action)" />
-    </ContextMenu>
+    <p v-if="!shown.length" class="p-proxy-host__empty">No host matches</p>
+
+    <template v-for="group in grouped ? groups : [{ site: '', count: 0, in_scope: false, hosts: shown }]" :key="group.site || 'all'">
+      <button
+        v-if="grouped && group.hosts.length > 1"
+        type="button"
+        class="p-proxy-host"
+        :aria-expanded="isOpen(group.site, group.hosts.length)"
+        @click="toggle(group.site)"
+      >
+        <PIcon name="chevron-right" :size="11" class="p-proxy-host__chevron" :class="{ 'is-open': isOpen(group.site, group.hosts.length) }" />
+        <span class="p-proxy-host__dot" :class="{ 'is-in': group.in_scope }" />
+        <span class="p-proxy-host__name">{{ group.site }} <small>· {{ group.hosts.length }}</small></span>
+        <span class="p-proxy-nav__count">{{ group.count.toLocaleString() }}</span>
+      </button>
+
+      <template v-if="!grouped || isOpen(group.site, group.hosts.length)">
+        <ContextMenu v-for="item in group.hosts" :key="item.host" :modal="false">
+          <ContextMenuTrigger as-child>
+            <button
+              type="button"
+              class="p-proxy-host"
+              :class="{ 'is-active': active === item.host, 'is-child': grouped && group.hosts.length > 1 }"
+              :title="item.in_scope ? item.host : `${item.host} · out of scope`"
+              @click="emit('pick', item.host)"
+              @keydown="onMenuKey"
+            >
+              <span class="p-proxy-host__dot" :class="{ 'is-in': item.in_scope }" />
+              <span class="p-proxy-host__name">{{ item.host }}</span>
+              <span class="p-proxy-nav__count">{{ item.count.toLocaleString() }}</span>
+            </button>
+          </ContextMenuTrigger>
+
+          <PObjectMenu :items="hostMenu(item, active === item.host)" :label="item.host" mono @pick="(action: HostAction) => run(item, action)" />
+        </ContextMenu>
+      </template>
+    </template>
   </div>
 </template>
-<style scoped>
-.p-proxy-nav__count {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--fg-faint);
-  font-variant-numeric: tabular-nums;
-}
 
-.p-proxy-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  margin-top: 18px;
-}
-
-.p-proxy-group__label {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 8px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.p-proxy-host {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: var(--r-2);
-  font-size: 13px;
-  color: var(--fg-muted);
-  text-align: left;
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-}
-
-.p-proxy-host:hover {
-  background: var(--hover);
-  color: var(--fg);
-}
-
-.p-proxy-host:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1px var(--focus);
-}
-
-.p-proxy-host.is-active {
-  background: var(--active);
-  color: var(--fg);
-}
-
-.p-proxy-host__dot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--fg-faint);
-  opacity: 0.6;
-}
-
-.p-proxy-host__dot.is-in {
-  background: var(--ok);
-  opacity: 1;
-}
-
-.p-proxy-host__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>
+<style scoped src="./proxy-host-list.css"></style>
