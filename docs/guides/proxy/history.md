@@ -129,6 +129,17 @@ it to, remove it from or exclude it from scope, or copy it. A saved view's
 menu opens, renames (F2), pins and deletes it (Delete, confirmed in the
 row).
 
+### Row menu
+
+Right click a request (or Shift+F10 on it; on a selection, the menu acts
+on every selected row): send to Repeater (with or without sending),
+Intruder, compare, attach to the agent conversation, **create a finding
+from this request** (its target, URL and a `[[flow:id]]` reference
+filled in), scan its host, bookmark, tag, note, copy the URL or cURL
+(masked, or with secrets when the export policy allows), export HAR, add
+its host to or remove it from scope, exclude it, show only its host, and
+delete.
+
 ### Search
 
 The search field (and `search` on the route, saved views and the

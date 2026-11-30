@@ -22,6 +22,8 @@ import { useFlowActions } from '@/composables/useFlowActions'
 import { useHarExport } from '@/composables/useHarExport'
 import { useFlowDeleteStore } from '@/stores/flowDelete'
 import { useIntruderStore } from '@/stores/intruder'
+import { useTargetsStore } from '@/stores/targets'
+import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
 
 interface Props {
@@ -47,6 +49,28 @@ const agent = useAttachToAgent()
  */
 function attach(): void {
   agent.attach(props.targets.map((entry) => ({ kind: 'flow', id: entry.id, label: `${entry.method} ${entry.host}${entry.path}`.slice(0, 120) })))
+}
+
+const ui = useUiStore()
+const targetsStore = useTargetsStore()
+
+/**
+ * Open a new finding for this request: its target when one matches the
+ * host, its URL, and a `[[flow:id]]` reference so the finding links to
+ * the request it was found in.
+ */
+function createFinding(): void {
+  const row = props.row
+  const target = targetsStore.items.find((item) => item.identifier.replace(/^\w+:\/\//, '').split(/[/:]/)[0]?.toLowerCase() === row.host.toLowerCase())
+
+  ui.open('finding', {
+    targetId: target?.id,
+    prefill:  {
+      title:       `${row.method} ${row.path}`.slice(0, 200),
+      affectedUrl: `${row.scheme}://${row.host}${[80, 443].includes(row.port) ? '' : `:${row.port}`}${row.path}`,
+      description: `Found in [[flow:${row.id}]].`,
+    },
+  })
 }
 
 const intruder = useIntruderStore()
@@ -105,6 +129,11 @@ function settleFocus(event: Event): void {
     <ContextMenuItem @select="attach">
       <PIcon name="agent" :size="14" />
       {{ targets.length > 1 ? `Attach ${targets.length} to conversation` : 'Attach to conversation' }}
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="handOff(() => createFinding())">
+      <PIcon name="bug" :size="14" />
+      Create finding from this request…
     </ContextMenuItem>
 
     <ContextMenuItem @select="actions.scanHost(row)">
