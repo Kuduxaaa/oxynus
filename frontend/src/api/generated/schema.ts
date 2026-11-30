@@ -1059,7 +1059,7 @@ export interface FindingRead {
   updated_at?: string | null
 }
 
-export type FindingStatus = 'new' | 'triaging' | 'validated' | 'reported' | 'accepted' | 'resolved' | 'duplicate' | 'false_positive' | 'wont_fix'
+export type FindingStatus = 'suspected' | 'new' | 'triaging' | 'validated' | 'reported' | 'accepted' | 'resolved' | 'duplicate' | 'false_positive' | 'wont_fix' | 'reopened'
 
 export interface FindingUpdate {
   status?: FindingStatus | null
@@ -2833,6 +2833,18 @@ export interface StaticPreset {
 export interface StatusChange {
   status: ReportStatus
   force?: boolean
+  note?: string | null
+}
+
+export interface StatusEventRead {
+  id: number
+  report_id: number
+  from_status: string
+  to_status: string
+  actor: string
+  forced: boolean
+  note?: string | null
+  created_at?: string | null
 }
 
 export interface StatusMatcher {

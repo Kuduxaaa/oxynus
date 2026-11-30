@@ -150,3 +150,54 @@
   border-radius: var(--r-2);
   background: var(--fg);
 }
+
+.p-snaps__history {
+  margin-top: 18px;
+}
+
+.p-snaps__history h3 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-snaps__history ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-snaps__history li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.p-snaps__history strong {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-snaps__history em {
+  margin-left: 6px;
+  font-style: normal;
+  color: var(--err);
+}
+
+.p-snaps__history small {
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-snaps__history p {
+  margin: 2px 0 0;
+  color: var(--fg);
+}

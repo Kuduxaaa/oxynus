@@ -10,7 +10,7 @@ import type { Finding, FindingStatus, Severity } from '@/types'
 import { grouped, type MenuItem } from './types'
 
 export const FINDING_STATUSES: FindingStatus[] = [
-  'NEW', 'TRIAGING', 'VALIDATED', 'REPORTED', 'ACCEPTED', 'RESOLVED', 'DUPLICATE', 'FALSE_POSITIVE', 'WONT_FIX',
+  'SUSPECTED', 'NEW', 'TRIAGING', 'VALIDATED', 'REPORTED', 'ACCEPTED', 'RESOLVED', 'REOPENED', 'DUPLICATE', 'FALSE_POSITIVE', 'WONT_FIX',
 ]
 
 export const SEVERITIES: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']

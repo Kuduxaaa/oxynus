@@ -113,3 +113,18 @@ class RenderRead(ReadSchema):
     content:  str
     checksum: str
     size:     int
+
+
+class StatusEventRead(ReadSchema):
+    """
+    One move of a report through review.
+    """
+
+    id:          int
+    report_id:   int
+    from_status: str
+    to_status:   str
+    actor:       str
+    forced:      bool
+    note:        Optional[str] = None
+    created_at:  Optional[UTCDateTime] = None

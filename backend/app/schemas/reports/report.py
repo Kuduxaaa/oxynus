@@ -4,7 +4,7 @@ Report schemas: creating from a template, changing, reading, status.
 
 from typing import Annotated, List, Optional
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 from app.core.reports.kinds import ReportStatus, ReportTemplate, ReportView
 from app.core.reports.limits import MAX_FINDINGS_PER_REPORT, MAX_NOTES_PER_REPORT
@@ -58,11 +58,13 @@ class ReportUpdate(Schema):
 class StatusChange(Schema):
     """
     A move through review: draft → in_review → final, back to draft from
-    either. `force` finalises despite validation errors.
+    either. `force` finalises despite validation errors; `note` is the
+    reviewer's remark, kept in the approval history.
     """
 
     status: ReportStatus
     force:  bool = False
+    note:   Optional[Annotated[str, StringConstraints(max_length=2000)]] = None
 
 
 class ReportSummary(ReadSchema):

@@ -11,6 +11,8 @@ content.
 from dataclasses import replace
 from typing import List, Optional
 
+from sqlalchemy import select
+
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import ConflictError, InvalidStateError, InvalidValueError
@@ -18,7 +20,7 @@ from app.core.reports.document import checksum
 from app.core.reports.kinds import ReportStatus, can_move
 from app.core.reports.limits import MAX_COMMENTS_PER_REPORT, MAX_SNAPSHOTS_PER_REPORT
 from app.core.reports.markdown import RenderOptions, render_markdown
-from app.models import Report, ReportSnapshot
+from app.models import Report, ReportSnapshot, ReportStatusEvent
 from app.schemas.reports import (
     CommentCreate,
     CommentRead,
@@ -28,6 +30,7 @@ from app.schemas.reports import (
     SnapshotRead,
     SnapshotSummary,
     StatusChange,
+    StatusEventRead,
 )
 from app.services.reports.access import current_actor
 from app.services.reports.render_service import ReportRenderService, validation_read
@@ -179,6 +182,18 @@ class ReportReviewService(ReportRenderService):
 
         return snapshot_read(await self.snapshot(await self.owned(vault_id, report_id), snapshot_id))
 
+    async def history(self, vault_id: int, report_id: int) -> List[StatusEventRead]:
+        """
+        The report's approval history: every status move, oldest first.
+        """
+
+        require(Resource.REPORTS, Action.READ, vault_id)
+
+        report = await self.owned(vault_id, report_id)
+        rows = (await self.session.execute(select(ReportStatusEvent).where(ReportStatusEvent.report_id == report.id).order_by(ReportStatusEvent.id))).scalars().all()
+
+        return [StatusEventRead.model_validate(row) for row in rows]
+
     async def move(self, vault_id: int, report_id: int, payload: StatusChange) -> ReportRead:
         """
         Change a report's status.
@@ -218,6 +233,7 @@ class ReportReviewService(ReportRenderService):
             await self.freeze(report, 'final', None)
 
         await self.reports.update(report, changes)
+        self.session.add(ReportStatusEvent(report_id=report.id, from_status=current.value, to_status=wanted.value, actor=current_actor(), forced=bool(payload.force and wanted == ReportStatus.FINAL), note=payload.note))
         await self.commit()
         await self.changed('status_changed', report)
 

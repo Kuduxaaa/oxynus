@@ -48,6 +48,7 @@ const menus = {
   },
 
   enums: {
+    suspected:      'Suspected',
     new:            'New',
     triaging:       'Triaging',
     validated:      'Validated',
@@ -57,6 +58,7 @@ const menus = {
     duplicate:      'Duplicate',
     false_positive: 'False positive',
     wont_fix:       'Won’t fix',
+    reopened:       'Reopened',
     critical:       'Critical',
     high:           'High',
     medium:         'Medium',

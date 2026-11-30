@@ -31,6 +31,9 @@ TEMPLATES = {
     'phantom://vault/{vault_id}/flows/recent',
     'phantom://vault/{vault_id}/findings',
     'phantom://vault/{vault_id}/scan/{scan_id}',
+    'phantom://vault/{vault_id}/scope',
+    'phantom://vault/{vault_id}/assets',
+    'phantom://vault/{vault_id}/reports',
     'phantom://skills/{skill_id}',
 }
 

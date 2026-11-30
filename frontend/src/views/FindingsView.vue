@@ -30,7 +30,7 @@ import { titledItem } from '@/utils/agent/contextParts'
 
 const SEV_OPTIONS = ['all', 'critical', 'high', 'medium', 'low', 'info'] as const
 
-const STATUS_OPTIONS = ['all', 'new', 'triaging', 'validated', 'reported', 'accepted', 'resolved', 'duplicate', 'false_positive', 'wont_fix'] as const
+const STATUS_OPTIONS = ['all', 'suspected', 'new', 'reopened', 'triaging', 'validated', 'reported', 'accepted', 'resolved', 'duplicate', 'false_positive', 'wont_fix'] as const
 
 const findings = useFindingsStore()
 const targets = useTargetsStore()

@@ -17,7 +17,7 @@ from app.models.annotation import Annotation, AnnotationActor, AnnotationKind, a
 from app.models.saved_view import SavedView, ViewModule
 from app.models.attack import Attack, AttackResult, AttackStatus
 from app.models.repeater import RepeaterSend, RepeaterTab, SendStatus
-from app.models.report import Report, ReportComment, ReportSection, ReportSnapshot
+from app.models.report import Report, ReportComment, ReportSection, ReportSnapshot, ReportStatusEvent
 from app.models.comparison import Comparison
 from app.models.research_asset import AssetObservation, ResearchAsset
 from app.models.asset_graph import AssetEvent, AssetRelation, AssetSyncState
@@ -92,6 +92,7 @@ __all__ = [
     'Report',
     'Comparison',
     'ReportComment',
+    'ReportStatusEvent',
     'ReportSection',
     'ReportSnapshot',
     'ResearchAsset',

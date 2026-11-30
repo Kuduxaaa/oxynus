@@ -15,6 +15,7 @@ export type TargetStatus = 'ACTIVE' | 'ARCHIVED' | 'BLACKLISTED' | 'VULNERABLE'
 export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO'
 
 export type FindingStatus =
+  | 'SUSPECTED'
   | 'NEW'
   | 'TRIAGING'
   | 'VALIDATED'
@@ -24,6 +25,7 @@ export type FindingStatus =
   | 'DUPLICATE'
   | 'FALSE_POSITIVE'
   | 'WONT_FIX'
+  | 'REOPENED'
 
 export type ScanType =
   | 'SUBDOMAIN_ENUM'

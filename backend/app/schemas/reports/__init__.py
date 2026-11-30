@@ -16,6 +16,7 @@ from app.schemas.reports.report import (
 from app.schemas.reports.review import (
     CommentCreate,
     CommentRead,
+    StatusEventRead,
     CommentUpdate,
     IssueRead,
     RenderRead,
@@ -31,6 +32,7 @@ __all__ = [
     'Branding',
     'CommentCreate',
     'CommentRead',
+    'StatusEventRead',
     'CommentUpdate',
     'EvidenceChoice',
     'FindingLive',

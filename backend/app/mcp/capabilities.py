@@ -1029,13 +1029,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'GET /vaults/{vault_id}/reports/{report_id}/snapshots',
             'POST /vaults/{vault_id}/reports/{report_id}/snapshots',
             'GET /vaults/{vault_id}/reports/{report_id}/snapshots/{snapshot_id}',
+            'GET /vaults/{vault_id}/reports/{report_id}/history',
         ),
         mcp    = ('report_comment_add', 'report_status'),
         gui    = (
             'reportsApi.comments', 'reportsApi.addComment', 'reportsApi.updateComment', 'reportsApi.removeComment',
-            'reportsApi.status', 'reportsApi.snapshots', 'reportsApi.createSnapshot',
+            'reportsApi.status', 'reportsApi.snapshots', 'reportsApi.createSnapshot', 'reportsApi.history',
         ),
-        tests  = ('test_reports_review.py', 'test_reports_isolation.py', 'test_mcp_reports.py'),
+        tests  = ('test_reports_review.py', 'test_reports_isolation.py', 'test_mcp_reports.py', 'test_report_approvals.py'),
         policy = 'Final only from review, validated, snapshotted and locked; agents move the status with reports.update',
         notes  = (
             ('mcp', 'agents comment and move the status (report_status); snapshots and resolving are user actions'),

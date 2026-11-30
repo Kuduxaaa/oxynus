@@ -17,7 +17,7 @@ import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
 import type {
   Report, ReportComment, ReportCreate, ReportRender, ReportSection, ReportSummary, ReportTemplate, ReportUpdate,
-  ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, SnapshotSummary,
+  ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, ReportStatusEvent, SnapshotSummary,
 } from './reportTypes'
 import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
 import type {
@@ -408,6 +408,7 @@ export const reportsApi = {
   render: (vaultId: number, id: number, format: 'markdown' | 'html', view: ReportView) =>
     http.get<ReportRender>(`/vaults/${vaultId}/reports/${id}/render`, { format, view }),
   snapshots: (vaultId: number, id: number) => http.get<SnapshotSummary[]>(`/vaults/${vaultId}/reports/${id}/snapshots`),
+  history: (vaultId: number, id: number) => http.get<ReportStatusEvent[]>(`/vaults/${vaultId}/reports/${id}/history`),
   createSnapshot: (vaultId: number, id: number, label: string | null) =>
     http.post<Snapshot>(`/vaults/${vaultId}/reports/${id}/snapshots`, label ? { label } : {}),
 }

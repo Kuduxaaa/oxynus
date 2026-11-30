@@ -7,10 +7,20 @@ from typing import Annotated, List, Optional
 from fastapi import APIRouter, Body, Response, status as http
 
 from app.api.deps import Reports
-from app.schemas.reports import CommentCreate, CommentRead, CommentUpdate, SnapshotCreate, SnapshotRead, SnapshotSummary
+from app.schemas.reports import CommentCreate, CommentRead, CommentUpdate, SnapshotCreate, SnapshotRead, SnapshotSummary, StatusEventRead
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/reports/{report_id}', tags=['reports'])
+
+
+@router.get('/history', response_model=List[StatusEventRead])
+async def approval_history(vault_id: int, report_id: int, reports: Reports) -> List[StatusEventRead]:
+    """
+    The report's approval history: each move through review with who made
+    it, whether finalising was forced, and the reviewer's note.
+    """
+
+    return await reports.review.history(vault_id, report_id)
 
 
 @router.get('/comments', response_model=List[CommentRead])

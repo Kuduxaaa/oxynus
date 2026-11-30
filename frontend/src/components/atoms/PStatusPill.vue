@@ -18,6 +18,7 @@ interface PillTones {
 }
 
 const TONES: Record<FindingStatus, PillTones> = {
+  SUSPECTED: { fg: 'var(--fg-muted)', dot: 'var(--fg-faint)' },
   NEW: { fg: 'var(--fg)', dot: 'var(--fg-faint)' },
   TRIAGING: { fg: 'var(--sev-medium)', dot: 'var(--sev-medium)' },
   VALIDATED: { fg: 'var(--accent)', dot: 'var(--accent)' },
@@ -27,6 +28,7 @@ const TONES: Record<FindingStatus, PillTones> = {
   DUPLICATE: { fg: 'var(--fg-subtle)', dot: 'var(--fg-faint)' },
   FALSE_POSITIVE: { fg: 'var(--fg-subtle)', dot: 'var(--fg-faint)' },
   WONT_FIX: { fg: 'var(--fg-subtle)', dot: 'var(--fg-faint)' },
+  REOPENED: { fg: 'var(--err)', dot: 'var(--err)' },
 }
 
 const tone = computed<PillTones>(() => TONES[props.status])

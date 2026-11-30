@@ -201,3 +201,14 @@ export interface SnapshotSummary {
 export interface Snapshot extends SnapshotSummary {
   markdown: string
 }
+
+export interface ReportStatusEvent {
+  id:          number
+  report_id:   number
+  from_status: string
+  to_status:   string
+  actor:       string
+  forced:      boolean
+  note:        string | null
+  created_at:  string | null
+}

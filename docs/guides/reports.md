@@ -157,6 +157,12 @@ the report or any section answers `409 invalid_state` until it is
 reopened. Comments can be added to a final report. Snapshots on demand
 (`POST /snapshots`, optional `{label}`), at most 200 per report.
 
+Every move through review is kept as the report's approval history
+(`GET /history`, and in the Snapshots drawer): from and to which status,
+who moved it (user or agent), whether finalising was forced past
+validation errors, and the reviewer's note (`note` in the status change,
+up to 2,000 characters). Staying in the same status adds nothing.
+
 ## Export
 
 `GET /export?format=markdown|html&view=&reveal=&force=` validates first

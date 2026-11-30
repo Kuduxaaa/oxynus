@@ -22,6 +22,7 @@ export const SEVERITY_OPTIONS = [
 ]
 
 export const STATUS_OPTIONS = [
+  { value: 'SUSPECTED',      label: 'Suspected' },
   { value: 'NEW',            label: 'New' },
   { value: 'TRIAGING',       label: 'Triaging' },
   { value: 'VALIDATED',      label: 'Validated' },
@@ -31,6 +32,7 @@ export const STATUS_OPTIONS = [
   { value: 'DUPLICATE',      label: 'Duplicate' },
   { value: 'FALSE_POSITIVE', label: 'False positive' },
   { value: 'WONT_FIX',       label: "Won't fix" },
+  { value: 'REOPENED',       label: 'Reopened' },
 ]
 
 const OPEN: FindingStatus[] = ['NEW', 'TRIAGING']

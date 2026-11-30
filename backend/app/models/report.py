@@ -15,7 +15,7 @@ Template, status, kind and actor are plain strings (`app.core.reports.
 kinds`), so the database needs no enum types.
 """
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, false, true
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, false, func, true
 
 from app.database import Base
 from app.models.base import BaseModel
@@ -144,4 +144,27 @@ class ReportComment(BaseModel):
     __table_args__ = (
         Index('ix_report_comment_report', 'report_id', 'id'),
         Index('ix_report_comment_section', 'section_id'),
+    )
+
+
+class ReportStatusEvent(Base):
+    """
+    One move of a report through review: from and to which status, who
+    moved it, whether finalising was forced past validation errors, and
+    the reviewer's note. Kept for the report's life; never edited.
+    """
+
+    __tablename__ = 'report_status_events'
+
+    id = Column(Integer, primary_key=True)
+    report_id = Column(Integer, ForeignKey('reports.id', ondelete='CASCADE'), nullable=False)
+    from_status = Column(String(16), nullable=False)
+    to_status = Column(String(16), nullable=False)
+    actor = Column(String(8), nullable=False, default='user', server_default='user')
+    forced = Column(Boolean, nullable=False, default=False, server_default=false())
+    note = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        Index('ix_report_status_event_report', 'report_id', 'id'),
     )

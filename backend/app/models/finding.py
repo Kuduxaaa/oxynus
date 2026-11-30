@@ -32,9 +32,14 @@ class Severity(str, enum.Enum):
 
 class FindingStatus(str, enum.Enum):
     """
-    Enumeration of finding lifecycle status.
+    Enumeration of finding lifecycle status: `suspected` (a lead not yet
+    confirmed, e.g. a passive observation), `new`, `triaging`,
+    `validated`, `reported`, `accepted`, `resolved`, `reopened` (a
+    resolved finding that a retest shows is back), and the closing states
+    `duplicate`, `false_positive`, `wont_fix`.
     """
 
+    SUSPECTED      = 'suspected'
     NEW            = 'new'
     TRIAGING       = 'triaging'
     VALIDATED      = 'validated'
@@ -44,6 +49,7 @@ class FindingStatus(str, enum.Enum):
     DUPLICATE      = 'duplicate'
     FALSE_POSITIVE = 'false_positive'
     WONT_FIX       = 'wont_fix'
+    REOPENED       = 'reopened'
 
 
 class Finding(BaseModel):

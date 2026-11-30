@@ -58,6 +58,8 @@ const menus: MenusMessages = {
     duplicate:      'Дубликат',
     false_positive: 'Ложное срабатывание',
     wont_fix:       'Не будет исправлена',
+    reopened:       'Открыта снова',
+    suspected:      'Предполагаемая',
     critical:       'Критическая',
     high:           'Высокая',
     medium:         'Средняя',

@@ -21,6 +21,7 @@ export type TargetStatus = 'active' | 'archived' | 'blacklisted' | 'vulnerable'
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info'
 
 export type FindingStatus =
+  | 'suspected'
   | 'new'
   | 'triaging'
   | 'validated'
@@ -30,6 +31,7 @@ export type FindingStatus =
   | 'duplicate'
   | 'false_positive'
   | 'wont_fix'
+  | 'reopened'
 
 export type ScanStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed'
 

@@ -5,7 +5,9 @@
  * reason, label, checksum, size and time. Take one with an optional
  * label, read one (its HTML page with credentials masked, in a frame
  * that allows nothing), or export it under the redaction policy. A
- * snapshot never changes, so it exports the same forever.
+ * snapshot never changes, so it exports the same forever. Below them,
+ * the approval history: every move through review with who made it,
+ * whether finalising was forced, and the reviewer's note.
  */
 
 import { ref, watch } from 'vue'
@@ -13,7 +15,8 @@ import PButton from '@/components/atoms/PButton.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { fetchText } from '@/api/http'
-import type { Report, ReportView, SnapshotSummary } from '@/api/reportTypes'
+import { reportsApi } from '@/api/resources'
+import type { Report, ReportStatusEvent, ReportView, SnapshotSummary } from '@/api/reportTypes'
 import { useReportExport } from '@/composables/useReportExport'
 import { useReportReviewStore } from '@/stores/reportReview'
 import { useUiStore } from '@/stores/ui'
@@ -38,11 +41,13 @@ const label = ref<string>('')
 const taking = ref<boolean>(false)
 const reading = ref<SnapshotSummary | null>(null)
 const page = ref<string>('')
+const history = ref<ReportStatusEvent[]>([])
 
 watch(() => props.open, (open) => {
   if (open) {
     reading.value = null
     void review.loadSnapshots()
+    void reportsApi.history(props.report.vault_id, props.report.id).then((rows) => (history.value = rows)).catch(() => (history.value = []))
   }
 })
 
@@ -130,6 +135,17 @@ function when(value: string | null): string {
           </span>
         </li>
       </ul>
+
+      <section v-if="history.length" class="p-snaps__history" aria-label="Approval history">
+        <h3>Approval history</h3>
+        <ol>
+          <li v-for="event in [...history].reverse()" :key="event.id">
+            <span>{{ event.from_status.replace('_', ' ') }} → <strong>{{ event.to_status.replace('_', ' ') }}</strong><em v-if="event.forced"> forced</em></span>
+            <small>{{ event.actor }} · {{ when(event.created_at) }}</small>
+            <p v-if="event.note">{{ event.note }}</p>
+          </li>
+        </ol>
+      </section>
     </template>
   </PComposer>
 </template>
