@@ -86,6 +86,7 @@ class Finding(BaseModel):
     assignee = Column(String(80), nullable=True)
     source = Column(String(16), nullable=False, default='manual', server_default='manual')
     confidence = Column(String(12), nullable=False, default='firm', server_default='firm')
+    app_version = Column(String(16), nullable=True)
     
     affected_url = Column(Text, nullable=True)
     affected_parameter = Column(String(255), nullable=True)

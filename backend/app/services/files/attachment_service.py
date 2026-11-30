@@ -12,6 +12,7 @@ list, update to attach, change or detach.
 
 from typing import Dict, List, Optional, Tuple
 
+from app.config import settings
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import InvalidStateError, NotFoundError, PermissionDeniedError
@@ -128,6 +129,7 @@ class FileAttachmentService(FileAccess):
             file_name    = file.name if file is not None else None,
             file_state   = state_of(file) if file is not None else None,
             changed      = file is not None and file.sha256 != row.sha256,
+            app_version  = row.app_version,
         )
 
     async def of_object(self, vault_id: int, kind: str, object_id: int) -> List[AttachmentRead]:
@@ -181,6 +183,7 @@ class FileAttachmentService(FileAccess):
         row.size = file.size
         row.sha256 = file.sha256
         row.mime = file.mime
+        row.app_version = settings.VERSION
 
     async def attach(self, vault_id: int, payload: AttachmentCreate) -> Tuple[AttachmentRead, bool]:
         """

@@ -223,6 +223,18 @@ link requests with `finding_request_link`. REST: `GET|POST
 /findings/{id}/requests` `{flow_id, note?}`, `DELETE
 /findings/{id}/requests/{flow_id}`.
 
+### Provenance
+
+Evidence keeps where it came from. A finding records its source, who
+made each change (history) and the Phantom version that recorded it
+(`app_version`, on hover of Source). A linked request keeps who linked
+it, when, the Phantom version and the SHA-256 of the whole exchange as
+linked (method, URL, status, headers and bodies, length-prefixed); the
+list compares it with the stored request (`intact`) and warns when they
+differ. A captured request keeps its capture time. An attached file
+keeps its name, size, SHA-256, type, pinned revision, who attached it,
+when and the Phantom version.
+
 Requests also count as evidence when the finding's text or a note about
 it references them (`[[flow:812]]`). In [Report Studio](./reports.md) a
 finding section takes linked requests first, then referenced ones, and

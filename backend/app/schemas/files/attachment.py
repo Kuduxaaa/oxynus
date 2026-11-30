@@ -66,3 +66,4 @@ class AttachmentRead(ReadSchema):
     file_name:    Optional[str] = None
     file_state:   Optional[Literal['active', 'archived', 'trashed']] = None
     changed:      bool = False
+    app_version:  Optional[str] = None

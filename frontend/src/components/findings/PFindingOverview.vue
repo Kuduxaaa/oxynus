@@ -69,7 +69,7 @@ async function split(): Promise<void> {
 
       <label>
         <span>Source</span>
-        <span class="p-finding-overview__origin">{{ sourceLabel(finding) }}</span>
+        <span class="p-finding-overview__origin" :title="finding.app_version ? `Recorded with Phantom ${finding.app_version}` : undefined">{{ sourceLabel(finding) }}</span>
       </label>
 
       <label class="p-finding-overview__assignee">

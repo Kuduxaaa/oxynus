@@ -15,7 +15,7 @@
 ### EVIDENCE — Research evidence store [P1]
 
 - [x] Attach HTTP messages, screenshots, logs, files, notes and scanner results to findings. — Requests of the history are linked to findings with a note (history row menu, MCP `finding_request_link`) and listed in the Evidence tab, taken first by Report Studio (migration `b5e9f7a3c2d4`, `test_finding_requests.py`); screenshots, logs and other files attach with their revision pinned (`file_attachments`); notes through the finding annotation and `[[finding:id]]` references; scanner results are the stored signature matches.
-- [ ] Record provenance, capture timestamp, checksum, actor and relevant application version.
+- [x] Record provenance, capture timestamp, checksum, actor and relevant application version. — Findings keep source, change history with actors and the recording version; linked requests keep actor, time, version and the SHA-256 of the exchange, with an integrity check against the stored request; captured requests keep their capture time; attachments keep size, SHA-256, pinned revision, actor, time and version (migration `c6f1a8b4d3e5`, `app/core/evidence/digest.py`, `test_evidence_provenance.py`).
 - [ ] Maintain immutable originals and separately edited/redacted copies.
 - [ ] Add evidence previews, annotation, captions, references and safe export bundles.
 - [ ] Detect sensitive information before exporting and require review of redaction results.

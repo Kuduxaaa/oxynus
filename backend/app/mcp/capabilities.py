@@ -653,7 +653,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'phantom://vault/{vault_id}/findings',
         ),
         gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history', 'findingsApi.duplicates', 'findingsApi.merge', 'findingsApi.split', 'findingsApi.importFindings', 'findingsApi.requests', 'findingsApi.linkRequest', 'findingsApi.unlinkRequest', 'link:findingExport:/vaults/{}/findings/export'),
-        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py', 'test_finding_duplicates.py', 'test_finding_transfer.py', 'test_finding_normalization.py', 'test_finding_requests.py'),
+        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py', 'test_finding_duplicates.py', 'test_finding_transfer.py', 'test_finding_normalization.py', 'test_finding_requests.py', 'test_evidence_provenance.py'),
         notes  = (('mcp', 'evidence and PoC redacted; duplicate candidates readable, merge and split are user decisions; import and export are user actions; agents link requests, the interface lists and unlinks them'), ('gui', 'CVSS row with a v3.1 metric picker; Ctrl/Shift selection for bulk status, severity and assignee; duplicates panel with merge and split')),
     ),
     Capability(

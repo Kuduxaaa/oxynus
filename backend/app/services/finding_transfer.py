@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 from pydantic import ValidationError
 from sqlalchemy import select
 
+from app.config import settings
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import ConflictError, InvalidValueError, PermissionDeniedError
 from app.core.findings.dedupe import duplicate_key
@@ -238,6 +239,7 @@ class FindingTransferService(FindingService):
         values['status'] = FindingStatus(choice(row.get('status'), statuses, 'new', 'status'))
         values['assignee'] = str(row['assignee']).strip()[:80] if row.get('assignee') else None
         values['source'] = 'import'
+        values['app_version'] = settings.VERSION
         values['confidence'] = choice(row.get('confidence'), CONFIDENCE, 'firm', 'confidence')
 
         if values['status'] == FindingStatus.REPORTED:

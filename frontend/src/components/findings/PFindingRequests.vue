@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
  * Requests of the history linked to a finding as its evidence: request
- * line (credentials masked), status, the note and who linked it. Open
+ * line (credentials masked), status, the note and who linked it, with
+ * the SHA-256 kept at linking and a warning when the stored request no
+ * longer matches it. Open
  * one in HTTP history, copy its URL or unlink it (the request stays).
  * Every row has the same actions on right click and Shift+F10. Requests
  * are linked from the history row menu (Link to finding…) or by agents.
@@ -71,10 +73,11 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
               <span class="p-finding-requests__main">
                 <span class="p-finding-requests__url">{{ maskUrl(row.url) }}</span>
                 <span v-if="row.note" class="p-finding-requests__note">{{ row.note }}</span>
+                <span v-if="row.intact === false" class="p-finding-requests__changed" role="note">The stored request no longer matches what was linked; link it again to accept the change.</span>
               </span>
               <span class="p-finding-requests__meta">
                 <b>{{ row.status_code ?? '—' }}</b>
-                <small>{{ row.actor === 'agent' ? 'agent' : 'you' }} · {{ row.linked_at ? fmtRel(new Date(row.linked_at)) : '' }}</small>
+                <small :title="row.sha256 ? `SHA-256 ${row.sha256} when linked${row.app_version ? ` with Phantom ${row.app_version}` : ''}` : undefined">{{ row.actor === 'agent' ? 'agent' : 'you' }} · {{ row.linked_at ? fmtRel(new Date(row.linked_at)) : '' }}</small>
               </span>
             </button>
           </ContextMenuTrigger>
@@ -151,6 +154,11 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
 .p-finding-requests__note {
   font-size: 12px;
   color: var(--fg-muted);
+}
+
+.p-finding-requests__changed {
+  font-size: 12px;
+  color: var(--err);
 }
 
 .p-finding-requests__meta {

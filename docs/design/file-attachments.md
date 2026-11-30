@@ -22,6 +22,7 @@ One table, `file_attachments`:
 | `name`, `size`, `sha256`, `mime` | What the file was when attached, kept after the file goes |
 | `note` | Optional text, up to 200 characters ("response with the token") |
 | `actor`, `agent_id`, `created_at` | Who attached it and when |
+| `app_version` | The Phantom version that attached or last pinned it |
 
 A file is attached to an object at most once: attaching it again pins
 the current revision instead (`repinned`).

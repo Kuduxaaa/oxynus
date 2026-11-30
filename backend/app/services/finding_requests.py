@@ -2,7 +2,10 @@
 Evidence requests of findings: link a request of the vault's HTTP
 history to a finding with an optional note, list them with their request
 lines, and unlink them. A request is linked to a finding at most once
-(linking again updates the note). At most `MAX_REQUESTS` per finding.
+(linking again updates the note and the digest). A link keeps the
+SHA-256 of the exchange and the application version; listing compares
+the digest with the stored request (`intact`). At most `MAX_REQUESTS`
+per finding.
 
 Report Studio takes these first when it gathers a finding's evidence.
 """
@@ -11,7 +14,9 @@ from typing import List, Optional
 
 from sqlalchemy import delete, func, select
 
+from app.config import settings
 from app.core.agents.context import in_agent_call
+from app.core.evidence.digest import exchange_sha256
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.models import FindingRequest, ProxyFlow
 from app.schemas.finding import FindingRequestRead
@@ -19,6 +24,14 @@ from app.services.finding_service import FindingService
 
 
 MAX_REQUESTS = 50
+
+
+def digest(flow: ProxyFlow) -> str:
+    """
+    The SHA-256 of a stored exchange (`app.core.evidence.digest`).
+    """
+
+    return exchange_sha256(flow.method, flow.url, flow.status_code, flow.request_headers, flow.request_body, flow.response_headers, flow.response_body)
 
 
 class FindingRequestService(FindingService):
@@ -57,6 +70,9 @@ class FindingRequestService(FindingService):
                 url         = flow.url,
                 status_code = flow.status_code,
                 captured_at = flow.created_at,
+                sha256      = link.sha256,
+                intact      = None if link.sha256 is None else link.sha256 == digest(flow),
+                app_version = link.app_version,
             )
             for link, flow in rows
         ]
@@ -79,19 +95,21 @@ class FindingRequestService(FindingService):
         """
 
         finding = await self.get(vault_id, finding_id)
-        await self.flow(vault_id, flow_id)
+        flow = await self.flow(vault_id, flow_id)
 
         existing = (await self.session.execute(select(FindingRequest).where(FindingRequest.finding_id == finding.id, FindingRequest.flow_id == flow_id))).scalar_one_or_none()
 
         if existing is not None:
             existing.note = note
+            existing.sha256 = digest(flow)
+            existing.app_version = settings.VERSION
         else:
             count = (await self.session.execute(select(func.count()).select_from(FindingRequest).where(FindingRequest.finding_id == finding.id))).scalar_one()
 
             if count >= MAX_REQUESTS:
                 raise InvalidValueError(f'At most {MAX_REQUESTS} requests per finding', details={'limit': MAX_REQUESTS})
 
-            self.session.add(FindingRequest(finding_id=finding.id, flow_id=flow_id, note=note, actor='agent' if in_agent_call() else 'user'))
+            self.session.add(FindingRequest(finding_id=finding.id, flow_id=flow_id, note=note, actor='agent' if in_agent_call() else 'user', sha256=digest(flow), app_version=settings.VERSION))
 
         await self.commit()
         await self.changed(vault_id, finding.id)

@@ -246,6 +246,7 @@ export interface AttachmentRead {
   file_name?: string | null
   file_state?: 'active' | 'archived' | 'trashed' | null
   changed?: boolean
+  app_version?: string | null
 }
 
 export interface AttachmentUpdate {
@@ -1097,6 +1098,7 @@ export interface FindingRead {
   assignee?: string | null
   source?: string
   confidence?: string
+  app_version?: string | null
   is_duplicate?: boolean
   duplicate_of_id?: number | null
   cwe_id?: string | null
@@ -1121,6 +1123,9 @@ export interface FindingRequestRead {
   url: string
   status_code?: number | null
   captured_at?: string | null
+  sha256?: string | null
+  intact?: boolean | null
+  app_version?: string | null
 }
 
 export type FindingStatus = 'suspected' | 'new' | 'triaging' | 'validated' | 'reported' | 'accepted' | 'resolved' | 'duplicate' | 'false_positive' | 'wont_fix' | 'reopened'

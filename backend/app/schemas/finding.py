@@ -140,6 +140,7 @@ class FindingRead(ReadSchema):
     assignee:           Optional[str] = None
     source:             str = 'manual'
     confidence:         str = 'firm'
+    app_version:        Optional[str] = None
     is_duplicate:       bool = False
     duplicate_of_id:    Optional[int] = None
     cwe_id:             Optional[str] = None
@@ -208,3 +209,6 @@ class FindingRequestRead(BaseModel):
     url:         str
     status_code: Optional[int] = None
     captured_at: Optional[UTCDateTime] = None
+    sha256:      Optional[str] = None
+    intact:      Optional[bool] = None
+    app_version: Optional[str] = None

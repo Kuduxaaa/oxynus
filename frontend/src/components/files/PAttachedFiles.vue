@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
                 <div class="p-attached__meta">
                   <span v-if="item.revision !== null">{{ t('files.attached.revision', { number: item.revision }) }}</span>
                   <span>{{ formatBytes(item.size) }}</span>
-                  <code :title="item.sha256">{{ item.sha256.slice(0, 12) }}</code>
+                  <code :title="`SHA-256 ${item.sha256}${item.app_version ? ` · attached with Phantom ${item.app_version}` : ''}`">{{ item.sha256.slice(0, 12) }}</code>
                   <span v-if="item.actor === 'agent'" class="p-attached__agent">{{ t('files.row.agent') }}</span>
                 </div>
 

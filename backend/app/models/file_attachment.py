@@ -39,6 +39,7 @@ class FileAttachment(Base):
     sha256 = Column(String(64), nullable=False)
     mime = Column(String(127), nullable=False)
     note = Column(String(200), nullable=True)
+    app_version = Column(String(16), nullable=True)
 
     actor = Column(String(8), nullable=False, default='user')
     agent_id = Column(Integer, ForeignKey('agents.id', ondelete='SET NULL'), nullable=True)

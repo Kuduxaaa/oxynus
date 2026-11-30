@@ -135,6 +135,7 @@ export interface Finding {
   is_duplicate?: boolean
   source?: FindingSource
   confidence?: FindingConfidence
+  app_version?: string | null
   duplicate_of_id?: number | null
   cwe_id: string | null
   cve_id: string | null
@@ -461,4 +462,7 @@ export interface FindingRequestItem {
   url:         string
   status_code: number | null
   captured_at: string | null
+  sha256:      string | null
+  intact:      boolean | null
+  app_version: string | null
 }

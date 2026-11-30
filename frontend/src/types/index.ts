@@ -123,6 +123,7 @@ export interface Finding {
   is_duplicate: boolean
   source: 'scan' | 'manual' | 'agent' | 'import'
   confidence: 'tentative' | 'firm' | 'certain'
+  app_version: string | null
   duplicate_of_id: number | null
   cve_id?: string | null
   cwe_id?: string | null

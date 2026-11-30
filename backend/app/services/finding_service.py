@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
 
+from app.config import settings
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.findings.cvss import VectorError, score_vector
@@ -167,7 +168,7 @@ class FindingService(BaseService):
 
         await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
 
-        values = {**payload.model_dump(), 'source': 'agent' if in_agent_call() else 'manual'}
+        values = {**payload.model_dump(), 'source': 'agent' if in_agent_call() else 'manual', 'app_version': settings.VERSION}
 
         if payload.cvss_vector is not None:
             values.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
@@ -328,6 +329,7 @@ class FindingService(BaseService):
             'title':        normal_title(values['title'])[:500],
             'cwe_id':       weakness,
             'source':       'scan',
+            'app_version':  settings.VERSION,
             'confidence':   values.get('confidence') if values.get('confidence') in CONFIDENCE else 'firm',
             'target_id':    target_id,
             'scan_id':      scan_id,

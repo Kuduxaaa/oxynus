@@ -115,6 +115,7 @@ export function toFinding(dto: ApiFinding): Finding {
     is_duplicate:       dto.is_duplicate ?? false,
     source:             dto.source ?? (dto.scan_id !== null && dto.scan_id !== undefined ? 'scan' : 'manual'),
     confidence:         dto.confidence ?? 'firm',
+    app_version:        dto.app_version ?? null,
     duplicate_of_id:    dto.duplicate_of_id ?? null,
     cve_id:             dto.cve_id,
     cwe_id:             dto.cwe_id,

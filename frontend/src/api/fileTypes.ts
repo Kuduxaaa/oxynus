@@ -195,6 +195,7 @@ export interface FileAttachment {
   file_name:    string | null
   file_state:   FileState | null
   changed:      boolean
+  app_version?: string | null
 }
 
 export interface AttachmentCreate {
