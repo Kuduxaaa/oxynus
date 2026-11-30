@@ -168,7 +168,9 @@ async function move(delta: number): Promise<void> {
 }
 
 .p-template-pick__sections .is-excluded {
-  opacity: 0.7;
+  color: var(--fg-faint);
+  text-decoration: line-through;
+  text-decoration-color: var(--line-strong);
 }
 
 .p-template-pick__sections .is-findings {

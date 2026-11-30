@@ -57,7 +57,7 @@ onMounted(() => {
       <PPayloadImport v-model:open="importing" :collection="store.active" />
     </div>
 
-    <PEmptyTorii
+    <PEmptyTorii as="h1"
       v-else
       title="Payload library"
       hint="Reusable lists of test values. Keep them in this vault or in the global library shared by every vault. Pick a collection, or create one with + in the sidebar."

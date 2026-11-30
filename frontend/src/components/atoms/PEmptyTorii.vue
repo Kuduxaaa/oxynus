@@ -4,14 +4,17 @@
  * this is the only place the brand mark appears as decoration rather than a logo.
  *
  * Optional `action` slot for a primary call-to-action below the hint copy.
+ * `as` makes the title a heading: `h1` where the empty state is the
+ * page's main content (nothing selected yet), so every page has one.
  */
 
 interface Props {
   title: string
-  hint?: string
+  hint?:  string
+  as?:    'div' | 'h1' | 'h2'
 }
 
-defineProps<Props>()
+withDefaults(defineProps<Props>(), { hint: undefined, as: 'div' })
 </script>
 
 <template>
@@ -33,7 +36,7 @@ defineProps<Props>()
       <path d="M14 34h36" />
     </svg>
     <div class="p-empty-torii__copy">
-      <div class="p-empty-torii__title">{{ title }}</div>
+      <component :is="as" class="p-empty-torii__title">{{ title }}</component>
       <div v-if="hint" class="p-empty-torii__hint">{{ hint }}</div>
     </div>
     <div v-if="$slots.action" class="p-empty-torii__action">
@@ -57,10 +60,11 @@ defineProps<Props>()
 }
 
 .p-empty-torii__title {
+  margin: 0 0 4px;
   font-size: var(--t-md);
+  line-height: inherit;
   color: var(--fg);
   font-weight: 500;
-  margin-bottom: 4px;
 }
 
 .p-empty-torii__hint {

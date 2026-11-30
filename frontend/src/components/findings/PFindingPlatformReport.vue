@@ -49,7 +49,7 @@ async function pick(value: string): Promise<void> {
 <template>
   <section v-if="reports.length" class="p-platform-report">
     <h3>Platform report</h3>
-    <PSelect :model-value="current === null ? '' : String(current)" :options="options" size="sm" @update:model-value="(value) => pick(String(value))" />
+    <PSelect :model-value="current === null ? '' : String(current)" :options="options" size="sm" label="Platform report" @update:model-value="(value) => pick(String(value))" />
     <p v-if="linked">
       State on the platform: <strong>{{ linked.state.replace(/[-_]/g, ' ') }}</strong>
       · <a :href="linked.url" target="_blank" rel="noopener noreferrer">Open report #{{ linked.provider_id }}</a>

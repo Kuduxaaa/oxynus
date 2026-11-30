@@ -149,7 +149,7 @@ watch(() => route.query, (query) => {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--fg-faint) 80%, transparent);
+  color: var(--fg-faint);
 }
 
 .p-settings-nav__group::after {

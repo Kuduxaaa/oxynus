@@ -12,7 +12,8 @@
  * every page but the Agent page, which shows the same conversation);
  * it tells the panels which page hosts the agent panel, so the sidebar
  * only yields to a panel that is on screen (`usePanels`).
- * Escape closes the palette or the finding inspector.
+ * Escape closes the palette or the finding inspector. A "Skip to content"
+ * link, the first stop of Tab, moves focus to the page (`#main`).
  */
 import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue'
 import { MotionConfig } from 'motion-v'
@@ -143,12 +144,21 @@ function closeDialog(open: boolean): void {
 }
 
 const exportReviews = useExportReviewStore()
+
+/**
+ * Move focus past the vault column and channel list to the page, without
+ * touching the URL.
+ */
+function skipToContent(): void {
+  document.getElementById('main')?.focus()
+}
 </script>
 
 <template>
   <MotionConfig reduced-motion="user">
     <TooltipProvider :delay-duration="350" :skip-delay-duration="250">
       <div class="p-app">
+        <a class="p-app__skip" href="#main" @click.prevent="skipToContent">{{ t('shell.skip') }}</a>
         <PHaltBanner />
         <div class="p-app__body">
           <div v-if="vaults.error && !vaults.items.length" class="p-app__offline">
@@ -220,6 +230,28 @@ const exportReviews = useExportReviewStore()
   display: flex;
   min-height: 0;
   overflow: hidden;
+}
+
+.p-app__skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: var(--r-2);
+  background: var(--bg-elev);
+  box-shadow: 0 0 0 2px var(--focus), var(--shadow-2);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.p-app__skip:focus {
+  transform: none;
+  outline: none;
 }
 
 .p-app__offline {

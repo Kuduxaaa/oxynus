@@ -72,12 +72,12 @@ const filtered = computed(() => {
   <PMainPanel>
     <Transition name="p-targets-swap" mode="out-in">
       <PTargetPage v-if="targets.active" :key="targets.active.id" :target="targets.active" />
-      <PEmptyTorii
+      <PEmptyTorii as="h1"
         v-else-if="!vaults.active"
         title="No vault open"
         hint="Targets live inside a vault. Create or pick one first."
       />
-      <PEmptyTorii
+      <PEmptyTorii as="h1"
         v-else-if="!targets.loading && !targets.items.length"
         title="No targets yet"
         :hint="`Add a host, URL, or wildcard inside the scope of ${vaults.active.name}.`"
@@ -89,7 +89,7 @@ const filtered = computed(() => {
           </PButton>
         </template>
       </PEmptyTorii>
-      <PEmptyTorii
+      <PEmptyTorii as="h1"
         v-else-if="!targets.loading"
         title="Select a target"
         hint="Pick one from the list to see its scans and findings."

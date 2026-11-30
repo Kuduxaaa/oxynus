@@ -2,8 +2,11 @@
 /**
  * Native `<select>` styled to match the Phantom design system.
  *
- * Two-way bound; options are `{ value, label }` pairs.
+ * Two-way bound; options are `{ value, label }` pairs. `label` names the
+ * field for assistive technology when no visible label wraps it.
  */
+
+import { useFieldLabel } from '@/composables/useFieldLabel'
 import PIcon from './PIcon.vue'
 
 export interface SelectOption {
@@ -16,6 +19,7 @@ interface Props {
   options: SelectOption[]
   size?: 'sm' | 'md'
   disabled?: boolean
+  label?: string
 }
 
 withDefaults(defineProps<Props>(), {
@@ -23,13 +27,17 @@ withDefaults(defineProps<Props>(), {
 })
 
 defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const fieldLabel = useFieldLabel()
 </script>
 
 <template>
   <span class="p-select" :class="`p-select--${size}`">
     <select
+      :aria-labelledby="$attrs['aria-label'] || $attrs['aria-labelledby'] || label ? undefined : fieldLabel"
       :value="modelValue"
       :disabled="disabled"
+      :aria-label="label"
       class="p-select__field"
       @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
     >

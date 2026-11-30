@@ -3,6 +3,8 @@
  * Multi-line text input — two-way bound, optionally mono.
  */
 
+import { useFieldLabel } from '@/composables/useFieldLabel'
+
 interface Props {
   modelValue: string
   placeholder?: string
@@ -17,10 +19,13 @@ withDefaults(defineProps<Props>(), {
 })
 
 defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const fieldLabel = useFieldLabel()
 </script>
 
 <template>
   <textarea
+    :aria-labelledby="$attrs['aria-label'] || $attrs['aria-labelledby'] || false ? undefined : fieldLabel"
     :value="modelValue"
     :placeholder="placeholder"
     :rows="rows"

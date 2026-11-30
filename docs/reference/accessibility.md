@@ -54,10 +54,23 @@ syntax and tag colours added to the text set. Its weakest pairs, all on
 
 ### Screen readers
 
-- Landmarks: the rail is `nav` ("Primary navigation"), the sidebar is a
-  labelled `aside`, the sheet is `main`; tool lists are labelled `nav`s.
-- One `h1` per page. Pages whose title is an editable field (payload
-  collection, tag) carry a visually hidden `h1`.
+- Landmarks: the vault column is a `nav` whose vaults are a list, the
+  channel list is a labelled `aside` with its modules in a `nav`, the
+  sidebar is a labelled `aside`, the sheet is `main`; tool lists are
+  labelled `nav`s.
+- **Skip to content** is the first stop of Tab and moves focus to `main`,
+  past the vault column and the channel list.
+- One `h1` per page, empty states included (the "Select a target" kind
+  of message is the page's `h1` until something is picked). Pages whose
+  title is an editable field (payload collection, tag) carry a visually
+  hidden `h1`.
+- A control's name starts with its visible text: a vault tile is named
+  by its initials then the vault's name, and buttons that add a hint do
+  so after their visible label.
+- Form fields name their controls: `PFormField` gives its label an id and
+  the input, select and textarea atoms inside take it as
+  `aria-labelledby` (`composables/useFieldLabel.ts`); a select outside a
+  field takes a `label`.
 - Icon-only buttons have accessible names (`PIconButton` uses its tooltip;
   every switch is labelled).
 - Toasts, live counters and the find count are `aria-live="polite"`.
@@ -91,6 +104,12 @@ look and get an invisible hit area around them.
   into a DOM and axe-core fails the test on any violation except colour
   contrast, which the contrast suite covers. A deliberately broken
   component in the same file proves the check is not vacuous.
+- The full sweep, in a development build: run `phantomA11ySweep()` in the
+  browser console. It opens every page in both themes, then the command
+  palette and every create dialog, and runs axe-core over the whole
+  document each time, colour contrast included, returning the rules each
+  state breaks (`src/utils/a11ySweep.ts`). It only navigates and opens
+  dialogs. The last run: 48 states, no violation.
 - Keyboard only: Tab through each page; arrows in the rail and sidebar;
   open the palette (Ctrl/Cmd+K) and a docked panel, press Escape, and
   check focus returns.
@@ -107,5 +126,7 @@ look and get an invisible hit area around them.
 - Virtualized grids expose only the rendered rows; `aria-rowcount` gives
   the total.
 - Charts (Timeline) have no text alternative beyond their counts.
-- The axe run covers a set of components (sign-in, Repeater Fields,
-  Sequencer report, history presets, segmented control), not every page.
+- The axe run of `npm test` covers a set of components (sign-in,
+  Repeater Fields, Sequencer report, history presets, segmented control,
+  form fields, the vault column and channel list); whole pages are
+  covered by the sweep above, which needs a running app.

@@ -3,7 +3,10 @@
  * Form field wrapper — label, optional hint, and the bound input as a slot.
  *
  * Use inside modal bodies and editor cards for consistent label/spacing rhythm.
+ * The label names the input atoms inside (`useFieldLabel`).
  */
+
+import { provideFieldLabel } from '@/composables/useFieldLabel'
 
 interface Props {
   label: string
@@ -12,12 +15,14 @@ interface Props {
 }
 
 defineProps<Props>()
+
+const labelId = provideFieldLabel()
 </script>
 
 <template>
   <div class="p-form-field">
     <div class="p-form-field__label-row">
-      <span class="p-form-field__label">
+      <span :id="labelId" class="p-form-field__label">
         {{ label }}<span v-if="required" class="p-form-field__required">*</span>
       </span>
       <span v-if="$slots.action" class="p-form-field__action">

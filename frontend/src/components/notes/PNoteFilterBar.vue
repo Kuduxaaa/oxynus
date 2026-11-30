@@ -64,8 +64,8 @@ function setTemplate(value: string): void {
 
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <button type="button" class="p-note-filters__chip" :class="{ 'is-on': extra }" aria-label="More filters">
-            <PIcon name="filter" :size="11" /> Filter<em v-if="extra">{{ extra }}</em>
+          <button type="button" class="p-note-filters__chip" :class="{ 'is-on': extra }">
+            <PIcon name="filter" :size="11" /> Filter<em v-if="extra">{{ extra }}</em><span class="sr-only">, more filters</span>
           </button>
         </DropdownMenuTrigger>
 

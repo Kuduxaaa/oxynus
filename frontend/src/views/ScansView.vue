@@ -118,7 +118,7 @@ const scheduleVersion = ref<number>(0)
         <PScanLog :lines="state.lines.value" :live="state.isLive.value" :scan-id="state.scan.value.id" />
       </div>
 
-      <PEmptyTorii
+      <PEmptyTorii as="h1"
         v-else-if="!scans.loading && !scans.items.length"
         title="No scans yet"
         :hint="targets.items.length
@@ -137,7 +137,7 @@ const scheduleVersion = ref<number>(0)
         </template>
       </PEmptyTorii>
 
-      <PEmptyTorii v-else-if="!scans.loading" title="Select a scan" hint="Pick a scan from the history to see its output." />
+      <PEmptyTorii as="h1" v-else-if="!scans.loading" title="Select a scan" hint="Pick a scan from the history to see its output." />
     </Transition>
   </PMainPanel>
 </template>

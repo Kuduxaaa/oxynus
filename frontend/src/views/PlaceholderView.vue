@@ -18,6 +18,6 @@ defineProps<Props>()
 
 <template>
   <PMainPanel>
-    <PEmptyTorii :title="title" :hint="hint" />
+    <PEmptyTorii as="h1" :title="title" :hint="hint" />
   </PMainPanel>
 </template>

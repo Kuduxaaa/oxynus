@@ -44,6 +44,13 @@ async function boot(): Promise<void> {
 
   await router.isReady().catch(() => undefined)
   app.mount('#app')
+
+  if (import.meta.env.DEV) {
+    const { sweep } = await import('@/utils/a11ySweep')
+    const { useUiStore } = await import('@/stores/ui')
+
+    Object.assign(window, { phantomA11ySweep: () => sweep(router, useUiStore()) })
+  }
 }
 
 void boot()

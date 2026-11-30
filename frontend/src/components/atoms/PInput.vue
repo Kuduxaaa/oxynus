@@ -3,6 +3,8 @@
  * Text input — two-way bound via `v-model`. Supports `mono` for code-style.
  */
 
+import { useFieldLabel } from '@/composables/useFieldLabel'
+
 interface Props {
   modelValue: string
   placeholder?: string
@@ -20,10 +22,13 @@ withDefaults(defineProps<Props>(), {
 })
 
 defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const fieldLabel = useFieldLabel()
 </script>
 
 <template>
   <input
+    :aria-labelledby="$attrs['aria-label'] || $attrs['aria-labelledby'] || false ? undefined : fieldLabel"
     :type="type"
     :value="modelValue"
     :placeholder="placeholder"

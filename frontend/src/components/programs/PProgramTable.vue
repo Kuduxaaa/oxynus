@@ -81,7 +81,7 @@ function rewards(program: BountyProgram): string {
           <th :aria-sort="ariaSort('earned')" class="is-num"><button type="button" @click="emit('sort', 'earned')">Earned<PIcon v-if="sort === 'earned'" :name="order === 'asc' ? 'chevron-up' : 'chevron-down'" :size="11" /></button></th>
           <th :aria-sort="ariaSort('scope')" class="is-num"><button type="button" title="Items in the latest scope snapshot" @click="emit('sort', 'scope')">Scope<PIcon v-if="sort === 'scope'" :name="order === 'asc' ? 'chevron-up' : 'chevron-down'" :size="11" /></button></th>
           <th>Badges</th>
-          <th aria-label="Vault" />
+          <th><span class="sr-only">Vault</span></th>
         </tr>
       </thead>
       <tbody>

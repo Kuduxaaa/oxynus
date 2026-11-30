@@ -5,6 +5,8 @@
 import type { ShellMessages } from '../en/shell'
 
 const shell: ShellMessages = {
+  skip: 'Перейти к содержимому',
+
   nav: {
     label:      'Основная навигация',
     home:       'Phantom, главная',

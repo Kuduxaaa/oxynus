@@ -65,8 +65,9 @@ watch(() => panel.collapsed.value, (collapsed) => !collapsed && (composer.focusT
       <header class="p-agent-panel__head">
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <button type="button" class="p-agent-panel__title" :aria-label="t('agent.panel.switch')">
+            <button type="button" class="p-agent-panel__title">
               <span>{{ title }}</span>
+              <span class="sr-only">, {{ t('agent.panel.switch') }}</span>
               <PIcon name="chevrons-up-down" :size="12" />
             </button>
           </DropdownMenuTrigger>

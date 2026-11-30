@@ -20,7 +20,7 @@ withDefaults(defineProps<Props>(), {
   <section class="p-bcard">
     <header>
       <div>
-        <h3>{{ title }}</h3>
+        <h2>{{ title }}</h2>
         <p v-if="hint">{{ hint }}</p>
       </div>
       <slot name="actions" />
@@ -50,7 +50,7 @@ withDefaults(defineProps<Props>(), {
   gap: 16px;
 }
 
-.p-bcard h3 {
+.p-bcard h2 {
   margin: 0;
   font-size: 11px;
   font-weight: 600;

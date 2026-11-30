@@ -154,7 +154,10 @@ function required(template: ReportTemplate): string {
 }
 
 .p-reports-empty__sections li.is-excluded {
-  opacity: 0.6;
+  color: var(--fg-faint);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--line-strong);
 }
 
 .p-reports-empty__meta {

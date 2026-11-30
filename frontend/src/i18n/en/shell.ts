@@ -6,6 +6,8 @@
  */
 
 const shell = {
+  skip: 'Skip to content',
+
   nav: {
     label:      'Primary navigation',
     home:       'Phantom home',

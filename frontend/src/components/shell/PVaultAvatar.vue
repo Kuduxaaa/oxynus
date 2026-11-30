@@ -66,7 +66,7 @@ function run(action: VaultRailAction): void {
             <button
               type="button"
               class="p-vault-avatar__tile"
-              :aria-label="vault.name"
+              :aria-label="`${initials}, ${vault.name}`"
               :aria-current="active ? 'true' : undefined"
               @click="emit('select', vault.id)"
             >
@@ -148,7 +148,7 @@ function run(action: VaultRailAction): void {
 .p-vault-avatar.is-active .p-vault-avatar__tile {
   border-radius: var(--r-4);
   background: var(--accent-soft);
-  color: var(--accent-text);
+  color: var(--fg);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 

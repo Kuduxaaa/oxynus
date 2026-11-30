@@ -148,7 +148,7 @@ const model = defineModel<T>({ required: true })
   font-size: 10.5px;
   font-style: normal;
   font-weight: 600;
-  color: var(--ok);
+  color: color-mix(in srgb, var(--ok) 72%, var(--fg));
   background: color-mix(in srgb, var(--ok) 12%, transparent);
 }
 

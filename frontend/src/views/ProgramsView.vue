@@ -291,7 +291,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
             />
 
             <nav class="p-programs__pager" aria-label="Pages">
-              <PSelect v-model="sizeValue" :options="sizeOptions" size="sm" />
+              <PSelect v-model="sizeValue" :options="sizeOptions" size="sm" label="Programs per page" />
               <span class="p-programs__spacer" />
               <span>Page {{ pageIndex + 1 }} of {{ pageCount }}</span>
               <PButton variant="ghost" size="sm" :disabled="pageIndex === 0" aria-label="First page" @click="pageIndex = 0">«</PButton>

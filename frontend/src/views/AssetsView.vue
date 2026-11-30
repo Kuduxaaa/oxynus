@@ -199,7 +199,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
 
         <div v-if="mode === 'list'" class="p-assets__toolbar">
           <input v-model="search" type="search" spellcheck="false" placeholder="Search values" aria-label="Search assets" />
-          <PSelect v-model="sort" :options="SORTS" size="sm" />
+          <PSelect v-model="sort" :options="SORTS" size="sm" label="Sort assets" />
           <template v-if="picked.ids.size">
             <span class="p-assets__picked">{{ picked.ids.size }} selected</span>
             <PButton variant="ghost" size="sm" @click="bulk('accepted')">Accept</PButton>

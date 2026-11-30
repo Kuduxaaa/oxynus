@@ -2,16 +2,21 @@
 /**
  * The workspace sheet: the raised, rounded surface every page draws its
  * main content on, set apart from the navigation on the black ground.
+ * It is the target of the shell's "Skip to content" link (`#main`).
  */
 </script>
 
 <template>
-  <main class="p-sheet">
+  <main id="main" class="p-sheet" tabindex="-1">
     <slot />
   </main>
 </template>
 
 <style scoped>
+.p-sheet:focus {
+  outline: none;
+}
+
 .p-sheet {
   flex: 1;
   display: flex;

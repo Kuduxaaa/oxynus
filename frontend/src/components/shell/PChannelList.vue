@@ -111,10 +111,11 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
 
       <DropdownMenu v-else>
         <DropdownMenuTrigger as-child>
-          <button type="button" class="p-channels__vault" :aria-label="t('shell.channels.vaultMenu')">
+          <button type="button" class="p-channels__vault">
             <span class="p-channels__title">
               <span class="p-channels__name">{{ vaults.active?.name ?? t('shell.vaults.none') }}</span>
               <span v-if="vaults.active" class="p-channels__sub">{{ vaults.active.target_domain }}</span>
+              <span class="sr-only">, {{ t('shell.channels.vaultMenu') }}</span>
             </span>
             <PIcon name="chevron-down" :size="14" class="p-channels__chev" />
           </button>
@@ -174,11 +175,12 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
     <footer class="p-channels__foot">
       <Tooltip>
         <TooltipTrigger as-child>
-          <button type="button" class="p-channels__proxy" :class="`is-${proxyState}`" :aria-label="proxyHint" @click="toggleProxy">
+          <button type="button" class="p-channels__proxy" :class="`is-${proxyState}`" @click="toggleProxy">
             <span class="p-channels__live" />
             <span class="p-channels__proxy-text">
               <span class="p-channels__proxy-title">{{ proxyTitle }}</span>
               <span v-if="proxy.status?.running" class="p-channels__proxy-sub">{{ proxy.status.host }}:{{ proxy.status.port }}</span>
+              <span class="sr-only">, {{ proxyHint }}</span>
             </span>
           </button>
         </TooltipTrigger>

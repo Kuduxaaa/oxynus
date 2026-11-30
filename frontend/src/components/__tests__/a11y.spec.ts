@@ -27,6 +27,15 @@ import type { SequencerReport } from '@/api/types'
 import PScopeSnapshot from '@/components/programs/PScopeSnapshot.vue'
 import PFindingAssignee from '@/components/findings/PFindingAssignee.vue'
 import type { ScopeSnapshot } from '@/api/bountyTypes'
+import PFormField from '@/components/atoms/PFormField.vue'
+import PInput from '@/components/atoms/PInput.vue'
+import PSelect from '@/components/atoms/PSelect.vue'
+import PChannelList from '@/components/shell/PChannelList.vue'
+import PVaultRail from '@/components/shell/PVaultRail.vue'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { useVaultsStore } from '@/stores/vaults'
+import type { Vault } from '@/types'
 
 const mounted: VueWrapper[] = []
 
@@ -128,5 +137,37 @@ describe('accessibility (axe)', () => {
 
   it('the assignee field is labelled', async () => {
     expect(await violations(PFindingAssignee, { value: 'Nino', names: ['Nino', 'Giorgi'] })).toEqual([])
+  })
+
+  it('a form field names the input atoms inside it', async () => {
+    const Host = defineComponent(() => () => h('form', [
+      h(PFormField, { label: 'Name' }, () => h(PInput, { modelValue: '' })),
+      h(PFormField, { label: 'Platform' }, () => h(PSelect, { modelValue: 'a', options: [{ value: 'a', label: 'A' }] })),
+    ]))
+
+    expect(await violations(Host)).toEqual([])
+  })
+
+  it('the vault column and the channel list name every control', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
+
+    await router.push('/proxy')
+
+    const vaults = useVaultsStore()
+    const vault = { id: 1, name: 'Acme Corp', platform: 'HACKERONE', target_domain: 'acme.test', program_url: null, scope_rules: { in: [], out: [] }, created_at: null, updated_at: null, stats: null } as unknown as Vault
+
+    vaults.items = [vault]
+    vaults.activeId = 1
+
+    const Shell = defineComponent(() => () => h(TooltipProvider, null, () => h('div', [h(PVaultRail), h(PChannelList)])))
+    const wrapper = mount(Shell, { attachTo: document.body, global: { plugins: [router] } })
+
+    mounted.push(wrapper)
+    await wrapper.vm.$nextTick()
+
+    const result = await axe.run(wrapper.element as Element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })
+
+    expect(result.violations.map((item) => item.id)).toEqual([])
+    expect(wrapper.find('[aria-current="true"]').attributes('aria-label')).toBe('AC, Acme Corp')
   })
 })

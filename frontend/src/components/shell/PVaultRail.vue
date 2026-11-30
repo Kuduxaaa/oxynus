@@ -87,15 +87,17 @@ useArrowNavigation(railRoot, 'button')
 
     <span class="p-vault-rail__sep" />
 
-    <div class="p-vault-rail__list" role="list">
-      <PVaultAvatar
-        v-for="vault in vaults.items"
-        :key="vault.id"
-        role="listitem"
-        :vault="vault"
-        :active="!place.home.value && vault.id === vaults.activeId"
-        @select="select"
-      />
+    <div class="p-vault-rail__list">
+      <div class="p-vault-rail__tiles" role="list">
+        <PVaultAvatar
+          v-for="vault in vaults.items"
+          :key="vault.id"
+          role="listitem"
+          :vault="vault"
+          :active="!place.home.value && vault.id === vaults.activeId"
+          @select="select"
+        />
+      </div>
 
       <div class="p-vault-rail__add-wrap">
         <Tooltip>
@@ -207,6 +209,14 @@ useArrowNavigation(railRoot, 'button')
   padding: 2px 0 8px;
   overflow-y: auto;
   scrollbar-width: none;
+}
+
+.p-vault-rail__tiles {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 .p-vault-rail__list::-webkit-scrollbar {
