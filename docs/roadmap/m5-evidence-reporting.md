@@ -3,12 +3,12 @@
 ### FIND — Vulnerability management [P1]
 
 - [ ] Normalize finding titles, affected assets, severity, confidence, source, weakness taxonomy and lifecycle state.
-- [ ] Support CVSS v3.1/v4.0 scoring with explicit vectors and user overrides; store version and provenance.
+- [ ] Support CVSS v3.1/v4.0 scoring with explicit vectors and user overrides; store version and provenance. — *Progress:* findings store the vector, version and whether the score was computed or provided; v3.1 base scores are computed from the vector (backend and interface, checked against known vectors), a contradicting score is refused, severity is suggested and applied only on request; v4.0 vectors are validated and their score recorded as provided (`app/core/findings/cvss.py`, `test_cvss.py`, `test_finding_scoring.py`, `cvss.spec.ts`). Open: computing v4.0 scores, temporal and environmental metrics.
 - [ ] Enrich applicable CVEs with published CVSS, EPSS and CISA KEV metadata; never apply CVE-specific scores to unrelated findings.
 - [ ] Add deterministic duplicate detection and human-reviewed merge/split operations.
 - [ ] Distinguish suspected, validated, false positive, duplicate, reported, accepted, resolved and reopened findings.
 - [ ] Support retesting, remediation notes, change history and evidence-based severity rationale.
-- [ ] Provide filtering, bulk classification, assignment, tags and status summaries.
+- [ ] Provide filtering, bulk classification, assignment, tags and status summaries. — *Progress:* severity and status filters with counts, search, tags on findings, and bulk triage: Ctrl/Shift selection with one status or severity for up to 500 findings in one request, also for agents (`finding_batch_update`, `test_finding_scoring.py`, `findingSelection.spec.ts`). Open: assignment.
 - [ ] Link every finding to source evidence, assets, scan run and relevant scope snapshot.
 - [ ] Support import/export of common vulnerability formats via explicitly documented mappings (e.g., SARIF, JSON and CSV).
 

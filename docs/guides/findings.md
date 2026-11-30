@@ -32,11 +32,35 @@ findings are created, triaged and connected to the rest of the research.
 | `affected_url`, `affected_parameter` | Where it is |
 | `poc` | Proof of concept: the steps or request that reproduce it |
 | `remediation` | Specific, testable steps to fix it |
-| `cvss_score`, `cwe_id`, `cve_id` | Classification |
+| `cvss_vector`, `cvss_score`, `cvss_version`, `cvss_source` | Severity scoring, see below |
+| `cwe_id`, `cve_id` | Classification |
 | `evidence` | Signature matches, for engine-produced findings |
 | `bounty_amount` | The reward, once known |
 | `scan_id`, `signature_id` | Origin, for engine-produced findings |
 | `reported_at` | Set the first time the finding is marked reported, and kept if it is reported again |
+
+## Severity scoring
+
+A finding can carry a CVSS base vector. Its **CVSS** row in the
+Overview tab shows the score, the vector, its version and where the
+score came from:
+
+- **v3.1**: pick the eight base metrics and the score is computed from
+  the vector with the specification's weights and round-up, in the
+  interface as you pick and again on the backend when saved
+  (`cvss_source: computed`). A score sent with a v3.1 vector must match
+  the computed one, or the change is refused.
+- **v4.0**: the vector is validated (every base metric once, valid
+  values), and the score comes from your v4.0 calculator, recorded as
+  `cvss_source: provided`. Phantom does not compute v4.0 scores.
+
+When the score's rating (low below 4, medium below 7, high below 9,
+critical from 9) differs from the finding's severity, **Set severity**
+applies it in one click; severity is never changed on its own. Through
+REST, send `cvss_vector` (and `cvss_score` for v4.0) in a create or
+`PATCH`; `cvss_vector: null` removes the vector and score. A
+`cvss_score` without a vector is still accepted as a plain note, with no
+version.
 
 ## Triage
 
@@ -64,6 +88,13 @@ Right click a finding row (Findings page or a target's findings, or
 Shift+F10 on it) to open it, set its status or severity, re-test it with a
 new scan, copy its link (`[[finding:id]]`) or URL, attach it to the agent
 conversation, or delete it (Del), confirmed in the row.
+
+**Bulk triage**: Ctrl/Cmd+click toggles findings into a selection and
+Shift+click selects a range, in the order shown. The bar above the list
+sets one status or severity on all of them in one request
+(`POST /api/v1/vaults/{id}/findings/batch` with `ids`, `status`,
+`severity`, up to 500; agents: `finding_batch_update`). Marking them
+reported records the report time of each once, as a single change does.
 
 ## Evidence
 

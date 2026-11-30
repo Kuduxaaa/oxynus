@@ -21,6 +21,8 @@ export interface FindingPatch {
   description?:   string | null
   remediation?:   string | null
   poc?:           string | null
+  cvss_vector?:   string | null
+  cvss_score?:    string | null
 }
 
 export interface FindingInput {
@@ -119,6 +121,8 @@ export const useFindingsStore = defineStore('findings', () => {
         description:   patch.description,
         remediation:   patch.remediation,
         poc:           patch.poc,
+        cvss_vector:   patch.cvss_vector,
+        cvss_score:    patch.cvss_score,
       }),
     )
 
@@ -127,6 +131,25 @@ export const useFindingsStore = defineStore('findings', () => {
     }
 
     return finding
+  }
+
+  /**
+   * Set one status or severity on many findings in one request, then
+   * reload the list; resolves to how many were updated.
+   */
+  async function batch(ids: number[], patch: Pick<FindingPatch, 'status' | 'severity'>): Promise<number> {
+    const vaultId = requireVault()
+    const result = await findingsApi.batch(vaultId, {
+      ids,
+      status:   patch.status ? toFindingStatus(patch.status) : undefined,
+      severity: patch.severity ? lower<ApiSeverity>(patch.severity) : undefined,
+    })
+
+    if (vaultId === vaults.activeId) {
+      await load()
+    }
+
+    return result.updated
   }
 
   async function remove(id: number): Promise<void> {
@@ -178,5 +201,5 @@ export const useFindingsStore = defineStore('findings', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, inspectedId, inspected, loading, load, inspect, byTarget, create, update, remove }
+  return { items, inspectedId, inspected, loading, load, inspect, byTarget, create, update, batch, remove }
 })

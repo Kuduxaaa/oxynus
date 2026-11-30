@@ -2,7 +2,8 @@
 /**
  * Findings: severity and status filters in the sidebar, the vault's
  * findings (most severe first) with search, and the inspector docked on
- * the right. Export downloads the findings currently shown as JSON.
+ * the right. Ctrl/Shift+click selects findings for bulk status or
+ * severity changes. Export downloads the findings currently shown as JSON.
  */
 
 import { computed, ref } from 'vue'
@@ -11,6 +12,7 @@ import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PFindingInspector from '@/components/findings/PFindingInspector.vue'
+import PFindingsBulkBar from '@/components/findings/PFindingsBulkBar.vue'
 import PFindingsHeader from '@/components/findings/PFindingsHeader.vue'
 import PFindingsTable from '@/components/findings/PFindingsTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
@@ -21,7 +23,8 @@ import { useFindingsStore } from '@/stores/findings'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
-import type { Finding, Severity } from '@/types'
+import type { Finding, FindingStatus, Severity } from '@/types'
+import { clicked, emptySelection, visibleOnly, type SelectionState } from '@/utils/findingSelection'
 import { searchFindings } from '@/utils/findingView'
 import { titledItem } from '@/utils/agent/contextParts'
 
@@ -33,6 +36,34 @@ const findings = useFindingsStore()
 const targets = useTargetsStore()
 const vaults = useVaultsStore()
 const ui = useUiStore()
+
+const picked = ref<SelectionState>(emptySelection())
+const bulkBusy = ref<boolean>(false)
+
+/**
+ * Apply one status or severity to every selected finding that is still
+ * shown, in one request.
+ */
+async function bulk(change: { status?: FindingStatus; severity?: Severity }): Promise<void> {
+  const ids = [...visibleOnly(picked.value, filtered.value.map((item) => item.id)).ids]
+
+  if (!ids.length) {
+    return
+  }
+
+  bulkBusy.value = true
+
+  try {
+    const updated = await findings.batch(ids, change)
+
+    ui.notify(`Updated ${updated} ${updated === 1 ? 'finding' : 'findings'}`)
+    picked.value = emptySelection()
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    bulkBusy.value = false
+  }
+}
 
 const sev = ref<string>('all')
 const status = ref<string>('all')
@@ -146,7 +177,14 @@ function exportJson(): void {
         />
 
         <div v-else class="p-findings__card">
-          <PFindingsTable :findings="filtered" :active-id="findings.inspectedId" @select="(finding) => findings.inspect(finding.id)" />
+          <PFindingsBulkBar v-if="picked.ids.size" :count="picked.ids.size" :busy="bulkBusy" @status="(value) => bulk({ status: value })" @severity="(value) => bulk({ severity: value })" @clear="picked = emptySelection()" />
+          <PFindingsTable
+            :findings="filtered"
+            :active-id="findings.inspectedId"
+            :selected="picked.ids"
+            @select="(finding) => findings.inspect(finding.id)"
+            @pick="(finding, order, shift) => (picked = clicked(picked, finding.id, order, shift))"
+          />
         </div>
       </div>
     </div>

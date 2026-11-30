@@ -5,13 +5,42 @@ Finding use cases: manual recording, triage and engine-produced findings.
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import InvalidValueError, NotFoundError
+from app.core.findings.cvss import VectorError, score_vector
 from app.models import AnnotationKind, Finding, FindingStatus, Severity
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
-from app.schemas.finding import FindingCreate, FindingRead, FindingUpdate
+from app.schemas.finding import FindingBatch, FindingCreate, FindingRead, FindingUpdate
 from app.services.base import BaseService
 from app.services.target_service import TargetService
 
+
+
+def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
+    """
+    The CVSS columns for a vector and an optional score: v3.1 computed,
+    v4.0 as provided; no vector clears them (a lone score stays a plain
+    note with no version).
+
+    Raises:
+        InvalidValueError: Invalid vector, or a score it contradicts.
+    """
+
+    if vector is None:
+        return {'cvss_vector': None, 'cvss_version': None, 'cvss_source': None, 'cvss_score': score}
+
+    try:
+        provided = float(score) if score not in (None, '') else None
+
+    except ValueError as error:
+        raise InvalidValueError('cvss_score must be a number', details={'field': 'cvss_score'}) from error
+
+    try:
+        version, value, source = score_vector(vector, provided)
+
+    except VectorError as error:
+        raise InvalidValueError(str(error), details={'field': 'cvss_vector'}) from error
+
+    return {'cvss_vector': vector, 'cvss_version': version, 'cvss_source': source, 'cvss_score': f'{value:.1f}'}
 
 class FindingService(BaseService):
     """
@@ -92,7 +121,12 @@ class FindingService(BaseService):
 
         await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
 
-        finding = await self.findings.create(payload.model_dump())
+        values = payload.model_dump()
+
+        if payload.cvss_vector is not None:
+            values.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
+
+        finding = await self.findings.create(values)
         await self.commit()
 
         return await self._announce_created(vault_id, finding.id)
@@ -111,7 +145,13 @@ class FindingService(BaseService):
         """
 
         finding = await self.get(vault_id, finding_id)
-        changes = payload.model_dump(exclude_unset=True)
+        changes = payload.model_dump(exclude_unset=True, exclude={'cvss_vector', 'cvss_score'})
+
+        if 'cvss_vector' in payload.model_fields_set:
+            changes.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
+
+        elif 'cvss_score' in payload.model_fields_set:
+            changes.update({'cvss_score': payload.cvss_score, 'cvss_vector': None, 'cvss_version': None, 'cvss_source': None})
 
         if changes.get('status') == FindingStatus.REPORTED and finding.reported_at is None:
             changes['reported_at'] = datetime.now(timezone.utc)
@@ -123,6 +163,42 @@ class FindingService(BaseService):
         await self.announce('finding.updated', result.model_dump(mode='json'), vault_id=vault_id)
 
         return result
+
+    async def batch(self, vault_id: int, payload: FindingBatch) -> int:
+        """
+        Set one status or severity on many findings of a vault.
+
+        Raises:
+            InvalidValueError: Neither status nor severity given.
+            NotFoundError: An id is not a finding of this vault.
+        """
+
+        if payload.status is None and payload.severity is None:
+            raise InvalidValueError('Give a status or a severity', details={'field': 'status'})
+
+        rows = [await self.get(vault_id, finding_id) for finding_id in dict.fromkeys(payload.ids)]
+        now = datetime.now(timezone.utc)
+
+        for finding in rows:
+            changes: Dict[str, Any] = {}
+
+            if payload.status is not None:
+                changes['status'] = payload.status
+
+                if payload.status == FindingStatus.REPORTED and finding.reported_at is None:
+                    changes['reported_at'] = now
+
+            if payload.severity is not None:
+                changes['severity'] = payload.severity
+
+            await self.findings.update(finding, changes)
+
+        await self.commit()
+
+        for finding in rows:
+            await self.announce('finding.updated', self.serialize(await self.get(vault_id, finding.id)).model_dump(mode='json'), vault_id=vault_id)
+
+        return len(rows)
 
     async def delete(self, vault_id: int, finding_id: int) -> None:
         """

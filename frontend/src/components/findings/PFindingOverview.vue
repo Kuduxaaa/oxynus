@@ -11,6 +11,7 @@ import PSelect from '@/components/atoms/PSelect.vue'
 import PEditableProse from '@/components/molecules/PEditableProse.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import PObjectNotes from '@/components/notes/PObjectNotes.vue'
+import PFindingCvss from './PFindingCvss.vue'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 import { SEVERITY_OPTIONS, STATUS_OPTIONS } from '@/utils/findingView'
@@ -37,6 +38,13 @@ defineProps<Props>()
         <PSelect :model-value="finding.status" :options="STATUS_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="state.setStatus" />
       </label>
     </section>
+
+    <PFindingCvss
+      :finding="finding"
+      :busy="state.busy.value"
+      @save="(change) => state.patch(change, 'CVSS saved')"
+      @severity="state.setSeverity"
+    />
 
     <section class="p-finding-overview__annotations" data-region="finding-annotations">
       <PObjectAnnotations kind="finding" :object-id="finding.id" />

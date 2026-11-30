@@ -2,7 +2,8 @@
 /**
  * Findings table: severity, title with URL or target, status, CWE,
  * signature and age; most severe first. A row opens the inspector; the
- * inspected row is marked. Right click (or Shift+F10) opens the row's
+ * inspected row is marked. Ctrl/Cmd+click toggles a row into the bulk
+ * selection and Shift+click selects a range (`pick`). Right click (or Shift+F10) opens the row's
  * menu (`PFindingRowMenu`); Delete asks to delete it in the row.
  */
 
@@ -18,13 +19,28 @@ import { fmtRel } from '@/utils/time'
 interface Props {
   findings:  Finding[]
   activeId?: number | null
+  selected?: Set<number>
 }
 
 const props = withDefaults(defineProps<Props>(), {
   activeId: null,
+  selected: () => new Set<number>(),
 })
 
-const emit = defineEmits<{ select: [finding: Finding] }>()
+const emit = defineEmits<{
+  select: [finding: Finding]
+  pick:   [finding: Finding, order: number[], shift: boolean]
+}>()
+
+function click(finding: Finding, event: MouseEvent): void {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) {
+    emit('pick', finding, rows.value.map((row) => row.id), event.shiftKey)
+
+    return
+  }
+
+  emit('select', finding)
+}
 
 const rows = computed<Finding[]>(() => sortFindings(props.findings))
 </script>
@@ -46,9 +62,10 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
           type="button"
           role="row"
           class="p-findings-table__row"
-          :class="{ 'is-active': finding.id === activeId }"
+          :class="{ 'is-active': finding.id === activeId, 'is-picked': selected.has(finding.id) }"
+          :aria-selected="selected.size ? selected.has(finding.id) : undefined"
           :style="{ '--sev': `var(--sev-${finding.severity.toLowerCase()})` }"
-          @click="emit('select', finding)"
+          @click="click(finding, $event)"
           @keydown="onKey"
         >
           <span role="cell"><PSeverityBadge :level="finding.severity" /></span>
@@ -92,6 +109,10 @@ const rows = computed<Finding[]>(() => sortFindings(props.findings))
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--fg-faint);
+}
+
+.p-findings-table__row.is-picked {
+  background: var(--accent-soft);
 }
 
 .p-findings-table__row {

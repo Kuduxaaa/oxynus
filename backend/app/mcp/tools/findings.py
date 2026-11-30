@@ -15,7 +15,7 @@ from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import FindingId, TargetId, VaultId
 from app.repositories import FindingFilter
-from app.schemas.finding import FindingCreate, FindingUpdate
+from app.schemas.finding import FindingBatch, FindingCreate, FindingUpdate
 
 
 Text = Annotated[Optional[str], Field(description='Markdown text.')]
@@ -86,7 +86,8 @@ def register(toolkit: Toolkit) -> None:
         affected_parameter: Annotated[Optional[str], Field(description='Affected parameter name.')] = None,
         poc:                Annotated[Optional[str], Field(description='Proof of concept / reproduction steps.')] = None,
         remediation:        Text = None,
-        cvss_score:         Annotated[Optional[str], Field(description='CVSS score, e.g. "6.1".')] = None,
+        cvss_score:         Annotated[Optional[str], Field(description='CVSS score; required with a v4.0 vector, checked against a v3.1 one.')] = None,
+        cvss_vector:        Annotated[Optional[str], Field(description='CVSS base vector, e.g. "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"; a v3.1 score is computed from it.')] = None,
         cwe_id:             Annotated[Optional[str], Field(description='CWE id, e.g. "CWE-79".')] = None,
         cve_id:             Annotated[Optional[str], Field(description='CVE id.')] = None,
     ) -> Dict[str, Any]:
@@ -111,6 +112,7 @@ def register(toolkit: Toolkit) -> None:
                 'poc':                poc,
                 'remediation':        remediation,
                 'cvss_score':         cvss_score,
+                'cvss_vector':        cvss_vector,
                 'cwe_id':             cwe_id,
                 'cve_id':             cve_id,
             }.items()
@@ -133,6 +135,8 @@ def register(toolkit: Toolkit) -> None:
         remediation:   Text = None,
         poc:           Annotated[Optional[str], Field(description='New proof of concept / notes.')] = None,
         bounty_amount: Annotated[Optional[int], Field(description='Awarded bounty.', ge=0)] = None,
+        cvss_vector:   Annotated[Optional[str], Field(description='CVSS base vector; a v3.1 score is computed, a v4.0 one needs cvss_score.')] = None,
+        cvss_score:    Annotated[Optional[str], Field(description='CVSS score for a v4.0 vector.')] = None,
     ) -> Dict[str, Any]:
         """
         Triage or edit a finding; omitted arguments keep their value.
@@ -153,6 +157,8 @@ def register(toolkit: Toolkit) -> None:
                 'remediation':   remediation,
                 'poc':           poc,
                 'bounty_amount': bounty_amount,
+                'cvss_vector':   cvss_vector,
+                'cvss_score':    cvss_score,
             }.items()
             if value is not None
         }
@@ -161,6 +167,23 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return disclosure.finding(await services.findings.update(vault_id, finding_id, FindingUpdate.model_validate(changes)))
+
+    @toolkit.tool('finding_batch_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
+    async def finding_batch_update(
+        vault_id: VaultId,
+        ids:      Annotated[List[int], Field(min_length=1, max_length=500, description='Finding ids of this vault.')],
+        status:   Annotated[Optional[FindingStatus], Field(description='Status for all of them.')] = None,
+        severity: Annotated[Optional[Severity], Field(description='Severity for all of them.')] = None,
+    ) -> Dict[str, Any]:
+        """
+        Set one status or severity on many findings at once (bulk triage).
+
+        Returns:
+            {updated}.
+        """
+
+        async with toolkit.services() as services:
+            return {'updated': await services.findings.batch(vault_id, FindingBatch(ids=ids, status=status, severity=severity))}
 
     @toolkit.tool('finding_delete', requires=(Resource.FINDINGS, Action.DELETE), destructive=True)
     async def finding_delete(vault_id: VaultId, finding_id: FindingId) -> Dict[str, Any]:

@@ -125,6 +125,9 @@ export interface Finding {
   remediation: string | null
   evidence: { matches?: EvidenceMatch[]; total_matches?: number; signature_id?: string } | null
   cvss_score: string | null
+  cvss_vector?: string | null
+  cvss_version?: '3.1' | '4.0' | null
+  cvss_source?: 'computed' | 'provided' | null
   cwe_id: string | null
   cve_id: string | null
   bounty_amount: number | null
@@ -151,6 +154,8 @@ export interface FindingPatch {
   remediation?: string | null
   poc?: string | null
   bounty_amount?: number | null
+  cvss_vector?: string | null
+  cvss_score?: string | null
 }
 
 export interface ScanConfig {

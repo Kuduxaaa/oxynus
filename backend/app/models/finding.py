@@ -68,6 +68,9 @@ class Finding(BaseModel):
     status = Column(SaEnum(FindingStatus), default=FindingStatus.NEW, nullable=False)
     
     cvss_score = Column(String(10), nullable=True)
+    cvss_vector = Column(String(200), nullable=True)
+    cvss_version = Column(String(4), nullable=True)
+    cvss_source = Column(String(16), nullable=True)
     cve_id = Column(String(50), nullable=True)
     cwe_id = Column(String(50), nullable=True)
     

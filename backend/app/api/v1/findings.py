@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import Findings
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
-from app.schemas.finding import FindingCreate, FindingRead, FindingUpdate
+from app.schemas.finding import FindingBatch, FindingBatchResult, FindingCreate, FindingRead, FindingUpdate
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/findings', tags=['findings'])
@@ -45,6 +45,15 @@ async def create_finding(vault_id: int, payload: FindingCreate, findings: Findin
     """
 
     return await findings.create(vault_id, payload)
+
+
+@router.post('/batch', response_model=FindingBatchResult)
+async def batch_findings(vault_id: int, payload: FindingBatch, findings: Findings) -> FindingBatchResult:
+    """
+    Set one status or severity on up to 500 findings of the vault.
+    """
+
+    return FindingBatchResult(updated=await findings.batch(vault_id, payload))
 
 
 @router.get('/{finding_id}', response_model=FindingRead)

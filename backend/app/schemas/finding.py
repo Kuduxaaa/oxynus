@@ -2,7 +2,7 @@
 Finding schemas.
 """
 
-from typing import Annotated, Any, Dict, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import Field, StringConstraints
 
@@ -13,6 +13,10 @@ from app.schemas.common import LongText, ReadSchema, Schema, UTCDateTime
 Title = Annotated[str, StringConstraints(min_length=1, max_length=500)]
 
 ShortCode = Annotated[str, StringConstraints(max_length=50)]
+
+CvssVector = Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]
+
+CvssScore = Annotated[str, StringConstraints(max_length=10)]
 
 
 class FindingCreate(Schema):
@@ -28,7 +32,8 @@ class FindingCreate(Schema):
     affected_parameter: Optional[Annotated[str, StringConstraints(max_length=255)]] = None
     poc:                Optional[LongText] = None
     remediation:        Optional[LongText] = None
-    cvss_score:         Optional[Annotated[str, StringConstraints(max_length=10)]] = None
+    cvss_score:         Optional[CvssScore] = None
+    cvss_vector:        Optional[CvssVector] = None
     cwe_id:             Optional[ShortCode] = None
     cve_id:             Optional[ShortCode] = None
 
@@ -45,6 +50,22 @@ class FindingUpdate(Schema):
     remediation:   Optional[LongText] = None
     poc:           Optional[LongText] = None
     bounty_amount: Optional[int] = Field(default=None, ge=0)
+    cvss_vector:   Optional[CvssVector] = None
+    cvss_score:    Optional[CvssScore] = None
+
+
+class FindingBatch(Schema):
+    """
+    One status or severity for many findings of a vault.
+    """
+
+    ids:      List[int] = Field(min_length=1, max_length=500)
+    status:   Optional[FindingStatus] = None
+    severity: Optional[Severity] = None
+
+
+class FindingBatchResult(ReadSchema):
+    updated: int
 
 
 class FindingRead(ReadSchema):
@@ -67,6 +88,9 @@ class FindingRead(ReadSchema):
     remediation:        Optional[str] = None
     evidence:           Optional[Dict[str, Any]] = None
     cvss_score:         Optional[str] = None
+    cvss_vector:        Optional[str] = None
+    cvss_version:       Optional[Literal['3.1', '4.0']] = None
+    cvss_source:        Optional[Literal['computed', 'provided']] = None
     cwe_id:             Optional[str] = None
     cve_id:             Optional[str] = None
     bounty_amount:      Optional[int] = None
