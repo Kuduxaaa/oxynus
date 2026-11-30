@@ -131,3 +131,19 @@ def test_memory_budget_bounds_concurrent_large_bodies(client: TestClient, vault:
     ))
 
     assert counters['budget_truncations'] >= len(cut) >= 1
+
+
+def test_moving_the_listener_keeps_capture_settings(client: TestClient, vault: dict, settings: Settings) -> None:
+    """
+    The capture settings keep applying after the listener moves: the
+    settings object is shared, never replaced.
+    """
+
+    proxy = client.app.state.container.proxy
+    port = client.get(f'{API}/proxy/settings').json()['port']
+
+    assert client.put(f'{API}/proxy/settings', json={'host': '127.0.0.1', 'port': port}).status_code == 200
+
+    put_capture(client, max_body_bytes=4096)
+
+    assert proxy.capture._settings is proxy._settings and proxy._settings.body_limit == 4096

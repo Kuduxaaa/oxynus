@@ -35,7 +35,7 @@ def test_list_filters_and_keyset_paging(client: TestClient) -> None:
     assert listing(client, vault_id, host='shop.test', type='service')['items'][0]['key'] == 'shop.test:80/http'
     assert not {item['id'] for item in first['items']} & {item['id'] for item in second['items']}
     assert [item['value'] for item in first['items'] + second['items']] == sorted(item['value'] for item in first['items'] + second['items'])
-    assert 'detail' in listing(client, vault_id, 422, type='planet')
+    assert listing(client, vault_id, 422, type='planet')['error']['code'] == 'invalid_value'
     assert listing(client, vault_id, 422, cursor='not-a-cursor')['error']['code'] == 'invalid_value'
 
 

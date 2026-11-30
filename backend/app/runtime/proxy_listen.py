@@ -185,8 +185,8 @@ class ListenerMixin:
             raise InvalidValueError(f'{host} is not a local interface address', details={'host': host})
 
         async with self._lock:
-            previous = self._settings
-            self._settings = replace(previous, host=host, port=port)
+            previous = replace(self._settings)
+            self._settings.host, self._settings.port = host, port
             await self._apply_credential()
 
             if self.running and (host, port) != (previous.host, previous.port):
@@ -201,11 +201,12 @@ class ListenerMixin:
     async def _apply_credential(self) -> None:
         """
         Require a password from other machines while the user has chosen an
-        exposed address; create it once and keep it.
+        exposed address; create it once and keep it. Set on the settings
+        object in place: the capture runtime holds the same object.
         """
 
         if not (self.configurable and is_exposed(self._settings.host)):
-            self._settings = replace(self._settings, credential=None)
+            self._settings.credential = None
 
             return
 
@@ -222,14 +223,16 @@ class ListenerMixin:
             logger.warning('Cannot read the proxy password; refusing other machines until it can', exc_info=True)
             stored = secrets.token_urlsafe(18)
 
-        self._settings = replace(self._settings, credential=stored)
+        self._settings.credential = stored
 
     async def _rebind_locked(self, previous: ProxySettings) -> None:
         """
-        Move the running listener to the current settings.
+        Move the running listener to the current settings. The settings
+        object is changed in place, never replaced: the capture runtime and
+        the handler hold the same object.
 
         Args:
-            previous: Settings to restore when binding fails.
+            previous: A copy of the settings to restore when binding fails.
 
         Raises:
             ServiceUnavailableError: If the new address cannot be bound.
@@ -243,7 +246,7 @@ class ListenerMixin:
             await self._bind_locked()
 
         except ServiceUnavailableError as error:
-            self._settings = previous
+            self._settings.host, self._settings.port, self._settings.credential = previous.host, previous.port, previous.credential
 
             try:
                 await self._bind_locked()
@@ -268,7 +271,7 @@ class ListenerMixin:
         saved = await load_listen_address(self._session_factory, self._bus)
 
         if saved is not None:
-            self._settings = replace(self._settings, host=saved[0], port=saved[1])
+            self._settings.host, self._settings.port = saved[0], saved[1]
 
         await self._apply_credential()
 
