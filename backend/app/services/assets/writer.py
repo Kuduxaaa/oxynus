@@ -22,7 +22,7 @@ from app.core.scope import ScopePolicy
 from app.models import AssetEvent, AssetObservation, ResearchAsset
 from app.repositories import AssetEventRepository, AssetObservationRepository, AssetRepository
 from app.services.assets.access import utc
-from app.services.assets.attributes import merge_attributes
+from app.services.assets.attributes import LATEST, merge_attributes
 from app.services.assets.edges import write_relations
 from app.services.assets.records import Source, WriteStats, clean
 
@@ -211,8 +211,13 @@ class AssetWriter:
         asset.confidence = source_confidence(sources)
         asset.first_seen_at = min(utc(asset.first_seen_at), utc(source.observed_at))
         asset.last_seen_at = max(utc(asset.last_seen_at), utc(source.observed_at))
-        asset.attributes = merge_attributes(AssetType(asset.asset_type), asset.attributes or {}, draft)
+        before = dict(asset.attributes or {})
+        asset.attributes = merge_attributes(AssetType(asset.asset_type), before, draft)
         self.stats.observed += 1
+
+        for field in LATEST:
+            if before.get(field) and asset.attributes.get(field) != before.get(field) and asset.id not in self.created:
+                self.event(asset, EventKind.CHANGED, field=field, previous=before[field], current=asset.attributes[field], source=kind)
 
         if not asset.active:
             asset.active = True

@@ -94,6 +94,16 @@ and targets and sends nothing to any target. A vault whose sync fails is
 logged and tried again at the next interval. **Sync** and **Rebuild**
 still run on demand.
 
+## Change history
+
+An asset's history records what changed about it, with the value it had
+before: a known host that now resolves to a new address (`resolves_to`,
+from DNS imports, nmap results or observed traffic), a service whose
+product or version changed (the newest observation wins), a technology
+seen in a new version on a host, and every review, scope, edit,
+ownership and removal. The history keeps the latest entries of each
+asset (`history` in `GET /assets/{id}`).
+
 ## Ownership
 
 Each asset records whether its owner was verified: **Unverified** (the

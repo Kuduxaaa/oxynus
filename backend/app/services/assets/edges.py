@@ -6,7 +6,8 @@ new edge is created with the source kind as its origin; an existing one
 counts the evidence only when its source record was new to the assets
 (re-reading a finding on every sync does not inflate it). A technology
 whose version on a host changes is recorded in the technology's history
-(`changed`, with the host and both versions).
+(`changed`, with the host and both versions), and a known host that
+resolves to a new address is recorded in the host's history.
 """
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
@@ -62,6 +63,26 @@ def version_change(writer: 'AssetWriter', edge: AssetRelation, source: ResearchA
     return merged
 
 
+def resolution_change(writer: 'AssetWriter', existing: Dict[EdgeKey, AssetRelation], start: ResearchAsset, target: Optional[ResearchAsset], draft: RelationDraft) -> None:
+    """
+    A host already known that now resolves somewhere new is recorded in
+    its history (`changed`, field `resolves_to`, with what it resolved to
+    before), so DNS changes stay visible.
+    """
+
+    if draft.relation != RelationKind.RESOLVES_TO or target is None or start.id in writer.created:
+        return
+
+    before = sorted(
+        edge.details.get('target_key') or str(edge.target_asset_id)
+        for (source_id, relation, _kind, _peer), edge in existing.items()
+        if source_id == start.id and relation == RelationKind.RESOLVES_TO.value
+    )
+
+    if before:
+        writer.event(start, EventKind.CHANGED, field='resolves_to', previous=before[:10], current=target.key)
+
+
 async def write_relations(writer: 'AssetWriter', items: List[Tuple['Source', Evidence]]) -> None:
     """
     Create or count the edges of written evidence.
@@ -105,9 +126,10 @@ async def write_relations(writer: 'AssetWriter', items: List[Tuple['Source', Evi
                     observation_count = 1,
                     first_seen_at     = at,
                     last_seen_at      = at,
-                    details           = {key: value for key, value in draft.details.items() if value not in (None, '')},
+                    details           = {**{key: value for key, value in draft.details.items() if value not in (None, '')}, **({'target_key': target.key} if target is not None and draft.relation == RelationKind.RESOLVES_TO else {})},
                 )
                 writer.session.add(edge)
+                resolution_change(writer, existing, start, target, draft)
                 existing[key] = edge
                 writer.stats.relations_created += 1
 

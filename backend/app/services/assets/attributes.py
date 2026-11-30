@@ -30,6 +30,13 @@ def union(current: List[Any], new: List[Any], limit: int) -> List[Any]:
     return merged
 
 
+LATEST = ('product',)
+"""
+Attributes where the newest observation wins (a service's product and
+version change when it is upgraded); others keep their first value.
+"""
+
+
 def merge_attributes(kind: AssetType, current: Dict[str, Any], draft: AssetDraft) -> Dict[str, Any]:
     """
     An asset's attributes with a draft's facts merged in.
@@ -48,6 +55,9 @@ def merge_attributes(kind: AssetType, current: Dict[str, Any], draft: AssetDraft
     for key, value in draft.attributes.items():
         if key == 'parameters':
             merged['parameters'] = union(merged.get('parameters') or [], value or [], MAX_PARAMETERS_PER_ENDPOINT)
+
+        elif key in LATEST and value not in (None, '', []):
+            merged[key] = value
 
         elif key not in merged and value not in (None, '', []):
             merged[key] = value
