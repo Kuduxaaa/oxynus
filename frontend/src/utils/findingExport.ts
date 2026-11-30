@@ -15,13 +15,22 @@ export interface FindingExportFilters {
   search:   string
 }
 
-export function findingExportUrl(vaultId: number, filters: FindingExportFilters, format: FindingExportFormat, reveal: boolean): string {
-  const params = new URLSearchParams({ format, reveal: String(reveal) })
+/**
+ * The filter part of an export or review request.
+ */
+export function exportQuery(filters: FindingExportFilters): Record<string, string> {
+  const query: Record<string, string> = {}
 
-  if (filters.severity !== 'all') params.append('severity', filters.severity)
-  if (filters.status !== 'all') params.append('status', filters.status)
-  if (filters.assignee !== 'all') params.append('assignee', filters.assignee === 'unassigned' ? '-' : filters.assignee)
-  if (filters.search.trim()) params.append('search', filters.search.trim())
+  if (filters.severity !== 'all') query.severity = filters.severity
+  if (filters.status !== 'all') query.status = filters.status
+  if (filters.assignee !== 'all') query.assignee = filters.assignee === 'unassigned' ? '-' : filters.assignee
+  if (filters.search.trim()) query.search = filters.search.trim()
+
+  return query
+}
+
+export function findingExportUrl(vaultId: number, filters: FindingExportFilters, format: FindingExportFormat, reveal: boolean): string {
+  const params = new URLSearchParams({ format, reveal: String(reveal), ...exportQuery(filters) })
 
   const path = `${API_BASE}/vaults/${vaultId}/findings/export`
 

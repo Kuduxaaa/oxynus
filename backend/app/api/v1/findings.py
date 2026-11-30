@@ -11,7 +11,7 @@ from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
 from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingRequestLink, FindingRequestRead, FindingUpdate
 from app.config import settings
-from app.schemas.finding_transfer import ExportFormat, FindingImport, FindingImportResult
+from app.schemas.finding_transfer import ExportFormat, ExportReview, FindingImport, FindingImportResult
 from app.services.finding_duplicates import FindingDuplicateService
 from app.services.finding_requests import FindingRequestService
 from app.services.finding_transfer import FindingTransferService
@@ -95,6 +95,27 @@ async def export_findings(
             'X-Phantom-Entries':      str(export.count),
         },
     )
+
+
+@router.get('/export/review', response_model=ExportReview)
+async def review_export(
+    vault_id:  int,
+    findings:  Findings,
+    severity:  List[Severity] = Query(default_factory=list),
+    state:     List[FindingStatus] = Query(default_factory=list, alias='status'),
+    target_id: Optional[int] = None,
+    search:    Optional[str] = Query(default=None, max_length=255),
+    assignee:  Optional[str] = Query(default=None, max_length=80),
+) -> ExportReview:
+    """
+    The credentials an export of these findings would carry, by kind and
+    field, and what the export policy does with them; nothing is
+    exported.
+    """
+
+    criteria = FindingFilter(severities=severity, statuses=state, target_id=target_id, search=search, assignee=assignee)
+
+    return await FindingTransferService(findings.session, findings.bus).review(vault_id, criteria)
 
 
 @router.post('/import', response_model=FindingImportResult)

@@ -15,6 +15,8 @@ import PFindingInspector from '@/components/findings/PFindingInspector.vue'
 import PFindingsBulkBar from '@/components/findings/PFindingsBulkBar.vue'
 import PFindingDuplicates from '@/components/findings/PFindingDuplicates.vue'
 import PFindingImport from '@/components/findings/PFindingImport.vue'
+import PFindingExportReview from '@/components/findings/PFindingExportReview.vue'
+import type { FindingExportFormat } from '@/utils/findingExport'
 import { useFindingTransfer } from '@/composables/useFindingTransfer'
 import { findingsApi } from '@/api/resources'
 import type { DuplicateGroup } from '@/api/types'
@@ -47,6 +49,7 @@ const picked = ref<SelectionState>(emptySelection())
 const duplicateGroups = ref<DuplicateGroup[]>([])
 const duplicatesOpen = ref<boolean>(false)
 const importOpen = ref<boolean>(false)
+const exportChoice = ref<{ format: FindingExportFormat; reveal: boolean } | null>(null)
 const transfer = useFindingTransfer(() => ({ severity: sev.value, status: status.value, assignee: assignee.value, search: query.value }))
 
 /**
@@ -164,7 +167,7 @@ function record(): void {
           :can-reveal="transfer.canReveal.value"
           :exporting="transfer.busy.value"
           @menu="transfer.loadPolicy()"
-          @export="(format, reveal) => transfer.exportAs(format, reveal)"
+          @export="(format, reveal) => (exportChoice = { format, reveal })"
           @import="importOpen = true"
           @record="record"
         />
@@ -215,6 +218,15 @@ function record(): void {
   </PMainPanel>
 
   <PFindingInspector />
+  <PFindingExportReview
+    v-if="exportChoice"
+    :open="exportChoice !== null"
+    :format="exportChoice.format"
+    :reveal="exportChoice.reveal"
+    :filters="{ severity: sev, status, assignee, search: query }"
+    @update:open="(value) => !value && (exportChoice = null)"
+    @confirm="(format, reveal) => transfer.exportAs(format, reveal)"
+  />
   <PFindingImport v-model:open="importOpen" :run="transfer.importText" @done="(created) => { ui.notify(`Imported ${created} ${created === 1 ? 'finding' : 'findings'}`); findings.load() }" />
   <PFindingDuplicates v-model:open="duplicatesOpen" :groups="duplicateGroups" @changed="loadDuplicates" />
 </template>

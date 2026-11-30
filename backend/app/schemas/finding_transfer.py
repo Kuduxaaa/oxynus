@@ -3,7 +3,7 @@ Finding import requests and results (`docs/guides/findings.md`, "Import
 and export").
 """
 
-from typing import Annotated, List, Literal, Optional
+from typing import Annotated, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -68,3 +68,26 @@ class FindingImportResult(BaseModel):
     error_count: int = 0
     preview:     List[ImportPreview] = Field(default_factory=list)
     dry_run:     bool
+
+
+class ExportReviewItem(BaseModel):
+    id:     int
+    title:  str
+    fields: List[str]
+    kinds:  List[str]
+
+
+class ExportReview(BaseModel):
+    """
+    What an export would carry before it is made: how many findings,
+    how many hold credentials (by kind and by field), the first findings
+    with them, and what the export policy does with them (`redact`,
+    `reveal` or `ask`).
+    """
+
+    findings:     int
+    with_secrets: int
+    by_kind:      Dict[str, int] = Field(default_factory=dict)
+    by_field:     Dict[str, int] = Field(default_factory=dict)
+    items:        List[ExportReviewItem] = Field(default_factory=list)
+    policy:       str

@@ -31,11 +31,12 @@ from app.core.findings.dedupe import duplicate_key
 from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, to_json, to_sarif
 from app.core.findings.normalize import CONFIDENCE
 from app.core.redaction import redact_data, redact_text
+from app.core.redaction.spans import find_secrets
 from app.core.redaction.policy import EXPORT_SETTING, export_decision
 from app.models import Finding, FindingStatus, Severity, Target, Vault
 from app.repositories import FindingFilter
 from app.schemas.finding import FindingCreate
-from app.schemas.finding_transfer import MAX_IMPORT_ROWS, FindingImport, FindingImportResult, ImportPreview, ImportRowError
+from app.schemas.finding_transfer import MAX_IMPORT_ROWS, ExportReview, ExportReviewItem, FindingImport, FindingImportResult, ImportPreview, ImportRowError
 from app.services.finding_service import FindingService, cvss_columns, scope_values
 from app.services.setting_service import SettingService
 
@@ -162,6 +163,42 @@ class FindingTransferService(FindingService):
             extension = 'json'
 
         return FindingExport(f'findings-{vault_id}-{stamp}.{extension}', MEDIA[format], data.encode('utf-8'), len(rows), redact)
+
+    async def review(self, vault_id: int, criteria: FindingFilter) -> ExportReview:
+        """
+        Detect credentials in what an export of these findings would
+        carry, before anything is exported.
+        """
+
+        user_only('Reviewing a finding export')
+
+        policy = await SettingService(self.session, self.bus).redaction()
+        rows = [record(finding) for finding in await self.findings.list_for_vault(vault_id, criteria)]
+        by_kind: Dict[str, int] = {}
+        by_field: Dict[str, int] = {}
+        items: List[ExportReviewItem] = []
+
+        for row in rows:
+            kinds: List[str] = []
+            fields: List[str] = []
+
+            for name in (*TEXTS, 'evidence'):
+                value = row.get(name)
+                text = json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value or '')
+                spans = find_secrets(text) if text else []
+
+                if spans:
+                    fields.append(name)
+                    by_field[name] = by_field.get(name, 0) + len(spans)
+
+                    for span in spans:
+                        by_kind[span.kind] = by_kind.get(span.kind, 0) + 1
+                        kinds.append(span.kind)
+
+            if fields:
+                items.append(ExportReviewItem(id=row['id'], title=str(row['title'])[:200], fields=fields, kinds=sorted(set(kinds))))
+
+        return ExportReview(findings=len(rows), with_secrets=len(items), by_kind=by_kind, by_field=by_field, items=items[:50], policy=policy.export.mode)
 
     def parse(self, payload: FindingImport) -> List[Dict[str, Any]]:
         """

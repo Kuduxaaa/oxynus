@@ -910,6 +910,22 @@ export interface ExportRedactionPolicy {
   mode?: 'redact' | 'reveal' | 'ask'
 }
 
+export interface ExportReview {
+  findings: number
+  with_secrets: number
+  by_kind?: Record<string, number>
+  by_field?: Record<string, number>
+  items?: ExportReviewItem[]
+  policy: string
+}
+
+export interface ExportReviewItem {
+  id: number
+  title: string
+  fields: string[]
+  kinds: string[]
+}
+
 export interface ExternalReportRead {
   id: number
   account_id: number

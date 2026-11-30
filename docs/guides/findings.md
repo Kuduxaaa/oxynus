@@ -100,6 +100,15 @@ formula start with `'`. `GET /findings/export?format=&severity=&status=
 &assignee=&search=&target_id=&reveal=`; headers `X-Phantom-Redacted`
 and `X-Phantom-Entries`.
 
+Before anything is written, **Export** opens a review. It shows how many
+of the selected findings carry credentials, of which kinds (bearer token,
+cookie, password, ...), in which fields, and which findings they are.
+A masked export says that these will be masked. An export as recorded,
+when the policy allows it, names how many credentials will leave the
+machine and needs an explicit tick before it runs
+(`GET /findings/export/review` with the export filters; nothing is
+exported).
+
 **Import** reads the same formats. Paste or open a file, choose a
 default target, preview (nothing is saved), then import. Every row needs
 a title and a target: its `target` column (an identifier of this vault),

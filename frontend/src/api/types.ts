@@ -470,3 +470,12 @@ export interface FindingRequestItem {
   intact:      boolean | null
   app_version: string | null
 }
+
+export interface ExportReview {
+  findings:     number
+  with_secrets: number
+  by_kind:      Record<string, number>
+  by_field:     Record<string, number>
+  items:        { id: number; title: string; fields: string[]; kinds: string[] }[]
+  policy:       string
+}
