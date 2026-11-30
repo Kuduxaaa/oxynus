@@ -49,6 +49,21 @@ const emit = defineEmits<{ toggle: [line: number] }>()
     </blockquote>
 
     <hr v-else-if="block.type === 'rule'" class="p-md__rule" />
+
+    <div v-else-if="block.type === 'table'" class="p-md__table">
+      <table>
+        <thead>
+          <tr>
+            <th v-for="(cell, column) in block.head" :key="column" :style="{ textAlign: block.align[column] ?? undefined }"><PNoteInline :nodes="cell" :reveal="reveal" :links="links" /></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, line) in block.rows" :key="line">
+            <td v-for="(cell, column) in row" :key="column" :style="{ textAlign: block.align[column] ?? undefined }"><PNoteInline :nodes="cell" :reveal="reveal" :links="links" /></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </template>
 </template>
 
@@ -117,6 +132,37 @@ const emit = defineEmits<{ toggle: [line: number] }>()
   padding: 2px 0 2px 16px;
   box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--fg-muted);
+}
+
+.p-md__table {
+  margin: 1em 0;
+  overflow-x: auto;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-md__table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93em;
+}
+
+.p-md__table th,
+.p-md__table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.p-md__table th {
+  font-weight: 600;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
+}
+
+.p-md__table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .p-md__rule {

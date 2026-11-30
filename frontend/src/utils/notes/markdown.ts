@@ -1,7 +1,8 @@
 /**
  * Block-level Markdown into a node tree for the note preview: headings,
  * paragraphs (line breaks kept), lists with task items (carrying their
- * source line so a click can toggle them), fenced code, quotes and rules.
+ * source line so a click can toggle them), fenced code, quotes, rules and
+ * tables (a header row, a `|---|:---:|` delimiter row, then body rows).
  * An ordered list keeps the number it starts at, items separated by blank
  * lines stay one list, and indented lines under an item continue it.
  * Like the inline parser it never produces HTML.
@@ -23,12 +24,43 @@ export type Block =
   | { type: 'code';      lang: string; text: string }
   | { type: 'quote';     blocks: Block[] }
   | { type: 'rule' }
+  | { type: 'table';     align: Align[]; head: Inline[][]; rows: Inline[][][] }
+
+export type Align = 'left' | 'center' | 'right' | null
 
 const HEADING = /^(#{1,6})\s+(.*)$/
 const ITEM = /^\s*([-*+]|\d+[.)])\s+(.*)$/
 const FENCE = /^(```|~~~)\s*([\w+-]*)/
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/
 const CONTINUATION = /^\s{2,}\S/
+const DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
+
+/**
+ * Cells of a table row; an escaped pipe stays in its cell.
+ */
+function cells(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '')
+
+  return trimmed.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'))
+}
+
+function alignOf(cell: string): Align {
+  const left = cell.startsWith(':')
+  const right = cell.endsWith(':')
+
+  return left && right ? 'center' : right ? 'right' : left ? 'left' : null
+}
+
+/**
+ * Whether the line at `index` starts a table: a row with a pipe followed
+ * by a delimiter row with as many columns.
+ */
+function isTableStart(lines: string[], index: number): boolean {
+  const head = lines[index] ?? ''
+  const next = lines[index + 1] ?? ''
+
+  return head.includes('|') && next.includes('-') && DELIMITER.test(next) && cells(head).length === cells(next).length
+}
 
 function isBlockStart(line: string): boolean {
   return HEADING.test(line) || ITEM.test(line) || FENCE.test(line) || RULE.test(line) || line.startsWith('>')
@@ -173,6 +205,25 @@ export function parseMarkdown(body: string, offset = 0): Block[] {
       continue
     }
 
+    if (isTableStart(lines, index)) {
+      const head = cells(line)
+      const align = cells(lines[index + 1]!).map(alignOf)
+      const rows: Inline[][][] = []
+
+      index += 2
+
+      while (index < lines.length && lines[index]!.trim() && lines[index]!.includes('|')) {
+        const row = cells(lines[index]!)
+
+        rows.push(head.map((_, column) => parseInline(row[column] ?? '')))
+        index += 1
+      }
+
+      blocks.push({ type: 'table', align, head: head.map((cell) => parseInline(cell)), rows })
+
+      continue
+    }
+
     if (ITEM.test(line)) {
       const list = readList(lines, index, offset)
 
@@ -184,7 +235,7 @@ export function parseMarkdown(body: string, offset = 0): Block[] {
 
     const start = index
 
-    while (index < lines.length && lines[index]!.trim() && (index === start || !isBlockStart(lines[index]!))) {
+    while (index < lines.length && lines[index]!.trim() && (index === start || (!isBlockStart(lines[index]!) && !isTableStart(lines, index)))) {
       index += 1
     }
 

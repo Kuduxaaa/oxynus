@@ -6,7 +6,7 @@
 }
 
 .p-assets.has-inspector {
-  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .p-assets__main {

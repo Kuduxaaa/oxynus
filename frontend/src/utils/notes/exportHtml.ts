@@ -62,6 +62,13 @@ function block(node: Block): string {
       return `<blockquote>${node.blocks.map(block).join('')}</blockquote>`
     case 'rule':
       return '<hr>'
+    case 'table': {
+      const style = (column: number) => (node.align[column] ? ` style="text-align:${node.align[column]}"` : '')
+      const head = node.head.map((cell, column) => `<th${style(column)}>${inline(cell)}</th>`).join('')
+      const rows = node.rows.map((row) => `<tr>${row.map((cell, column) => `<td${style(column)}>${inline(cell)}</td>`).join('')}</tr>`).join('')
+
+      return `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`
+    }
   }
 }
 
@@ -72,6 +79,9 @@ const STYLE = `
   h1, h2, h3, h4, h5, h6 { font-family: "Syne", "Plus Jakarta Sans", sans-serif; line-height: 1.25; letter-spacing: -0.01em; margin: 1.6em 0 0.5em; }
   h1.title { font-size: 2em; margin-top: 0; }
   .meta { color: #6e6e73; font-size: 13px; margin: -8px 0 32px; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 14px; }
+  th, td { border: 1px solid #e3e3e6; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f8; }
   code { font: 0.88em "IBM Plex Mono", ui-monospace, monospace; background: #f2f2f4; padding: 1px 5px; border-radius: 5px; }
   pre { background: #f6f6f8; padding: 14px 16px; border-radius: 10px; overflow-x: auto; }
   pre code { background: none; padding: 0; }

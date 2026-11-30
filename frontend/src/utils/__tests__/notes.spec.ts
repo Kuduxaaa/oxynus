@@ -172,4 +172,22 @@ describe('objects and revisions', () => {
     expect(revisionDiff('a\nb', 'a\nb')).toEqual({ added: 0, removed: 0, same: true })
     expect(revisionDiff('a\nb', 'a\nc\nd').same).toBe(false)
   })
+
+describe('markdown tables', () => {
+  it('reads a header, alignment and rows, and keeps escaped pipes in a cell', () => {
+    const [table] = parseMarkdown(['| Asset | Max |', '|:---|---:|', '| `*.acme.test` | Critical |', String.raw`| a \| b | Low |`].join('\n'))
+
+    expect(table?.type).toBe('table')
+
+    if (table?.type !== 'table') return
+
+    expect(table.align).toEqual(['left', 'right'])
+    expect(table.rows).toHaveLength(2)
+    expect(JSON.stringify(table.rows[1]![0])).toContain('a | b')
+  })
+
+  it('leaves a paragraph with a pipe alone', () => {
+    expect(parseMarkdown('this | that')[0]?.type).toBe('paragraph')
+  })
+})
 })

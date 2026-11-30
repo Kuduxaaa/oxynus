@@ -10,7 +10,8 @@
 
 import axe from 'axe-core'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
@@ -28,6 +29,8 @@ import PFindingAssignee from '@/components/findings/PFindingAssignee.vue'
 import type { ScopeSnapshot } from '@/api/bountyTypes'
 
 const mounted: VueWrapper[] = []
+
+beforeEach(() => setActivePinia(createPinia()))
 
 afterEach(() => {
   while (mounted.length) mounted.pop()?.unmount()

@@ -1,5 +1,6 @@
 /**
- * Languages: the navbar switch as a two-code segmented control, the EN
+ * Languages: the navbar switch as two plain codes (the current one in
+ * full colour, no frame), the EN
  * mark on Russian sidebar entries that open English pages, the language
  * rows in the "…" and mobile menus, and small adjustments for Cyrillic
  * display type, which is wider than Syne.
@@ -9,11 +10,11 @@
   display: none;
   align-items: center;
   gap: 2px;
-  margin-left: 12px;
-  padding: 2px;
-  border: 1px solid var(--k-line-strong);
-  border-radius: var(--k-r-2);
-  background: var(--k-surface);
+  margin-left: 4px;
+}
+
+.VPNavBar .content-body .kuro-lang.translations::before {
+  display: none;
 }
 
 @media (min-width: 1280px) {
@@ -23,33 +24,29 @@
 }
 
 .kuro-lang__option {
-  min-width: 30px;
-  padding: 3px 7px;
-  border-radius: var(--k-r-1);
+  padding: 4px 6px;
   font-family: var(--k-font-mono);
   font-size: 11px;
   font-weight: 500;
   line-height: 18px;
   letter-spacing: 0.04em;
-  text-align: center;
   color: var(--k-fg-faint);
-  transition: color var(--k-dur-fast) var(--k-ease), background-color var(--k-dur-fast) var(--k-ease);
+  transition: color var(--k-dur-fast) var(--k-ease);
 }
 
 .kuro-lang__option:hover {
   color: var(--k-fg);
-  background: var(--k-hover);
 }
 
 .kuro-lang__option.is-current {
   color: var(--k-fg);
-  background: var(--k-active);
-  box-shadow: inset 0 -1px 0 var(--k-accent);
+  font-weight: 600;
 }
 
 .kuro-lang__option:focus-visible {
   outline: 1px solid var(--k-accent);
   outline-offset: 1px;
+  border-radius: 4px;
 }
 
 .kuro-lang-mark {

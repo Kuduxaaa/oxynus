@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Language switch in the navbar, in place of the default theme's globe
- * menu: a small segmented control with one mono code per language. The
- * current language is pressed; another language opens the same page in
+ * menu: one plain mono code per language, the current one in full
+ * colour; another language opens the same page in
  * it, or its nearest translated page, which the title explains.
  */
 

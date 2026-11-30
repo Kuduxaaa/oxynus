@@ -70,6 +70,11 @@ onMounted(() => void bounty.load(query.value).catch(ui.fail))
 
 watchDebounced(query, () => void bounty.loadPrograms(query.value).catch(ui.fail), { debounce: 200, deep: true })
 
+/**
+ * Whether any connected account is syncing its programs.
+ */
+const syncingAny = computed<boolean>(() => bounty.accounts.some((account) => bounty.busy.has(`account:${account.id}`)))
+
 async function accountAction(action: AccountAction, account: BountyAccount): Promise<void> {
   try {
     if (action === 'sync') {
@@ -199,6 +204,8 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
           </template>
         </PEmptyTorii>
 
+        <PEmptyTorii v-else-if="!bounty.programs.length && syncingAny" title="Syncing programs…" hint="Reading the programs your account can see. A few hundred take a little while; they appear here when it finishes." />
+
         <PEmptyTorii v-else-if="!bounty.loading && !bounty.programs.length" title="No programs" hint="Sync an account, or widen the filters." />
 
         <ul v-else class="p-programs__list" aria-label="Programs">
@@ -227,7 +234,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
     </div>
   </PMainPanel>
 
-  <PProgramConnect v-model:open="connectOpen" />
+  <PProgramConnect v-model:open="connectOpen" @connected="(account) => accountAction('sync', account)" />
   <PProgramConnect :open="tokenFor !== null" :account="tokenFor" @update:open="(value) => !value && (tokenFor = null)" />
   <PProgramDetail :open="detailId !== null" :program-id="detailId" @update:open="(value) => !value && (detailId = null)" />
 </template>

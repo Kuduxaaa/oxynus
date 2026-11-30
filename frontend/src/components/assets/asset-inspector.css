@@ -1,3 +1,18 @@
+.p-asset-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-width: 70vw;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  transition: width 320ms var(--ease-out);
+}
+
+.p-asset-panel.is-dragging {
+  transition: none;
+}
+
 .p-asset-inspector {
   display: flex;
   flex-direction: column;
@@ -5,8 +20,7 @@
   min-height: 0;
   padding: 18px 20px 40px;
   overflow: auto;
-  border-left: 1px solid var(--line);
-  background: var(--surface);
+  flex: 1;
 }
 
 .p-asset-inspector header {
@@ -138,4 +152,39 @@
 .p-asset-inspector__list .is-missing {
   text-decoration: line-through;
   color: var(--fg-faint);
+}
+
+.p-asset-inspector__source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.p-asset-inspector__source code {
+  color: var(--accent);
+}
+
+.p-asset-inspector__source :deep(svg) {
+  opacity: 0;
+  transition: opacity var(--dur-fast, 120ms) ease;
+}
+
+.p-asset-inspector__source:hover,
+.p-asset-inspector__source:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+
+.p-asset-inspector__source:hover :deep(svg),
+.p-asset-inspector__source:focus-visible :deep(svg) {
+  opacity: 1;
 }
