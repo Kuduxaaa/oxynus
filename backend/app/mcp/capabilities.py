@@ -298,6 +298,20 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Session login recipes',
+        rest   = (
+            'GET /vaults/{vault_id}/session-profiles/{profile_id}/login', 'PUT /vaults/{vault_id}/session-profiles/{profile_id}/login',
+            'POST /vaults/{vault_id}/session-profiles/{profile_id}/login/draft', 'POST /vaults/{vault_id}/session-profiles/{profile_id}/login/run',
+        ),
+        gui    = ('sessionProfilesApi.login', 'sessionProfilesApi.saveLogin', 'sessionProfilesApi.draftLogin', 'sessionProfilesApi.runLogin'),
+        tests  = ('test_session_login.py',),
+        policy = 'Credentials only as named references in recipes, their values encrypted and never returned; steps sent through the replay tool and recorded with credentials scrubbed; only the user saves, drafts or runs a recipe; a failed scheduled refresh pauses until the user runs it again',
+        notes  = (
+            ('mcp', 'not exposed: recipes handle credentials only the user provides'),
+            ('gui', 'Vault page: Test accounts, Login recipe panel of each account'),
+        ),
+    ),
+    Capability(
         name   = 'Access token sign-in',
         rest   = ('GET /access/session', 'POST /access/session', 'DELETE /access/session'),
         gui    = ('link:access:/access/session',),

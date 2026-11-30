@@ -44,8 +44,10 @@ describe('session profile drafts', () => {
     expect(draftProblem(draft)).toMatch(/check URL/)
   })
 
-  it('offers checking only with a check request', () => {
-    expect(menuIds(sessionProfileMenu(PROFILE))).toEqual(['check', 'edit', 'delete'])
+  it('offers checking only with a check request, signing in only with a recipe', () => {
+    expect(menuIds(sessionProfileMenu(PROFILE))).toEqual(['check', 'edit', 'login', 'signin', 'delete'])
+    expect(sessionProfileMenu(PROFILE).find((item) => item.id === 'signin')?.disabled).toBe(true)
+    expect(sessionProfileMenu({ ...PROFILE, has_login: true }).find((item) => item.id === 'signin')?.disabled).toBe(false)
     expect(sessionProfileMenu({ ...PROFILE, check: null }).find((item) => item.id === 'check')?.disabled).toBe(true)
   })
 })

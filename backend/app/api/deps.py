@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.runtime.container import Container
 from app.services.collection_service import CollectionService
 from app.services.session_profile_service import SessionProfileService
+from app.services.session_login import SessionLoginService
 from app.services.engagement_service import EngagementService
 from app.services.scope_service import ScopeService
 from app.services.sequencer_service import SequencerService
@@ -304,6 +305,14 @@ def collection_service(session: SessionDep, container: ContainerDep) -> Collecti
     return CollectionService(session, container.bus)
 
 
+def session_login_service(session: SessionDep, container: ContainerDep) -> SessionLoginService:
+    """
+    Provide a SessionLoginService.
+    """
+
+    return SessionLoginService(session, container.bus, container.settings)
+
+
 def session_profile_service(session: SessionDep, container: ContainerDep) -> SessionProfileService:
     """
     Provide a SessionProfileService.
@@ -357,6 +366,7 @@ Scope = Annotated[ScopeService, Depends(scope_service)]
 Sequencer = Annotated[SequencerService, Depends(sequencer_service)]
 Collections = Annotated[CollectionService, Depends(collection_service)]
 SessionProfiles = Annotated[SessionProfileService, Depends(session_profile_service)]
+SessionLogins = Annotated[SessionLoginService, Depends(session_login_service)]
 WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
 Intruder = Annotated[IntruderServices, Depends(intruder_services)]
 Repeater = Annotated[RepeaterServices, Depends(repeater_services)]

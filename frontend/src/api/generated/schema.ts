@@ -1865,6 +1865,64 @@ export interface ListSourceSpec {
   values: string[]
 }
 
+export interface LoginApply {
+  name: string
+  template: string
+}
+
+export interface LoginDraft {
+  flow_ids: number[]
+}
+
+export interface LoginExtract {
+  name: string
+  source: 'header' | 'json' | 'regex'
+  expr: string
+}
+
+export interface LoginRead {
+  profile_id: number
+  recipe?: LoginRecipe | null
+  secrets?: SecretRead[]
+  unresolved?: string[]
+  login_ran_at?: string | null
+}
+
+export interface LoginRecipe {
+  steps?: LoginStep[]
+  apply?: LoginApply[]
+  refresh_minutes?: number | null
+}
+
+export interface LoginRunRead {
+  ok: boolean
+  steps: LoginStepResult[]
+  profile: SessionProfileRead
+}
+
+export interface LoginStep {
+  name?: string | null
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH'
+  url: string
+  headers?: string[][]
+  body?: string | null
+  extract?: LoginExtract[]
+  expect_status?: number | null
+}
+
+export interface LoginStepResult {
+  name: string
+  flow_id?: number | null
+  status?: number | null
+  extracted?: string[]
+  error?: string | null
+}
+
+export interface LoginUpdate {
+  recipe?: LoginRecipe | null
+  secrets?: SecretInput[]
+}
+
 export interface MarkRead {
   ids?: number[] | null
 }
@@ -2818,6 +2876,16 @@ export interface ScopeRules {
   out?: string[]
 }
 
+export interface SecretInput {
+  name: string
+  value?: string | null
+}
+
+export interface SecretRead {
+  name: string
+  hint?: string
+}
+
 export interface SecretSet {
   value: string
 }
@@ -2972,6 +3040,7 @@ export interface SessionProfileRead {
   health: 'unknown' | 'healthy' | 'expired' | 'failing'
   health_note?: string | null
   health_checked_at?: string | null
+  has_login?: boolean
   created_at: string
   updated_at?: string | null
 }

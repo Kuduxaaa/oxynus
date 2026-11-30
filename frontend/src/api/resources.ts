@@ -9,7 +9,7 @@ import type {
 } from './intruderTypes'
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
-import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
+import type { LoginRead, LoginRunRead, LoginUpdate, SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
 import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, ProgramPage, ScopeSnapshot, SyncResult } from './bountyTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult } from './assetTypes'
@@ -115,6 +115,10 @@ export const sessionProfilesApi = {
   update: (vaultId: number, id: number, input: Partial<SessionProfileInput>) => http.patch<SessionProfile>(`/vaults/${vaultId}/session-profiles/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/session-profiles/${id}`),
   check: (vaultId: number, id: number) => http.post<SessionProfile>(`/vaults/${vaultId}/session-profiles/${id}/check`),
+  login: (vaultId: number, id: number) => http.get<LoginRead>(`/vaults/${vaultId}/session-profiles/${id}/login`),
+  saveLogin: (vaultId: number, id: number, input: LoginUpdate) => http.put<LoginRead>(`/vaults/${vaultId}/session-profiles/${id}/login`, input),
+  draftLogin: (vaultId: number, id: number, flowIds: number[]) => http.post<LoginRead>(`/vaults/${vaultId}/session-profiles/${id}/login/draft`, { flow_ids: flowIds }),
+  runLogin: (vaultId: number, id: number) => http.post<LoginRunRead>(`/vaults/${vaultId}/session-profiles/${id}/login/run`),
 }
 
 /**

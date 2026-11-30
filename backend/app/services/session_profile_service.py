@@ -122,6 +122,7 @@ class SessionProfileService(BaseService):
             health            = row.health,
             health_note       = row.health_note,
             health_checked_at = row.health_checked_at,
+            has_login         = bool(row.login),
             created_at        = row.created_at,
             updated_at        = row.updated_at,
         )

@@ -45,6 +45,48 @@ it **Expired** too, so a session that timed out shows on the vault page
 instead of quietly producing failed requests. Sign in again in the
 browser, copy the new values into the account, and check it.
 
+## Login recipes
+
+::: v-pre
+
+An account can sign itself in. Right-click it on the vault page and
+choose **Login recipe…**:
+
+- **Secrets** are the values the recipe refers to by name, written
+  `{{password}}` in a step. They are encrypted like the account's other
+  values and never shown again. A secret value typed into a step is
+  turned into its reference when the recipe is saved.
+- **Steps** are up to ten requests, sent in order. Each can require a
+  status and take values from its answer for later steps: a response
+  header, a JSON field (`data.token`, `items.0.id`) or the first group of
+  a regular expression (a CSRF token in a form). Cookies the answers
+  set go to the account's jar and are sent by the next steps.
+- **Headers after sign-in** are rebuilt from the secrets and the values
+  taken, for example `Authorization: Bearer {{token}}`.
+- **Sign in again** repeats the recipe every 5 minutes to a day.
+
+To draft steps from a login you already performed, type its History
+numbers (`#1204 #1205`) and choose **Draft steps**. Cookies, hop-by-hop
+and cache headers are dropped; username, email, password, OTP and
+similar fields of a form or JSON body, and an `Authorization` header,
+are moved into the secrets and replaced by references.
+
+**Save and sign in** (or **Sign in now** in the account's menu) runs the
+recipe through the same path as a Repeater send: scope, engagement rules
+and the emergency stop apply, and every step is recorded in History,
+with each secret value replaced by its reference before it is written.
+When every step passes, the account's headers and cookies are updated
+and it is marked Working. Otherwise it is marked Failing with the step
+and the reason, and nothing else changes.
+
+A scheduled sign-in starts only after you ran the recipe yourself once.
+If a scheduled run fails, the schedule pauses until you run it again,
+so a refused account is never retried in a loop. Agents see an
+account's recipe and secret names; saving, drafting and running are
+yours.
+
+:::
+
 ## Agents
 
 Agents with `workspace.read` list accounts by name, role, header names,
@@ -65,6 +107,10 @@ masked like any other request.
 | `DELETE /api/v1/vaults/{id}/session-profiles/{pid}` | Delete |
 | `POST /api/v1/vaults/{id}/session-profiles/{pid}/check` | Run the check and record the health |
 | `PATCH /api/v1/vaults/{id}/repeater/tabs/{tid}` | `session_profile_id` sends the tab as an account; `null` stops |
+| `GET /api/v1/vaults/{id}/session-profiles/{pid}/login` | The recipe, secret names and `unresolved` references |
+| `PUT /api/v1/vaults/{id}/session-profiles/{pid}/login` | `{recipe, secrets: [{name, value}]}`: replace both; a `null` value keeps the stored one, a secret left out is removed |
+| `POST /api/v1/vaults/{id}/session-profiles/{pid}/login/draft` | `{flow_ids}`: replace the steps with drafts of captured requests |
+| `POST /api/v1/vaults/{id}/session-profiles/{pid}/login/run` | Sign in: `{ok, steps: [{name, flow_id, status, extracted, error}], profile}` |
 
 A vault holds at most 50 accounts. Header names must be HTTP tokens and
 no value may contain a line break, so an account can never add a header
@@ -72,6 +118,4 @@ of its own or split a request.
 
 ## Not yet
 
-Accounts are filled in by hand from a signed-in browser. Recording a
-login sequence and refreshing a session automatically, and using
-accounts in Intruder and scans, are planned.
+Using accounts in Intruder and scans is planned.

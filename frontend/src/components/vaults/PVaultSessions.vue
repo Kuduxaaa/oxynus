@@ -4,7 +4,8 @@
  * they carry (header names and cookie scopes, never values), and whether
  * the session still works, from its check request or a Repeater send
  * that met 401 or 403. Each row has a right-click menu (also the menu
- * key) to check, edit or delete it, the last confirmed in the row.
+ * key) to check, edit, open its login recipe (`PLoginRecipe`), sign in
+ * with it, or delete it, the last confirmed in the row.
  */
 
 import { onBeforeUnmount, ref, watch } from 'vue'
@@ -20,6 +21,7 @@ import { formatDateTime } from '@/i18n/format'
 import { useUiStore } from '@/stores/ui'
 import { onMenuKey } from '@/utils/menuKey'
 import { sessionProfileMenu, type SessionProfileAction } from '@/utils/menus/sessionProfile'
+import PLoginRecipe from './PLoginRecipe.vue'
 import PSessionProfileForm from './PSessionProfileForm.vue'
 
 interface Props {
@@ -34,6 +36,7 @@ const profiles = ref<SessionProfile[]>([])
 const editing = ref<number | 'new' | null>(null)
 const confirming = ref<number | null>(null)
 const busy = ref<boolean>(false)
+const recipeOf = ref<SessionProfile | null>(null)
 
 async function load(): Promise<void> {
   try {
@@ -71,6 +74,22 @@ async function check(profile: SessionProfile): Promise<void> {
   }
 }
 
+async function signIn(profile: SessionProfile): Promise<void> {
+  try {
+    const result = await sessionProfilesApi.runLogin(props.vaultId, profile.id)
+
+    if (result.ok) {
+      ui.notify(t('vaults.sessions.login.signedIn', { name: profile.name }))
+    } else {
+      ui.fail(new Error(result.steps.find((step) => step.error)?.error ?? t('vaults.sessions.login.stopped')))
+    }
+
+    await load()
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
 async function remove(profile: SessionProfile): Promise<void> {
   confirming.value = null
 
@@ -86,6 +105,8 @@ function run(profile: SessionProfile, action: SessionProfileAction): void {
   switch (action) {
     case 'check':  void check(profile); break
     case 'edit':   editing.value = profile.id; break
+    case 'login':  recipeOf.value = profile; break
+    case 'signin': void signIn(profile); break
     case 'delete': confirming.value = profile.id; break
   }
 }
@@ -143,6 +164,15 @@ onBeforeUnmount(stop)
     </ul>
 
     <p v-else-if="editing === null" class="p-sessions__empty">{{ t('vaults.sessions.empty') }}</p>
+
+    <PLoginRecipe
+      v-if="recipeOf"
+      :open="true"
+      :vault-id="vaultId"
+      :profile="recipeOf"
+      @update:open="(value: boolean) => { if (!value) recipeOf = null }"
+      @changed="load"
+    />
   </section>
 </template>
 

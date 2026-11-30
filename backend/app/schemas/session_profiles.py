@@ -101,5 +101,6 @@ class SessionProfileRead(ReadSchema):
     health:            Health
     health_note:       Optional[str] = None
     health_checked_at: Optional[UTCDateTime] = None
+    has_login:         bool = False
     created_at:        UTCDateTime
     updated_at:        Optional[UTCDateTime] = None

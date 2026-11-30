@@ -20,6 +20,10 @@ class SessionProfile(Base):
         check: The health check request `{method, url, expect_status,
             expect_text}`, or None.
         health: unknown | healthy | expired | failing.
+        login: The login recipe `{steps, apply, refresh_minutes}` with
+            credentials only as `{{name}}` references (their values are in
+            `secrets` under `vars`), or None.
+        login_ran_at: When the recipe last signed the identity in.
     """
 
     __tablename__ = 'session_profiles'
@@ -34,6 +38,8 @@ class SessionProfile(Base):
     health = Column(String(16), nullable=False, default='unknown', server_default='unknown')
     health_note = Column(String(500), nullable=True)
     health_checked_at = Column(DateTime(timezone=True), nullable=True)
+    login = Column(JSON, nullable=True)
+    login_ran_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 

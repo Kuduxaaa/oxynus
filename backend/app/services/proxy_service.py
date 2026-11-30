@@ -2,7 +2,7 @@
 HTTP history and replay use cases.
 """
 
-from typing import Any, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 import httpx
 
@@ -229,7 +229,7 @@ class ProxyService(BaseService):
 
         return deleted
 
-    async def replay(self, vault_id: int, payload: ReplayRequest) -> FlowDetail:
+    async def replay(self, vault_id: int, payload: ReplayRequest, scrub: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None) -> FlowDetail:
         """
         Send a request from the replay tool and record it in history.
 
@@ -252,6 +252,8 @@ class ProxyService(BaseService):
         Args:
             vault_id: Owning vault.
             payload: Request to send.
+            scrub: Rewrites the flow before it is recorded (a login recipe
+                replaces the credentials it sent with references).
 
         Returns:
             The recorded flow.
@@ -299,7 +301,8 @@ class ProxyService(BaseService):
         policy = await UpstreamTLSService(self.session, self.bus).policy()
         exchange = await perform(call, start_exchange(call, parsed, body_limit), policy)
 
-        flow = await self.flows.add(ProxyFlow(**flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY)))
+        values = flow_values(exchange, vault_id, vault.scope, FlowSource.REPLAY)
+        flow = await self.flows.add(ProxyFlow(**(scrub(values) if scrub is not None else values)))
         await self.commit()
 
         await self.announce('proxy.flow', summary(flow).model_dump(mode='json'), vault_id=vault_id)

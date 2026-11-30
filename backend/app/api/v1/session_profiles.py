@@ -4,9 +4,11 @@ Session profiles of a vault (`docs/guides/session-profiles.md`).
 
 from typing import List
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 
-from app.api.deps import SessionProfiles
+from app.api.deps import SessionLogins, SessionProfiles
+from app.api.v1.settings import refuse_agent_transport
+from app.schemas.session_login import LoginDraft, LoginRead, LoginRunRead, LoginUpdate
 from app.schemas.session_profiles import SessionProfileCreate, SessionProfileRead, SessionProfileUpdate
 
 
@@ -70,3 +72,59 @@ async def check_profile(vault_id: int, profile_id: int, profiles: SessionProfile
     """
 
     return await profiles.check(vault_id, profile_id)
+
+
+def user_only(request: Request) -> None:
+    """
+    Login recipes handle the user's credentials: agent transports are
+    refused.
+    """
+
+    refuse_agent_transport(request, 'session-profiles', 'Login recipes')
+
+
+@router.get('/{profile_id}/login', response_model=LoginRead)
+async def get_login(vault_id: int, profile_id: int, logins: SessionLogins) -> LoginRead:
+    """
+    The profile's login recipe, its secrets by name and the references
+    nothing fills.
+    """
+
+    return await logins.login(vault_id, profile_id)
+
+
+@router.put('/{profile_id}/login', response_model=LoginRead)
+async def save_login(vault_id: int, profile_id: int, payload: LoginUpdate, request: Request, logins: SessionLogins) -> LoginRead:
+    """
+    Replace the recipe and its secrets (user only); secret values written
+    in the recipe are stored as references.
+    """
+
+    user_only(request)
+
+    return await logins.save_login(vault_id, profile_id, payload)
+
+
+@router.post('/{profile_id}/login/draft', response_model=LoginRead)
+async def draft_login(vault_id: int, profile_id: int, payload: LoginDraft, request: Request, logins: SessionLogins) -> LoginRead:
+    """
+    Replace the recipe's steps with drafts of captured requests (user
+    only); their credentials move into the profile's secrets.
+    """
+
+    user_only(request)
+
+    return await logins.draft(vault_id, profile_id, payload)
+
+
+@router.post('/{profile_id}/login/run', response_model=LoginRunRead)
+async def run_login(vault_id: int, profile_id: int, request: Request, logins: SessionLogins) -> LoginRunRead:
+    """
+    Sign the identity in with its recipe (user only): steps are recorded
+    with credentials replaced by references; when all pass the profile's
+    headers and jar are rebuilt and it is marked healthy.
+    """
+
+    user_only(request)
+
+    return await logins.run(vault_id, profile_id)
