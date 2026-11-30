@@ -20,6 +20,7 @@ import PProxySidebar from '@/components/proxy/PProxySidebar.vue'
 import PProxyComparerPane from '@/components/proxy/comparer/PProxyComparerPane.vue'
 import PProxyDecoderPane from '@/components/proxy/decoder/PProxyDecoderPane.vue'
 import PProxySequencerPane from '@/components/proxy/sequencer/PProxySequencerPane.vue'
+import PProxyCollectionsPane from '@/components/proxy/collections/PProxyCollectionsPane.vue'
 import PProxyHistoryPane from '@/components/proxy/history/PProxyHistoryPane.vue'
 import PProxyInterceptPane from '@/components/proxy/intercept/PProxyInterceptPane.vue'
 import PProxyIntruderPane from '@/components/proxy/intruder/PProxyIntruderPane.vue'
@@ -47,7 +48,7 @@ const decoder = useDecoderStore()
 const annotations = useAnnotationsStore()
 const vaults = useVaultsStore()
 
-const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'comparer', 'decoder', 'sequencer', 'timeline', 'settings']
+const TOOLS: ProxyTool[] = ['history', 'intercept', 'repeater', 'intruder', 'comparer', 'decoder', 'sequencer', 'collections', 'timeline', 'settings']
 
 const route = useRoute()
 
@@ -151,6 +152,8 @@ watch(() => decoder.repeaterTick, () => {
     <PProxyDecoderPane v-else-if="tool === 'decoder'" />
 
     <PProxySequencerPane v-else-if="tool === 'sequencer'" />
+
+    <PProxyCollectionsPane v-else-if="tool === 'collections'" @opened="tool = 'repeater'" />
 
     <PProxyTimelinePane v-else-if="tool === 'timeline'" />
 

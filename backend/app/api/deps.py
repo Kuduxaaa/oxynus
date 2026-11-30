@@ -12,6 +12,7 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
+from app.services.collection_service import CollectionService
 from app.services.engagement_service import EngagementService
 from app.services.scope_service import ScopeService
 from app.services.sequencer_service import SequencerService
@@ -294,6 +295,14 @@ def provider_services(session: SessionDep, container: ContainerDep) -> ProviderS
     return ProviderServices(session, container.bus, container.agents, container.providers.state)
 
 
+def collection_service(session: SessionDep, container: ContainerDep) -> CollectionService:
+    """
+    Provide a CollectionService.
+    """
+
+    return CollectionService(session, container.bus)
+
+
 def sequencer_service(session: SessionDep, container: ContainerDep) -> SequencerService:
     """
     Provide a SequencerService.
@@ -337,6 +346,7 @@ FlowDeletes = Annotated[FlowDeleteService, Depends(flow_delete_service)]
 Engagement = Annotated[EngagementService, Depends(engagement_service)]
 Scope = Annotated[ScopeService, Depends(scope_service)]
 Sequencer = Annotated[SequencerService, Depends(sequencer_service)]
+Collections = Annotated[CollectionService, Depends(collection_service)]
 WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
 Intruder = Annotated[IntruderServices, Depends(intruder_services)]
 Repeater = Annotated[RepeaterServices, Depends(repeater_services)]

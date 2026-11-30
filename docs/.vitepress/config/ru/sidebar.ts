@@ -49,6 +49,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Comparer',                    link: '/ru/guides/comparer' },
       { text: 'Decoder',                     link: '/ru/guides/decoder' },
       { text: 'Sequencer',                   link: '/ru/guides/sequencer' },
+      { text: 'Коллекции',                   link: '/ru/guides/collections' },
       { text: 'Сканирования',                link: '/ru/guides/scans' },
     ],
   },

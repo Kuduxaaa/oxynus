@@ -465,16 +465,43 @@ export interface ClientInfo {
   version?: string | null
 }
 
-export interface CollectionCreate {
+export interface CollectionDetail {
+  id: number
+  vault_id: number
   name: string
   description?: string | null
-  category?: string | null
-  tags?: string[]
+  item_count: number
+  created_at: string
+  updated_at?: string | null
+  items: CollectionItemRead[]
 }
 
 export interface CollectionDuplicate {
   name?: string | null
   target?: 'same' | 'vault' | 'global'
+}
+
+export interface CollectionExport {
+  format?: string
+  name: string
+  description?: string | null
+  items?: ItemInput[]
+}
+
+export interface CollectionItemRead {
+  id: number
+  collection_id: number
+  position: number
+  name: string
+  raw: string
+  scheme: 'http' | 'https'
+  host?: string | null
+  port?: number | null
+  settings: TabSettings
+  note?: string | null
+  actor: string
+  created_at: string
+  updated_at?: string | null
 }
 
 export type CollectionOrigin = 'manual' | 'duplicate'
@@ -502,13 +529,6 @@ export interface CollectionRead {
 export interface CollectionSourceSpec {
   kind: 'collection'
   collection_id: number
-}
-
-export interface CollectionUpdate {
-  name?: string | null
-  description?: string | null
-  category?: string | null
-  tags?: string[] | null
 }
 
 export interface CommentCreate {
@@ -1478,6 +1498,16 @@ export interface ItemEdit {
   value: string
 }
 
+export interface ItemInput {
+  name: string
+  raw?: string
+  scheme?: 'http' | 'https'
+  host?: string | null
+  port?: number | null
+  settings?: TabSettings
+  note?: string | null
+}
+
 export interface ItemPage {
   collection_id: number
   item_count: number
@@ -1516,10 +1546,6 @@ export interface ItemSourceRead {
   vault_id?: number | null
   flow_id?: number | null
   part?: string | null
-}
-
-export interface ItemUpdate {
-  value: string
 }
 
 export interface LastTest {
@@ -2123,6 +2149,16 @@ export interface ReportUpdate {
 }
 
 export type ReportView = 'technical' | 'executive'
+
+export interface RequestCollectionRead {
+  id: number
+  vault_id: number
+  name: string
+  description?: string | null
+  item_count: number
+  created_at: string
+  updated_at?: string | null
+}
 
 export interface ResultDetail {
   index: number
@@ -3346,6 +3382,27 @@ export interface app__schemas__bridge__events__EventRead {
   data: Record<string, unknown>
 }
 
+export interface app__schemas__collections__CollectionCreate {
+  name: string
+  description?: string | null
+}
+
+export interface app__schemas__collections__CollectionUpdate {
+  name?: string | null
+  description?: string | null
+}
+
+export interface app__schemas__collections__ItemUpdate {
+  name?: string | null
+  raw?: string | null
+  scheme?: 'http' | 'https' | null
+  host?: string | null
+  port?: number | null
+  settings?: TabSettings | null
+  note?: string | null
+  position?: number | null
+}
+
 export interface app__schemas__intruder__attack__PositionRead {
   name: string
   start: number
@@ -3373,6 +3430,24 @@ export interface app__schemas__notes__note__TemplateRead {
   title: string
   description: string
   body: string
+}
+
+export interface app__schemas__payloads__collection__CollectionCreate {
+  name: string
+  description?: string | null
+  category?: string | null
+  tags?: string[]
+}
+
+export interface app__schemas__payloads__collection__CollectionUpdate {
+  name?: string | null
+  description?: string | null
+  category?: string | null
+  tags?: string[] | null
+}
+
+export interface app__schemas__payloads__items__ItemUpdate {
+  value: string
 }
 
 export interface app__schemas__payloads__transfer__ImportResult {

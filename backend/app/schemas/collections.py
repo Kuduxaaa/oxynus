@@ -1,0 +1,91 @@
+"""
+Request collections (`docs/guides/collections.md`).
+"""
+
+from typing import Annotated, List, Optional
+
+from pydantic import Field, StringConstraints
+
+from app.schemas.common import ReadSchema, Schema, UTCDateTime
+from app.schemas.repeater.fields import DraftText, NoteText, Port, Scheme, TabName, TabSettings, TargetHost
+
+
+CollectionName = Annotated[str, StringConstraints(min_length=1, max_length=120, strip_whitespace=True)]
+
+EXPORT_FORMAT = 'phantom.collection/1'
+
+
+class CollectionCreate(Schema):
+    name:        CollectionName
+    description: Optional[str] = Field(default=None, max_length=500)
+
+
+class CollectionUpdate(Schema):
+    name:        Optional[CollectionName] = None
+    description: Optional[str] = Field(default=None, max_length=500)
+
+
+class ItemInput(Schema):
+    """
+    A request definition: the raw request, where it goes, how it is sent.
+    """
+
+    name:     TabName
+    raw:      DraftText = ''
+    scheme:   Scheme = 'https'
+    host:     Optional[TargetHost] = None
+    port:     Optional[Port] = None
+    settings: TabSettings = Field(default_factory=TabSettings)
+    note:     Optional[NoteText] = None
+
+
+class ItemUpdate(Schema):
+    name:     Optional[TabName] = None
+    raw:      Optional[DraftText] = None
+    scheme:   Optional[Scheme] = None
+    host:     Optional[TargetHost] = None
+    port:     Optional[Port] = None
+    settings: Optional[TabSettings] = None
+    note:     Optional[NoteText] = None
+    position: Optional[int] = Field(default=None, ge=0)
+
+
+class CollectionItemRead(ReadSchema):
+    id:            int
+    collection_id: int
+    position:      int
+    name:          str
+    raw:           str
+    scheme:        Scheme
+    host:          Optional[str] = None
+    port:          Optional[int] = None
+    settings:      TabSettings
+    note:          Optional[str] = None
+    actor:         str
+    created_at:    UTCDateTime
+    updated_at:    Optional[UTCDateTime] = None
+
+
+class RequestCollectionRead(ReadSchema):
+    id:          int
+    vault_id:    int
+    name:        str
+    description: Optional[str] = None
+    item_count:  int
+    created_at:  UTCDateTime
+    updated_at:  Optional[UTCDateTime] = None
+
+
+class CollectionDetail(RequestCollectionRead):
+    items: List[CollectionItemRead]
+
+
+class CollectionExport(Schema):
+    """
+    A collection as JSON, without ids, to import elsewhere.
+    """
+
+    format:      str = EXPORT_FORMAT
+    name:        CollectionName
+    description: Optional[str] = Field(default=None, max_length=500)
+    items:       List[ItemInput] = Field(default_factory=list, max_length=500)

@@ -180,6 +180,21 @@ const menus: MenusMessages = {
     colour:  'Цвет',
   },
 
+  requestCollection: {
+    rename: 'Переименовать',
+    export: 'Экспорт в JSON',
+    delete: 'Удалить коллекцию',
+  },
+
+  collectionItem: {
+    open:     'Открыть в Repeater',
+    rename:   'Переименовать',
+    moveUp:   'Выше',
+    moveDown: 'Ниже',
+    copy:     'Копировать запрос',
+    remove:   'Удалить',
+  },
+
   colours: {
     gray:   'Серый',
     red:    'Красный',

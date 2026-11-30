@@ -30,7 +30,7 @@ HEADERS = {
 
 EXPECTED_TOOLS = {
     'system_info',
-    'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove', 'sequencer_analyze',
+    'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove', 'sequencer_analyze', 'collection_list', 'collection_get', 'collection_create', 'collection_add',
     'vault_list', 'vault_get', 'vault_create', 'vault_update', 'vault_delete',
     'target_list', 'target_get', 'target_create', 'target_update', 'target_delete',
     'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_delete',

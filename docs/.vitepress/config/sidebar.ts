@@ -39,6 +39,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Comparer',            link: '/en/guides/comparer' },
       { text: 'Decoder',             link: '/en/guides/decoder' },
       { text: 'Sequencer',           link: '/en/guides/sequencer' },
+      { text: 'Collections',         link: '/en/guides/collections' },
       { text: 'Scans',               link: '/en/guides/scans' },
     ],
   },

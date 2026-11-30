@@ -179,6 +179,21 @@ const menus = {
     colour:  'Colour',
   },
 
+  requestCollection: {
+    rename: 'Rename',
+    export: 'Export JSON',
+    delete: 'Delete collection',
+  },
+
+  collectionItem: {
+    open:     'Open in Repeater',
+    rename:   'Rename',
+    moveUp:   'Move up',
+    moveDown: 'Move down',
+    copy:     'Copy request',
+    remove:   'Remove',
+  },
+
   colours: {
     gray:   'Gray',
     red:    'Red',

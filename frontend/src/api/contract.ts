@@ -7,9 +7,10 @@
  * Fields a schema adds are allowed: the interface may ignore them.
  */
 
+import type { CollectionItem, RequestCollection } from './collectionTypes'
 import type { AuthorizationDecision, Engagement, ScopeEntry, SequencerReport } from './types'
 import type { FileAttachment, FileRevision, VaultFile } from './fileTypes'
-import type { AttachmentRead, DecisionRead, EngagementRead, FileRead, FileRevisionRead, ScopeEntryRead, SequencerRead } from './generated/schema'
+import type { AttachmentRead, DecisionRead, EngagementRead, FileRead, FileRevisionRead, ScopeEntryRead, SequencerRead, RequestCollectionRead, CollectionItemRead } from './generated/schema'
 
 /**
  * For each field of `Local`: present in `Remote` and assignable to the
@@ -32,4 +33,6 @@ export type ContractChecks = [
   Expect<Problems<Covered<VaultFile, FileRead>>>,
   Expect<Problems<Covered<FileRevision, FileRevisionRead>>>,
   Expect<Problems<Covered<Omit<SequencerReport, 'positions' | 'fips'>, SequencerRead>>>,
+  Expect<Problems<Covered<RequestCollection, RequestCollectionRead>>>,
+  Expect<Problems<Covered<Omit<CollectionItem, 'settings'>, CollectionItemRead>>>,
 ]

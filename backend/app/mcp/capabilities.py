@@ -129,6 +129,24 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Request collections',
+        rest   = (
+            'GET /vaults/{vault_id}/collections', 'POST /vaults/{vault_id}/collections', 'POST /vaults/{vault_id}/collections/import',
+            'GET /vaults/{vault_id}/collections/{collection_id}', 'PATCH /vaults/{vault_id}/collections/{collection_id}',
+            'DELETE /vaults/{vault_id}/collections/{collection_id}', 'GET /vaults/{vault_id}/collections/{collection_id}/export',
+            'POST /vaults/{vault_id}/collections/{collection_id}/items', 'PATCH /vaults/{vault_id}/collections/{collection_id}/items/{item_id}',
+            'DELETE /vaults/{vault_id}/collections/{collection_id}/items/{item_id}',
+        ),
+        mcp    = ('collection_list', 'collection_get', 'collection_create', 'collection_add'),
+        gui    = ('collectionsApi.list', 'collectionsApi.create', 'collectionsApi.importOne', 'collectionsApi.get', 'collectionsApi.update', 'collectionsApi.remove', 'collectionsApi.exportOne', 'collectionsApi.addItem', 'collectionsApi.updateItem', 'collectionsApi.removeItem'),
+        tests  = ('test_collections.py',),
+        policy = 'Reading needs http_evidence.read, changing http_evidence.update; agents see credentials masked and cannot store masked text back; nothing is sent from a collection',
+        notes  = (
+            ('mcp', 'Agents list, read, create and add; renaming, reordering, deleting and import/export stay with the user'),
+            ('gui', 'Collections tool in Proxy: save a Repeater tab, open a definition as a new tab, reorder, rename, export and import JSON'),
+        ),
+    ),
+    Capability(
         name   = 'Sequencer (token randomness)',
         rest   = ('POST /vaults/{vault_id}/sequencer/analyze',),
         mcp    = ('sequencer_analyze',),

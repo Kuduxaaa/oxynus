@@ -8,6 +8,7 @@ run the same use case with the same collaborators.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
+from app.services.collection_service import CollectionService
 from app.services.engagement_service import EngagementService
 from app.services.scope_service import ScopeService
 from app.services.sequencer_service import SequencerService
@@ -88,6 +89,14 @@ class Services:
         """
 
         return SignatureService(self.session, self.container.bus)
+
+    @property
+    def collections(self) -> CollectionService:
+        """
+        Request collections.
+        """
+
+        return CollectionService(self.session, self.container.bus)
 
     @property
     def sequencer(self) -> SequencerService:

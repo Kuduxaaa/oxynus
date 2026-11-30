@@ -32,6 +32,7 @@ from app.models.file_attachment import FileAttachment
 from app.models.skill import Skill, SkillUsage, SkillVaultSetting, SkillVersion
 from app.models.engagement import AuthorizationDecision, EngagementUsage
 from app.models.scope_entry import ScopeEntryRecord
+from app.models.request_collection import RequestCollection, RequestCollectionItem
 
 __all__ = [
     'BaseModel',
@@ -121,4 +122,6 @@ __all__ = [
     'AuthorizationDecision',
     'EngagementUsage',
     'ScopeEntryRecord',
+    'RequestCollection',
+    'RequestCollectionItem',
 ]

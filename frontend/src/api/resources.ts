@@ -9,6 +9,7 @@ import type {
 } from './intruderTypes'
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
+import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
 import type {
@@ -78,6 +79,24 @@ export const vaultsApi = {
 export const sequencerApi = {
   analyze: (vaultId: number, input: { samples: string[] } | { source: SequencerSource }) =>
     http.post<SequencerReport>(`/vaults/${vaultId}/sequencer/analyze`, input),
+}
+
+/**
+ * Request collections: named sets of request definitions, opened as
+ * Repeater tabs (`docs/guides/collections.md`).
+ */
+export const collectionsApi = {
+  list: (vaultId: number) => http.get<RequestCollection[]>(`/vaults/${vaultId}/collections`),
+  create: (vaultId: number, input: { name: string; description?: string | null }) => http.post<RequestCollection>(`/vaults/${vaultId}/collections`, input),
+  importOne: (vaultId: number, input: CollectionExport) => http.post<RequestCollection>(`/vaults/${vaultId}/collections/import`, input),
+  get: (vaultId: number, id: number) => http.get<CollectionDetail>(`/vaults/${vaultId}/collections/${id}`),
+  update: (vaultId: number, id: number, input: { name?: string; description?: string | null }) => http.patch<RequestCollection>(`/vaults/${vaultId}/collections/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/collections/${id}`),
+  exportOne: (vaultId: number, id: number) => http.get<CollectionExport>(`/vaults/${vaultId}/collections/${id}/export`),
+  addItem: (vaultId: number, id: number, input: CollectionItemInput) => http.post<CollectionItem>(`/vaults/${vaultId}/collections/${id}/items`, input),
+  updateItem: (vaultId: number, id: number, itemId: number, input: Partial<CollectionItemInput> & { position?: number }) =>
+    http.patch<CollectionItem>(`/vaults/${vaultId}/collections/${id}/items/${itemId}`, input),
+  removeItem: (vaultId: number, id: number, itemId: number) => http.delete(`/vaults/${vaultId}/collections/${id}/items/${itemId}`),
 }
 
 export const scopeApi = {
