@@ -241,6 +241,13 @@ source, target, relation, origin, sources, confidence,
 observation_count, first_seen_at, last_seen_at, details}`. At most 2,000
 edges. Expanding a node is another read; no request is ever sent.
 
+Large graphs stay fluid: the graph draws only the nodes, relations and
+labels the camera shows. The server bounds a graph to 500 nodes and
+2,000 relations and says when it cut one. **By domain** pulls each
+registrable domain's assets together, which works as clustering for
+wide inventories. The same graph always settles into the same layout,
+so a saved view looks the same when you open it again.
+
 ## Saved views and snapshots
 
 **Views** in the graph's bar keeps what the graph shows under a name:
