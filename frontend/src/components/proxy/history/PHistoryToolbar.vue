@@ -14,6 +14,7 @@ import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PHistoryColumnsMenu from './PHistoryColumnsMenu.vue'
 import PHistoryFilterMenu from './PHistoryFilterMenu.vue'
+import PHistoryPresets from './PHistoryPresets.vue'
 import PHistorySearch from './PHistorySearch.vue'
 import PSaveViewButton from './PSaveViewButton.vue'
 import PHistoryHarMenu from '@/components/proxy/har/PHistoryHarMenu.vue'
@@ -79,6 +80,8 @@ defineExpose({ focusSearch })
 <template>
   <div class="p-history__toolbar">
     <PHistorySearch ref="searchField" v-model="search" />
+
+    <PHistoryPresets v-model:search="search" v-model:methods="methods" v-model:statuses="statuses" />
 
     <PHistoryFilterMenu
       label="Type"

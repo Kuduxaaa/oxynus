@@ -167,6 +167,14 @@ at stored bytes as captured, so a compressed response body is only found
 by what it contains compressed; new requests matching a `body:` search
 appear when the list reloads.
 
+**Presets**, next to the search field, set common filters in one step:
+client and server errors, requests that change state (POST, PUT, PATCH,
+DELETE), JSON responses, HTML pages, scripts, captured today, browser
+traffic, and what Repeater or Intruder sent. A preset replaces the
+search, method and status filters with its own, built from the filters
+and operators above, so it runs on the server and can be saved as a
+view; the button names the preset the filters match.
+
 ## Body download
 
 `GET /api/v1/vaults/{vault_id}/flows/{flow_id}/body/{request|response}`
