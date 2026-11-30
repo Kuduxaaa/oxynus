@@ -239,7 +239,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
 
     <PButton class="p-programs__connect" variant="ghost" size="sm" @click="connectOpen = true">
       <template #icon><PIcon name="plus" :size="12" /></template>
-      Connect HackerOne
+      Connect an account
     </PButton>
 
     <nav class="p-programs__views" aria-label="Program views">
@@ -276,10 +276,10 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
         <PEmptyTorii
           v-if="!bounty.loading && !bounty.connected"
           title="No platform account connected"
-          hint="Connect your HackerOne researcher account to list the programs you can see, read their scopes, and make a vault from one. Phantom only reads; it never submits."
+          hint="Connect your HackerOne or Bugcrowd researcher account to list the programs you can see, read their scopes, and make a vault from one. Phantom only reads; it never submits."
         >
           <template #action>
-            <PButton variant="accent" @click="connectOpen = true">Connect HackerOne</PButton>
+            <PButton variant="accent" @click="connectOpen = true">Connect an account</PButton>
           </template>
         </PEmptyTorii>
 

@@ -13,14 +13,28 @@ you read the rules before a vault is created.
 
 ## Accounts
 
-**Connect HackerOne** asks for a label, your API username and an API
-token (HackerOne settings, API Token). Phantom checks the credentials
-with HackerOne first and does not keep a token that is refused. A token
-that is kept is encrypted with the configuration key and is never
-returned by the API or shown again. Each account shows its status:
-**Connected**, **Token refused**, **Access denied**, **Unreachable** or
-**Not checked**. When a call is refused, the account's status changes to
-match.
+**Connect an account** asks for the platform, a label and its
+credentials:
+
+- **HackerOne**: your API username and an API token (HackerOne
+  settings, API Token).
+- **Bugcrowd**: a Hacker API token's username and password, created on
+  bugcrowd.com/settings/api_credentials. Give it `read:engagement_list`
+  and `read:submissions` only; Phantom never asks for a write scope.
+  Bugcrowd requires a verified identity for the Hacker API. Bugcrowd
+  engagements are listed as programs, their target groups become the
+  scope (a group's in-scope state applies to its targets, and a target
+  whose state Bugcrowd does not give is kept as not in scope), and your
+  submissions sync with Bugcrowd's own states.
+
+Phantom checks the credentials with the platform first and does not
+keep a token that is refused. A token that is kept is encrypted with the
+configuration key and is never returned by the API or shown again. Each
+account shows its status: **Connected**, **Token refused**, **Token
+expired**, **Token revoked**, **API disabled for the account**,
+**Identity not verified**, **Token lacks a scope**, **Access denied**,
+**Unreachable** or **Not checked**. When a call is refused, the
+account's status changes to match.
 
 Right click an account (or press Shift+F10) to sync its programs, check
 its access, replace its token (the new token is checked first), or
@@ -247,6 +261,7 @@ are refused, and there are no MCP tools for this.
 
 ## Not yet
 
-- Bugcrowd and other platforms.
+- Platforms other than HackerOne and Bugcrowd.
+- Bugcrowd submission details and activity (the list and states sync).
 - Excluded weakness categories.
 - A documented smoke test against a real account.

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
 
 
-Provider = Literal['hackerone']
+Provider = Literal['hackerone', 'bugcrowd']
 
 Secret = Annotated[str, StringConstraints(min_length=1, max_length=500, strip_whitespace=True)]
 

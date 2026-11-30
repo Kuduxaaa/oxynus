@@ -12,7 +12,7 @@ export interface AccessSession {
 }
 
 export interface AccountCreate {
-  provider?: 'hackerone'
+  provider?: 'hackerone' | 'bugcrowd'
   label: string
   username: string
   token: string

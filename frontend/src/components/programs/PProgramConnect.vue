@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Connect a researcher account, or replace an account's token. The
+ * Connect a researcher account (HackerOne or Bugcrowd, each with the
+ * credentials it asks for), or replace an account's token. The
  * credentials are checked with the platform before anything is kept;
  * the token is stored encrypted and never shown again. Phantom only
  * reads through the platform's official researcher API.
@@ -9,7 +10,8 @@
 import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
-import type { BountyAccount } from '@/api/bountyTypes'
+import type { BountyAccount, BountyProvider } from '@/api/bountyTypes'
+import { PROVIDERS } from '@/utils/bounty'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
 
@@ -25,7 +27,9 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; connected: [account:
 const bounty = useBountyStore()
 const ui = useUiStore()
 
+const provider = ref<BountyProvider>('hackerone')
 const label = ref<string>('HackerOne')
+const platform = computed(() => PROVIDERS[props.account?.provider ?? provider.value])
 const username = ref<string>('')
 const token = ref<string>('')
 const working = ref<boolean>(false)
@@ -51,7 +55,7 @@ async function submit(): Promise<void> {
       await bounty.replaceToken(props.account.id, token.value.trim())
       ui.notify(`Token replaced for ${props.account.label}`)
     } else {
-      const account = await bounty.connect({ provider: 'hackerone', label: label.value.trim(), username: username.value.trim(), token: token.value.trim() })
+      const account = await bounty.connect({ provider: provider.value, label: label.value.trim(), username: username.value.trim(), token: token.value.trim() })
 
       ui.notify(`Connected ${account.label}`)
       emit('connected', account)
@@ -70,24 +74,31 @@ async function submit(): Promise<void> {
 <template>
   <PComposer
     :open="open"
-    :title="replacing ? `Replace token · ${account?.label}` : 'Connect a HackerOne account'"
+    :title="replacing ? `Replace token · ${account?.label}` : `Connect a ${platform.label} account`"
     icon="key"
-    description="An API token from your HackerOne settings (API Token). Phantom checks it, keeps it encrypted on this machine and only reads: programs, their rules and scopes."
+    :description="platform.help"
     @update:open="(value) => emit('update:open', value)"
   >
     <form class="p-connect" @submit.prevent="submit">
+      <label v-if="!replacing">
+        <span>Platform</span>
+        <select v-model="provider" @change="label = PROVIDERS[provider].label">
+          <option v-for="(item, key) in PROVIDERS" :key="key" :value="key">{{ item.label }}</option>
+        </select>
+      </label>
+
       <label v-if="!replacing">
         <span>Label</span>
         <input v-model="label" type="text" maxlength="80" autocomplete="off" />
       </label>
 
       <label v-if="!replacing">
-        <span>API username</span>
+        <span>{{ platform.username }}</span>
         <input v-model="username" type="text" maxlength="120" autocomplete="off" spellcheck="false" />
       </label>
 
       <label>
-        <span>API token</span>
+        <span>{{ platform.token }}</span>
         <input v-model="token" type="password" maxlength="500" autocomplete="new-password" spellcheck="false" />
       </label>
 
@@ -117,7 +128,8 @@ async function submit(): Promise<void> {
   color: var(--fg-muted);
 }
 
-.p-connect input {
+.p-connect input,
+.p-connect select {
   height: 34px;
   padding: 0 10px;
   border: 0;

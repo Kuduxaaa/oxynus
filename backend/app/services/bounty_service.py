@@ -31,9 +31,10 @@ from sqlalchemy.orm import defer
 
 from app.config import Settings
 from app.core.bounty.diff import scope_diff
+from app.core.bounty.bugcrowd import BugcrowdProvider
 from app.core.bounty.hackerone import HackerOneProvider
 from app.core.bounty.scope_map import entries_of
-from app.core.bounty.types import FACTS, BountyProvider, ProviderError, ProviderScope
+from app.core.bounty.types import FACTS, REFUSALS, BountyProvider, ProviderError, ProviderScope
 from app.core.config_key import config_fernet
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.core.scope_entries import NETWORK_KINDS, entry_from, parse_url
@@ -53,7 +54,7 @@ from app.services.vault_service import VaultService
 
 EVENT = 'bounty.updated'
 
-PROVIDERS = {'hackerone': HackerOneProvider}
+PROVIDERS = {'hackerone': HackerOneProvider, 'bugcrowd': BugcrowdProvider}
 
 PLATFORMS = {'hackerone': PlatformType.HACKERONE}
 
@@ -171,7 +172,7 @@ class BountyService(BaseService):
         try:
             result = await action(provider)
         except ProviderError as error:
-            if error.code in ('auth_failed', 'forbidden'):
+            if error.code in REFUSALS:
                 account.status, account.status_message, account.checked_at = error.code, str(error)[:300], now()
                 await self.commit()
                 await self.withdraw_account(account)

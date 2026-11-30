@@ -27,7 +27,31 @@ export const ACCOUNT_STATUS: Record<AccountStatus, string> = {
   forbidden:   'Access denied',
   unavailable: 'Unreachable',
   unknown:     'Not checked',
+  token_expired: 'Token expired',
+  token_revoked: 'Token revoked',
+  api_disabled:  'API disabled for the account',
+  unverified:    'Identity not verified',
+  no_scope:      'Token lacks a scope',
 }
+
+/**
+ * What each platform asks for when connecting, and where the researcher
+ * finds it.
+ */
+export const PROVIDERS = {
+  hackerone: {
+    label:    'HackerOne',
+    username: 'API username',
+    token:    'API token',
+    help:     'An API token from your HackerOne settings (API Token). Phantom checks it, keeps it encrypted on this machine and only reads: programs, their rules and scopes, and your reports.',
+  },
+  bugcrowd: {
+    label:    'Bugcrowd',
+    username: 'Token username',
+    token:    'Token password',
+    help:     'A Hacker API token from bugcrowd.com/settings/api_credentials with read:engagement_list and read:submissions only (no write scope). Your identity must be verified. Phantom checks it, keeps it encrypted and only reads.',
+  },
+} as const
 
 export function bountyLabel(value: boolean | null): string {
   return value === null ? 'Bounty unknown' : value ? 'Bounty' : 'No bounty'

@@ -25,7 +25,9 @@ class ProviderError(Exception):
     A provider call that failed, with a stable code: `auth_failed`
     (credentials refused), `forbidden` (the account may not read this),
     `not_found`, `rate_limited`, `unavailable` (the platform or network
-    failed), `bad_response` (one item could not be read) or
+    failed), `bad_response` (one item could not be read), `token_expired`,
+    `token_revoked`, `api_disabled`, `unverified` (identity not verified),
+    `no_scope` (the token lacks a scope the call needs) or
     `api_changed` (answers no longer have the shape Phantom reads: the
     platform's API probably changed).
     """
@@ -35,6 +37,14 @@ class ProviderError(Exception):
 
         self.code = code
         self.status = status
+
+
+REFUSALS = frozenset({'auth_failed', 'token_expired', 'token_revoked', 'api_disabled', 'unverified', 'forbidden'})
+"""
+Codes that mean the platform refused the account itself (credentials
+invalid, expired or revoked, API disabled, identity not verified,
+account banned), as opposed to one call failing.
+"""
 
 
 @dataclass(frozen=True)

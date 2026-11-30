@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Set
 
 import httpx
 
-from app.core.bounty.types import ProgramPage, ProviderError, ProviderIdentity, ProviderProgram, ProviderReport, ProviderScope
+from app.core.bounty.types import REFUSALS, ProgramPage, ProviderError, ProviderIdentity, ProviderProgram, ProviderReport, ProviderScope
 
 
 BASE = 'https://api.hackerone.com/v1/hackers'
@@ -162,7 +162,7 @@ class HackerOneProvider:
                 result = await self.programs(page)
 
             except ProviderError as error:
-                if not found or error.code in ('auth_failed', 'forbidden'):
+                if not found or error.code in REFUSALS:
                     raise
 
                 self.partial = error

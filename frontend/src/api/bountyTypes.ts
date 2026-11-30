@@ -3,9 +3,9 @@
  * (`docs/guides/programs.md`).
  */
 
-export type BountyProvider = 'hackerone'
+export type BountyProvider = 'hackerone' | 'bugcrowd'
 
-export type AccountStatus = 'connected' | 'auth_failed' | 'forbidden' | 'unavailable' | 'unknown'
+export type AccountStatus = 'connected' | 'auth_failed' | 'forbidden' | 'unavailable' | 'unknown' | 'token_expired' | 'token_revoked' | 'api_disabled' | 'unverified' | 'no_scope'
 
 export interface BountyAccount {
   id:             number

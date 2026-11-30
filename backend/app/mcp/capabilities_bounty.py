@@ -40,7 +40,7 @@ BOUNTY = (
             'bountyApi.programs', 'bountyApi.directory', 'bountyApi.program', 'bountyApi.updateProgram', 'bountyApi.snapshots', 'bountyApi.refresh', 'bountyApi.adopt', 'bountyApi.createVault', 'bountyApi.inbox', 'bountyApi.markSeen', 'bountyApi.syncReports', 'bountyApi.reports', 'bountyApi.linkReport',
             'bountyApi.runs', 'bountyApi.policyHistory', 'bountyApi.views', 'bountyApi.createView', 'bountyApi.updateView', 'bountyApi.deleteView',
         ),
-        tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py', 'test_bounty_reports.py', 'test_bounty_directory.py', 'test_bounty_research.py', 'test_bounty_runs.py', 'test_bounty_authorization.py'),
+        tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py', 'test_bounty_reports.py', 'test_bounty_directory.py', 'test_bounty_research.py', 'test_bounty_runs.py', 'test_bounty_authorization.py', 'test_bounty_bugcrowd.py'),
         policy = 'User only; refused for agents and MCP; read-only provider calls; tokens encrypted and never returned',
         notes  = (
             ('mcp', 'deliberately absent: account credentials, scope adoption and vault creation are decisions for the user'),
@@ -56,10 +56,10 @@ BOUNTY = (
         ),
         gui    = ('findingsApi.reportDraft', 'findingsApi.updateReportDraft', 'findingsApi.handOffReportDraft'),
         tests  = ('test_report_drafts.py',),
-        policy = 'Never sent: Phantom has no submission path; drafts need the finding grants, marking one handed off is the user’s and records only that they said so',
+        policy = 'Never sent: Phantom has no submission path; drafts need the finding grants, marking one handed off is the userâ€™s and records only that they said so',
         notes  = (
             ('mcp', 'not exposed: drafts are prepared in the interface and handed off by the user'),
-            ('gui', 'Finding inspector: Platform report, Prepare report… with readiness checks, Markdown preview, copy, submission page and I submitted it'),
+            ('gui', 'Finding inspector: Platform report, Prepare reportâ€¦ with readiness checks, Markdown preview, copy, submission page and I submitted it'),
         ),
     ),
 )

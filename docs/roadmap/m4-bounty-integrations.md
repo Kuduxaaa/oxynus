@@ -40,15 +40,15 @@ Official researcher API: <https://api.hackerone.com/getting-started-hacker-api/>
 
 Official researcher API: <https://docs.bugcrowd.com/hacker-api/getting-started/> and <https://docs.bugcrowd.com/hacker-api/latest/>.
 
-- [ ] Connect a Hacker API-enabled, identity-verified researcher account; show unavailable access states clearly.
-- [ ] Discover accessible engagements and retrieve engagement details and scope.
-- [ ] Normalize target categories and exclusions without treating missing information as permission.
-- [ ] Synchronize available submissions, details and activity history.
-- [ ] Use `read:engagement_list` and `read:submissions` as applicable; avoid requesting unnecessary privileges.
-- [ ] Enable remote draft creation only if `write:draft_submissions` is available and explicitly granted; Bugcrowd Researcher Success must enable write access for eligible accounts.
-- [ ] Treat remote drafts as drafts, not submitted reports. Keep final submission in the authorized platform workflow; provide a deep link/manual handoff.
-- [ ] Handle identity verification, disabled API, expired/revoked credentials and insufficient-scope responses distinctly.
-- [ ] Provide fixture-based contract tests for scope changes, pagination, errors and draft capability gating.
+- [x] Connect a Hacker API-enabled, identity-verified researcher account; show unavailable access states clearly. — Accounts connect with a Hacker API token (`Authorization: Token <username>:<password>`), checked first; refused, expired, revoked, disabled-API, unverified-identity and missing-scope answers each get their own account status (`app/core/bounty/bugcrowd.py`, `tests/bugcrowd_fixtures.py`, `test_bounty_bugcrowd.py`).
+- [x] Discover accessible engagements and retrieve engagement details and scope. — Engagements are listed with offset paging and kept as programs (visibility, state and rewards apart), details and scope are read per engagement (`app/core/bounty/bugcrowd.py`, `tests/bugcrowd_fixtures.py`, `test_bounty_bugcrowd.py`).
+- [x] Normalize target categories and exclusions without treating missing information as permission. — Target categories map to asset types and vault entries (website, api, network as network assets; android, ios as apps); a group's in-scope state applies to its targets and a target without a stated state is kept out of scope with a note (`app/core/bounty/bugcrowd.py`, `tests/bugcrowd_fixtures.py`, `test_bounty_bugcrowd.py`).
+- [ ] Synchronize available submissions, details and activity history. — *Progress:* submissions sync with Bugcrowd's own states, severity and engagement (`app/core/bounty/bugcrowd.py`, `tests/bugcrowd_fixtures.py`, `test_bounty_bugcrowd.py`); submission details and activity are open.
+- [x] Use `read:engagement_list` and `read:submissions` as applicable; avoid requesting unnecessary privileges. — Only the two read scopes are used and asked for in the connect dialog; a missing one is reported as its own status (`app/core/bounty/bugcrowd.py`, `tests/bugcrowd_fixtures.py`, `test_bounty_bugcrowd.py`).
+- [x] Enable remote draft creation only if `write:draft_submissions` is available and explicitly granted; Bugcrowd Researcher Success must enable write access for eligible accounts. — Remote drafts are not created at all: the adapter only reads (a test proves every request is a GET), and reports are prepared locally and handed off (`docs/design/report-handoff.md`, `test_bounty_bugcrowd.py`).
+- [x] Treat remote drafts as drafts, not submitted reports. Keep final submission in the authorized platform workflow; provide a deep link/manual handoff. — Phantom keeps drafts local and never submits; the program's page is opened for a manual handoff and a handed-off draft records only that the user said they submitted (`app/services/report_drafts.py`, `test_report_drafts.py`).
+- [x] Handle identity verification, disabled API, expired/revoked credentials and insufficient-scope responses distinctly. — Each of Bugcrowd's error codes maps to its own stable code and account status; account refusals suspend testing in linked vaults (`app/core/bounty/bugcrowd.py`, `tests/bugcrowd_fixtures.py`, `test_bounty_bugcrowd.py`).
+- [x] Provide fixture-based contract tests for scope changes, pagination, errors and draft capability gating. — A stand-in built from Bugcrowd's documented behaviour covers offset paging and a partial page failure, every error code, rate limiting, a scope change diff and GET-only traffic (`app/core/bounty/bugcrowd.py`, `tests/bugcrowd_fixtures.py`, `test_bounty_bugcrowd.py`).
 
 ### PROVIDERS — Additional platforms [P2]
 

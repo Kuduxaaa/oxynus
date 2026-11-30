@@ -3,7 +3,8 @@ Provider scope items as vault scope entries.
 
 Each item becomes one entry, kept as written in the note with the
 provider's instructions. Network assets (`URL` items that are a host or
-a URL, `WILDCARD`, `CIDR`, `IP_ADDRESS`) become host, url, wildcard,
+a URL, `WILDCARD`, `CIDR`, `IP_ADDRESS`, and Bugcrowd's `website`, `api` and
+`network` targets) become host, url, wildcard,
 cidr or ip entries; everything else (apps, source code, hardware,
 `OTHER`) is recorded as `app` or `other`, which authorises no traffic.
 Items not accepted for submissions are exclusions. Missing information
@@ -19,9 +20,9 @@ from app.core.exceptions import InvalidValueError
 from app.core.scope_entries import detect_kind, entry_from
 
 
-NETWORK_TYPES = {'URL', 'WILDCARD', 'CIDR', 'IP_ADDRESS', 'DOMAIN'}
+NETWORK_TYPES = {'URL', 'WILDCARD', 'CIDR', 'IP_ADDRESS', 'DOMAIN', 'WEBSITE', 'API', 'NETWORK'}
 
-APP_TYPES = {'APPLE_STORE_APP_ID', 'GOOGLE_PLAY_APP_ID', 'OTHER_APK', 'OTHER_IPA', 'TESTFLIGHT', 'WINDOWS_APP_STORE_APP_ID'}
+APP_TYPES = {'APPLE_STORE_APP_ID', 'GOOGLE_PLAY_APP_ID', 'OTHER_APK', 'OTHER_IPA', 'TESTFLIGHT', 'WINDOWS_APP_STORE_APP_ID', 'ANDROID', 'IOS'}
 
 
 def entry_values(item: ProviderScope, provider: str) -> Dict[str, Any]:
