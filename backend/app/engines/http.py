@@ -12,7 +12,7 @@ the scope, so an in-scope host cannot bounce a request to an internal or
 third-party address.
 """
 
-from typing import Any, Callable, Dict, Optional, Set
+from typing import Any, Awaitable, Callable, Dict, Optional, Set
 from urllib.parse import urljoin
 
 from app.core.scanners.http_client import HTTPClient
@@ -54,10 +54,22 @@ class ScopedHTTPClient(HTTPClient):
         admission: Engagement gate asked before every request and
             redirect hop; returns why it is refused, or None.
         refused: Requests the engagement gate refused.
+        recorder: Called with every exchange actually sent (each
+            redirect hop too), to keep it in the history.
     """
 
-    def __init__(self, policy: ScopePolicy, follow_redirects: bool = False, admission: Optional[Callable[[], Optional[str]]] = None, **kwargs: Any):
+    def __init__(
+        self,
+        policy:           ScopePolicy,
+        follow_redirects: bool = False,
+        admission:        Optional[Callable[[], Optional[str]]] = None,
+        recorder:         Optional[Callable[[Dict[str, Any]], Awaitable[None]]] = None,
+        **kwargs:         Any,
+    ):
         super().__init__(follow_redirects=False, **kwargs)
+
+        self.recorder = recorder
+        self.default_headers: Dict[str, str] = dict(kwargs.get('headers') or {})
 
         self.policy = policy
         self.follow = follow_redirects
@@ -73,6 +85,18 @@ class ScopedHTTPClient(HTTPClient):
         self.refused += 1
 
         return {'url': url, 'status_code': 0, 'headers': {}, 'body': '', 'raw': '', 'error': f'blocked: {reason}', 'blocked': True}
+
+    async def _sent(self, method: str, url: str, headers: Optional[Dict[str, str]], body: Optional[str]) -> Dict[str, Any]:
+        """
+        Send one request and hand the exchange to the recorder.
+        """
+
+        response = await super().request(method, url, headers=headers, body=body)
+
+        if self.recorder is not None and not response.get('blocked'):
+            await self.recorder({'method': method, 'url': url, 'headers': {**self.default_headers, **(headers or {})}, 'body': body, 'response': response})
+
+        return response
 
     def _admit(self) -> Optional[str]:
         return self.admission() if self.admission is not None else None
@@ -139,7 +163,7 @@ class ScopedHTTPClient(HTTPClient):
         if reason is not None:
             return self._refused(url, reason)
 
-        response = await super().request(method, url, headers=headers, body=body)
+        response = await self._sent(method, url, headers, body)
 
         following = self.follow if follow is None else follow
         hops = MAX_REDIRECTS if max_redirects is None else max(0, min(max_redirects, MAX_REDIRECTS))
@@ -166,6 +190,6 @@ class ScopedHTTPClient(HTTPClient):
             if self._admit() is not None:
                 return response
 
-            response = await super().request(method, target, headers=headers, body=body)
+            response = await self._sent(method, target, headers=headers, body=body)
 
         return response

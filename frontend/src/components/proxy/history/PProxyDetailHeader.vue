@@ -74,7 +74,7 @@ async function copyCurl(): Promise<void> {
       <span v-else-if="request.status" class="p-detail__badge tok-status" :class="statusClass">{{ request.status }}</span>
       <span>{{ request.dur }} ms</span>
       <span>{{ formatBytes(request.size) }}</span>
-      <span v-if="request.source === 'replay' || request.source === 'intruder'" class="p-detail__badge">{{ request.source === 'replay' ? 'Replay' : 'Intruder' }}</span>
+      <span v-if="request.source === 'replay' || request.source === 'intruder' || request.source === 'scan'" class="p-detail__badge">{{ request.source === 'replay' ? 'Replay' : request.source === 'intruder' ? 'Intruder' : 'Scan' }}</span>
       <span v-if="request.intercepted" class="p-detail__badge is-held">{{ request.edited ? 'Intercepted · edited' : 'Intercepted' }}</span>
     </div>
 

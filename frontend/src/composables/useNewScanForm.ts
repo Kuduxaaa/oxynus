@@ -37,6 +37,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const maxPages = ref<string>('100')
   const concurrency = ref<string>('10')
   const followRedirects = ref<boolean>(false)
+  const recordHistory = ref<boolean>(false)
   const headers = ref<string>('')
   const error = ref<string>('')
   const submitting = ref<boolean>(false)
@@ -75,6 +76,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     maxPages.value = '100'
     concurrency.value = '10'
     followRedirects.value = false
+    recordHistory.value = false
     headers.value = ''
     error.value = ''
   }
@@ -127,6 +129,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
             concurrency: toInt(concurrency.value, 10),
             timeout: 15,
             follow_redirects: followRedirects.value,
+            record_history:   recordHistory.value,
             headers: parseHeaders(headers.value),
           },
         },
@@ -153,6 +156,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     maxPages,
     concurrency,
     followRedirects,
+    recordHistory,
     headers,
     error,
     submitting,

@@ -14,7 +14,8 @@ A search is words and operators:
   UTC) or a date and time;
 - `source:` keeps traffic of one origin: `browser` (captured by the
   proxy), `repeater` or `replay` (sent from the workstation), `intruder`
-  (attack results saved to history) or `import` (HAR);
+  (attack results saved to history), `import` (HAR) or `scan` (requests
+  a scan sent with Record in history on);
 - `label:` keeps traffic captured under one session label (`label:admin`),
   case-insensitive; `label:none` keeps traffic captured without one.
 
@@ -33,7 +34,7 @@ TOKEN = re.compile(r'(\w+):"([^"]*)"|(\w+):(\S+)|"([^"]*)"|(\S+)')
 
 MAX_VALUE = 200
 
-SOURCES = {'browser': 'proxy', 'proxy': 'proxy', 'repeater': 'replay', 'replay': 'replay', 'intruder': 'intruder', 'import': 'import', 'har': 'import'}
+SOURCES = {'browser': 'proxy', 'proxy': 'proxy', 'repeater': 'replay', 'replay': 'replay', 'intruder': 'intruder', 'import': 'import', 'har': 'import', 'scan': 'scan'}
 
 
 @dataclass(frozen=True)

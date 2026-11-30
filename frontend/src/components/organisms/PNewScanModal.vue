@@ -41,6 +41,7 @@ const {
   maxPages,
   concurrency,
   followRedirects,
+  recordHistory,
   headers,
   error,
   submitting,
@@ -120,6 +121,11 @@ const {
     <div class="p-new-scan__toggle-row">
       <PToggle v-model="followRedirects" aria-label="Follow redirects" />
       <span>Follow redirects</span>
+    </div>
+
+    <div class="p-new-scan__toggle-row">
+      <PToggle v-model="recordHistory" aria-label="Record requests in history" />
+      <span>Record requests in HTTP history <small>(source:scan, up to 5,000)</small></span>
     </div>
 
     <PFormField label="Extra headers" hint="Optional. One per line as Name: value. Sent with every request.">

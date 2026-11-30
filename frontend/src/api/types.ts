@@ -37,7 +37,7 @@ export type ScanStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancel
 
 export type SignatureSource = 'builtin' | 'user'
 
-export type FlowSource = 'proxy' | 'replay' | 'import' | 'intruder'
+export type FlowSource = 'proxy' | 'replay' | 'import' | 'intruder' | 'scan'
 
 export interface ScopeRules {
   in: string[]
@@ -178,7 +178,7 @@ export interface ScanConfig {
   engines: string[]
   crawl: { depth: number; max_pages: number }
   signatures: { ids: string[]; tags: string[]; severities: Severity[] }
-  http: { concurrency: number; timeout: number; follow_redirects: boolean; headers: Record<string, string> }
+  http: { concurrency: number; timeout: number; follow_redirects: boolean; record_history?: boolean; headers: Record<string, string> }
 }
 
 export interface Scan {

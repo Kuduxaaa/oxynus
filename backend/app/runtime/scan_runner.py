@@ -26,6 +26,7 @@ from typing import Any, Callable, Deque, Dict, List, Optional, Set
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.runtime.scan_history import ScanHistoryRecorder
 from app.core.engagement import rules_from
 from app.core.events import EventBus
 from app.core.signatures.compiler import compile_signature
@@ -340,9 +341,12 @@ class ScanRunner:
             await self.engagement.prime(vault.id, rules)
             admission = self.engagement.admitter(vault.id, rules)
 
+        history = ScanHistoryRecorder(self._session_factory, self._bus, vault.id, vault.scope) if http_options.get('record_history') else None
+
         http = ScopedHTTPClient(
             vault.scope,
             admission        = admission,
+            recorder         = history.record if history is not None else None,
             timeout          = int(http_options.get('timeout', 15)),
             follow_redirects = bool(http_options.get('follow_redirects', False)),
             headers          = dict(http_options.get('headers', {})),
@@ -398,6 +402,13 @@ class ScanRunner:
 
         finally:
             await http.close()
+
+            if history is not None:
+                await history.flush()
+                summary['recorded_requests'] = history.recorded
+
+                if history.dropped:
+                    await self._log(state, 'warn', f'History holds the first {history.recorded} requests; {history.dropped} more were not recorded')
 
             if http.tls_failures:
                 summary['tls_failures'] = dict(sorted(http.tls_failures.items()))

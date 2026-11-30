@@ -40,7 +40,21 @@ under the same policy as the proxy.
 | `http.concurrency` | `10` (1 to 200) | Parallel requests |
 | `http.timeout` | `15` s (1 to 300) | Per request |
 | `http.follow_redirects` | `false` | Follow redirects |
+| `http.record_history` | `false` | Keep the requests the scan sends in the HTTP history, see below |
 | `http.headers` | none | Extra headers on every request, for example an authorization header |
+
+### Requests in history
+
+With **Record requests in HTTP history** (`http.record_history`) on, every
+request the scan sends and gets an answer for (in scope, admitted by the
+engagement rules) is written to the vault's history with source `scan`,
+in batches while the scan runs, up to 5,000 per scan; the scan's summary
+says how many (`recorded_requests`) and the log warns when the limit cut
+the rest. Blocked and refused requests stay in the scan log only. In
+history, `source:scan` shows them apart from browser traffic
+(`source:browser`), workstation requests (`source:repeater`), saved
+attack results (`source:intruder`) and imports. Off by default, since a
+scan can send many requests.
 
 ## Engines
 

@@ -159,7 +159,7 @@ The search field (and `search` on the route, saved views and the
 | `type:json` | Response content type containing `json` |
 | `body:token` or `body:"session expired"` | Request or response body containing the text |
 | `since:2026-11-30`, `until:2026-11-30T18:00` | Captured on or after, or before; a date covers the whole day (UTC) |
-| `source:browser`, `source:repeater`, `source:intruder`, `source:import` | Traffic of one origin: captured by the proxy, sent from the workstation (Repeater, replay), saved attack results, or imported HAR |
+| `source:browser`, `source:repeater`, `source:intruder`, `source:import`, `source:scan` | Traffic of one origin: captured by the proxy, sent from the workstation (Repeater, replay), saved attack results, imported HAR, or requests a scan sent with Record requests in history on |
 | `label:admin`, `label:none` | Traffic captured under a session label (case-insensitive), or without one |
 
 Operators combine with each other and with words. Quotes keep spaces in

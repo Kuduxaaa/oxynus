@@ -1204,7 +1204,7 @@ export interface FlowDetail {
   response_body?: MessageBody | null
 }
 
-export type FlowSource = 'proxy' | 'replay' | 'import' | 'intruder'
+export type FlowSource = 'proxy' | 'replay' | 'import' | 'intruder' | 'scan'
 
 export interface FlowStats {
   vault_id: number
@@ -1389,6 +1389,7 @@ export interface HttpOptions {
   concurrency?: number
   timeout?: number
   follow_redirects?: boolean
+  record_history?: boolean
   headers?: Record<string, unknown>
 }
 

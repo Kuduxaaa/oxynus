@@ -44,6 +44,7 @@ class HttpOptions(Schema):
     concurrency:      int = Field(default=10, ge=1, le=200)
     timeout:          int = Field(default=15, ge=1, le=300)
     follow_redirects: bool = False
+    record_history:   bool = False
     headers:          Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=50)
 
 
