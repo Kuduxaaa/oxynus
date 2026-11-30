@@ -108,6 +108,21 @@ export interface PolicyVersion {
   fetched_at: string
 }
 
+export interface SyncRun {
+  id:          number
+  account_id:  number
+  kind:        'programs' | 'scope' | 'reports'
+  program_id:  number | null
+  trigger:     string
+  outcome:     'ok' | 'partial' | 'failed'
+  counts:      Record<string, number>
+  error_code:  string | null
+  error:       string | null
+  drift:       string[]
+  started_at:  string
+  finished_at: string
+}
+
 export interface SavedProgramView {
   id:         number
   name:       string

@@ -126,6 +126,7 @@ const menus = {
   },
 
   bountyAccount: {
+    runs: 'Sync record…',
     sync:   'Sync programs',
     reports: 'Sync my reports',
     check:  'Check access',

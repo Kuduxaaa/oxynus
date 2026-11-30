@@ -10,7 +10,7 @@ import { grouped, type MenuItem } from './types'
 
 export type ProgramAction = 'open' | 'refresh' | 'watch' | 'unwatch' | 'provider' | 'vault' | 'copy'
 
-export type AccountAction = 'check' | 'sync' | 'reports' | 'token' | 'remove'
+export type AccountAction = 'check' | 'sync' | 'reports' | 'token' | 'remove' | 'runs'
 
 export function programMenu(program: BountyProgram): MenuItem<ProgramAction>[] {
   return grouped<ProgramAction>(
@@ -33,6 +33,7 @@ export function accountMenu(account: BountyAccount): MenuItem<AccountAction>[] {
       { id: 'sync', label: t('menus.bountyAccount.sync'), icon: 'refresh', disabled: account.status === 'auth_failed' },
       { id: 'reports', label: t('menus.bountyAccount.reports'), icon: 'report', disabled: account.status === 'auth_failed' },
       { id: 'check', label: t('menus.bountyAccount.check'), icon: 'check' },
+      { id: 'runs', label: t('menus.bountyAccount.runs'), icon: 'clock', handoff: true },
       { id: 'token', label: t('menus.bountyAccount.token'), icon: 'key', handoff: true },
     ],
     [{ id: 'remove', label: t('menus.bountyAccount.remove'), icon: 'trash', danger: true, handoff: true }],

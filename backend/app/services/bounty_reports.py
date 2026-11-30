@@ -13,6 +13,8 @@ from app.core.bounty.types import parse_time
 from app.core.exceptions import NotFoundError
 from app.models import ExternalReport, Finding, Target
 from app.schemas.bounty import ExternalReportRead, ReportSyncResult
+from app.core.exceptions import InvalidValueError
+from app.services.bounty_runs import RunRecorder
 from app.services.bounty_service import EVENT, BountyService, now, user_only
 
 
@@ -35,7 +37,15 @@ class BountyReportService(BountyService):
         user_only('Syncing reports')
 
         account = await self.account(account_id)
-        reports = await self.call(account, lambda provider: provider.reports())
+        run = RunRecorder(self, account, 'reports')
+
+        try:
+            reports = await self.call(account, lambda provider: provider.reports())
+
+        except InvalidValueError as error:
+            await run.failed(error)
+            raise
+
         existing = {row.provider_id: row for row in (await self.session.execute(select(ExternalReport).where(ExternalReport.account_id == account.id))).scalars().all()}
         added = changed = 0
 
@@ -60,6 +70,7 @@ class BountyReportService(BountyService):
 
         await self.commit()
         await self.announce(EVENT, {'action': 'reports_synced', 'account_id': account.id})
+        await run.done({'added': added, 'state_changes': changed, 'total': len(reports)})
 
         return ReportSyncResult(added=added, state_changes=changed, total=len(reports))
 

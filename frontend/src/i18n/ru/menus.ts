@@ -127,6 +127,7 @@ const menus: MenusMessages = {
   },
 
   bountyAccount: {
+    runs: 'Журнал синхронизаций…',
     sync:   'Синхронизировать программы',
     reports: 'Синхронизировать мои отчёты',
     check:  'Проверить доступ',

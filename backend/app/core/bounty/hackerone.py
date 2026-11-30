@@ -11,7 +11,7 @@ seconds) and retries up to three times; `401` is `auth_failed`, `403`
 
 import asyncio
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 import httpx
 
@@ -56,9 +56,24 @@ class HackerOneProvider:
         )
         self._username = username
         self._sleep = sleep
+        self.drift: Set[str] = set()
+        self.partial: Optional[ProviderError] = None
 
     async def close(self) -> None:
         await self._client.aclose()
+
+    def listed(self, data: Any) -> List[Dict[str, Any]]:
+        """
+        The `data` list of a JSON:API answer.
+
+        Raises:
+            ProviderError: `api_changed` when the answer has no such list.
+        """
+
+        if not isinstance(data, dict) or not isinstance(data.get('data'), list):
+            raise ProviderError('api_changed', 'HackerOne answered without the list of items Phantom reads; its API may have changed')
+
+        return [item for item in data['data'] if isinstance(item, dict)]
 
     async def get(self, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
@@ -122,21 +137,38 @@ class HackerOneProvider:
         """
 
         data = await self.get(page or '/programs', None if page else {'page[size]': 100})
-        programs = tuple(program_of(item) for item in data.get('data') or [] if isinstance(item, dict))
+        programs = tuple(program_of(item, self.drift) for item in self.listed(data))
         following = (data.get('links') or {}).get('next')
 
         return ProgramPage(programs=programs, next_page=relative(following))
 
     async def all_programs(self) -> List[ProviderProgram]:
         """
-        Every program, following pages (at most 50).
+        Every program, following pages (at most 50). When a later page
+        fails, the programs read so far are returned and the failure is
+        kept in `partial`, so the caller knows the list is incomplete.
+
+        Raises:
+            ProviderError: The first page failed, or the credentials were
+                refused on any page.
         """
 
         found: List[ProviderProgram] = []
         page: Optional[str] = None
+        self.partial = None
 
         for _ in range(MAX_PAGES):
-            result = await self.programs(page)
+            try:
+                result = await self.programs(page)
+
+            except ProviderError as error:
+                if not found or error.code in ('auth_failed', 'forbidden'):
+                    raise
+
+                self.partial = error
+
+                break
+
             found.extend(result.programs)
             page = result.next_page
 
@@ -148,7 +180,7 @@ class HackerOneProvider:
     async def program(self, handle: str) -> ProviderProgram:
         data = await self.get(f'/programs/{handle}')
 
-        return program_of(data)
+        return program_of(data, self.drift)
 
     async def scopes(self, handle: str) -> List[ProviderScope]:
         """
@@ -161,7 +193,7 @@ class HackerOneProvider:
 
         for _ in range(MAX_PAGES):
             data = await self.get(page, params)
-            found.extend(scope_of(item) for item in data.get('data') or [] if isinstance(item, dict))
+            found.extend(scope_of(item) for item in self.listed(data))
             page, params = relative((data.get('links') or {}).get('next')), None
 
             if not page:
@@ -235,12 +267,28 @@ def facts_of(attributes: Dict[str, Any]) -> Dict[str, Any]:
     return found
 
 
-def program_of(item: Dict[str, Any]) -> ProviderProgram:
-    attributes = item.get('attributes') or {}
+def program_of(item: Dict[str, Any], drift: Optional[Set[str]] = None) -> ProviderProgram:
+    """
+    A program from its JSON:API item; values of `state` and
+    `submission_state` Phantom does not know are added to `drift`.
+    """
+
+    attributes = item.get('attributes')
+
+    if not isinstance(attributes, dict):
+        raise ProviderError('api_changed', 'A HackerOne program came without attributes; its API may have changed')
+
     handle = str(attributes.get('handle') or '')
 
     if not handle:
         raise ProviderError('bad_response', 'A HackerOne program came without a handle')
+
+    if drift is not None:
+        for field, known in (('state', STATE), ('submission_state', SUBMISSION)):
+            value = attributes.get(field)
+
+            if value is not None and str(value) not in known:
+                drift.add(f'{field}={value}')
 
     return ProviderProgram(
         provider_id     = str(item.get('id') or handle),

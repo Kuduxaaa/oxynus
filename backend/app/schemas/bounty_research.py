@@ -3,7 +3,7 @@ Policy history, notes and saved directory views of bug bounty programs
 (`docs/guides/programs.md`).
 """
 
-from typing import Annotated, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import Field, StringConstraints
 
@@ -67,3 +67,22 @@ class ProgramViewRead(ReadSchema):
     query:      ProgramViewQuery
     pinned:     bool
     created_at: UTCDateTime
+
+
+class SyncRunRead(ReadSchema):
+    """
+    One read from a platform and how it ended.
+    """
+
+    id:          int
+    account_id:  int
+    kind:        Literal['programs', 'scope', 'reports']
+    program_id:  Optional[int] = None
+    trigger:     str
+    outcome:     Literal['ok', 'partial', 'failed']
+    counts:      Dict[str, Any] = Field(default_factory=dict)
+    error_code:  Optional[str] = None
+    error:       Optional[str] = None
+    drift:       List[str] = Field(default_factory=list)
+    started_at:  UTCDateTime
+    finished_at: UTCDateTime

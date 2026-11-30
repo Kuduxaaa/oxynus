@@ -28,6 +28,7 @@ import PProgramTable from '@/components/programs/PProgramTable.vue'
 import PProgramBulk from '@/components/programs/PProgramBulk.vue'
 import PProgramFilters from '@/components/programs/PProgramFilters.vue'
 import PProgramSavedViews from '@/components/programs/PProgramSavedViews.vue'
+import PSyncRuns from '@/components/programs/PSyncRuns.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PExternalReports from '@/components/programs/PExternalReports.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
@@ -58,6 +59,7 @@ const pageIndex = ref<number>(0)
 const selected = ref<Map<number, BountyProgram>>(new Map())
 const connectOpen = ref<boolean>(false)
 const tokenFor = ref<BountyAccount | null>(null)
+const runsFor = ref<BountyAccount | null>(null)
 const detailId = ref<number | null>(null)
 const removing = ref<number | null>(null)
 const section = ref<'programs' | 'reports'>('programs')
@@ -163,6 +165,8 @@ async function accountAction(action: AccountAction, account: BountyAccount): Pro
       ui.notify(`${checked.label}: ${ACCOUNT_STATUS[checked.status]}`)
     } else if (action === 'token') {
       tokenFor.value = account
+    } else if (action === 'runs') {
+      runsFor.value = account
     } else {
       removing.value = account.id
     }
@@ -329,6 +333,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
 
   <PProgramConnect v-model:open="connectOpen" @connected="(account) => accountAction('sync', account)" />
   <PProgramConnect :open="tokenFor !== null" :account="tokenFor" @update:open="(value) => !value && (tokenFor = null)" />
+  <PSyncRuns v-if="runsFor" :open="true" :account="runsFor" @update:open="(value) => !value && (runsFor = null)" />
   <PProgramDetail :open="detailId !== null" :program-id="detailId" @update:open="(value) => !value && (detailId = null)" />
 </template>
 

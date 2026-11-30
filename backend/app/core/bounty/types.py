@@ -25,7 +25,9 @@ class ProviderError(Exception):
     A provider call that failed, with a stable code: `auth_failed`
     (credentials refused), `forbidden` (the account may not read this),
     `not_found`, `rate_limited`, `unavailable` (the platform or network
-    failed) or `bad_response`.
+    failed), `bad_response` (one item could not be read) or
+    `api_changed` (answers no longer have the shape Phantom reads: the
+    platform's API probably changed).
     """
 
     def __init__(self, code: str, message: str, status: Optional[int] = None):

@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, Query, Response, status as http
 from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
 from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ProgramPage, ReportSyncResult, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
-from app.schemas.bounty_research import PolicyVersion, ProgramViewCreate, ProgramViewRead, ProgramViewUpdate
+from app.schemas.bounty_research import PolicyVersion, ProgramViewCreate, ProgramViewRead, ProgramViewUpdate, SyncRunRead
+from app.services.bounty_runs import BountyRunService
 from app.services.bounty_reports import BountyReportService
 from app.services.bounty_research import BountyResearchService
 from app.services.bounty_service import BountyService
@@ -299,3 +300,14 @@ async def delete_program_view(view_id: int, research: BountyResearch) -> Respons
     await research.delete_view(view_id)
 
     return Response(status_code=204)
+
+
+@router.get('/accounts/{account_id}/runs', response_model=List[SyncRunRead])
+async def sync_runs(account_id: int, session: SessionDep, container: ContainerDep, limit: int = Query(default=50, ge=1, le=200)) -> List[SyncRunRead]:
+    """
+    The account's reads from the platform, newest first: program syncs,
+    scope refreshes and report syncs with their outcome, counts, error
+    code and unknown values the platform sent.
+    """
+
+    return await BountyRunService(session, container.bus).runs(account_id, limit)

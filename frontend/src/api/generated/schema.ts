@@ -3425,6 +3425,21 @@ export interface SuggestionRead {
   missing_grants: string[]
 }
 
+export interface SyncRunRead {
+  id: number
+  account_id: number
+  kind: 'programs' | 'scope' | 'reports'
+  program_id?: number | null
+  trigger: string
+  outcome: 'ok' | 'partial' | 'failed'
+  counts?: Record<string, unknown>
+  error_code?: string | null
+  error?: string | null
+  drift?: string[]
+  started_at: string
+  finished_at: string
+}
+
 export interface TabCreate {
   name?: string | null
   flow_id?: number | null

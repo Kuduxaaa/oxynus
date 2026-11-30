@@ -55,7 +55,9 @@ async def refresh_due(session_factory: Any, bus: Any, settings: Any, transport: 
     for program_id in due:
         async with session_factory() as session:
             try:
-                await BountyService(session, bus, settings, transport=transport).refresh_scope(program_id)
+                service = BountyService(session, bus, settings, transport=transport)
+                service.trigger = 'schedule'
+                await service.refresh_scope(program_id)
                 refreshed += 1
             except PhantomError as error:
                 logger.info('Scheduled refresh of program %s skipped: %s', program_id, error)

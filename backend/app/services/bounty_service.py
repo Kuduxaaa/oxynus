@@ -45,6 +45,7 @@ from app.services.notifications import notify
 from app.services.base import BaseService
 from app.services.bounty_access import user_only
 from app.services.bounty_authorization import suspend_testing
+from app.services.bounty_runs import RunRecorder
 from app.services.bounty_research import record_policy, record_scope
 from app.services.scope_service import MAX_ENTRIES, ScopeService
 from app.services.vault_service import VaultService
@@ -111,6 +112,7 @@ class BountyService(BaseService):
 
         self.settings = settings
         self.transport = transport
+        self.trigger = 'user'
 
     def fernet(self) -> Fernet:
         secret = self.settings.PHANTOM_CONFIG_KEY
@@ -291,7 +293,24 @@ class BountyService(BaseService):
         user_only('Syncing bounty programs')
 
         account = await self.account(account_id)
-        programs = await self.call(account, lambda provider: provider.all_programs())
+        run = RunRecorder(self, account, 'programs')
+        read: Dict[str, Any] = {}
+
+        async def fetch(provider: BountyProvider) -> List[Any]:
+            found = await provider.all_programs()
+            read['partial'] = getattr(provider, 'partial', None)
+            read['drift'] = sorted(getattr(provider, 'drift', ()))
+
+            return found
+
+        try:
+            programs = await self.call(account, fetch)
+
+        except InvalidValueError as error:
+            await run.failed(error)
+            raise
+
+        partial = read.get('partial')
         existing = {row.handle: row for row in (await self.session.execute(select(BountyProgram).where(BountyProgram.account_id == account.id))).scalars().all()}
         added = updated = 0
         seen = set()
@@ -326,7 +345,7 @@ class BountyService(BaseService):
         unlisted = 0
 
         for handle, row in existing.items():
-            if handle not in seen and row.listed:
+            if partial is None and handle not in seen and row.listed:
                 row.listed = False
                 unlisted += 1
                 withdrawn.append((row, f'{row.name} is no longer listed for the {account.provider} account {account.label}.'))
@@ -335,6 +354,7 @@ class BountyService(BaseService):
         account.status, account.status_message = 'connected', None
         await self.commit()
         await self.announce(EVENT, {'action': 'synced', 'account_id': account.id})
+        await run.done({'added': added, 'updated': updated, 'unlisted': unlisted}, partial, read.get('drift', ()))
         await suspend_testing(self, withdrawn)
 
         return SyncResult(account=await self.read(account), added=added, updated=updated, unlisted=unlisted)
@@ -537,10 +557,21 @@ class BountyService(BaseService):
         program = await self.program(program_id)
         account = await self.account(program.account_id)
 
-        async def fetch(provider: BountyProvider) -> Tuple[Any, List[ProviderScope]]:
-            return await provider.program(program.handle), await provider.scopes(program.handle)
+        run = RunRecorder(self, account, 'scope', program.id)
+        drift: List[str] = []
 
-        details, items = await self.call(account, fetch)
+        async def fetch(provider: BountyProvider) -> Tuple[Any, List[ProviderScope]]:
+            found = await provider.program(program.handle), await provider.scopes(program.handle)
+            drift.extend(getattr(provider, 'drift', ()))
+
+            return found
+
+        try:
+            details, items = await self.call(account, fetch)
+
+        except InvalidValueError as error:
+            await run.failed(error)
+            raise
 
         closing = program.submissions != 'closed' and details.submissions == 'closed'
 
@@ -556,6 +587,7 @@ class BountyService(BaseService):
         program.scope_count = len(records)
 
         if previous is not None and previous.checksum == checksum(records):
+            await run.done({'items': len(records)}, drift=drift)
             record_scope(program, records, changed=False)
             await self.commit()
 
@@ -564,6 +596,7 @@ class BountyService(BaseService):
 
             return SnapshotRead.model_validate(previous)
 
+        await run.done({'items': len(records)}, drift=drift)
         record_scope(program, records, changed=previous is not None)
 
         diff = scope_diff(previous.items, records) if previous is not None else None

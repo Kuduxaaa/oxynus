@@ -32,7 +32,14 @@ several accounts, and each keeps its own programs and snapshots.
 
 **Sync** reads the programs the account can see, following pages. A
 page that is rate limited is retried after the platform's `Retry-After`
-(up to three times). A program the account no longer lists is kept and
+(up to three times). When a later page fails, the programs already read
+are kept and the sync ends **partial**: nothing is marked no longer
+listed, because the list is incomplete. An answer that no longer has the
+shape Phantom reads fails with `api_changed`, and values the platform
+sends that Phantom does not know (a new program state, say) are noted,
+since both are signs that its API changed. **Sync record…** in an
+account's menu lists every program sync, scope refresh and report sync
+with how it ended, what it found and whether the schedule started it. A program the account no longer lists is kept and
 marked **no longer listed**, because closed or lost access must not look
 like an empty scope.
 
@@ -198,6 +205,7 @@ are refused, and there are no MCP tools for this.
 | `POST /bounty/accounts/{id}/check` | | `Account` |
 | `POST /bounty/accounts/{id}/sync` | | `{account, added, updated, unlisted}` |
 | `DELETE /bounty/accounts/{id}` | | `204` |
+| `GET /bounty/accounts/{id}/runs` | `limit` (≤ 200) | `[{kind, program_id, trigger, outcome, counts, error_code, error, drift, started_at, finished_at}]` newest first |
 | `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
 | `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `asset_type`, `changed_days` (1 to 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; each program has `asset_types` and `scope_changed_at` |
 | `GET /bounty/programs/{id}` / `PATCH` | `{watched?, notes?}` (an empty `notes` clears them) | `Program` with `policy`, `raw` and `notes` |
