@@ -55,6 +55,7 @@ async def list_results(
     attack_id: int,
     intruder:  Intruder,
     after:     Optional[str] = Query(default=None, max_length=64),
+    cursor:    Optional[str] = Query(default=None, max_length=64),
     sort:      ResultSort = 'index',
     order:     SortOrder = 'asc',
     limit:     int = Query(default=PAGE_DEFAULT, ge=1, le=PAGE_MAX),
@@ -66,12 +67,13 @@ async def list_results(
     """
     Page through results sorted by `index`, `status`, `length` or `time`
     (`order` asc or desc). Filters: repeated `status`, `matched`, `error`
-    and `search` in the payloads. Pass `next_cursor` back as `after`.
+    and `search` in the payloads. Pass `next_cursor` back as `cursor`
+    (or `after`, its older name).
     """
 
     criteria = result_filter(sort, order, status, matched, error, search, limit)
 
-    return await intruder.results.page(vault_id, attack_id, criteria, after)
+    return await intruder.results.page(vault_id, attack_id, criteria, cursor or after)
 
 
 @router.get('/export', response_class=StreamingResponse)

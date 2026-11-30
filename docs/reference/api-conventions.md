@@ -28,23 +28,28 @@ A list is either **complete** or **paged**:
 - **Complete lists** answer every item in a stable order, bounded per
   vault: vaults, targets, findings, scans, reports, tags, scope entries,
   engagement decisions (newest first, at most 500).
-- **Paged lists** answer `items` and how to continue. New arrivals never
-  shift a page that continues from a position:
+- **Paged lists** answer `items` and `next_cursor`, and continue when
+  you pass that value back as `cursor`; a null `next_cursor` means the
+  last page. Treat the cursor as opaque. New arrivals never shift a page
+  that continues from a position. Each list also keeps the continuation
+  it had before, so older clients work unchanged:
 
 | Route | Continue with |
 |---|---|
 | Files | `offset` and `limit`, with `total` |
 | HTTP history | `before_id` |
 | Notes, assets | `next_cursor`, passed back as `cursor` |
-| Intruder results | `next_cursor`, passed back as `after` |
-| Repeater sends | `next_before_id` |
-| Agent activity | `next_before` |
-| WebSocket frames, Bridge messages | `next_after_seq` |
-| Bridge conversations | `next_offset` |
+| Intruder results | `next_cursor`, passed back as `cursor` (or `after`) |
+| Repeater sends | `next_before_id` (also `next_cursor`) |
+| Agent activity | `next_before` (also `next_cursor`) |
+| WebSocket frames, Bridge messages | `next_after_seq` (also `next_cursor`) |
+| Bridge conversations | `next_offset` (also `next_cursor`) |
 | Payload items | `start` and `limit`, with `item_count` |
 
-Each `limit` has a maximum per route; asking for more is refused with
-`422`. A continuation that is null or missing means the last page.
+Files, HTTP history and payload items keep their own continuation
+(`offset` with `total`, `before_id`, `cursor`). Each `limit` has a
+maximum per route; asking for more is refused with `422`. A continuation
+that is null or missing means the last page.
 
 - **Filters** are query parameters named after the field (`status`,
   `severity`, `kind`, `tag`, `state`), repeatable where a field can take
