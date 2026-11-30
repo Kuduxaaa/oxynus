@@ -31,16 +31,11 @@ requests:
 
     matchers-condition: or
     matchers:
-      - type: word
-        part: body
-        words:
-          - "alert?.(1)"
-          - "(alert)(1)"
-          - "OnFocus="
-          - "contentEditable"
-        condition: or
-
+      # Only an unescaped tag the polyglot injected counts: the payload
+      # reflected as text (escaped < and >) is not executable.
       - type: regex
+        part: body
         regex:
-          - "<[^>]+(onload|onerror|onfocus|onmouseover)\\s*="
+          - "<K/contentEditable/autoFocus/OnFocus="
+          - "<Base/Href=//X55\\.is"
         condition: or

@@ -135,6 +135,30 @@ Keys known from other engines are refused with the reason: `http`
 `threads`, `cookie-reuse`, `race`, `pipeline`, `unsafe`, `interactsh`.
 The list lives in `backend/app/core/signatures/fields.py`.
 
+## Detection benchmark
+
+Every built-in signature runs in the test suite against a local lab in
+two modes (`backend/tests/scan_lab.py`, `test_scan_benchmark.py`):
+
+- **Hardened.** The lab escapes every reflection, shows no database
+  errors and no secrets, and sends no version headers. No built-in
+  signature may match: the false-positive count must stay at zero, and
+  the whole run must stay within 2,000 requests.
+- **Vulnerable.** The lab reflects input unescaped, shows a MySQL error
+  on a quote, and returns the cloud metadata listing for a metadata URL.
+  The signatures for those weaknesses (reflected, DOM and polyglot XSS,
+  error-based SQL injection, both SSRF signatures) must find them.
+
+Matchers and extractors are tested with the same lab: status, word
+(with `and`), regex, negative word, DSL, and the JSON, regex and header
+extractors.
+
+The benchmark found four built-in signatures that matched an escaped or
+echoed payload: DOM XSS, polyglot XSS and both SSRF signatures. They now
+match only executable reflections or real metadata answers, never the
+payload echoed back. A change to the engine or a signature that brings a
+false positive back fails CI.
+
 ## Built-in and custom signatures
 
 Built-in signatures live in `backend/templates`, one file per signature,

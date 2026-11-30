@@ -50,7 +50,7 @@ requests:
         - "http://0177.0.0.1"
         - "http://0x7f000001"
 
-    matchers-condition: or
+    matchers-condition: and
     matchers:
       - type: regex
         regex:
@@ -60,13 +60,18 @@ requests:
           - "instance-id.*i-[a-z0-9]+"
           - "local-hostname"
           - "security-credentials"
+          - "ami-[0-9a-f]{8,17}"
+          - "root:[^:]*:0:0:[^:]*:[^:]*:/bin/(ba)?sh"
         condition: or
 
+      # The payload echoed back is not SSRF: the answer must not
+      # simply reflect the address that was sent.
       - type: word
+        part: body
+        negative: true
         words:
-          - "ami-"
-          - "instance-id"
-          - "/bin/bash"
+          - "169.254.169.254"
+          - "file:///etc/passwd"
         condition: or
 
     extractors:

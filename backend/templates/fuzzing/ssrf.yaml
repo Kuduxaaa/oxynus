@@ -49,12 +49,23 @@ requests:
         - "http://127.0.0.1"
         - "http://localhost"
 
+    matchers-condition: and
     matchers:
       - type: regex
         regex:
           - "root:[x*]:0:0:"
           - "ami-id"
           - "ami-launch-index"
+        condition: or
+
+      # The payload echoed back is not SSRF: the answer must not
+      # simply reflect the address that was sent.
+      - type: word
+        part: body
+        negative: true
+        words:
+          - "169.254.169.254"
+          - "file:///etc/passwd"
         condition: or
 
 stop-at-first-match: true
