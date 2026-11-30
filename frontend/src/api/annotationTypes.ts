@@ -5,7 +5,7 @@
 
 export type TagColor = 'gray' | 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'violet' | 'pink'
 
-export type AnnotationKind = 'flow' | 'target' | 'finding'
+export type AnnotationKind = 'flow' | 'target' | 'finding' | 'asset'
 
 export interface Tag {
   id:         number

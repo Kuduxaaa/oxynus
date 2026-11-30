@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * One asset in detail: its value and type, the review decision (accept,
- * ignore, back to discovered), scope, confidence and when it was first
+ * ignore, back to discovered), its bookmark, tags and note, scope,
+ * confidence and when it was first
  * and last seen; which sources saw it and how often; its attributes;
  * its relations to other assets, findings and targets; its latest
  * observations; and its history. Discovery never grants testing
@@ -10,6 +11,7 @@
 
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import type { AssetDetail, AssetReview } from '@/api/assetTypes'
 import { fmtRel } from '@/utils/time'
 
@@ -44,6 +46,8 @@ function detailText(details: Record<string, unknown>): string {
       <PButton :variant="asset.review === 'ignored' ? 'accent' : 'ghost'" size="sm" @click="emit('review', 'ignored')">Ignore</PButton>
       <PButton v-if="asset.review !== 'discovered'" variant="ghost" size="sm" @click="emit('review', 'discovered')">Back to discovered</PButton>
     </div>
+
+    <PObjectAnnotations kind="asset" :object-id="asset.id" />
 
     <dl class="p-asset-inspector__facts">
       <div><dt>Scope</dt><dd>{{ asset.scope === 'in' ? 'In scope' : asset.scope === 'out' ? 'Out of scope' : 'Unknown' }}</dd></div>

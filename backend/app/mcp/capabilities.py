@@ -946,11 +946,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'Asset import and export (CSV, JSON, OpenAPI)',
         rest   = ('POST /vaults/{vault_id}/assets/import', 'GET /vaults/{vault_id}/assets/export'),
         mcp    = ('asset_import_preview',),
-        tests  = ('test_assets_imports.py', 'test_assets_export.py', 'test_mcp_assets.py'),
+        gui    = ('assetsApi.importInventory', 'link:export:/vaults/{}/assets/export'),
+        tests  = ('test_assets_imports.py', 'test_assets_export.py', 'test_mcp_assets.py', 'assetExport.spec.ts'),
         policy = 'Dry run first; bounded size and rows; YAML aliases refused; export redaction policy',
         notes  = (
             ('mcp', 'dry run only (redacted preview); applying and exports are user actions'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Assets page: Import panel with preview before import; Export of the filtered inventory as JSON or CSV, masked or as recorded when the policy allows'),
         ),
     ),
     Capability(

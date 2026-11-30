@@ -167,3 +167,26 @@ export interface AssetGraphQuery extends Omit<AssetQuery, 'sort' | 'cursor' | 'l
   include_findings?: boolean
   include_targets?:  boolean
 }
+
+export type AssetImportFormat = 'csv' | 'json' | 'openapi'
+
+export interface AssetImportInput {
+  format:    AssetImportFormat
+  content:   string
+  dry_run:   boolean
+  base_url?: string
+}
+
+export interface AssetImportResult {
+  dry_run:     boolean
+  format:      string
+  rows:        number
+  valid:       number
+  assets:      number
+  created:     number
+  existing:    number
+  relations:   number
+  errors:      { row?: number | null; message: string }[]
+  error_count: number
+  preview:     { row?: number | null; type: string; value: string; exists: boolean }[]
+}

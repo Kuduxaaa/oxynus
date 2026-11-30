@@ -19,7 +19,10 @@ import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PAssetGraph from '@/components/assets/PAssetGraph.vue'
+import PAssetImport from '@/components/assets/PAssetImport.vue'
 import PAssetInspector from '@/components/assets/PAssetInspector.vue'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useAssetTransfer } from '@/composables/useAssetTransfer'
 import PAssetTable from '@/components/assets/PAssetTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
@@ -58,6 +61,9 @@ const typed = ref<string>('')
 const picked = ref<SelectionState>(emptySelection())
 const syncing = ref<boolean>(false)
 const mode = ref<'list' | 'graph'>('list')
+const importing = ref<boolean>(false)
+
+const transfer = useAssetTransfer(() => query.value)
 
 const MODES: { value: 'list' | 'graph'; label: string }[] = [{ value: 'list', label: 'List' }, { value: 'graph', label: 'Graph' }]
 
@@ -149,9 +155,28 @@ function run(asset: AssetSummary, action: AssetAction): void {
           </div>
           <div class="p-assets__actions">
             <PSegmented v-model="mode" :options="MODES" label="Show assets as" />
+            <PButton variant="ghost" size="sm" :disabled="!vaults.active" @click="importing = !importing">Import…</PButton>
+            <DropdownMenu @update:open="(open: boolean) => open && transfer.loadPolicy()">
+              <DropdownMenuTrigger as-child>
+                <PButton variant="ghost" size="sm" :disabled="transfer.busy.value || !vaults.active">Export</PButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-56">
+                <DropdownMenuItem @select="transfer.exportAs('json', false)">JSON, secrets masked</DropdownMenuItem>
+                <DropdownMenuItem @select="transfer.exportAs('csv', false)">CSV, secrets masked</DropdownMenuItem>
+                <DropdownMenuItem v-if="transfer.canReveal.value" @select="transfer.exportAs('json', true)">JSON as recorded</DropdownMenuItem>
+                <DropdownMenuItem v-if="transfer.canReveal.value" @select="transfer.exportAs('csv', true)">CSV as recorded</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <PButton variant="ghost" size="sm" :disabled="syncing || !vaults.active" @click="sync">{{ syncing ? 'Syncing…' : 'Sync' }}</PButton>
           </div>
         </header>
+
+        <PAssetImport
+          v-if="importing"
+          :run="transfer.importText"
+          @done="(created) => { importing = false; ui.notify(`Imported ${created} new ${created === 1 ? 'asset' : 'assets'}`); assets.load() }"
+          @cancel="importing = false"
+        />
 
         <PAssetGraph v-if="mode === 'graph'" :filters="graphFilters" :active="assets.openId" @open="(id) => attempt(() => assets.open(id))" />
 

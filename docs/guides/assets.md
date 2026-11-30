@@ -267,7 +267,14 @@ asset's `links.notes`.
 - **Row menu** (right click, or Shift+F10): open, accept, ignore, back to
   discovered (on a selection, for all of it), show the host's traffic in
   History, copy the value, delete (confirmed in the row).
-- **Inspector**: review buttons, scope, confidence, first and last seen,
+- **Import…** opens a panel: paste or open a CSV, JSON or OpenAPI /
+  Swagger file, **Preview** what it names (rows read and valid, assets,
+  how many are already known, skipped rows with reasons, the first
+  assets), then **Import**; nothing is saved before that, and imported
+  assets are accepted. **Export** downloads the filtered inventory as
+  JSON or CSV, secrets masked, or as recorded when the export policy
+  allows it.
+- **Inspector**: review buttons, bookmark, tags and note, scope, confidence, first and last seen,
   observations and findings counts, sources with counts and confidence,
   attributes, relations with their peers, the latest observations
   (deleted sources marked) and history. Scope is shown, never changed

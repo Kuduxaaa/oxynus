@@ -37,7 +37,7 @@ export function historyLink(tagId: number, flowId?: number): { path: string; que
  * Annotations grouped by the kind of object they belong to, order kept.
  */
 export function groupByKind(annotations: Annotation[]): ByKind {
-  const groups: ByKind = { flow: [], target: [], finding: [] }
+  const groups: ByKind = { flow: [], target: [], finding: [], asset: [] }
 
   for (const annotation of annotations) {
     groups[annotation.object_kind]?.push(annotation)

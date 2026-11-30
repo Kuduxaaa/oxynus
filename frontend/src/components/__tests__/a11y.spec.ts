@@ -31,8 +31,8 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-async function violations(component: unknown, props: Record<string, unknown> = {}): Promise<string[]> {
-  const wrapper = mount(component as never, { props, attachTo: document.body })
+async function violations(component: unknown, props: Record<string, unknown> = {}, stubs: string[] = []): Promise<string[]> {
+  const wrapper = mount(component as never, { props, attachTo: document.body, global: { stubs: Object.fromEntries(stubs.map((name) => [name, true])) } })
 
   mounted.push(wrapper)
   await wrapper.vm.$nextTick()
@@ -97,7 +97,7 @@ describe('accessibility (axe)', () => {
       bookmarked: false, tag_ids: [], has_note: false, note: null, observations: [], observations_next: null, relations: [], history: [],
     } as AssetDetail
 
-    expect(await violations(PAssetInspector, { asset })).toEqual([])
+    expect(await violations(PAssetInspector, { asset }, ['PObjectAnnotations'])).toEqual([])
   })
 
   it('a segmented control is a named radio group', async () => {
