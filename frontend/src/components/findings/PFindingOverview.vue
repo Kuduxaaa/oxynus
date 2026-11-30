@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Overview of a finding: triage (severity and status, saved on change),
+ * Overview of a finding: triage (severity, status and assignee, saved on
+ * change),
  * research annotations (bookmark, tags and an autosaved note), the
  * description (editable in place), where it was found and what detected it.
  */
@@ -11,7 +12,10 @@ import PSelect from '@/components/atoms/PSelect.vue'
 import PEditableProse from '@/components/molecules/PEditableProse.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import PObjectNotes from '@/components/notes/PObjectNotes.vue'
+import PFindingAssignee from './PFindingAssignee.vue'
 import PFindingCvss from './PFindingCvss.vue'
+import { useFindingsStore } from '@/stores/findings'
+import { assigneeNames } from '@/utils/findingAssignees'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 import { SEVERITY_OPTIONS, STATUS_OPTIONS } from '@/utils/findingView'
@@ -23,6 +27,8 @@ interface Props {
 }
 
 defineProps<Props>()
+
+const findings = useFindingsStore()
 </script>
 
 <template>
@@ -36,6 +42,16 @@ defineProps<Props>()
       <label>
         <span>Status</span>
         <PSelect :model-value="finding.status" :options="STATUS_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="state.setStatus" />
+      </label>
+
+      <label class="p-finding-overview__assignee">
+        <span>Assignee</span>
+        <PFindingAssignee
+          :value="finding.assignee"
+          :names="assigneeNames(findings.items)"
+          :disabled="state.busy.value"
+          @save="(name) => state.patch({ assignee: name }, name ? `Assigned to ${name}` : 'Unassigned')"
+        />
       </label>
     </section>
 
@@ -117,6 +133,10 @@ defineProps<Props>()
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.p-finding-overview__assignee {
+  grid-column: 1 / -1;
 }
 
 .p-finding-overview__triage label {

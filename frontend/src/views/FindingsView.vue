@@ -26,6 +26,7 @@ import { useVaultsStore } from '@/stores/vaults'
 import type { Finding, FindingStatus, Severity } from '@/types'
 import { clicked, emptySelection, visibleOnly, type SelectionState } from '@/utils/findingSelection'
 import { searchFindings } from '@/utils/findingView'
+import { ALL, assigneeCounts, assigneeNames, assigneeOptions, matchesAssignee } from '@/utils/findingAssignees'
 import { titledItem } from '@/utils/agent/contextParts'
 
 const SEV_OPTIONS = ['all', 'critical', 'high', 'medium', 'low', 'info'] as const
@@ -41,10 +42,10 @@ const picked = ref<SelectionState>(emptySelection())
 const bulkBusy = ref<boolean>(false)
 
 /**
- * Apply one status or severity to every selected finding that is still
+ * Apply one status, severity or assignee to every selected finding that is still
  * shown, in one request.
  */
-async function bulk(change: { status?: FindingStatus; severity?: Severity }): Promise<void> {
+async function bulk(change: { status?: FindingStatus; severity?: Severity; assignee?: string | null }): Promise<void> {
   const ids = [...visibleOnly(picked.value, filtered.value.map((item) => item.id)).ids]
 
   if (!ids.length) {
@@ -68,11 +69,17 @@ async function bulk(change: { status?: FindingStatus; severity?: Severity }): Pr
 const sev = ref<string>('all')
 const status = ref<string>('all')
 const query = ref<string>('')
+const assignee = ref<string>(ALL)
+
+const names = computed<string[]>(() => assigneeNames(findings.items))
+const assigneeKeys = computed<string[]>(() => assigneeOptions(findings.items))
+const assigneeTally = computed(() => assigneeCounts(findings.items, assigneeKeys.value))
 
 const filtered = computed<Finding[]>(() =>
   searchFindings(findings.items, query.value).filter((finding) =>
     (sev.value === 'all' || finding.severity.toLowerCase() === sev.value)
-    && (status.value === 'all' || finding.status.toLowerCase() === status.value)),
+    && (status.value === 'all' || finding.status.toLowerCase() === status.value)
+    && matchesAssignee(finding, assignee.value)),
 )
 
 function countBy(field: 'severity' | 'status', keys: readonly string[]): Record<string, number> {
@@ -93,7 +100,7 @@ useContextPart('findings', () => {
   return {
     open:    inspected ? [{ kind: 'finding', id: inspected.id }] : [],
     visible: { items: filtered.value.slice(0, 50).map((item) => titledItem('finding', item.id, item.title, { severity: item.severity, status: item.status })), total: filtered.value.length },
-    filters: { severity: sev.value === 'all' ? null : sev.value, status: status.value === 'all' ? null : status.value, search: query.value.trim() || null },
+    filters: { severity: sev.value === 'all' ? null : sev.value, status: status.value === 'all' ? null : status.value, search: query.value.trim() || null, assignee: assignee.value === ALL ? null : assignee.value },
     state:   inspected ? { severity: inspected.severity, status: inspected.status } : {},
   }
 })
@@ -130,6 +137,12 @@ function exportJson(): void {
     </PFilterGroup>
 
     <PFilterGroup v-model="status" label="Status" :options="STATUS_OPTIONS" :counts="statusCounts" />
+
+    <PFilterGroup v-if="names.length" v-model="assignee" label="Assignee" :options="assigneeKeys" :counts="assigneeTally">
+      <template #option="{ value }">
+        <span>{{ value === 'all' ? 'All' : value === 'unassigned' ? 'Unassigned' : value }}</span>
+      </template>
+    </PFilterGroup>
   </PSecondaryNav>
 
   <PMainPanel>
@@ -173,11 +186,11 @@ function exportJson(): void {
         <PEmptyTorii
           v-else-if="!filtered.length"
           title="Nothing matches"
-          hint="Clear the search or widen the severity and status filters."
+          hint="Clear the search or widen the severity, status and assignee filters."
         />
 
         <div v-else class="p-findings__card">
-          <PFindingsBulkBar v-if="picked.ids.size" :count="picked.ids.size" :busy="bulkBusy" @status="(value) => bulk({ status: value })" @severity="(value) => bulk({ severity: value })" @clear="picked = emptySelection()" />
+          <PFindingsBulkBar v-if="picked.ids.size" :count="picked.ids.size" :busy="bulkBusy" :names="names" @assign="(name) => bulk({ assignee: name })" @status="(value) => bulk({ status: value })" @severity="(value) => bulk({ severity: value })" @clear="picked = emptySelection()" />
           <PFindingsTable
             :findings="filtered"
             :active-id="findings.inspectedId"

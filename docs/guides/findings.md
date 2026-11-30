@@ -34,6 +34,7 @@ findings are created, triaged and connected to the rest of the research.
 | `remediation` | Specific, testable steps to fix it |
 | `cvss_vector`, `cvss_score`, `cvss_version`, `cvss_source` | Severity scoring, see below |
 | `severity_rationale` | Why this severity: the evidence and impact it rests on |
+| `assignee` | Who works on it: a name, up to 80 characters |
 | `cwe_id`, `cve_id` | Classification |
 | `evidence` | Signature matches, for engine-produced findings |
 | `bounty_amount` | The reward, once known |
@@ -76,6 +77,16 @@ Overview tab under **Why this severity**.
 Retesting a finding starts a new scan of its target from the row menu or
 the inspector (**Re-test**); if the issue is back after it was resolved,
 set it to `reopened`. Remediation steps are kept in the Fix tab.
+
+## Assignment
+
+A finding can be assigned to a name: in the Overview tab, for the
+selected findings in the bulk bar (**Unassign** clears them), or by an
+agent (`finding_update`, `finding_batch_update` with `assignee`; an
+empty name unassigns). Names in use are offered as suggestions. The
+Findings sidebar filters by assignee once any finding is assigned, and
+`GET /findings?assignee=` (or `finding_list`) lists one name without
+case, `-` the unassigned ones. Every change is in the history.
 
 ## Triage
 

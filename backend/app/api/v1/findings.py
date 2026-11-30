@@ -23,9 +23,11 @@ async def list_findings(
     state:     List[FindingStatus] = Query(default_factory=list, alias='status'),
     target_id: Optional[int] = None,
     search:    Optional[str] = Query(default=None, max_length=255),
+    assignee:  Optional[str] = Query(default=None, max_length=80),
 ) -> List[FindingRead]:
     """
-    List findings, most severe first.
+    List findings, most severe first; `assignee=-` lists the unassigned
+    ones.
     """
 
     criteria = FindingFilter(
@@ -33,6 +35,7 @@ async def list_findings(
         statuses   = state,
         target_id  = target_id,
         search     = search,
+        assignee   = assignee,
     )
 
     return await findings.list(vault_id, criteria)

@@ -18,6 +18,8 @@ CvssVector = Annotated[str, StringConstraints(min_length=1, max_length=200, stri
 
 CvssScore = Annotated[str, StringConstraints(max_length=10)]
 
+Assignee = Annotated[str, StringConstraints(max_length=80, strip_whitespace=True)]
+
 
 class FindingCreate(Schema):
     """
@@ -54,16 +56,19 @@ class FindingUpdate(Schema):
     cvss_vector:   Optional[CvssVector] = None
     cvss_score:    Optional[CvssScore] = None
     severity_rationale: Optional[LongText] = None
+    assignee:      Optional[Assignee] = None
 
 
 class FindingBatch(Schema):
     """
-    One status or severity for many findings of a vault.
+    One status, severity or assignee for many findings of a vault. An
+    empty or null `assignee`, when sent, unassigns them.
     """
 
     ids:      List[int] = Field(min_length=1, max_length=500)
     status:   Optional[FindingStatus] = None
     severity: Optional[Severity] = None
+    assignee: Optional[Assignee] = None
 
 
 class FindingBatchResult(ReadSchema):
@@ -94,6 +99,7 @@ class FindingRead(ReadSchema):
     cvss_version:       Optional[Literal['3.1', '4.0']] = None
     cvss_source:        Optional[Literal['computed', 'provided']] = None
     severity_rationale: Optional[str] = None
+    assignee:           Optional[str] = None
     cwe_id:             Optional[str] = None
     cve_id:             Optional[str] = None
     bounty_amount:      Optional[int] = None
@@ -110,7 +116,7 @@ class FindingEventRead(ReadSchema):
 
     id:         int
     finding_id: int
-    field:      Literal['status', 'severity', 'cvss', 'rationale']
+    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee']
     before:     Optional[str] = None
     after:      Optional[str] = None
     actor:      str

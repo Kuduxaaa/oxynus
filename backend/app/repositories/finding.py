@@ -21,6 +21,9 @@ SEVERITY_RANK = case(
 )
 
 
+UNASSIGNED = '-'
+
+
 @dataclass
 class FindingFilter:
     """
@@ -31,12 +34,15 @@ class FindingFilter:
         statuses: Keep only these statuses (empty means all).
         target_id: Restrict to one target.
         search: Case-insensitive substring of title or affected URL.
+        assignee: Only findings assigned to this name (case-insensitive);
+            `-` keeps the unassigned ones.
     """
 
     severities: Sequence[Severity] = field(default_factory=list)
     statuses:   Sequence[FindingStatus] = field(default_factory=list)
     target_id:  Optional[int] = None
     search:     Optional[str] = None
+    assignee:   Optional[str] = None
 
 
 class FindingRepository(BaseRepository[Finding]):
@@ -74,6 +80,12 @@ class FindingRepository(BaseRepository[Finding]):
 
         if criteria.target_id is not None:
             query = query.where(Finding.target_id == criteria.target_id)
+
+        if criteria.assignee == UNASSIGNED:
+            query = query.where(Finding.assignee.is_(None))
+
+        elif criteria.assignee:
+            query = query.where(func.lower(Finding.assignee) == criteria.assignee.strip().lower())
 
         if criteria.search:
             pattern = f'%{criteria.search.lower()}%'

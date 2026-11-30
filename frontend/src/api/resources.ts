@@ -172,7 +172,7 @@ export const findingsApi = {
     http.patch<Finding>(`/vaults/${vaultId}/findings/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/findings/${id}`),
   history: (vaultId: number, id: number) => http.get<FindingChange[]>(`/vaults/${vaultId}/findings/${id}/history`),
-  batch: (vaultId: number, input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity'] }) =>
+  batch: (vaultId: number, input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity']; assignee?: string }) =>
     http.post<{ updated: number }>(`/vaults/${vaultId}/findings/batch`, input),
 }
 

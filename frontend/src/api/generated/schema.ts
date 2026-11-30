@@ -1002,6 +1002,7 @@ export interface FindingBatch {
   ids: number[]
   status?: FindingStatus | null
   severity?: Severity | null
+  assignee?: string | null
 }
 
 export interface FindingBatchResult {
@@ -1027,7 +1028,7 @@ export interface FindingCreate {
 export interface FindingEventRead {
   id: number
   finding_id: number
-  field: 'status' | 'severity' | 'cvss' | 'rationale'
+  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee'
   before?: string | null
   after?: string | null
   actor: string
@@ -1063,6 +1064,7 @@ export interface FindingRead {
   cvss_version?: '3.1' | '4.0' | null
   cvss_source?: 'computed' | 'provided' | null
   severity_rationale?: string | null
+  assignee?: string | null
   cwe_id?: string | null
   cve_id?: string | null
   bounty_amount?: number | null
@@ -1084,6 +1086,7 @@ export interface FindingUpdate {
   cvss_vector?: string | null
   cvss_score?: string | null
   severity_rationale?: string | null
+  assignee?: string | null
 }
 
 export interface FipsRead {

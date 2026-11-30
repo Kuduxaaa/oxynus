@@ -131,6 +131,7 @@ export interface Finding {
   cvss_version?: '3.1' | '4.0' | null
   cvss_source?: 'computed' | 'provided' | null
   severity_rationale?: string | null
+  assignee?: string | null
   cwe_id: string | null
   cve_id: string | null
   bounty_amount: number | null
@@ -160,6 +161,7 @@ export interface FindingPatch {
   cvss_vector?: string | null
   cvss_score?: string | null
   severity_rationale?: string | null
+  assignee?: string | null
 }
 
 export interface ScanConfig {
@@ -407,7 +409,7 @@ export interface RealtimeMessage<T = unknown> {
 export interface FindingChange {
   id:         number
   finding_id: number
-  field:      'status' | 'severity' | 'cvss' | 'rationale'
+  field:      'status' | 'severity' | 'cvss' | 'rationale' | 'assignee'
   before:     string | null
   after:      string | null
   actor:      string

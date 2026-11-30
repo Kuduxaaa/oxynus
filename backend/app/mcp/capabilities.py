@@ -645,7 +645,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'phantom://vault/{vault_id}/findings',
         ),
         gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history'),
-        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py'),
+        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py', 'test_finding_assignment.py'),
         notes  = (('mcp', 'evidence and PoC redacted'), ('gui', 'CVSS row with a v3.1 metric picker; Ctrl/Shift selection for bulk status and severity')),
     ),
     Capability(

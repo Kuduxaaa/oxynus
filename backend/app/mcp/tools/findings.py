@@ -36,6 +36,7 @@ def register(toolkit: Toolkit) -> None:
         status:    Annotated[Optional[List[FindingStatus]], Field(description='Only these triage states.')] = None,
         target_id: Annotated[Optional[int], Field(description='Only findings of this target.')] = None,
         search:    Annotated[Optional[str], Field(description='Title or URL substring.', max_length=255)] = None,
+        assignee:  Annotated[Optional[str], Field(description='Only findings assigned to this name; "-" for unassigned ones.', max_length=80)] = None,
     ) -> List[Dict[str, Any]]:
         """
         List the findings of a vault, most severe first.
@@ -52,6 +53,7 @@ def register(toolkit: Toolkit) -> None:
             statuses   = status or [],
             target_id  = target_id,
             search     = search,
+            assignee   = assignee,
         )
 
         disclosure = await toolkit.disclosure()
@@ -138,6 +140,7 @@ def register(toolkit: Toolkit) -> None:
         cvss_vector:   Annotated[Optional[str], Field(description='CVSS base vector; a v3.1 score is computed, a v4.0 one needs cvss_score.')] = None,
         cvss_score:    Annotated[Optional[str], Field(description='CVSS score for a v4.0 vector.')] = None,
         severity_rationale: Annotated[Optional[str], Field(description='Why this severity: the evidence and impact it rests on.', max_length=100_000)] = None,
+        assignee:      Annotated[Optional[str], Field(description='Who works on it (a name); an empty string unassigns.', max_length=80)] = None,
     ) -> Dict[str, Any]:
         """
         Triage or edit a finding; omitted arguments keep their value.
@@ -161,6 +164,7 @@ def register(toolkit: Toolkit) -> None:
                 'cvss_vector':   cvss_vector,
                 'cvss_score':    cvss_score,
                 'severity_rationale': severity_rationale,
+                'assignee':      assignee,
             }.items()
             if value is not None
         }
@@ -190,16 +194,22 @@ def register(toolkit: Toolkit) -> None:
         ids:      Annotated[List[int], Field(min_length=1, max_length=500, description='Finding ids of this vault.')],
         status:   Annotated[Optional[FindingStatus], Field(description='Status for all of them.')] = None,
         severity: Annotated[Optional[Severity], Field(description='Severity for all of them.')] = None,
+        assignee: Annotated[Optional[str], Field(description='Assign all of them to this name; an empty string unassigns.', max_length=80)] = None,
     ) -> Dict[str, Any]:
         """
-        Set one status or severity on many findings at once (bulk triage).
+        Set one status, severity or assignee on many findings at once (bulk triage).
 
         Returns:
             {updated}.
         """
 
+        fields = {'ids': ids, 'status': status, 'severity': severity}
+
+        if assignee is not None:
+            fields['assignee'] = assignee
+
         async with toolkit.services() as services:
-            return {'updated': await services.findings.batch(vault_id, FindingBatch(ids=ids, status=status, severity=severity))}
+            return {'updated': await services.findings.batch(vault_id, FindingBatch(**fields))}
 
     @toolkit.tool('finding_delete', requires=(Resource.FINDINGS, Action.DELETE), destructive=True)
     async def finding_delete(vault_id: VaultId, finding_id: FindingId) -> Dict[str, Any]:

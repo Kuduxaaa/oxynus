@@ -24,6 +24,7 @@ export interface FindingPatch {
   cvss_vector?:   string | null
   cvss_score?:    string | null
   severity_rationale?: string | null
+  assignee?:      string | null
 }
 
 export interface FindingInput {
@@ -125,6 +126,7 @@ export const useFindingsStore = defineStore('findings', () => {
         cvss_vector:   patch.cvss_vector,
         cvss_score:    patch.cvss_score,
         severity_rationale: patch.severity_rationale,
+        assignee:      patch.assignee === null ? '' : patch.assignee,
       }),
     )
 
@@ -139,12 +141,13 @@ export const useFindingsStore = defineStore('findings', () => {
    * Set one status or severity on many findings in one request, then
    * reload the list; resolves to how many were updated.
    */
-  async function batch(ids: number[], patch: Pick<FindingPatch, 'status' | 'severity'>): Promise<number> {
+  async function batch(ids: number[], patch: Pick<FindingPatch, 'status' | 'severity' | 'assignee'>): Promise<number> {
     const vaultId = requireVault()
     const result = await findingsApi.batch(vaultId, {
       ids,
       status:   patch.status ? toFindingStatus(patch.status) : undefined,
       severity: patch.severity ? lower<ApiSeverity>(patch.severity) : undefined,
+      ...(patch.assignee !== undefined ? { assignee: patch.assignee ?? '' } : {}),
     })
 
     if (vaultId === vaults.activeId) {

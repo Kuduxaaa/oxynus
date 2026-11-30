@@ -46,7 +46,7 @@ def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
     return {'cvss_vector': vector, 'cvss_version': version, 'cvss_source': source, 'cvss_score': f'{value:.1f}'}
 
 
-TRACKED = (('status', 'status'), ('severity', 'severity'), ('cvss', 'cvss_vector'), ('rationale', 'severity_rationale'))
+TRACKED = (('status', 'status'), ('severity', 'severity'), ('cvss', 'cvss_vector'), ('rationale', 'severity_rationale'), ('assignee', 'assignee'))
 
 
 def shown(value: Any) -> Optional[str]:
@@ -201,6 +201,9 @@ class FindingService(BaseService):
         if changes.get('status') == FindingStatus.REPORTED and finding.reported_at is None:
             changes['reported_at'] = datetime.now(timezone.utc)
 
+        if 'assignee' in changes:
+            changes['assignee'] = changes['assignee'] or None
+
         self.session.add_all(history_rows(finding, changes))
         await self.findings.update(finding, changes)
         await self.commit()
@@ -223,15 +226,17 @@ class FindingService(BaseService):
 
     async def batch(self, vault_id: int, payload: FindingBatch) -> int:
         """
-        Set one status or severity on many findings of a vault.
+        Set one status, severity or assignee on many findings of a vault.
 
         Raises:
-            InvalidValueError: Neither status nor severity given.
+            InvalidValueError: Nothing to set.
             NotFoundError: An id is not a finding of this vault.
         """
 
-        if payload.status is None and payload.severity is None:
-            raise InvalidValueError('Give a status or a severity', details={'field': 'status'})
+        assigning = 'assignee' in payload.model_fields_set
+
+        if payload.status is None and payload.severity is None and not assigning:
+            raise InvalidValueError('Give a status, a severity or an assignee', details={'field': 'status'})
 
         rows = [await self.get(vault_id, finding_id) for finding_id in dict.fromkeys(payload.ids)]
         now = datetime.now(timezone.utc)
@@ -247,6 +252,9 @@ class FindingService(BaseService):
 
             if payload.severity is not None:
                 changes['severity'] = payload.severity
+
+            if assigning:
+                changes['assignee'] = payload.assignee or None
 
             self.session.add_all(history_rows(finding, changes))
             await self.findings.update(finding, changes)

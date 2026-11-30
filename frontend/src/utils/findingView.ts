@@ -131,6 +131,7 @@ const FIELD_LABEL: Record<FindingChange['field'], string> = {
   severity:  'Severity',
   cvss:      'CVSS',
   rationale: 'Severity rationale',
+  assignee:  'Assignee',
 }
 
 /**
