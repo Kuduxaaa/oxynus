@@ -36,6 +36,7 @@ class FindingCreate(Schema):
     cvss_vector:        Optional[CvssVector] = None
     cwe_id:             Optional[ShortCode] = None
     cve_id:             Optional[ShortCode] = None
+    severity_rationale: Optional[LongText] = None
 
 
 class FindingUpdate(Schema):
@@ -52,6 +53,7 @@ class FindingUpdate(Schema):
     bounty_amount: Optional[int] = Field(default=None, ge=0)
     cvss_vector:   Optional[CvssVector] = None
     cvss_score:    Optional[CvssScore] = None
+    severity_rationale: Optional[LongText] = None
 
 
 class FindingBatch(Schema):
@@ -91,9 +93,25 @@ class FindingRead(ReadSchema):
     cvss_vector:        Optional[str] = None
     cvss_version:       Optional[Literal['3.1', '4.0']] = None
     cvss_source:        Optional[Literal['computed', 'provided']] = None
+    severity_rationale: Optional[str] = None
     cwe_id:             Optional[str] = None
     cve_id:             Optional[str] = None
     bounty_amount:      Optional[int] = None
     reported_at:        Optional[UTCDateTime] = None
     created_at:         Optional[UTCDateTime] = None
     updated_at:         Optional[UTCDateTime] = None
+
+
+class FindingEventRead(ReadSchema):
+    """
+    One change of a finding: which field, the values before and after
+    (a rationale is cut to 500 characters here), who made it and when.
+    """
+
+    id:         int
+    finding_id: int
+    field:      Literal['status', 'severity', 'cvss', 'rationale']
+    before:     Optional[str] = None
+    after:      Optional[str] = None
+    actor:      str
+    created_at: Optional[UTCDateTime] = None

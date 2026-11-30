@@ -82,6 +82,7 @@ class Finding(BaseModel):
     
     evidence = Column(JSON, default=lambda: {})
     remediation = Column(Text, nullable=True)
+    severity_rationale = Column(Text, nullable=True)
     
     affected_url = Column(Text, nullable=True)
     affected_parameter = Column(String(255), nullable=True)

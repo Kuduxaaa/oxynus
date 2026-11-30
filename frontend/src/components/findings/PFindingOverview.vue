@@ -39,6 +39,17 @@ defineProps<Props>()
       </label>
     </section>
 
+    <section>
+      <h3>Why this severity</h3>
+      <PEditableProse
+        :value="finding.severity_rationale"
+        empty="No rationale recorded."
+        placeholder="The evidence and impact the severity rests on: who is affected, what an attacker gains, what limits it."
+        label="Severity rationale"
+        :save="(value) => state.patch({ severity_rationale: value }, 'Rationale saved')"
+      />
+    </section>
+
     <PFindingCvss
       :finding="finding"
       :busy="state.busy.value"

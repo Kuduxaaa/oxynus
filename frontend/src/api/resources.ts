@@ -49,7 +49,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, FindingPatch, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, FindingChange, FindingPatch, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -171,6 +171,7 @@ export const findingsApi = {
   update: (vaultId: number, id: number, input: FindingPatch) =>
     http.patch<Finding>(`/vaults/${vaultId}/findings/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/findings/${id}`),
+  history: (vaultId: number, id: number) => http.get<FindingChange[]>(`/vaults/${vaultId}/findings/${id}/history`),
   batch: (vaultId: number, input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity'] }) =>
     http.post<{ updated: number }>(`/vaults/${vaultId}/findings/batch`, input),
 }

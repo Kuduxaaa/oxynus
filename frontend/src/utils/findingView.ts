@@ -3,6 +3,7 @@
  * triage options, references, the timeline and evidence text.
  */
 
+import type { FindingChange } from '@/api/types'
 import type { EvidenceMatch, Finding, FindingStatus, Severity } from '@/types'
 
 export const SEVERITY_ORDER: Record<Severity, number> = {
@@ -123,6 +124,25 @@ export function findingTimeline(finding: Finding): FindingEvent[] {
   }
 
   return events.sort((a, b) => b.at.getTime() - a.at.getTime())
+}
+
+const FIELD_LABEL: Record<FindingChange['field'], string> = {
+  status:    'Status',
+  severity:  'Severity',
+  cvss:      'CVSS',
+  rationale: 'Severity rationale',
+}
+
+/**
+ * A timeline entry for one recorded change.
+ */
+export function changeEvent(change: FindingChange): FindingEvent {
+  const label = FIELD_LABEL[change.field]
+  const text = change.field === 'rationale'
+    ? `${label} ${change.before ? 'changed' : 'written'}`
+    : `${label}: ${(change.before ?? '—').replace(/_/g, ' ')} → ${(change.after ?? '—').replace(/_/g, ' ')}`
+
+  return { at: change.created_at ? new Date(change.created_at) : new Date(0), who: change.actor, text }
 }
 
 export function matchTitle(match: EvidenceMatch, index: number): string {

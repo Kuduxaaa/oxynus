@@ -1,11 +1,17 @@
 <script setup lang="ts">
 /**
- * What happened to a finding, from the timestamps the backend records.
+ * What happened to a finding: when it was recorded, reported and last
+ * updated, and every change of status, severity, CVSS and severity
+ * rationale with who made it and the values before and after, newest
+ * first (`GET /findings/{id}/history`).
  */
 
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { findingsApi } from '@/api/resources'
+import type { FindingChange } from '@/api/types'
+import { useVaultsStore } from '@/stores/vaults'
 import type { Finding } from '@/types'
-import { findingTimeline } from '@/utils/findingView'
+import { changeEvent, findingTimeline } from '@/utils/findingView'
 import { fmtRel } from '@/utils/time'
 
 interface Props {
@@ -14,8 +20,16 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const events = computed(() => findingTimeline(props.finding))
+const vaults = useVaultsStore()
+const changes = ref<FindingChange[]>([])
+
+watch(() => [props.finding.id, props.finding.updated_at?.getTime()], async () => {
+  changes.value = vaults.activeId === null ? [] : await findingsApi.history(vaults.activeId, props.finding.id).catch(() => [])
+}, { immediate: true })
+
+const events = computed(() => [...findingTimeline(props.finding), ...changes.value.map(changeEvent)].sort((a, b) => b.at.getTime() - a.at.getTime()))
 </script>
+
 
 <template>
   <ol class="p-finding-timeline">

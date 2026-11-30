@@ -77,3 +77,14 @@ describe('matchBody', () => {
       .toBe("POST https://a.test/?q=1\nHTTP 500\n\npayload: '\nq: '")
   })
 })
+
+describe('finding change events', () => {
+  it('describes status, severity and rationale changes for the timeline', async () => {
+    const { changeEvent } = await import('../findingView')
+    const base = { id: 1, finding_id: 1, actor: 'agent', created_at: '2026-12-01T10:00:00Z' }
+
+    expect(changeEvent({ ...base, field: 'status', before: 'false_positive', after: 'reopened' })).toEqual({ at: new Date('2026-12-01T10:00:00Z'), who: 'agent', text: 'Status: false positive → reopened' })
+    expect(changeEvent({ ...base, field: 'rationale', before: null, after: 'Because' }).text).toBe('Severity rationale written')
+    expect(changeEvent({ ...base, field: 'cvss', before: null, after: '9.8 CVSS:3.1/…' }).text).toBe('CVSS: — → 9.8 CVSS:3.1/…')
+  })
+})

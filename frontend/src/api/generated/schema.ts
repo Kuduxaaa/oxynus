@@ -1021,6 +1021,17 @@ export interface FindingCreate {
   cvss_vector?: string | null
   cwe_id?: string | null
   cve_id?: string | null
+  severity_rationale?: string | null
+}
+
+export interface FindingEventRead {
+  id: number
+  finding_id: number
+  field: 'status' | 'severity' | 'cvss' | 'rationale'
+  before?: string | null
+  after?: string | null
+  actor: string
+  created_at?: string | null
 }
 
 export interface FindingLive {
@@ -1051,6 +1062,7 @@ export interface FindingRead {
   cvss_vector?: string | null
   cvss_version?: '3.1' | '4.0' | null
   cvss_source?: 'computed' | 'provided' | null
+  severity_rationale?: string | null
   cwe_id?: string | null
   cve_id?: string | null
   bounty_amount?: number | null
@@ -1071,6 +1083,7 @@ export interface FindingUpdate {
   bounty_amount?: number | null
   cvss_vector?: string | null
   cvss_score?: string | null
+  severity_rationale?: string | null
 }
 
 export interface FipsRead {

@@ -33,6 +33,7 @@ findings are created, triaged and connected to the rest of the research.
 | `poc` | Proof of concept: the steps or request that reproduce it |
 | `remediation` | Specific, testable steps to fix it |
 | `cvss_vector`, `cvss_score`, `cvss_version`, `cvss_source` | Severity scoring, see below |
+| `severity_rationale` | Why this severity: the evidence and impact it rests on |
 | `cwe_id`, `cve_id` | Classification |
 | `evidence` | Signature matches, for engine-produced findings |
 | `bounty_amount` | The reward, once known |
@@ -61,6 +62,20 @@ REST, send `cvss_vector` (and `cvss_score` for v4.0) in a create or
 `PATCH`; `cvss_vector: null` removes the vector and score. A
 `cvss_score` without a vector is still accepted as a plain note, with no
 version.
+
+## History
+
+Every change of a finding's status, severity, CVSS or severity rationale
+is kept with the values before and after and who made it (user or agent;
+bulk triage too), in the Timeline tab with the recorded, reported and
+last-updated times, newest first (`GET /findings/{id}/history`, MCP
+`finding_history`). A change to the same value adds nothing; the
+history is deleted with the finding. The rationale is written in the
+Overview tab under **Why this severity**.
+
+Retesting a finding starts a new scan of its target from the row menu or
+the inspector (**Re-test**); if the issue is back after it was resolved,
+set it to `reopened`. Remediation steps are kept in the Fix tab.
 
 ## Triage
 

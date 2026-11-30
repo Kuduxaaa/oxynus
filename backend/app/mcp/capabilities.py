@@ -638,13 +638,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'PATCH /vaults/{vault_id}/findings/{finding_id}',
             'DELETE /vaults/{vault_id}/findings/{finding_id}',
             'POST /vaults/{vault_id}/findings/batch',
+            'GET /vaults/{vault_id}/findings/{finding_id}/history',
         ),
         mcp    = (
-            'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_delete',
+            'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_delete',
             'phantom://vault/{vault_id}/findings',
         ),
-        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch'),
-        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py'),
+        gui    = ('findingsApi.list', 'findingsApi.create', 'findingsApi.update', 'findingsApi.remove', 'findingsApi.batch', 'findingsApi.history'),
+        tests  = ('test_api.py', 'test_mcp.py', 'test_mcp_redaction.py', 'test_finding_scoring.py', 'test_cvss.py', 'test_finding_history.py'),
         notes  = (('mcp', 'evidence and PoC redacted'), ('gui', 'CVSS row with a v3.1 metric picker; Ctrl/Shift selection for bulk status and severity')),
     ),
     Capability(

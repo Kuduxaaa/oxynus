@@ -34,6 +34,7 @@ from app.models.engagement import AuthorizationDecision, EngagementUsage
 from app.models.scope_entry import ScopeEntryRecord
 from app.models.request_collection import RequestCollection, RequestCollectionItem
 from app.models.session_profile import SessionProfile
+from app.models.finding_event import FindingEvent
 
 __all__ = [
     'BaseModel',
@@ -127,4 +128,5 @@ __all__ = [
     'RequestCollection',
     'RequestCollectionItem',
     'SessionProfile',
+    'FindingEvent',
 ]

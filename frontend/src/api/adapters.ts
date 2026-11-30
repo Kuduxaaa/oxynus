@@ -110,6 +110,7 @@ export function toFinding(dto: ApiFinding): Finding {
     cvss_vector:        dto.cvss_vector ?? null,
     cvss_version:       dto.cvss_version ?? null,
     cvss_source:        dto.cvss_source ?? null,
+    severity_rationale: dto.severity_rationale ?? null,
     cve_id:             dto.cve_id,
     cwe_id:             dto.cwe_id,
     affected_url:       dto.affected_url ?? '',

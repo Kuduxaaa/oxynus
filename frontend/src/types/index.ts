@@ -118,6 +118,7 @@ export interface Finding {
   cvss_vector: string | null
   cvss_version: '3.1' | '4.0' | null
   cvss_source: 'computed' | 'provided' | null
+  severity_rationale: string | null
   cve_id?: string | null
   cwe_id?: string | null
   affected_url: string

@@ -137,6 +137,7 @@ def register(toolkit: Toolkit) -> None:
         bounty_amount: Annotated[Optional[int], Field(description='Awarded bounty.', ge=0)] = None,
         cvss_vector:   Annotated[Optional[str], Field(description='CVSS base vector; a v3.1 score is computed, a v4.0 one needs cvss_score.')] = None,
         cvss_score:    Annotated[Optional[str], Field(description='CVSS score for a v4.0 vector.')] = None,
+        severity_rationale: Annotated[Optional[str], Field(description='Why this severity: the evidence and impact it rests on.', max_length=100_000)] = None,
     ) -> Dict[str, Any]:
         """
         Triage or edit a finding; omitted arguments keep their value.
@@ -159,6 +160,7 @@ def register(toolkit: Toolkit) -> None:
                 'bounty_amount': bounty_amount,
                 'cvss_vector':   cvss_vector,
                 'cvss_score':    cvss_score,
+                'severity_rationale': severity_rationale,
             }.items()
             if value is not None
         }
@@ -167,6 +169,20 @@ def register(toolkit: Toolkit) -> None:
 
         async with toolkit.services() as services:
             return disclosure.finding(await services.findings.update(vault_id, finding_id, FindingUpdate.model_validate(changes)))
+
+    @toolkit.tool('finding_history', requires=(Resource.FINDINGS, Action.READ), read_only=True)
+    async def finding_history(vault_id: VaultId, finding_id: FindingId) -> Dict[str, Any]:
+        """
+        A finding's changes of status, severity, CVSS and severity rationale, with who made them, oldest first.
+
+        Returns:
+            {events: [{field, before, after, actor, created_at}]}.
+        """
+
+        async with toolkit.services() as services:
+            rows = await services.findings.history(vault_id, finding_id)
+
+        return {'events': [row.model_dump(mode='json') for row in rows]}
 
     @toolkit.tool('finding_batch_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_batch_update(

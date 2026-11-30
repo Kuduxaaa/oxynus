@@ -5,11 +5,14 @@ Finding use cases: manual recording, triage and engine-produced findings.
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from sqlalchemy import select
+
+from app.core.agents.context import in_agent_call
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.findings.cvss import VectorError, score_vector
-from app.models import AnnotationKind, Finding, FindingStatus, Severity
+from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
-from app.schemas.finding import FindingBatch, FindingCreate, FindingRead, FindingUpdate
+from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate
 from app.services.base import BaseService
 from app.services.target_service import TargetService
 
@@ -41,6 +44,48 @@ def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
         raise InvalidValueError(str(error), details={'field': 'cvss_vector'}) from error
 
     return {'cvss_vector': vector, 'cvss_version': version, 'cvss_source': source, 'cvss_score': f'{value:.1f}'}
+
+
+TRACKED = (('status', 'status'), ('severity', 'severity'), ('cvss', 'cvss_vector'), ('rationale', 'severity_rationale'))
+
+
+def shown(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+
+    return str(getattr(value, 'value', value))[:500]
+
+
+def cvss_text(vector: Optional[str], score: Optional[str]) -> Optional[str]:
+    if vector is None and score is None:
+        return None
+
+    return f'{score or "?"} {vector or ""}'.strip()
+
+
+def history_rows(finding: Finding, changes: Dict[str, Any]) -> List[FindingEvent]:
+    """
+    The history rows of applying `changes` to `finding`, before it is
+    changed: one per tracked field whose value really changes.
+    """
+
+    actor = 'agent' if in_agent_call() else 'user'
+    rows: List[FindingEvent] = []
+
+    for field, column in TRACKED:
+        if column not in changes and not (field == 'cvss' and 'cvss_score' in changes):
+            continue
+
+        if field == 'cvss':
+            before = cvss_text(finding.cvss_vector, finding.cvss_score)
+            after = cvss_text(changes.get('cvss_vector', finding.cvss_vector), changes.get('cvss_score', finding.cvss_score))
+        else:
+            before, after = shown(getattr(finding, column)), shown(changes[column])
+
+        if before != after:
+            rows.append(FindingEvent(finding_id=finding.id, field=field, before=before, after=after, actor=actor))
+
+    return rows
 
 class FindingService(BaseService):
     """
@@ -156,6 +201,7 @@ class FindingService(BaseService):
         if changes.get('status') == FindingStatus.REPORTED and finding.reported_at is None:
             changes['reported_at'] = datetime.now(timezone.utc)
 
+        self.session.add_all(history_rows(finding, changes))
         await self.findings.update(finding, changes)
         await self.commit()
 
@@ -163,6 +209,17 @@ class FindingService(BaseService):
         await self.announce('finding.updated', result.model_dump(mode='json'), vault_id=vault_id)
 
         return result
+
+    async def history(self, vault_id: int, finding_id: int) -> List[FindingEventRead]:
+        """
+        A finding's changes of status, severity, CVSS and rationale,
+        oldest first.
+        """
+
+        finding = await self.get(vault_id, finding_id)
+        rows = (await self.session.execute(select(FindingEvent).where(FindingEvent.finding_id == finding.id).order_by(FindingEvent.id))).scalars().all()
+
+        return [FindingEventRead.model_validate(row) for row in rows]
 
     async def batch(self, vault_id: int, payload: FindingBatch) -> int:
         """
@@ -191,6 +248,7 @@ class FindingService(BaseService):
             if payload.severity is not None:
                 changes['severity'] = payload.severity
 
+            self.session.add_all(history_rows(finding, changes))
             await self.findings.update(finding, changes)
 
         await self.commit()

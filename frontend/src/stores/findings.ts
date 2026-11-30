@@ -23,6 +23,7 @@ export interface FindingPatch {
   poc?:           string | null
   cvss_vector?:   string | null
   cvss_score?:    string | null
+  severity_rationale?: string | null
 }
 
 export interface FindingInput {
@@ -123,6 +124,7 @@ export const useFindingsStore = defineStore('findings', () => {
         poc:           patch.poc,
         cvss_vector:   patch.cvss_vector,
         cvss_score:    patch.cvss_score,
+        severity_rationale: patch.severity_rationale,
       }),
     )
 

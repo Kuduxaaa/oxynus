@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import Findings
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
-from app.schemas.finding import FindingBatch, FindingBatchResult, FindingCreate, FindingRead, FindingUpdate
+from app.schemas.finding import FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingRead, FindingUpdate
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/findings', tags=['findings'])
@@ -63,6 +63,16 @@ async def get_finding(vault_id: int, finding_id: int, findings: Findings) -> Fin
     """
 
     return findings.serialize(await findings.get(vault_id, finding_id))
+
+
+@router.get('/{finding_id}/history', response_model=List[FindingEventRead])
+async def finding_history(vault_id: int, finding_id: int, findings: Findings) -> List[FindingEventRead]:
+    """
+    The finding's changes of status, severity, CVSS and severity
+    rationale, with who made them, oldest first.
+    """
+
+    return await findings.history(vault_id, finding_id)
 
 
 @router.patch('/{finding_id}', response_model=FindingRead)
