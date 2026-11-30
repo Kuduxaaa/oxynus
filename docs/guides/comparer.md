@@ -100,6 +100,15 @@ the saved title ("Working comparison" for the working one), opens it in
 the Comparer, and reads as missing from another vault or after deletion.
 The sidebar menu copies the reference.
 
+## Findings
+
+**Create finding from this comparison…** in a saved comparison's menu
+opens a new finding for what the comparison shows: the target matching
+the right-hand request's host, its URL, the comparison's title, and a
+description that references the comparison and both requests
+(`[[comparison:id]]`, `[[flow:id]]`). It is unavailable while either side
+is empty or its request was deleted.
+
 ## Interface
 
 Proxy → Comparer (`frontend/src/components/proxy/comparer/`, state in

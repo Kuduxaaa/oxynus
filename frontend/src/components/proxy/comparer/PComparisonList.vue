@@ -19,6 +19,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useComparerStore } from '@/stores/comparer'
 import { useComparisonsStore } from '@/stores/comparisons'
+import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import { sideLabel } from '@/utils/comparerOptions'
 import { onMenuKey } from '@/utils/menuKey'
@@ -29,6 +30,7 @@ const emit = defineEmits<{ pick: [] }>()
 const comparer = useComparerStore()
 const comparisons = useComparisonsStore()
 const ui = useUiStore()
+const targets = useTargetsStore()
 const menu = useObjectMenu()
 
 const renaming = ref<number | null>(null)
@@ -68,12 +70,38 @@ function details(item: Comparison): void {
   panel.value = true
 }
 
+/**
+ * Open a new finding shown by this comparison: the right-hand request's
+ * target, URL and title, with `[[comparison:id]]` and both requests
+ * referenced in the description, so the finding links to what shows it.
+ */
+function createFinding(item: Comparison): void {
+  const right = item.right ?? item.left
+
+  if (!right || !item.left || !item.right) {
+    return
+  }
+
+  const host = right.host.toLowerCase()
+  const target = targets.items.find((entry) => entry.identifier.replace(/^\w+:\/\//, '').split(/[/:]/)[0]?.toLowerCase() === host)
+
+  ui.open('finding', {
+    targetId: target?.id,
+    prefill:  {
+      title:       (item.title ?? `${right.method} ${right.path}`).slice(0, 200),
+      affectedUrl: `${right.scheme}://${right.host}${[80, 443].includes(right.port) ? '' : `:${right.port}`}${right.path}`,
+      description: `Shown by [[comparison:${item.id}]]: [[flow:${item.left.id}]] against [[flow:${item.right.id}]].`,
+    },
+  })
+}
+
 function run(item: Comparison, action: ComparisonAction): void {
   switch (action) {
     case 'open':   pick(item.id); break
     case 'rename': void startRename(item); break
     case 'pin':    pin(item); break
     case 'note':   details(item); break
+    case 'finding': createFinding(item); break
     case 'link':   void menu.copyLink('comparison', item.id); break
     case 'attach': menu.attach('comparison', item.id, item.title ?? `Comparison #${item.id}`); break
     case 'delete': confirming.value = item.id; break
@@ -134,7 +162,7 @@ async function remove(item: Comparison): Promise<void> {
         </div>
       </ContextMenuTrigger>
 
-      <PObjectMenu :items="comparisonMenu(item.pinned)" :label="item.title ?? ''" @pick="(action: ComparisonAction) => run(item, action)" />
+      <PObjectMenu :items="comparisonMenu(item.pinned, Boolean(item.left && item.right && !item.left.missing && !item.right.missing))" :label="item.title ?? ''" @pick="(action: ComparisonAction) => run(item, action)" />
     </ContextMenu>
 
     <PComparisonPanel v-model:open="panel" :edit="editing" />

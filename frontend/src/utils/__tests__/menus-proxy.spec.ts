@@ -41,6 +41,8 @@ describe('workbench menus', () => {
     }
 
     expect(comparisonMenu(true).find((item) => item.id === 'pin')?.label).toBe('Unpin')
+    expect(comparisonMenu(false).find((item) => item.id === 'finding')?.disabled).toBe(false)
+    expect(comparisonMenu(false, false).find((item) => item.id === 'finding')?.disabled).toBe(true)
     expect(viewMenu(false).at(-1)).toMatchObject({ id: 'delete', danger: true, separated: true })
   })
 

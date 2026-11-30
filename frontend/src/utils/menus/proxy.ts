@@ -15,7 +15,7 @@ export type HostAction = 'filter' | 'clear' | 'scope' | 'unscope' | 'exclude' | 
 
 export type TabAction = 'rename' | 'duplicate' | 'link' | 'attach' | 'close' | 'reopen'
 
-export type ComparisonAction = 'open' | 'rename' | 'pin' | 'note' | 'link' | 'attach' | 'delete'
+export type ComparisonAction = 'open' | 'rename' | 'pin' | 'note' | 'finding' | 'link' | 'attach' | 'delete'
 
 export type ViewAction = 'open' | 'rename' | 'pin' | 'delete'
 
@@ -90,7 +90,7 @@ export function tabMenu(): MenuItem<TabAction>[] {
  * A saved comparison: open, rename, pin, its note, reference it, and
  * delete.
  */
-export function comparisonMenu(pinned: boolean): MenuItem<ComparisonAction>[] {
+export function comparisonMenu(pinned: boolean, complete = true): MenuItem<ComparisonAction>[] {
   return grouped<ComparisonAction>(
     [
       { id: 'open', label: t('menus.common.open'), icon: 'layers', shortcut: '↵' },
@@ -98,6 +98,7 @@ export function comparisonMenu(pinned: boolean): MenuItem<ComparisonAction>[] {
       { id: 'pin', label: pinned ? t('menus.common.unpin') : t('menus.proxy.pinTop'), icon: 'star' },
       { id: 'note', label: t('menus.proxy.editNote'), icon: 'comment', handoff: true },
     ],
+    [{ id: 'finding', label: t('menus.proxy.newFinding'), icon: 'finding', handoff: true, disabled: !complete }],
     [
       { id: 'link', label: t('menus.common.copyLink'), icon: 'note' },
       { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },

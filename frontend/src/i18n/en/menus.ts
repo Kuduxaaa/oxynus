@@ -106,6 +106,7 @@ const menus = {
     reopen:      'Reopen closed',
     pinTop:      'Pin to top',
     editNote:    'Edit note…',
+    newFinding:  'Create finding from this comparison…',
     pinTraffic:  'Pin to Traffic',
   },
 
