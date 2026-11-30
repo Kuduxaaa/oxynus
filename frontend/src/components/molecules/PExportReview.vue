@@ -1,36 +1,32 @@
 <script setup lang="ts">
 /**
- * Review before a finding export: how many of the selected findings
- * carry credentials, of which kinds and in which fields, and which
- * findings they are, then what the export does with them. A masked
- * export masks them; an export as recorded (when the policy allows it)
- * names how many credentials leave the machine and asks for that
- * explicitly. Nothing is exported until you choose.
+ * Review before an export (findings, HAR): how many of the selected
+ * items carry credentials, of which kinds and in which parts, and which
+ * items they are, then what the export does with them. A masked export
+ * masks them; an export as recorded (when the policy allows it) names
+ * how many credentials leave the machine and asks for that explicitly.
+ * Nothing is exported until you choose.
  */
 
 import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
-import { findingsApi } from '@/api/resources'
 import type { ExportReview } from '@/api/types'
 import { useUiStore } from '@/stores/ui'
-import { useVaultsStore } from '@/stores/vaults'
-import type { FindingExportFilters, FindingExportFormat } from '@/utils/findingExport'
-import { exportQuery } from '@/utils/findingExport'
 
 interface Props {
-  open:    boolean
-  format:  FindingExportFormat
-  reveal:  boolean
-  filters: FindingExportFilters
+  open:        boolean
+  description: string
+  reveal:      boolean
+  noun:        [string, string]
+  load:        () => Promise<ExportReview>
 }
 
 const props = defineProps<Props>()
 
-const emit = defineEmits<{ 'update:open': [value: boolean]; confirm: [format: FindingExportFormat, reveal: boolean] }>()
+const emit = defineEmits<{ 'update:open': [value: boolean]; confirm: [] }>()
 
 const ui = useUiStore()
-const vaults = useVaultsStore()
 
 const review = ref<ExportReview | null>(null)
 const acknowledged = ref<boolean>(false)
@@ -38,41 +34,48 @@ const acknowledged = ref<boolean>(false)
 const total = computed<number>(() => Object.values(review.value?.by_kind ?? {}).reduce((sum, count) => sum + count, 0))
 const kinds = computed(() => Object.entries(review.value?.by_kind ?? {}).sort((a, b) => b[1] - a[1]))
 const ready = computed<boolean>(() => review.value !== null && (!props.reveal || !total.value || acknowledged.value))
+const partial = computed<boolean>(() => Boolean(review.value?.checked !== null && review.value?.checked !== undefined && review.value.checked < review.value.findings))
 
 watch(() => props.open, async (open) => {
   acknowledged.value = false
   review.value = null
 
-  if (!open || vaults.activeId === null) return
+  if (!open) return
 
   try {
-    review.value = await findingsApi.reviewExport(vaults.activeId, exportQuery(props.filters))
+    review.value = await props.load()
   } catch (failure) {
     ui.fail(failure)
   }
 }, { immediate: true })
 
+function noun(count: number): string {
+  return count === 1 ? props.noun[0] : props.noun[1]
+}
+
 function confirm(): void {
-  emit('confirm', props.format, props.reveal)
+  emit('confirm')
   emit('update:open', false)
 }
 </script>
 
 <template>
-  <PComposer :open="open" title="Review export" icon="shield" :description="`${format.toUpperCase()} of the findings shown, ${reveal ? 'as recorded' : 'with credentials masked'}`" @update:open="(value) => emit('update:open', value)">
+  <PComposer :open="open" title="Review export" icon="shield" :description="description" @update:open="(value) => emit('update:open', value)">
     <div v-if="review" class="p-export-review">
       <p class="p-export-review__lead">
-        <strong>{{ review.findings }} {{ review.findings === 1 ? 'finding' : 'findings' }}</strong>
+        <strong>{{ review.findings.toLocaleString() }} {{ noun(review.findings) }}</strong>
         <template v-if="review.with_secrets">, {{ review.with_secrets }} with {{ total }} {{ total === 1 ? 'credential' : 'credentials' }}.</template>
         <template v-else>, no credentials found.</template>
       </p>
+
+      <p v-if="partial" class="p-export-review__note">The first {{ review.checked?.toLocaleString() }} were read; the rest are exported under the same policy.</p>
 
       <template v-if="review.with_secrets">
         <ul class="p-export-review__kinds">
           <li v-for="[kind, count] in kinds" :key="kind"><code>{{ kind }}</code> × {{ count }}</li>
         </ul>
 
-        <ul class="p-export-review__items" aria-label="Findings with credentials">
+        <ul class="p-export-review__items" :aria-label="`${noun(2)} with credentials`">
           <li v-for="item in review.items" :key="item.id">#{{ item.id }} · {{ item.title }} <small>in {{ item.fields.join(', ').replace(/_/g, ' ') }}</small></li>
         </ul>
 

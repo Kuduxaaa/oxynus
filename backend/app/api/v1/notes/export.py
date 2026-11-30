@@ -16,6 +16,7 @@ from fastapi import APIRouter, Query, Response
 
 from app.api.deps import Notes
 from app.core.notes.limits import MAX_EXPORT_NOTES
+from app.schemas.finding_transfer import ExportReview
 from app.services.notes import NoteExport
 
 
@@ -43,6 +44,22 @@ def download(export: NoteExport) -> Response:
             'X-Phantom-Entries':      str(export.count),
         },
     )
+
+
+@router.get('/export/review', response_model=ExportReview)
+async def review_notes(
+    vault_id:  int,
+    notes:     Notes,
+    folder_id: Optional[int] = None,
+    ids:       Annotated[Optional[List[int]], Query(max_length=MAX_EXPORT_NOTES)] = None,
+    archived:  bool = False,
+) -> ExportReview:
+    """
+    The credentials an export of these notes (repeated `ids`, a folder,
+    or the vault) would carry; nothing is exported.
+    """
+
+    return await notes.exports.review(vault_id, folder_id, ids or [], archived)
 
 
 @router.get('/export')

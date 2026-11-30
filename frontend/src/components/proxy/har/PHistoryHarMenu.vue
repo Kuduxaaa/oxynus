@@ -48,12 +48,12 @@ const label = computed<string>(() => harScopeLabel(props.scope, props.filtered))
     <DropdownMenuContent align="end" :side-offset="6" class="w-64">
       <DropdownMenuLabel class="p-harmenu__label">Export · {{ label }}</DropdownMenuLabel>
 
-      <DropdownMenuItem @select="exporter.run(false)">
+      <DropdownMenuItem @select="exporter.review(false, label)">
         <PIcon name="lock" :size="14" />
         Secrets masked
       </DropdownMenuItem>
 
-      <DropdownMenuItem v-if="exporter.canReveal.value" @select="exporter.run(true)">
+      <DropdownMenuItem v-if="exporter.canReveal.value" @select="exporter.review(true, label)">
         <PIcon name="eye" :size="14" />
         As captured
       </DropdownMenuItem>

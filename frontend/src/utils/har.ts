@@ -44,6 +44,20 @@ export function harExportUrl(vaultId: number, scope: HarExportScope, reveal: boo
 }
 
 /**
+ * Link of `GET /flows/export.har/review`: the same selection, nothing
+ * exported.
+ */
+export function harReviewUrl(vaultId: number, scope: HarExportScope): string {
+  const params = new URL(harExportUrl(vaultId, scope, false), 'http://local').searchParams
+
+  params.delete('reveal')
+
+  const path = `${API_BASE}/vaults/${vaultId}/flows/export.har/review`
+
+  return `${path}?${params.toString()}`
+}
+
+/**
  * What an export covers, for menu labels.
  */
 export function harScopeLabel(scope: HarExportScope, filtered: boolean): string {

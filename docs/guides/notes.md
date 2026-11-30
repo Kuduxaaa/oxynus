@@ -232,6 +232,11 @@ and refuses `reveal=true` (403); `reveal` keeps them unless
 without). `X-Phantom-Redacted` says whether credentials were masked and
 `X-Phantom-Entries` how many notes the download holds.
 
+Before any note export (Markdown, HTML, PDF or the ZIP of every note),
+a review shows which notes carry credentials, of which kinds, and what
+the export does with them. Exporting them unmasked needs an explicit
+tick (`GET /notes/export/review` with `ids` or `folder_id`).
+
 ## Events
 
 Announced after the commit, routed by `vault_id`:

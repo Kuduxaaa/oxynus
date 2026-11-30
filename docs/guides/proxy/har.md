@@ -63,6 +63,19 @@ while an export streams are not included.
 | `comment`, `content.comment` | set when a body is incomplete (truncated by the capture limit, decoding limit, or MCP clipping) |
 | `_phantom` | `{flow_id, source, in_scope, bookmarked, tags (names), truncated {request, response}, decoded {request, response}, intercepted, edited, error, import_batch}`; MCP exports add `clipped` |
 
+
+## Review before export
+
+Every HAR export, from the history menu or a row menu, first opens a
+review of what it would carry. Phantom reads the selected requests (at
+most 5,000) and finds credentials in their URLs, headers and stored
+bodies with the shared detector. The review counts them by kind and by
+part and lists the requests that hold them. A masked export masks them.
+An export as recorded names how many leave the machine and needs an
+explicit tick. Compressed bodies are read as stored
+(`GET /flows/export.har/review` with the export's filters or `ids`;
+nothing is exported).
+
 ## Import
 
 `POST /api/v1/vaults/{vault_id}/flows/import`, multipart form with the

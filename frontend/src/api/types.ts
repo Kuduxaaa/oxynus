@@ -478,4 +478,5 @@ export interface ExportReview {
   by_field:     Record<string, number>
   items:        { id: number; title: string; fields: string[]; kinds: string[] }[]
   policy:       string
+  checked?:     number | null
 }

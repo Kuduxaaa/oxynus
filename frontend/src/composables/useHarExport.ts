@@ -5,22 +5,43 @@
  * (409) or is not allowed unmasked (403) before it streams anything, so
  * the export is first probed (status and headers only, body cancelled)
  * and the backend's message shown as a toast; only then the streamed
- * file is downloaded through a link.
+ * file is downloaded through a link. `review(reveal)` first shows the
+ * credentials the export would carry (the layout's export review) and
+ * runs the export only when the user confirms.
  */
 
 import { computed, ref } from 'vue'
-import { probe } from '@/api/http'
+import { fetchText, probe } from '@/api/http'
+import type { ExportReview } from '@/api/types'
+import { useExportReviewStore } from '@/stores/exportReview'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
-import { harExportUrl, type HarExportScope } from '@/utils/har'
+import { harExportUrl, harReviewUrl, type HarExportScope } from '@/utils/har'
 
 export function useHarExport(scope: () => HarExportScope) {
   const redaction = useRedactionStore()
   const vaults = useVaultsStore()
   const ui = useUiStore()
 
+  const reviews = useExportReviewStore()
   const exporting = ref<boolean>(false)
+
+  /**
+   * Ask for the review of this export; the export runs on confirm.
+   */
+  function review(reveal: boolean, label: string): void {
+    const selected = scope()
+    const vaultId = vaults.activeId ?? 0
+
+    reviews.request({
+      description: `HAR of ${label}, ${reveal ? 'as recorded' : 'with credentials masked'}`,
+      reveal,
+      noun:        ['request', 'requests'],
+      load:        async () => JSON.parse((await fetchText(harReviewUrl(vaultId, selected))).text) as ExportReview,
+      confirm:     () => void run(reveal),
+    })
+  }
 
   const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
@@ -55,5 +76,5 @@ export function useHarExport(scope: () => HarExportScope) {
     }
   }
 
-  return { exporting, canReveal, run, loadPolicy: () => redaction.ensure() }
+  return { exporting, canReveal, run, review, loadPolicy: () => redaction.ensure() }
 }

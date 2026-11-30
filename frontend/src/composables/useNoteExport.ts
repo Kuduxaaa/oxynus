@@ -2,13 +2,17 @@
  * Export a note as Markdown, an HTML page or a PDF (through the browser's
  * print dialog), or every note as a zip, under the export redaction
  * policy. HTML and PDF are rendered from the backend's Markdown export so
- * the policy applies to every format. Shared by the header menu and the
- * note list's context menu.
+ * the policy applies to every format. Every export first shows the
+ * credentials it would carry (the layout's export review) and runs only
+ * when the user confirms. Shared by the header menu and the note list's
+ * context menu.
  */
 
 import { computed, ref } from 'vue'
 import { API_BASE, fetchText, probe } from '@/api/http'
 import type { NoteSummary } from '@/api/notesTypes'
+import type { ExportReview } from '@/api/types'
+import { useExportReviewStore } from '@/stores/exportReview'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
@@ -21,6 +25,7 @@ export function useNoteExport() {
   const vaults = useVaultsStore()
   const ui = useUiStore()
 
+  const reviews = useExportReviewStore()
   const reveal = ref<boolean>(false)
   const busy = ref<boolean>(false)
 
@@ -85,19 +90,44 @@ export function useNoteExport() {
     document.body.appendChild(frame)
   }
 
+  async function loadReview(note: NoteSummary | null): Promise<ExportReview> {
+    const path = `${API_BASE}/vaults/${vaults.activeId}/notes/export/review`
+    const { text } = await fetchText(note ? `${path}?ids=${note.id}` : path)
+
+    return JSON.parse(text) as ExportReview
+  }
+
   /**
-   * Run one export; `flush` saves pending edits first.
+   * Review, then run one export; `flush` saves pending edits first, so
+   * the review reads what will be exported.
    */
   async function run(format: NoteExportFormat, note: NoteSummary | null, flush?: () => Promise<void>): Promise<void> {
     if (vaults.activeId === null || busy.value) {
       return
     }
 
+    try {
+      await flush?.()
+    } catch (error) {
+      ui.fail(error)
+      return
+    }
+
+    const unmasked = reveal.value && canReveal.value
+
+    reviews.request({
+      description: `${note ? note.title : 'Every note'} as ${format === 'zip' || !note ? 'a ZIP of Markdown' : format.toUpperCase()}, ${unmasked ? 'as recorded' : 'with credentials masked'}`,
+      reveal:      unmasked,
+      noun:        ['note', 'notes'],
+      load:        () => loadReview(format === 'zip' ? null : note),
+      confirm:     () => void perform(format, note),
+    })
+  }
+
+  async function perform(format: NoteExportFormat, note: NoteSummary | null): Promise<void> {
     busy.value = true
 
     try {
-      await flush?.()
-
       if (format === 'zip' || !note) {
         await markdown(null)
       } else if (format === 'markdown') {

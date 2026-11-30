@@ -167,12 +167,12 @@ function settleFocus(event: Event): void {
       Copy as cURL with secrets
     </ContextMenuItem>
 
-    <ContextMenuItem @select="har.run(false)">
+    <ContextMenuItem @select="har.review(false, targets.length === 1 ? 'this request' : `${targets.length} selected requests`)">
       <PIcon name="download" :size="14" />
       Export {{ targets.length > 1 ? `${targets.length} requests` : '' }} as HAR
     </ContextMenuItem>
 
-    <ContextMenuItem v-if="har.canReveal.value" class="p-flows__risky" @select="har.run(true)">
+    <ContextMenuItem v-if="har.canReveal.value" class="p-flows__risky" @select="har.review(true, targets.length === 1 ? 'this request' : `${targets.length} selected requests`)">
       <PIcon name="eye" :size="14" />
       Export as HAR with secrets
     </ContextMenuItem>

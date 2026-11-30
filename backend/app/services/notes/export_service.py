@@ -12,6 +12,8 @@ keeps them, `ask` needs an explicit choice per export.
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
+from app.core.redaction.spans import find_secrets
+from app.schemas.finding_transfer import ExportReview, ExportReviewItem
 from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.notes.export import NoteDocument, bundle, file_path, render_note
 from app.core.notes.limits import MAX_EXPORT_BYTES, MAX_EXPORT_NOTES
@@ -150,6 +152,56 @@ class NoteExportService(NoteFolderService):
         name = slug(tree[folder_id].name, 'notes') if folder_id is not None and not ids else 'notes'
 
         return NoteExport(f'{name}.zip', 'application/zip', bundle(files), len(files), redact)
+
+    async def review(self, vault_id: int, folder_id: Optional[int], ids: Sequence[int], include_archived: bool) -> ExportReview:
+        """
+        The credentials an export of these notes (the same choice as
+        `export_many`, or one note by id) would carry; nothing is
+        exported.
+        """
+
+        await self.vault(vault_id)
+
+        policy = (await SettingService(self.session, self.bus).redaction()).export.mode
+
+        if ids:
+            notes = [await self.owned(vault_id, note_id) for note_id in dict.fromkeys(ids)]
+        else:
+            tree = await self.tree(vault_id)
+
+            if folder_id is not None:
+                await self.folder(vault_id, folder_id)
+
+            scope = self.descendants(tree, folder_id) if folder_id is not None else None
+            notes = await self.notes.in_folders(vault_id, scope, include_archived, MAX_EXPORT_NOTES + 1)
+
+        by_kind: Dict[str, int] = {}
+        items: List[ExportReviewItem] = []
+        found = 0
+
+        for note in notes:
+            fields = []
+            kinds = []
+
+            for name, text in (('title', note.title or ''), ('text', note.body or '')):
+                spans = find_secrets(text) if text else []
+
+                if spans:
+                    fields.append(name)
+
+                    for span in spans:
+                        by_kind[span.kind] = by_kind.get(span.kind, 0) + 1
+                        kinds.append(span.kind)
+
+            if fields:
+                found += 1
+
+                if len(items) < 50:
+                    items.append(ExportReviewItem(id=note.id, title=(note.title or 'Untitled')[:200], fields=fields, kinds=sorted(set(kinds))))
+
+        by_field = {'text': sum(1 for item in items if 'text' in item.fields)}
+
+        return ExportReview(findings=len(notes), with_secrets=found, by_kind=by_kind, by_field=by_field, items=items, policy=policy)
 
     @staticmethod
     def check_bounds(notes: Sequence[Note]) -> None:

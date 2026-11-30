@@ -79,7 +79,8 @@ class ExportReviewItem(BaseModel):
 
 class ExportReview(BaseModel):
     """
-    What an export would carry before it is made: how many findings,
+    What an export would carry before it is made: how many findings (or
+    requests, for HAR; `checked` says how many were read),
     how many hold credentials (by kind and by field), the first findings
     with them, and what the export policy does with them (`redact`,
     `reveal` or `ask`).
@@ -91,3 +92,4 @@ class ExportReview(BaseModel):
     by_field:     Dict[str, int] = Field(default_factory=dict)
     items:        List[ExportReviewItem] = Field(default_factory=list)
     policy:       str
+    checked:      Optional[int] = None

@@ -28,6 +28,8 @@ import PNewTargetModal from '@/components/organisms/PNewTargetModal.vue'
 import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
 import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
 import PLinkToFindingModal from '@/components/findings/PLinkToFindingModal.vue'
+import PExportReview from '@/components/molecules/PExportReview.vue'
+import { useExportReviewStore } from '@/stores/exportReview'
 import PNewSignatureModal from '@/components/organisms/PNewSignatureModal.vue'
 import PTagManager from '@/components/annotations/PTagManager.vue'
 import PShortcutsSheet from '@/components/organisms/PShortcutsSheet.vue'
@@ -135,6 +137,8 @@ function closeDialog(open: boolean): void {
     ui.close()
   }
 }
+
+const exportReviews = useExportReviewStore()
 </script>
 
 <template>
@@ -173,6 +177,17 @@ function closeDialog(open: boolean): void {
         <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PTagManager v-if="ui.dialog?.name === 'tags'" :open="true" @update:open="closeDialog" />
         <PShortcutsSheet v-if="ui.dialog?.name === 'shortcuts'" :open="true" @update:open="closeDialog" />
+
+        <PExportReview
+          v-if="exportReviews.pending"
+          :open="true"
+          :description="exportReviews.pending.description"
+          :reveal="exportReviews.pending.reveal"
+          :noun="exportReviews.pending.noun"
+          :load="exportReviews.pending.load"
+          @confirm="exportReviews.pending.confirm()"
+          @update:open="(value) => !value && exportReviews.close()"
+        />
 
         <PToastStack />
       </div>

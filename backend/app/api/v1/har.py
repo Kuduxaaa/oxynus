@@ -10,17 +10,55 @@ from typing import Annotated, List, Optional
 from fastapi import APIRouter, File, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import HarExports, HarImports
+from app.api.deps import ContainerDep, HarExports, HarImports, SessionDep
 from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_QUERY_TAGS, MAX_SEARCH_LENGTH
 from app.core.har import check_size
 from app.core.har.limits import MAX_EXPORT_IDS, MAX_HAR_BYTES, MAX_PREVIEW_ENTRIES
 from app.repositories import FlowFilter
 from app.schemas.annotations.view_query import Host as HostParam, Method as MethodParam, StatusClass
 from app.schemas.har import HarImportResult
+from app.schemas.finding_transfer import ExportReview
 from app.services.har import HarImportOptions
+from app.services.har.review import HarExportReview
 
 
 router = APIRouter(tags=['proxy'])
+
+
+@router.get('/vaults/{vault_id}/flows/export.har/review', response_model=ExportReview)
+async def review_har(
+    vault_id:     int,
+    session:      SessionDep,
+    container:    ContainerDep,
+    in_scope:     Optional[bool] = None,
+    host:         Annotated[Optional[List[HostParam]], Query(max_length=MAX_QUERY_HOSTS)] = None,
+    method:       Annotated[Optional[List[MethodParam]], Query(max_length=MAX_QUERY_METHODS)] = None,
+    status_class: Annotated[Optional[List[StatusClass]], Query(max_length=5)] = None,
+    search:       Optional[str] = Query(default=None, max_length=MAX_SEARCH_LENGTH),
+    tag:          Annotated[Optional[List[int]], Query(max_length=MAX_QUERY_TAGS)] = None,
+    bookmarked:   Optional[bool] = None,
+    view_id:      Optional[int] = None,
+    ids:          Annotated[Optional[List[int]], Query(max_length=MAX_EXPORT_IDS)] = None,
+) -> ExportReview:
+    """
+    The credentials a HAR export with these filters would carry, by kind
+    and part, with the requests holding them (at most 5,000 requests
+    read); nothing is exported.
+    """
+
+    criteria = FlowFilter(
+        in_scope       = in_scope,
+        hosts          = host or [],
+        methods        = method or [],
+        status_classes = status_class or [],
+        search         = search,
+        tag_ids        = tag or [],
+        bookmarked     = bookmarked,
+        view_id        = view_id,
+        ids            = ids or [],
+    )
+
+    return await HarExportReview(session, container.bus).review(vault_id, criteria)
 
 
 @router.get('/vaults/{vault_id}/flows/export.har', response_class=StreamingResponse)

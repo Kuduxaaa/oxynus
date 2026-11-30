@@ -917,6 +917,7 @@ export interface ExportReview {
   by_field?: Record<string, number>
   items?: ExportReviewItem[]
   policy: string
+  checked?: number | null
 }
 
 export interface ExportReviewItem {

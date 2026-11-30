@@ -367,13 +367,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'HAR import and export',
         rest   = (
             'GET /vaults/{vault_id}/flows/export.har',
+            'GET /vaults/{vault_id}/flows/export.har/review',
             'POST /vaults/{vault_id}/flows/import',
         ),
         mcp    = ('flow_export_har', 'flow_import_har'),
-        gui    = ('proxyApi.importHar', 'link:har:/vaults/{}/flows/export.har'),
+        gui    = ('proxyApi.importHar', 'link:har:/vaults/{}/flows/export.har', 'link:har:/vaults/{}/flows/export.har/review'),
         tests  = (
             'test_har_export.py', 'test_har_export_limits.py', 'test_har_import.py', 'test_har_roundtrip.py',
-            'test_har_parsing.py', 'test_mcp_har.py', 'har.spec.ts',
+            'test_har_parsing.py', 'test_mcp_har.py', 'test_har_export_review.py', 'har.spec.ts',
         ),
         policy = 'Export redaction policy (REST); MCP redaction policy (MCP); bounded',
         notes  = (
@@ -923,8 +924,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Note export (portable Markdown)',
-        rest   = ('GET /vaults/{vault_id}/notes/export', 'GET /vaults/{vault_id}/notes/{note_id}/export'),
-        gui    = ('link:useNoteExport:/vaults/{}/notes/export', 'link:useNoteExport:/vaults/{}/notes/{}/export'),
+        rest   = ('GET /vaults/{vault_id}/notes/export', 'GET /vaults/{vault_id}/notes/{note_id}/export', 'GET /vaults/{vault_id}/notes/export/review'),
+        gui    = ('link:useNoteExport:/vaults/{}/notes/export', 'link:useNoteExport:/vaults/{}/notes/{}/export', 'link:useNoteExport:/vaults/{}/notes/export/review'),
         tests  = ('test_notes_export.py', 'test_notes_isolation.py'),
         policy = 'Export redaction policy; portable mode drops references and ids',
         notes  = (
