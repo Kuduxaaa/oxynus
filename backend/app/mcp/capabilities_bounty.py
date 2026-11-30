@@ -47,4 +47,19 @@ BOUNTY = (
             ('gui', 'Programs page: accounts with status and check, directory with filters (asset type, scope changes) and saved views, program detail with your notes, policy and its earlier versions, scope snapshots and differences, adopt and create vault with confirmation'),
         ),
     ),
+    Capability(
+        name   = 'Platform report drafts',
+        rest   = (
+            'GET /vaults/{vault_id}/findings/{finding_id}/report-draft',
+            'PATCH /vaults/{vault_id}/findings/{finding_id}/report-draft',
+            'POST /vaults/{vault_id}/findings/{finding_id}/report-draft/hand-off',
+        ),
+        gui    = ('findingsApi.reportDraft', 'findingsApi.updateReportDraft', 'findingsApi.handOffReportDraft'),
+        tests  = ('test_report_drafts.py',),
+        policy = 'Never sent: Phantom has no submission path; drafts need the finding grants, marking one handed off is the user’s and records only that they said so',
+        notes  = (
+            ('mcp', 'not exposed: drafts are prepared in the interface and handed off by the user'),
+            ('gui', 'Finding inspector: Platform report, Prepare report… with readiness checks, Markdown preview, copy, submission page and I submitted it'),
+        ),
+    ),
 )

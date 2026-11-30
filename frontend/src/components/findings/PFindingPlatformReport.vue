@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /**
- * The platform report this finding was submitted as, when your bounty
- * reports are synced: pick it from your reports (same program first),
- * see its state as the platform gives it, open it, or unlink. Shown only
- * when there are synced reports.
+ * The finding's report for its bug bounty platform: **Prepare report**
+ * opens the draft with its readiness checks (`PReportDraftPanel`), and
+ * once your reports are synced, the platform report it was submitted as
+ * can be picked (same program first) with its state as the platform
+ * gives it.
  */
 
 import { computed, onMounted, ref } from 'vue'
+import PButton from '@/components/atoms/PButton.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
+import PReportDraftPanel from './PReportDraftPanel.vue'
 import { bountyApi } from '@/api/resources'
 import type { ExternalReport } from '@/api/bountyTypes'
 import { useUiStore } from '@/stores/ui'
@@ -21,6 +24,7 @@ const vaults = useVaultsStore()
 
 const reports = ref<ExternalReport[]>([])
 const current = ref<number | null>(props.finding.external_report_id)
+const drafting = ref<boolean>(false)
 
 const linked = computed<ExternalReport | null>(() => reports.value.find((row) => row.id === current.value) ?? null)
 const options = computed(() => [{ value: '', label: 'Not submitted yet' }, ...reports.value.map((row) => ({ value: String(row.id), label: `#${row.provider_id} · ${row.title.slice(0, 60)} (${row.state.replace(/[-_]/g, ' ')})` }))])
@@ -47,13 +51,15 @@ async function pick(value: string): Promise<void> {
 </script>
 
 <template>
-  <section v-if="reports.length" class="p-platform-report">
+  <section class="p-platform-report">
     <h3>Platform report</h3>
-    <PSelect :model-value="current === null ? '' : String(current)" :options="options" size="sm" label="Platform report" @update:model-value="(value) => pick(String(value))" />
+    <PButton variant="ghost" size="sm" :disabled="vaults.activeId === null" @click="drafting = true">Prepare report…</PButton>
+    <PSelect v-if="reports.length" :model-value="current === null ? '' : String(current)" :options="options" size="sm" label="Platform report" @update:model-value="(value) => pick(String(value))" />
     <p v-if="linked">
       State on the platform: <strong>{{ linked.state.replace(/[-_]/g, ' ') }}</strong>
       · <a :href="linked.url" target="_blank" rel="noopener noreferrer">Open report #{{ linked.provider_id }}</a>
     </p>
+    <PReportDraftPanel v-if="drafting && vaults.activeId !== null" :open="true" :vault-id="vaults.activeId" :finding-id="finding.id" @update:open="(value) => !value && (drafting = false)" />
   </section>
 </template>
 

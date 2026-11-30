@@ -553,6 +553,13 @@ export interface CategoryRead {
   count: number
 }
 
+export interface CheckRead {
+  id: string
+  ok: boolean
+  blocking: boolean
+  message: string
+}
+
 export interface ClientInfo {
   name: string
   version?: string | null
@@ -884,6 +891,44 @@ export interface DraftDiscover {
   local_confirmed?: boolean
   secret?: string | null
   provider_id?: number | null
+}
+
+export interface DraftHandoff {
+  confirm: true
+}
+
+export interface DraftRead {
+  id: number
+  finding_id: number
+  vault_id: number
+  program_id?: number | null
+  program_name?: string | null
+  provider?: string | null
+  title: string
+  asset?: string | null
+  weakness?: string | null
+  severity?: string | null
+  summary?: string | null
+  steps?: string | null
+  impact?: string | null
+  status: 'draft' | 'handed_off'
+  handed_off_at?: string | null
+  checks: CheckRead[]
+  ready: boolean
+  markdown: string
+  submit_url?: string | null
+  external_report_id?: number | null
+  updated_at?: string | null
+}
+
+export interface DraftUpdate {
+  title?: string | null
+  asset?: string | null
+  weakness?: string | null
+  severity?: 'none' | 'low' | 'medium' | 'high' | 'critical' | null
+  summary?: string | null
+  steps?: string | null
+  impact?: string | null
 }
 
 export interface DuplicateGroup {

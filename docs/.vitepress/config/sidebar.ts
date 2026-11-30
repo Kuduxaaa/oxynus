@@ -145,6 +145,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Intruder',              link: '/en/design/intruder' },
       { text: 'Intruder payloads',     link: '/en/design/intruder-payloads' },
       { text: 'Browser audit',         link: '/en/design/browser-audit' },
+      { text: 'Report handoff',        link: '/en/design/report-handoff' },
       { text: 'Annotations and views', link: '/en/design/research-annotations' },
       { text: 'Files',                 link: '/en/design/vault-files' },
     ],

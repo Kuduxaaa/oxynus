@@ -62,6 +62,8 @@ export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from '
 /** Model discovery asks the provider itself, which may take as long as its own 60 s limit. */
 const MODEL_DISCOVERY_MS = 90_000
 
+import type { ReportDraft, ReportDraftInput } from './findingTypes'
+
 export const systemApi = {
   info: () => http.get<SystemInfo>('/system/info'),
   setup: (signal?: AbortSignal) => http.get<SetupState>('/system/setup', undefined, signal),
@@ -178,6 +180,9 @@ export const targetsApi = {
 }
 
 export const findingsApi = {
+  reportDraft: (vaultId: number, id: number) => http.get<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft`),
+  updateReportDraft: (vaultId: number, id: number, input: ReportDraftInput) => http.patch<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft`, input),
+  handOffReportDraft: (vaultId: number, id: number) => http.post<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft/hand-off`, { confirm: true }),
   cve: (vaultId: number, id: number, refresh = false) => http.get<CveData>(`/vaults/${vaultId}/findings/${id}/cve`, refresh ? { refresh: true } : {}),
   list: (vaultId: number, query: FindingQuery = {}) =>
     http.get<Finding[]>(`/vaults/${vaultId}/findings`, { ...query }),

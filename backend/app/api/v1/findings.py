@@ -4,11 +4,14 @@ Finding endpoints.
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 
 from app.api.deps import ContainerDep, Findings, SessionDep
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
+from app.schemas.report_drafts import DraftHandoff, DraftRead, DraftUpdate
+from app.services.report_drafts import ReportDraftService
+from app.api.v1.settings import refuse_agent_transport
 from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingRequestLink, FindingRequestRead, FindingUpdate
 from app.config import settings
 from app.schemas.finding_transfer import ExportFormat, ExportReview, FindingImport, FindingImportResult
@@ -255,3 +258,34 @@ async def delete_finding(vault_id: int, finding_id: int, findings: Findings) -> 
     """
 
     await findings.delete(vault_id, finding_id)
+
+
+@router.get('/{finding_id}/report-draft', response_model=DraftRead)
+async def report_draft(vault_id: int, finding_id: int, findings: Findings) -> DraftRead:
+    """
+    The finding's platform report draft (prepared from the finding the
+    first time) with its readiness checks, Markdown and submission page.
+    """
+
+    return await ReportDraftService(findings.session, findings.bus).get(vault_id, finding_id)
+
+
+@router.patch('/{finding_id}/report-draft', response_model=DraftRead)
+async def update_report_draft(vault_id: int, finding_id: int, payload: DraftUpdate, findings: Findings) -> DraftRead:
+    """
+    Change the draft's fields.
+    """
+
+    return await ReportDraftService(findings.session, findings.bus).update(vault_id, finding_id, payload)
+
+
+@router.post('/{finding_id}/report-draft/hand-off', response_model=DraftRead)
+async def hand_off_report_draft(vault_id: int, finding_id: int, payload: DraftHandoff, request: Request, findings: Findings) -> DraftRead:
+    """
+    Record that you submitted the report on the platform yourself (user
+    only; nothing is sent).
+    """
+
+    refuse_agent_transport(request, 'findings', 'Handing off a report')
+
+    return await ReportDraftService(findings.session, findings.bus).hand_off(vault_id, finding_id, payload)

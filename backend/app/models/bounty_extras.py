@@ -1,7 +1,8 @@
 """
 What the researcher keeps around bug bounty programs, besides what the
 platform says (`docs/guides/programs.md`): the policy text as it was at
-each fetch, and saved views of the program directory.
+each fetch, saved views of the program directory, the record of reads
+from the platform, and report drafts prepared for it.
 """
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Text, false, func
@@ -90,3 +91,38 @@ class BountySyncRun(Base):
     __table_args__ = (
         Index('ix_bounty_sync_run_account', 'account_id', 'id'),
     )
+
+
+class ReportDraft(Base):
+    """
+    A report about one finding, prepared here for a platform and handed
+    off by the user; Phantom never sends it.
+
+    Attributes:
+        finding_id: The finding it reports (one draft per finding).
+        vault_id: Its vault.
+        program_id: The program it is for, when the vault has one.
+        title, asset, weakness, severity, summary, steps, impact: The
+            report's fields; `asset` is the affected URL or host.
+        status: draft, or handed_off once the user says they submitted it
+            on the platform themselves (that is not acceptance).
+        handed_off_at: When the user said so.
+    """
+
+    __tablename__ = 'report_drafts'
+
+    id = Column(Integer, primary_key=True)
+    finding_id = Column(Integer, ForeignKey('findings.id', ondelete='CASCADE'), nullable=False, unique=True)
+    vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False, index=True)
+    program_id = Column(Integer, ForeignKey('bounty_programs.id', ondelete='SET NULL'), nullable=True)
+    title = Column(String(300), nullable=False)
+    asset = Column(String(2048), nullable=True)
+    weakness = Column(String(120), nullable=True)
+    severity = Column(String(16), nullable=True)
+    summary = Column(Text, nullable=True)
+    steps = Column(Text, nullable=True)
+    impact = Column(Text, nullable=True)
+    status = Column(String(16), nullable=False, default='draft', server_default='draft')
+    handed_off_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=func.now())

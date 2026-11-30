@@ -160,6 +160,32 @@ one of two ways:
 Entries that came from elsewhere (yours, or other imports) are never
 touched.
 
+## Report drafts
+
+Open a finding and choose **Prepare report…** under **Platform
+report**. The draft starts from the finding (title, affected URL,
+weakness, severity, description and severity rationale) and is for the
+vault's program. Checks run as you edit:
+
+| Check | Blocks when |
+|---|---|
+| Scope | The affected asset is not in the program's latest scope snapshot, or an exclusion names it |
+| Submissions | The program is closed to submissions (paused only warns) |
+| Evidence | No request is linked and no file is attached |
+| Steps, impact | They are missing or too short to follow |
+| Severity | None is chosen |
+| Credentials | A token, cookie, password or authorization header appears in the text |
+
+A scope item that is not eligible for a bounty only warns. The preview
+is the Markdown to paste, with the linked requests and attached files
+listed as evidence. **Copy Markdown** and **Open submission page** hand
+it to you; Phantom never sends a report. After submitting on the
+platform, **I submitted it…** (asked twice) marks the draft handed off,
+which records only that you said so: it is not an accepted report. Once
+your reports sync, link the finding to its platform report to see the
+platform's state. Why Phantom does not write to platforms is in
+[Report handoff](../design/report-handoff.md).
+
 ## When authorization is withdrawn
 
 Phantom stops testing a vault when the platform no longer confirms you
@@ -205,6 +231,8 @@ are refused, and there are no MCP tools for this.
 | `POST /bounty/accounts/{id}/check` | | `Account` |
 | `POST /bounty/accounts/{id}/sync` | | `{account, added, updated, unlisted}` |
 | `DELETE /bounty/accounts/{id}` | | `204` |
+| `GET /vaults/{vid}/findings/{fid}/report-draft` / `PATCH` | `{title?, asset?, weakness?, severity?, summary?, steps?, impact?}` | `Draft` with `checks`, `ready`, `markdown`, `submit_url`, `status` |
+| `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` | `{confirm: true}` (user only) | `Draft` with `status: handed_off` |
 | `GET /bounty/accounts/{id}/runs` | `limit` (≤ 200) | `[{kind, program_id, trigger, outcome, counts, error_code, error, drift, started_at, finished_at}]` newest first |
 | `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
 | `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `asset_type`, `changed_days` (1 to 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; each program has `asset_types` and `scope_changed_at` |
