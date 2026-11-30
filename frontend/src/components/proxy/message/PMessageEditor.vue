@@ -4,7 +4,8 @@
  * bound with `v-model`.
  *
  * The highlighted layer scrolls with the textarea, and Tab inserts two
- * spaces instead of leaving the editor.
+ * spaces instead of leaving the editor. `replaceSelection` lets the
+ * selection menu put a payload in place of the selected text.
  */
 
 import { ref } from 'vue'
@@ -21,6 +22,29 @@ defineProps<Props>()
 const model = defineModel<string>({ required: true })
 
 const highlight = ref<HTMLElement | null>(null)
+const area = ref<HTMLTextAreaElement | null>(null)
+
+/**
+ * Put `text` in place of the selected text (kept while a menu has
+ * focus) and select the inserted text.
+ */
+function replaceSelection(text: string): void {
+  const input = area.value
+
+  if (!input) {
+    return
+  }
+
+  const { selectionStart, selectionEnd } = input
+  model.value = `${model.value.slice(0, selectionStart)}${text}${model.value.slice(selectionEnd)}`
+
+  requestAnimationFrame(() => {
+    input.focus()
+    input.setSelectionRange(selectionStart, selectionStart + text.length)
+  })
+}
+
+defineExpose({ replaceSelection })
 
 /**
  * Keep the highlighted layer under the textarea scrolled with it.
@@ -61,6 +85,7 @@ function onKeydown(event: KeyboardEvent): void {
       :class="token.cls"
     >{{ token.text }}</span>{{ '\n' }}</pre>
     <textarea
+      ref="area"
       v-model="model"
       class="p-message__code p-message__input"
       spellcheck="false"

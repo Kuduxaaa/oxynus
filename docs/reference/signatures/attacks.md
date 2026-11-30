@@ -34,9 +34,26 @@ Target context names and function calls inside a payload value are filled
 in when the request is built; references to other variables are not.
 
 Payloads apply to blocks built from `path`; a block's `raw` requests are
-ignored when it has payloads. Values must be inline lists: reading
-payloads from a file or from a payload collection is not supported in
-signatures. Payload collections are used by Intruder.
+ignored when it has payloads.
+
+Instead of a list, a placeholder can name a collection of the payload
+library as `collection:<id>`:
+
+```yaml
+    payloads:
+      user: collection:12
+      password:
+        - "admin"
+        - "changeme"
+```
+
+When a scan starts, each referenced collection is read once and its
+values (the first 5,000; the scan log says when a collection is larger)
+take the place of the reference. A scan reaches its own vault's
+collections and the global ones. A signature whose reference points at a
+missing, archived or other vault's collection is skipped and the scan log
+names it; it never runs with an empty list. Reading payloads from a file
+is not supported.
 
 ## Attack modes
 

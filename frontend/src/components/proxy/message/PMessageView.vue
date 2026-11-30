@@ -38,7 +38,8 @@
  * The derived state lives in `useMessageContent`; this component only
  * picks which part renders it. Selected text gets the shared selection
  * menu (copy, scope actions for hosts and URLs, add to payloads with
- * the flow and part as its source).
+ * the flow and part as its source; in an editable message, replace the
+ * selection with a payload).
  *
  * An agent's highlight for this flow and part (`docs/agents/ui-control.md`)
  * switches to a code view if needed and marks the text or lines over what
@@ -53,6 +54,7 @@ import { useMessageViewer } from '@/composables/useMessageViewer'
 import { shownMatches } from '@/utils/uiControl/highlight'
 import PSelectionMenu from '@/components/molecules/PSelectionMenu.vue'
 import PAddToPayloads from '@/components/payloads/PAddToPayloads.vue'
+import PInsertPayload from '@/components/payloads/PInsertPayload.vue'
 import type { PayloadFlowPart } from '@/api/payloadTypes'
 import PMessageCode from './PMessageCode.vue'
 import PMessageEditor from './PMessageEditor.vue'
@@ -95,6 +97,7 @@ const props = withDefaults(defineProps<Props>(), {
 const model = defineModel<string>({ default: '' })
 
 const root = ref<HTMLElement | null>(null)
+const editor = ref<InstanceType<typeof PMessageEditor> | null>(null)
 
 const { width } = useElementSize(root)
 
@@ -172,7 +175,7 @@ function onKey(event: KeyboardEvent): void {
     <PSelectionMenu v-else :source="flowId ? { kind: 'flow', id: flowId } : null">
       <PMessageLocked v-if="locked" :secrets="secrets" :code="view.code" :wrap="wrap" :numbers="view.numbers.value" @reveal="reveal = true" />
 
-      <PMessageEditor v-else-if="editable" v-model="model" :tokens="tokens" :label="label" :wrap="wrap" />
+      <PMessageEditor v-else-if="editable" ref="editor" v-model="model" :tokens="tokens" :label="label" :wrap="wrap" />
 
       <PMessagePreview
         v-else-if="mode === 'preview'"
@@ -193,6 +196,7 @@ function onKey(event: KeyboardEvent): void {
       <PMessageCode v-else :code="view.code" :find="view.find" :wrap="wrap" :numbers="view.numbers.value" />
 
       <template #actions="{ selection }">
+        <PInsertPayload v-if="editable && !locked" @insert="(value: string) => editor?.replaceSelection(value)" />
         <PAddToPayloads :text="selection.text" :flow-id="flowId" :part="part" />
       </template>
     </PSelectionMenu>

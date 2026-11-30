@@ -251,6 +251,13 @@ The Payloads page (rail, or `G` then `L`) is the library:
   collection and adds to it. The exact selected text is stored with its
   flow and message part. A selection that still shows a masked secret is
   refused; reveal secrets first.
+- In an editable message (the Repeater request and other editable views),
+  the selection menu also has **Replace with payload**: pick a
+  collection, then one of its first 50 values, and it takes the place of
+  the selected text.
+- Intruder payload sets read collections directly, and signatures refer
+  to one with `collection:<id>` in their `payloads`
+  (`reference/signatures/attacks`).
 
 
 

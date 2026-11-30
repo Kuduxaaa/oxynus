@@ -29,12 +29,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.engagement import rules_from
 from app.core.events import EventBus
 from app.core.signatures.compiler import compile_signature
+from app.core.signatures.payload_refs import MAX_VALUES as MAX_REF_VALUES, collection_refs, resolve
 from app.engines import FindingReport, ScanContext
 from app.engines.http import ScopedHTTPClient
 from app.engines.registry import EngineRegistry
 from app.models import Scan, ScanStatus, Signature, Target, TargetStatus
 from app.models.scan import ACTIVE_STATUSES
-from app.repositories import ScanRepository, SignatureRepository
+from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
 from app.schemas.scan import ScanRead
 from app.services.finding_service import FindingService
 from app.services.target_service import TargetService
@@ -474,6 +475,7 @@ class ScanRunner:
 
         candidates: List[Signature] = await SignatureRepository(session).search(active=True)
         prepared: List[Dict[str, Any]] = []
+        loaded: Dict[int, Optional[List[str]]] = {}
 
         for signature in candidates:
             if wanted_ids and signature.signature_id not in wanted_ids:
@@ -491,9 +493,54 @@ class ScanRunner:
                 await self._log(state, 'warn', f'Skipping invalid signature {signature.signature_id}')
                 continue
 
-            prepared.append({'pk': signature.id, 'definition': compiled.definition})
+            definition = await self._resolve_payload_refs(session, signature.signature_id, compiled.definition, state, loaded)
+
+            if definition is not None:
+                prepared.append({'pk': signature.id, 'definition': definition})
 
         return prepared
+
+    async def _resolve_payload_refs(
+        self,
+        session:    AsyncSession,
+        name:       str,
+        definition: Dict[str, Any],
+        state:      RunState,
+        loaded:     Dict[int, Optional[List[str]]],
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Put the values of referenced payload collections (`collection:<id>`)
+        in a signature, reading each collection once per scan. Only the
+        scan's own vault collections and global ones are reachable.
+
+        Returns:
+            The resolved definition, or None (logged) when a reference
+            points at a missing or unreachable collection.
+        """
+
+        refs = collection_refs(definition)
+
+        for collection_id in refs - loaded.keys():
+            collection = await PayloadCollectionRepository(session).get(collection_id)
+
+            if collection is None or collection.archived_at is not None or collection.vault_id not in (None, state.vault_id):
+                loaded[collection_id] = None
+                continue
+
+            rows = await PayloadItemRepository(session).value_page(collection_id, None, MAX_REF_VALUES)
+            loaded[collection_id] = [value for _, _, value in rows]
+
+            if (collection.item_count or 0) > MAX_REF_VALUES:
+                await self._log(state, 'warn', f'Payload collection {collection.name} has {collection.item_count} values; signatures use the first {MAX_REF_VALUES}')
+
+        missing = sorted(ref for ref in refs if loaded.get(ref) is None)
+
+        if missing:
+            await self._log(state, 'warn', f'Skipping signature {name}: payload collection {", ".join(map(str, missing))} is not available in this vault')
+
+            return None
+
+        return resolve(definition, {ref: loaded[ref] or [] for ref in refs}) if refs else definition
 
     @staticmethod
     async def _count_signature_runs(
