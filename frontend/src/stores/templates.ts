@@ -69,6 +69,15 @@ export const useTemplatesStore = defineStore('templates', () => {
     }
   }
 
+  /**
+   * Load the active template's detail again (after a restore).
+   */
+  async function reload(): Promise<void> {
+    if (activeId.value !== null) {
+      await setActive(activeId.value)
+    }
+  }
+
   function validate(template: string): Promise<ValidationReport> {
     return signaturesApi.validate(template)
   }
@@ -128,5 +137,5 @@ export const useTemplatesStore = defineStore('templates', () => {
   realtime.on('signature.updated', (m) => upsert(toTemplate(m.data as Signature)))
   realtime.on('signature.deleted', (m) => drop((m.data as { id: number }).id))
 
-  return { items, activeId, active, detail, yaml, grouped, loading, loaded, load, setActive, validate, create, save, setEnabled, remove }
+  return { items, activeId, active, detail, yaml, grouped, loading, loaded, load, setActive, reload, validate, create, save, setEnabled, remove }
 })

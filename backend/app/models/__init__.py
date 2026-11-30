@@ -38,6 +38,7 @@ from app.models.finding_event import FindingEvent
 from app.models.report_revision import ReportSectionRevision
 from app.models.finding_request import FindingRequest
 from app.models.bounty import BountyAccount, BountyProgram, BountyScopeSnapshot, ExternalReport
+from app.models.signature_revision import SignatureRevision
 
 __all__ = [
     'BaseModel',
@@ -138,4 +139,5 @@ __all__ = [
     'BountyProgram',
     'BountyScopeSnapshot',
     'ExternalReport',
+    'SignatureRevision',
 ]

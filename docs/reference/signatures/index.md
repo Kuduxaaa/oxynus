@@ -137,6 +137,18 @@ Keys known from other engines are refused with the reason: `http`
 `threads`, `cookie-reuse`, `race`, `pipeline`, `unsafe`, `interactsh`.
 The list lives in `backend/app/core/signatures/fields.py`.
 
+## History
+
+Every change to a signature's template keeps the template it replaced,
+whether it was your edit (or an agent's, through `signature_update`) or
+a built-in updated by a new Phantom version. Each kept template has its
+version, its SHA-256, where it came from and who replaced it, at most
+50 per signature. The **History** tab lists them: read one, copy its
+checksum, or restore it into a custom signature (the current template
+is kept first). Built-in signatures cannot be restored; duplicate one to
+change it (`GET /signatures/{id}/revisions`,
+`POST /signatures/{id}/revisions/{revision}/restore`).
+
 ## Detection benchmark
 
 Every built-in signature runs in the test suite against a local lab in

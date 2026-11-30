@@ -480,3 +480,14 @@ export interface ExportReview {
   policy:       string
   checked?:     number | null
 }
+
+export interface SignatureRevision {
+  id:           number
+  signature_pk: number
+  version:      string | null
+  template:     string
+  checksum:     string
+  source:       'user' | 'builtin'
+  actor:        string
+  created_at:   string | null
+}

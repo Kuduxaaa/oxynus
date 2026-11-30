@@ -78,3 +78,19 @@ class SignatureDetail(SignatureRead):
     matchers:   List[Dict[str, Any]] = []
     extractors: List[Dict[str, Any]] = []
     references: List[str] = []
+
+
+class SignatureRevisionRead(ReadSchema):
+    """
+    A kept template: version, SHA-256, where it came from (`user` edit or
+    `builtin` update), who replaced it and when.
+    """
+
+    id:           int
+    signature_pk: int
+    version:      Optional[str] = None
+    template:     str
+    checksum:     str
+    source:       str
+    actor:        str
+    created_at:   Optional[UTCDateTime] = None

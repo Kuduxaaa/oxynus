@@ -50,7 +50,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -203,6 +203,8 @@ export const signaturesApi = {
   update: (id: number, input: { template?: string; is_active?: boolean }) =>
     http.patch<SignatureDetail>(`/signatures/${id}`, input),
   remove: (id: number) => http.delete(`/signatures/${id}`),
+  revisions: (id: number) => http.get<SignatureRevision[]>(`/signatures/${id}/revisions`),
+  restoreRevision: (id: number, revisionId: number) => http.post<SignatureDetail>(`/signatures/${id}/revisions/${revisionId}/restore`),
 }
 
 export const settingsApi = {

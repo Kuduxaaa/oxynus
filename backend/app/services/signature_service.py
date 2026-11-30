@@ -20,6 +20,7 @@ from app.schemas.signature import (
     SignatureUpdate,
     ValidationReport,
 )
+from app.services.signature_history import keep
 from app.services.base import BaseService
 from app.utils.logger import logger
 
@@ -200,6 +201,8 @@ class SignatureService(BaseService):
             changes.update(columns_from_definition(definition, signature.category))
             changes['template'] = payload.template
 
+            await keep(self.session, signature, payload.template)
+
         if payload.is_active is not None:
             changes['is_active'] = payload.is_active
 
@@ -275,6 +278,7 @@ class SignatureService(BaseService):
                 await self.signatures.create({**values, 'is_active': True})
 
             else:
+                await keep(self.session, signature, template)
                 await self.signatures.update(signature, values)
 
             seen.add(relative)

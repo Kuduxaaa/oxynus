@@ -10,7 +10,7 @@
  */
 
 import { useLocalStorage } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -19,12 +19,13 @@ import PSignatureHero from '@/components/signatures/PSignatureHero.vue'
 import PSignatureOverview from '@/components/signatures/PSignatureOverview.vue'
 import PSignatureSidebar from '@/components/signatures/PSignatureSidebar.vue'
 import PSignatureSource from '@/components/signatures/PSignatureSource.vue'
+import PSignatureHistory from '@/components/signatures/PSignatureHistory.vue'
 import PSignatureBuilder from '@/components/signatures/builder/PSignatureBuilder.vue'
 import PTargetTabs, { type TargetTab } from '@/components/targets/PTargetTabs.vue'
 import { useSignatureBuilder } from '@/composables/useSignatureBuilder'
 import { useSignatureEditor } from '@/composables/useSignatureEditor'
 
-type SignatureTab = 'overview' | 'builder' | 'source'
+type SignatureTab = 'overview' | 'builder' | 'source' | 'history'
 
 const tab = useLocalStorage<SignatureTab>('phantom.signatures.tab', 'overview')
 
@@ -57,7 +58,19 @@ const tabs = computed<TargetTab<SignatureTab>[]>(() => [
   { id: 'overview', label: 'Overview' },
   { id: 'builder',  label: dirty.value ? 'Builder ·' : 'Builder' },
   { id: 'source',   label: dirty.value ? 'Source ·' : 'Source' },
+  { id: 'history',  label: 'History' },
 ])
+
+const historyVersion = ref<number>(0)
+
+/**
+ * After a restore: load the restored template and show it.
+ */
+async function restored(): Promise<void> {
+  await templates.reload()
+  revert()
+  historyVersion.value += 1
+}
 </script>
 
 <template>
@@ -108,6 +121,14 @@ const tabs = computed<TargetTab<SignatureTab>[]>(() => [
             @revert="revert"
             @duplicate="duplicate"
             @source="tab = 'source'"
+          />
+
+          <PSignatureHistory
+            v-else-if="tab === 'history'"
+            :signature-id="templates.active.pk"
+            :is-user="isUser"
+            :version="historyVersion"
+            @restored="restored"
           />
 
           <PSignatureSource

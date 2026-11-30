@@ -10,8 +10,10 @@ from typing import List, Optional
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import Signatures
+from app.services.signature_revisions import SignatureRevisionService
 from app.models import SignatureSource
 from app.schemas.signature import (
+    SignatureRevisionRead,
     SignatureCreate,
     SignatureDetail,
     SignatureRead,
@@ -73,6 +75,25 @@ async def update_signature(signature_pk: int, payload: SignatureUpdate, signatur
     """
 
     return await signatures.update(signature_pk, payload)
+
+
+@router.get('/{signature_pk}/revisions', response_model=List[SignatureRevisionRead])
+async def signature_revisions(signature_pk: int, signatures: Signatures) -> List[SignatureRevisionRead]:
+    """
+    Earlier templates of the signature, newest first.
+    """
+
+    return await SignatureRevisionService(signatures.session, signatures.bus).revisions(signature_pk)
+
+
+@router.post('/{signature_pk}/revisions/{revision_id}/restore', response_model=SignatureDetail)
+async def restore_signature_revision(signature_pk: int, revision_id: int, signatures: Signatures) -> SignatureDetail:
+    """
+    Put an earlier template back into a user signature; the template it
+    replaces is kept first.
+    """
+
+    return await SignatureRevisionService(signatures.session, signatures.bus).restore(signature_pk, revision_id)
 
 
 @router.delete('/{signature_pk}', status_code=status.HTTP_204_NO_CONTENT)

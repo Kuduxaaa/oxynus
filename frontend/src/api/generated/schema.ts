@@ -2871,6 +2871,17 @@ export interface SignatureRead {
   updated_at?: string | null
 }
 
+export interface SignatureRevisionRead {
+  id: number
+  signature_pk: number
+  version?: string | null
+  template: string
+  checksum: string
+  source: string
+  actor: string
+  created_at?: string | null
+}
+
 export type SignatureSource = 'builtin' | 'user'
 
 export interface SignatureUpdate {

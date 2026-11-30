@@ -35,3 +35,18 @@ export function signatureCopy(yaml: string, signatureId: string, name: string): 
     .replace(/^id:.*$/m, `id: ${signatureId}-copy`)
     .replace(/^name:.*$/m, `name: ${JSON.stringify(`${name} (copy)`)}`)
 }
+
+export type SignatureRevisionAction = 'view' | 'copy' | 'restore'
+
+/**
+ * The menu of one earlier version of a signature.
+ */
+export function signatureRevisionMenu(isUser: boolean): MenuItem<SignatureRevisionAction>[] {
+  return grouped<SignatureRevisionAction>(
+    [
+      { id: 'view', label: t('menus.revision.view'), icon: 'eye', shortcut: '↵' },
+      { id: 'copy', label: t('menus.file.copyHash'), icon: 'shield' },
+    ],
+    [isUser && { id: 'restore', label: t('menus.revision.restore'), icon: 'refresh' }],
+  )
+}
