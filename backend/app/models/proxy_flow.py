@@ -1,4 +1,7 @@
 import enum
+import hashlib
+
+from typing import Optional
 
 from sqlalchemy import (
     Boolean,
@@ -8,7 +11,6 @@ from sqlalchemy import (
     Index,
     Integer,
     JSON,
-    LargeBinary,
     String,
     Text,
     false,
@@ -17,6 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship, backref
 
 from app.models.base import BaseModel
+from app.models.flow_blob import FlowBlob
 
 
 class FlowSource(str, enum.Enum):
@@ -56,7 +59,11 @@ class ProxyFlow(BaseModel):
     One HTTP request/response exchange in a vault's history.
 
     Bodies are stored as raw bytes, truncated to the configured body limit;
-    the `*_truncated` flags record when that happened. Headers are stored as
+    the `*_truncated` flags record when that happened. They live apart from
+    the flow, once per content, in `flow_blobs` (`FlowBlob`): the flow keeps
+    their SHA-256 (`request_sha`, `response_sha`), and `request_body` /
+    `response_body` read and write them as before. A body set on a flow is
+    stored when the session flushes (`repositories/flow_blobs.py`). Headers are stored as
     ordered lists of [name, value] pairs so duplicates (Set-Cookie) survive.
     `intercepted` and `edited` record that a side of the exchange was held in
     intercept and edited before it was sent; the stored messages are always
@@ -83,13 +90,13 @@ class ProxyFlow(BaseModel):
     http_version = Column(String(16), nullable=True)
 
     request_headers = Column(JSON, default=lambda: [])
-    request_body = Column(LargeBinary, nullable=True)
+    request_sha = Column(String(64), nullable=True, index=True)
     request_size = Column(Integer, default=0)
     request_truncated = Column(Boolean, default=False)
 
     status_code = Column(Integer, nullable=True, index=True)
     response_headers = Column(JSON, default=lambda: [])
-    response_body = Column(LargeBinary, nullable=True)
+    response_sha = Column(String(64), nullable=True, index=True)
     response_size = Column(Integer, default=0)
     response_truncated = Column(Boolean, default=False)
     mime_type = Column(String(255), nullable=True)
@@ -105,6 +112,52 @@ class ProxyFlow(BaseModel):
     session_label = Column(String(64), nullable=True)
 
     kind = Column(String(16), default=FlowKind.HTTP.value, server_default=FlowKind.HTTP.value, nullable=False)
+
+    request_blob = relationship(FlowBlob, primaryjoin='foreign(ProxyFlow.request_sha) == FlowBlob.sha256', viewonly=True, lazy='selectin')
+    response_blob = relationship(FlowBlob, primaryjoin='foreign(ProxyFlow.response_sha) == FlowBlob.sha256', viewonly=True, lazy='selectin')
+
+    def _body(self, side: str) -> Optional[bytes]:
+        """
+        A side's body: the one set on this object and not yet stored, else
+        the stored one.
+        """
+
+        pending = self.__dict__.get(f'_pending_{side}')
+
+        if pending is not None:
+            return pending or None
+
+        blob = self.__dict__.get(f'{side}_blob')
+
+        if blob is None and getattr(self, f'{side}_sha') is not None:
+            blob = getattr(self, f'{side}_blob')
+
+        return blob.data if blob is not None else None
+
+    def _set_body(self, side: str, data: Optional[bytes]) -> None:
+        """
+        Set a side's body; it is stored when the session flushes.
+        """
+
+        data = bytes(data) if data else b''
+        self.__dict__[f'_pending_{side}'] = data
+        setattr(self, f'{side}_sha', hashlib.sha256(data).hexdigest() if data else None)
+
+    @property
+    def request_body(self) -> Optional[bytes]:
+        return self._body('request')
+
+    @request_body.setter
+    def request_body(self, data: Optional[bytes]) -> None:
+        self._set_body('request', data)
+
+    @property
+    def response_body(self) -> Optional[bytes]:
+        return self._body('response')
+
+    @response_body.setter
+    def response_body(self, data: Optional[bytes]) -> None:
+        self._set_body('response', data)
 
     __table_args__ = (
         Index('ix_flow_vault_id_desc', 'vault_id', 'id'),

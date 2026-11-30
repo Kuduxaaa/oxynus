@@ -10,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PRetentionCleanup from './PRetentionCleanup.vue'
 import PRetentionLimits from './PRetentionLimits.vue'
+import PBodyStore from './PBodyStore.vue'
 import PRetentionStats from './PRetentionStats.vue'
 import PSettingRow from './PSettingRow.vue'
 import PSettingsCard from '../PSettingsCard.vue'
@@ -50,6 +51,7 @@ async function save(): Promise<void> {
 <template>
   <PSettingsCard icon="vault" title="Storage and retention" :text="TEXT">
     <PRetentionStats :stats="capture.stats" />
+    <PBodyStore />
 
     <template v-if="draft">
       <PRetentionLimits :policy="draft" :disabled="capture.saving" />

@@ -40,6 +40,12 @@ CA_KEY_FILE  = 'ca-key.pem'
 
 CA_VALIDITY_DAYS = 3650
 
+CLOCK_SKEW = datetime.timedelta(days=1)
+"""
+Certificates start a day early, so a client whose clock is behind (a
+phone, a VM, WSL) does not refuse a certificate issued a moment ago.
+"""
+
 
 def load_or_create_ca(ca_dir: str) -> Tuple[rsa.RSAPrivateKey, x509.Certificate]:
     """
@@ -120,7 +126,7 @@ def generate_ca() -> Tuple[rsa.RSAPrivateKey, x509.Certificate]:
         .issuer_name(name)
         .public_key(key.public_key())
         .serial_number(x509.random_serial_number())
-        .not_valid_before(now)
+        .not_valid_before(now - CLOCK_SKEW)
         .not_valid_after(now + datetime.timedelta(days=CA_VALIDITY_DAYS))
         .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
         .add_extension(usage, critical=True)

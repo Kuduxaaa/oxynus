@@ -3,7 +3,7 @@ History retention, pruning and storage statistics schemas
 (`docs/guides/proxy/capture.md`).
 """
 
-from typing import Dict, Optional
+from typing import List, Dict, Optional
 
 from pydantic import Field
 
@@ -181,3 +181,36 @@ class FlowStats(ReadSchema):
     annotated:           int
     skipped_by_filter:   int
     skipped_by_reason:   Dict[str, int]
+
+
+class BodyStoreStats(ReadSchema):
+    """
+    The store of captured bodies, across vaults (`flow_blobs`).
+
+    Attributes:
+        bodies: Distinct bodies stored.
+        bytes: Bytes they hold.
+        references: Flow sides that point at a body.
+        orphans: Bodies no flow refers to (removed by the next prune or
+            verification).
+    """
+
+    bodies:     int
+    bytes:      int
+    references: int
+    orphans:    int
+
+
+class BodyStoreVerify(ReadSchema):
+    """
+    A full integrity check of the store: every body's SHA-256 recomputed.
+
+    Attributes:
+        checked: Bodies checked.
+        broken: Hashes whose content no longer matches.
+        orphans_removed: Bodies no flow referred to, removed.
+    """
+
+    checked:         int
+    broken:          List[str]
+    orphans_removed: int

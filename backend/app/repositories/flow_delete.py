@@ -14,6 +14,7 @@ from typing import List, Sequence
 from sqlalchemy import delete, select, update
 
 from app.models import AnnotationKind, Attack, ProxyFlow
+from app.repositories.flow_blobs import prune_orphans
 from app.repositories.annotation import AnnotationRepository
 from app.repositories.base import BaseRepository
 from app.repositories.repeater_tab import RepeaterTabRepository
@@ -81,5 +82,7 @@ class FlowDeleteRepository(BaseRepository[ProxyFlow]):
             .where(ProxyFlow.vault_id == vault_id, ProxyFlow.id.in_(ids))
             .execution_options(synchronize_session=False)
         )
+
+        await prune_orphans(self.session)
 
         return int(result.rowcount or 0)

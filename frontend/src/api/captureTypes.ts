@@ -102,3 +102,16 @@ export interface FlowStats {
   frame_bytes?:        number
   websocket_sessions?: number
 }
+
+export interface BodyStoreStats {
+  bodies:     number
+  bytes:      number
+  references: number
+  orphans:    number
+}
+
+export interface BodyStoreVerify {
+  checked:         number
+  broken:          string[]
+  orphans_removed: number
+}

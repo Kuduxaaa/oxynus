@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
 
 from app.models import ProxyFlow
+from app.repositories.flow_blobs import prune_orphans, stage_bodies
 from app.repositories.base import BaseRepository
 from app.repositories.flow_match import FlowMatch, match_conditions
 
@@ -181,7 +182,7 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         """
 
         if rows:
-            await self.session.execute(insert(ProxyFlow), rows)
+            await self.session.execute(insert(ProxyFlow), await stage_bodies(self.session, rows))
 
     async def insert_one(self, values: Dict[str, Any]) -> int:
         """
@@ -194,7 +195,9 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
             The new flow id.
         """
 
-        return int(await self.session.scalar(insert(ProxyFlow).values(**values).returning(ProxyFlow.id)))
+        staged = (await stage_bodies(self.session, [values]))[0]
+
+        return int(await self.session.scalar(insert(ProxyFlow).values(**staged).returning(ProxyFlow.id)))
 
     async def hosts_for_vault(self, vault_id: int) -> List[tuple]:
         """
@@ -282,5 +285,7 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
         result = await self.session.execute(
             delete(ProxyFlow).where(ProxyFlow.vault_id == vault_id)
         )
+
+        await prune_orphans(self.session)
 
         return int(result.rowcount or 0)

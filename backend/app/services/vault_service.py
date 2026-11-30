@@ -17,6 +17,7 @@ from app.core.engagement import rules_from
 from app.core.scope_entries import same_rules
 from app.core.exceptions import NotFoundError, PermissionDeniedError
 from app.models import Vault
+from app.repositories.flow_blobs import prune_orphans
 from app.repositories import ProxyFlowRepository, ScopeEntryRepository, VaultRepository, rescope_assets
 from app.schemas.vault import VaultCreate, VaultRead, VaultStats, VaultUpdate
 from app.services.base import BaseService
@@ -265,6 +266,8 @@ class VaultService(BaseService):
         vault = await self.get(vault_id)
 
         await self.vaults.delete(vault)
+        await self.session.flush()
+        await prune_orphans(self.session)
         await self.commit()
 
         await self.announce('vault.deleted', {'id': vault_id})

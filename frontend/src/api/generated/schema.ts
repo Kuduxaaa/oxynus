@@ -400,6 +400,19 @@ export interface Backlinks {
   notes: NoteSummary[]
 }
 
+export interface BodyStoreStats {
+  bodies: number
+  bytes: number
+  references: number
+  orphans: number
+}
+
+export interface BodyStoreVerify {
+  checked: number
+  broken: string[]
+  orphans_removed: number
+}
+
 export interface Body_import_har_api_v1_vaults__vault_id__flows_import_post {
   file: string
 }

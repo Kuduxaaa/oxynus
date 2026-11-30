@@ -6,7 +6,8 @@ and/or flows up to a boundary id (the oldest ones), never annotated flows
 unless they are included. The same match counts a dry run and deletes a
 real one, so both always agree.
 
-A flow's stored bytes are its request and response bodies plus, for a
+A flow's stored bytes are the sizes of its request and response bodies
+(`flow_blobs`; a body shared by several flows counts for each) plus, for a
 WebSocket session, the frame payload bytes it stored
 (`ws_sessions.stored_bytes`); frames are deleted with their flow by the
 database (ON DELETE CASCADE).
@@ -18,10 +19,11 @@ from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import ColumnElement, delete, func, or_, select
 
-from app.models import Annotation, AnnotationKind, ProxyFlow, WsSession
+from app.models import Annotation, AnnotationKind, FlowBlob, ProxyFlow, WsSession
 from app.models.finding_request import FindingRequest
 from app.repositories.annotation import AnnotationRepository
 from app.repositories.base import BaseRepository
+from app.repositories.flow_blobs import prune_orphans
 
 
 FRAME_BYTES = (
@@ -31,9 +33,13 @@ FRAME_BYTES = (
     .scalar_subquery()
 )
 
+REQUEST_BYTES = select(FlowBlob.size).where(FlowBlob.sha256 == ProxyFlow.request_sha).correlate(ProxyFlow).scalar_subquery()
+
+RESPONSE_BYTES = select(FlowBlob.size).where(FlowBlob.sha256 == ProxyFlow.response_sha).correlate(ProxyFlow).scalar_subquery()
+
 BODY_BYTES = (
-    func.coalesce(func.length(ProxyFlow.request_body), 0)
-    + func.coalesce(func.length(ProxyFlow.response_body), 0)
+    func.coalesce(REQUEST_BYTES, 0)
+    + func.coalesce(RESPONSE_BYTES, 0)
     + func.coalesce(FRAME_BYTES, 0)
 )
 
@@ -161,8 +167,8 @@ class FlowRetentionRepository(BaseRepository[ProxyFlow]):
         result = await self.session.execute(
             select(
                 func.count(ProxyFlow.id),
-                func.coalesce(func.sum(func.length(ProxyFlow.request_body)), 0),
-                func.coalesce(func.sum(func.length(ProxyFlow.response_body)), 0),
+                func.coalesce(func.sum(REQUEST_BYTES), 0),
+                func.coalesce(func.sum(RESPONSE_BYTES), 0),
                 func.min(ProxyFlow.created_at),
                 func.max(ProxyFlow.created_at),
             ).where(ProxyFlow.vault_id == vault_id)
@@ -288,5 +294,7 @@ class FlowRetentionRepository(BaseRepository[ProxyFlow]):
         result = await self.session.execute(
             delete(ProxyFlow).where(*conditions).execution_options(synchronize_session=False)
         )
+
+        await prune_orphans(self.session)
 
         return int(result.rowcount or 0)

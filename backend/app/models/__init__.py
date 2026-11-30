@@ -7,6 +7,7 @@ from app.models.module import Module, ModuleType, ModuleStatus
 from app.models.signature import Signature, SignatureType, SignatureLanguage, SignatureSource
 from app.models.workflow import Workflow, WorkflowStatus
 from app.models.notes import Note, NoteFolder, NoteLink, NoteRevision, note_tags
+from app.models.flow_blob import FlowBlob
 from app.models.proxy_flow import ProxyFlow, FlowKind, FlowSource
 from app.models.websocket import WsFrame, WsSession
 from app.models.app_setting import AppSetting
@@ -74,6 +75,7 @@ __all__ = [
     'NoteLink',
     'NoteRevision',
     'note_tags',
+    'FlowBlob',
     'ProxyFlow',
     'FlowKind',
     'FlowSource',
@@ -151,3 +153,5 @@ __all__ = [
     'TemplateRepository',
     'CveRecord',
 ]
+
+from app.models import blob_store  # noqa: E402,F401

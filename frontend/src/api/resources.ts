@@ -39,7 +39,7 @@ import type {
   SkillVersion, SkillVersionSummary,
 } from './skillTypes'
 import type { AttachmentCreate, AttachmentKind, AttachmentUpdate, FileAttachment, FileCreate, FilePage, FilePreview, FileQuery, FileRevision, FileStats, FileText, FileUpdate, FileVerify, VaultFile } from './fileTypes'
-import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings } from './captureTypes'
+import type { CaptureSettings, CaptureSettingsInput, FlowStats, PruneResult, RetentionLimits, RetentionPolicy, RetentionSettings, BodyStoreStats, BodyStoreVerify } from './captureTypes'
 import type {
   Annotation, AnnotationBatchInput, AnnotationBatchResult, AnnotationInput, AnnotationKind, SavedView,
   SavedViewInput, Tag, TagInput,
@@ -314,6 +314,8 @@ export const captureApi = {
   stats: (vaultId: number) => http.get<FlowStats>(`/vaults/${vaultId}/flows/stats`),
   prune: (vaultId: number, dryRun: boolean, limits?: RetentionLimits) =>
     http.post<PruneResult>(`/vaults/${vaultId}/flows/prune`, { dry_run: dryRun, limits }),
+  bodies: () => http.get<BodyStoreStats>('/proxy/bodies'),
+  verifyBodies: () => http.post<BodyStoreVerify>('/proxy/bodies/verify'),
 }
 
 export const wsApi = {

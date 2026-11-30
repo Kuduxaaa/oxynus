@@ -136,6 +136,27 @@ A real prune that deleted flows emits one `proxy.pruned` event
 payload bytes, and so does the `max_body_bytes` retention limit: a
 session's frames count as its flow's stored bytes and are pruned with it.
 
+## Body store
+
+Request and response bodies are not kept in the flow rows. Each body is
+stored once per content in a table of its own, keyed by its SHA-256,
+and a flow keeps only the hashes of its two bodies. The same script,
+image or answer captured many times is stored once, and listing History
+reads flow rows without loading any body. Body search (`body:`) looks
+through the stored bodies as before. A body shared by several flows
+counts toward each of them in the statistics above, since pruning one
+flow does not free it while others still use it.
+
+Bodies that no flow refers to any more (after a prune, a delete or a
+deleted vault) are removed with the flows that held them.
+
+| Route | Does |
+|---|---|
+| `GET /api/v1/proxy/bodies` | `bodies` (distinct), `bytes`, `references` (flow sides pointing at a body) and `orphans` |
+| `POST /api/v1/proxy/bodies/verify` | Recompute every body's SHA-256: `checked`, `broken` (hashes whose content no longer matches) and `orphans_removed` |
+
+In the interface: Proxy settings, Storage, **Verify integrity**.
+
 ## Agents (MCP)
 
 | Tool | Behaviour |

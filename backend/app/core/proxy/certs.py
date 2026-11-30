@@ -36,6 +36,12 @@ logger = logging.getLogger('ph-proxy.certs')
 
 LEAF_VALIDITY_DAYS = 365
 
+CLOCK_SKEW = datetime.timedelta(days=1)
+"""
+Certificates start a day early, so a client whose clock is behind (a
+phone, a VM, WSL) does not refuse a certificate issued a moment ago.
+"""
+
 
 def subject_alternative_name(hostname: str) -> x509.GeneralName:
     """
@@ -179,7 +185,7 @@ class CertManager:
             .issuer_name(self._ca_cert.subject)
             .public_key(key.public_key())
             .serial_number(x509.random_serial_number())
-            .not_valid_before(now)
+            .not_valid_before(now - CLOCK_SKEW)
             .not_valid_after(now + datetime.timedelta(days=LEAF_VALIDITY_DAYS))
             .add_extension(x509.SubjectAlternativeName([subject_alternative_name(hostname)]), critical=False)
             .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)

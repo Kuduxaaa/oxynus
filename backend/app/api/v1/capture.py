@@ -1,6 +1,6 @@
 """
-Capture settings, history retention, pruning and storage statistics
-endpoints (`docs/guides/proxy/capture.md`).
+Capture settings, history retention, pruning, storage statistics and
+the integrity check of stored bodies; endpoints (`docs/guides/proxy/capture.md`).
 
 Registered before the proxy router, so `/vaults/{id}/flows/stats` and
 `/vaults/{id}/flows/prune` are matched before `/vaults/{id}/flows/{flow_id}`.
@@ -10,10 +10,11 @@ from typing import Optional
 
 from fastapi import APIRouter
 
-from app.api.deps import ContainerDep, Retention
+from app.api.deps import ContainerDep, Retention, SessionDep
+from app.repositories import flow_blobs
 from app.schemas.capture import CaptureSettings, CaptureSettingsUpdate
 from app.schemas.proxy import ProxyStatus, SessionLabelUpdate
-from app.schemas.retention import FlowStats, PruneRequest, PruneResult, RetentionPolicy, RetentionSettings
+from app.schemas.retention import BodyStoreStats, BodyStoreVerify, FlowStats, PruneRequest, PruneResult, RetentionPolicy, RetentionSettings
 
 
 router = APIRouter(tags=['capture'])
@@ -91,3 +92,29 @@ async def prune_flows(vault_id: int, retention: Retention, payload: Optional[Pru
     """
 
     return await retention.prune(vault_id, payload or PruneRequest())
+
+
+@router.get('/proxy/bodies', response_model=BodyStoreStats)
+async def body_store(session: SessionDep) -> BodyStoreStats:
+    """
+    The store of captured bodies: distinct bodies, bytes, references and
+    orphans.
+    """
+
+    bodies, size, references, orphans = await flow_blobs.stats(session)
+
+    return BodyStoreStats(bodies=bodies, bytes=size, references=references, orphans=orphans)
+
+
+@router.post('/proxy/bodies/verify', response_model=BodyStoreVerify)
+async def verify_body_store(session: SessionDep) -> BodyStoreVerify:
+    """
+    Recompute the SHA-256 of every stored body and report those that no
+    longer match; bodies no flow refers to are removed.
+    """
+
+    removed = await flow_blobs.prune_orphans(session)
+    await session.commit()
+    checked, broken = await flow_blobs.verify(session)
+
+    return BodyStoreVerify(checked=checked, broken=broken, orphans_removed=removed)
