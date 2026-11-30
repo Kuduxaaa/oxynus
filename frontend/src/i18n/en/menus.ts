@@ -164,6 +164,12 @@ const menus = {
     pdf:        'PDF (print dialog)',
   },
 
+  repository: {
+    check:   'Check for update',
+    discard: 'Discard update',
+    remove:  'Remove repository',
+  },
+
   schedule: {
     run:    'Run now',
     pause:  'Pause',

@@ -165,6 +165,12 @@ const menus: MenusMessages = {
     pdf:        'PDF (через печать)',
   },
 
+  repository: {
+    check:   'Проверить обновление',
+    discard: 'Отклонить обновление',
+    remove:  'Удалить репозиторий',
+  },
+
   schedule: {
     run:    'Запустить сейчас',
     pause:  'Приостановить',

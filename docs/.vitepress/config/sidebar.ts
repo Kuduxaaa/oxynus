@@ -119,6 +119,7 @@ export const sidebar: DefaultTheme.Sidebar = [
           { text: 'Variables and DSL',    link: '/en/reference/signatures/variables' },
           { text: 'Payloads and attacks', link: '/en/reference/signatures/attacks' },
           { text: 'Examples',             link: '/en/reference/signatures/examples' },
+          { text: 'Repositories',         link: '/en/reference/signatures/repositories' },
         ],
       },
       { text: 'Accessibility', link: '/en/reference/accessibility' },

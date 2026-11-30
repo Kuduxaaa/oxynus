@@ -616,6 +616,22 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'history and restore are in the interface; agents edit through signature_update, which keeps the replaced template too'),),
     ),
     Capability(
+        name   = 'Template repositories',
+        rest   = (
+            'GET /template-repositories',
+            'POST /template-repositories',
+            'POST /template-repositories/{repository_id}/check',
+            'GET /template-repositories/{repository_id}/review',
+            'POST /template-repositories/{repository_id}/approve',
+            'POST /template-repositories/{repository_id}/discard',
+            'DELETE /template-repositories/{repository_id}',
+        ),
+        gui    = ('repositoriesApi.list', 'repositoriesApi.add', 'repositoriesApi.check', 'repositoriesApi.review', 'repositoriesApi.approve', 'repositoriesApi.discard', 'repositoriesApi.remove'),
+        tests  = ('test_template_repositories.py',),
+        policy = 'User only; HTTPS, no redirects, at most 5 MB; pinned by SHA-256; updates installed only after review of that exact digest; templates compiled as YAML, never run as code',
+        notes  = (('mcp', 'not exposed: installing detection content is for the user'),),
+    ),
+    Capability(
         name   = 'Scan job lifecycle',
         rest   = (
             'GET /engines',

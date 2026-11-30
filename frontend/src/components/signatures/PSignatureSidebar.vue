@@ -3,7 +3,8 @@
  * Signature catalogue: search by name, id or tag, a filter (all, active,
  * custom) with counts, and the matching signatures grouped by category
  * with their severity and an "off" mark when disabled. Each row has a
- * right-click menu (`PSignatureNavRow`).
+ * right-click menu (`PSignatureNavRow`). The download button opens the
+ * template repositories (`PTemplateRepositories`).
  */
 
 import PFilterChip from '@/components/atoms/PFilterChip.vue'
@@ -12,6 +13,8 @@ import PIconButton from '@/components/atoms/PIconButton.vue'
 import PSearchInput from '@/components/atoms/PSearchInput.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PSignatureNavRow from './PSignatureNavRow.vue'
+import PTemplateRepositories from './PTemplateRepositories.vue'
+import { ref } from 'vue'
 import { useSignatureList, type SignatureFilter } from '@/composables/useSignatureList'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
@@ -28,11 +31,16 @@ const templates = useTemplatesStore()
 const ui = useUiStore()
 
 const { query, filter, counts, groups, shown } = useSignatureList()
+
+const repositories = ref<boolean>(false)
 </script>
 
 <template>
   <PSecondaryNav title="Signatures" :footer="`${shown} of ${counts.all} · ${counts.active} active`">
     <template #action>
+      <PIconButton tooltip="Template repositories" @click="repositories = true">
+        <PIcon name="download" :size="14" />
+      </PIconButton>
       <PIconButton tooltip="New signature" shortcut="N" @click="ui.open('signature')">
         <PIcon name="plus" :size="14" />
       </PIconButton>
@@ -65,6 +73,8 @@ const { query, filter, counts, groups, shown } = useSignatureList()
       <PSignatureNavRow v-for="item in group.items" :key="item.id" :template="item" :active="item.id === templates.activeId" @select="(id: string) => emit('select', id)" />
     </section>
   </PSecondaryNav>
+
+  <PTemplateRepositories v-model:open="repositories" />
 </template>
 
 <style scoped>

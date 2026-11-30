@@ -192,6 +192,9 @@ class SignatureService(BaseService):
             if signature.source == SignatureSource.BUILTIN:
                 raise ConflictError('Built-in signatures are read-only; duplicate it to make changes')
 
+            if (signature.signature_metadata or {}).get('repository'):
+                raise ConflictError('This signature is managed by a template repository; duplicate it to make changes', details={'repository': signature.signature_metadata['repository']})
+
             definition = self._compile_or_raise(payload.template)
             existing = await self.signatures.get_by_signature_id(str(definition['id']))
 

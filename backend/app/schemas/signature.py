@@ -94,3 +94,44 @@ class SignatureRevisionRead(ReadSchema):
     source:       str
     actor:        str
     created_at:   Optional[UTCDateTime] = None
+
+
+class RepositoryCreate(Schema):
+    """
+    A template repository: a name, the HTTPS URL of its bundle, and
+    optionally the SHA-256 you expect (a different bundle is not offered
+    for approval).
+    """
+
+    name:   Annotated[str, StringConstraints(min_length=1, max_length=120, strip_whitespace=True)]
+    url:    Annotated[str, StringConstraints(min_length=9, max_length=1000, strip_whitespace=True)]
+    sha256: Optional[Annotated[str, StringConstraints(pattern=r'^[0-9a-fA-F]{64}$')]] = None
+
+
+class RepositoryApprove(Schema):
+    """
+    Approve the pending bundle with the digest you reviewed.
+    """
+
+    sha256: Annotated[str, StringConstraints(pattern=r'^[0-9a-fA-F]{64}$')]
+
+
+class RepositoryRead(ReadSchema):
+    """
+    A repository: what is pinned and installed, its state (`new`,
+    `review`, `current`, `mismatch`, `failed`) and, while an update
+    waits, its version, digest and review (added, changed, removed,
+    invalid and conflicting templates).
+    """
+
+    id:             int
+    name:           str
+    url:            str
+    pinned_version: Optional[str] = None
+    pinned_sha256:  Optional[str] = None
+    installed_at:   Optional[UTCDateTime] = None
+    checked_at:     Optional[UTCDateTime] = None
+    status:         str
+    message:        Optional[str] = None
+    installed:      int = 0
+    pending:        Optional[Dict[str, Any]] = None

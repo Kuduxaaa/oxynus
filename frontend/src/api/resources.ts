@@ -50,7 +50,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, QuietHours, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -626,4 +626,14 @@ export const notificationsApi = {
   markRead: (ids?: number[]) => http.post<{ marked: number }>('/notifications/read', ids ? { ids } : {}),
   quiet: () => http.get<QuietHours>('/notifications/quiet'),
   setQuiet: (input: QuietHours) => http.put<QuietHours>('/notifications/quiet', input),
+}
+
+export const repositoriesApi = {
+  list: () => http.get<TemplateRepository[]>('/template-repositories'),
+  add: (input: { name: string; url: string; sha256?: string }) => http.post<TemplateRepository>('/template-repositories', input),
+  check: (id: number) => http.post<TemplateRepository>(`/template-repositories/${id}/check`),
+  review: (id: number) => http.get<RepositoryPending>(`/template-repositories/${id}/review`),
+  approve: (id: number, sha256: string) => http.post<TemplateRepository>(`/template-repositories/${id}/approve`, { sha256 }),
+  discard: (id: number) => http.post<TemplateRepository>(`/template-repositories/${id}/discard`),
+  remove: (id: number) => http.delete(`/template-repositories/${id}`),
 }

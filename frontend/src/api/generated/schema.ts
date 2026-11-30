@@ -2515,6 +2515,30 @@ export interface ReportUpdate {
 
 export type ReportView = 'technical' | 'executive'
 
+export interface RepositoryApprove {
+  sha256: string
+}
+
+export interface RepositoryCreate {
+  name: string
+  url: string
+  sha256?: string | null
+}
+
+export interface RepositoryRead {
+  id: number
+  name: string
+  url: string
+  pinned_version?: string | null
+  pinned_sha256?: string | null
+  installed_at?: string | null
+  checked_at?: string | null
+  status: string
+  message?: string | null
+  installed?: number
+  pending?: Record<string, unknown> | null
+}
+
 export interface RequestCollectionRead {
   id: number
   vault_id: number

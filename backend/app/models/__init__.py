@@ -42,6 +42,7 @@ from app.models.signature_revision import SignatureRevision
 from app.models.scan_schedule import ScanSchedule
 from app.models.notification import Notification
 from app.models.asset_graph_view import AssetGraphView
+from app.models.template_repository import TemplateRepository
 
 __all__ = [
     'BaseModel',
@@ -146,4 +147,5 @@ __all__ = [
     'ScanSchedule',
     'Notification',
     'AssetGraphView',
+    'TemplateRepository',
 ]

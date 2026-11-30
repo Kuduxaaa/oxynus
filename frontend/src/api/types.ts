@@ -541,3 +541,39 @@ export interface QuietHours {
   until: string | null
   daily: { start: string; end: string; tz: string } | null
 }
+
+export interface RepositoryChange {
+  path:      string
+  id?:       string | null
+  name?:     string | null
+  severity?: string | null
+  errors?:   string[]
+}
+
+export interface TemplateRepository {
+  id:             number
+  name:           string
+  url:            string
+  pinned_version: string | null
+  pinned_sha256:  string | null
+  installed_at:   string | null
+  checked_at:     string | null
+  status:         'new' | 'review' | 'current' | 'mismatch' | 'failed' | string
+  message:        string | null
+  installed:      number
+  pending: {
+    version:    string
+    sha256:     string
+    fetched_at: string
+    review: {
+      added:     RepositoryChange[]
+      changed:   RepositoryChange[]
+      removed:   RepositoryChange[]
+      unchanged: number
+      invalid:   (RepositoryChange & { errors: string[] })[]
+      conflicts: RepositoryChange[]
+    }
+  } | null
+}
+
+export type RepositoryPending = NonNullable<TemplateRepository['pending']>
