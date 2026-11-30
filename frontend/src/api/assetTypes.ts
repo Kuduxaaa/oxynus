@@ -168,7 +168,7 @@ export interface AssetGraphQuery extends Omit<AssetQuery, 'sort' | 'cursor' | 'l
   include_targets?:  boolean
 }
 
-export type AssetImportFormat = 'csv' | 'json' | 'openapi'
+export type AssetImportFormat = 'csv' | 'json' | 'openapi' | 'graphql' | 'dns' | 'nmap'
 
 export interface AssetImportInput {
   format:    AssetImportFormat

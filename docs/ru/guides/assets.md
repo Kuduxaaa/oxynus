@@ -163,7 +163,7 @@ IP (`resolves_to`) и технологический стек; сканиров�
 
 ## Импорт
 
-`POST /assets/import` `{format: csv|json|openapi, content, dry_run =
+`POST /assets/import` `{format: csv|json|openapi|graphql|dns|nmap, content, dry_run =
 true, review?: discovered|accepted, base_url?}`; содержимое до 2 MiB и
 5 000 строк или операций. CSV требует заголовков `type,value` (`method`,
 `name`, `location`, `kind`, `title` уточняют, остальные столбцы
@@ -172,14 +172,22 @@ true, review?: discovered|accepted, base_url?}`; содержимое до 2 MiB
 (`errors: [{row, message}]`) и пропускаются. OpenAPI 3 / Swagger 2 в
 JSON или YAML (алиасы отклоняются) превращается в актив `api` и по
 одному эндпоинту на операцию (`describes`), с именами параметров и
-`operationId`. Импорт добавляет подразумеваемых родителей (хост, домен,
-сервис). Источник наблюдения — SHA-256 файла, поэтому повторный импорт
+`operationId`. Результат интроспекции GraphQL
+(`{"data": {"__schema": ...}}`, адрес эндпоинта в `base_url`)
+превращается в API `graphql` и его POST-эндпоинт с именами query,
+mutation и subscription. Записи DNS-зоны (`name [ttl] [class] type
+data`, `$ORIGIN`, `@`) дают хосты и адреса записей A, AAAA, CNAME, MX и
+NS, со связью `resolves_to` для A, AAAA и CNAME и записью в
+пользовательском поле `dns`. XML nmap (`-oX`) даёт адреса и имена каждого
+хоста (`resolves_to`) и его открытые порты как сервисы (`serves`) с
+продуктом и версией; XML с объявлением сущностей отклоняется. Импорт
+добавляет подразумеваемых родителей (хост, домен, сервис). Источник наблюдения — SHA-256 файла, поэтому повторный импорт
 ничего не меняет. Импортированные активы получают `accepted`, если
 `review` не говорит иного.
 
 Результат: `{dry_run, format, rows, valid, assets, created, existing,
 relations, errors, error_count, preview: [{row, type, value, key,
-exists}] (50), api: {value, version, endpoints}, batch}`.
+exists}] (50), api: {value, version, endpoints, operations?}, batch}`.
 
 ## REST
 

@@ -54,10 +54,11 @@ class SyncResult(BaseModel):
 
 class ImportRequest(Schema):
     """
-    An inventory to import: CSV, JSON or an OpenAPI / Swagger
-    description (JSON or YAML) as text. `dry_run` (the default) parses
-    and previews without saving. `base_url` is the API's absolute URL
-    when the description has none.
+    An inventory to import as text: CSV, JSON, an OpenAPI / Swagger
+    description (JSON or YAML), a GraphQL introspection result, DNS
+    zone records or nmap XML. `dry_run` (the default) parses and
+    previews without saving. `base_url` is the API's absolute URL when
+    the description has none, and the endpoint URL for GraphQL.
     """
 
     format:   ImportFormat
@@ -84,7 +85,8 @@ class ImportResult(BaseModel):
     Outcome of an import or its dry run.
 
     Attributes:
-        rows: Data rows (CSV / JSON) or operations (OpenAPI) read.
+        rows: Data rows (CSV / JSON), records (DNS), hosts (nmap) or
+            operations (OpenAPI) read.
         valid: Rows that describe an asset.
         assets: Distinct assets named, implied parents included.
         created: New assets (0 in a dry run).
@@ -93,7 +95,7 @@ class ImportResult(BaseModel):
         errors: Skipped rows with the reason (bounded).
         error_count: Every skipped row.
         preview: The first assets named.
-        api: The described API (OpenAPI only).
+        api: The described API (OpenAPI and GraphQL).
         batch: Source reference of the import's observations.
     """
 

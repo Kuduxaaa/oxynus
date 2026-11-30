@@ -22,7 +22,7 @@ Source = Literal['proxy_flow', 'scan', 'crawler', 'signature', 'finding', 'targe
 
 Sort = Literal['last_seen', 'first_seen', 'value', 'confidence', 'observations']
 
-ImportFormat = Literal['csv', 'json', 'openapi']
+ImportFormat = Literal['csv', 'json', 'openapi', 'graphql', 'dns', 'nmap']
 
 ExportFormat = Literal['json', 'csv']
 

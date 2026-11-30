@@ -1534,7 +1534,7 @@ export interface ImportPreviewRow {
 }
 
 export interface ImportRequest {
-  format: 'csv' | 'json' | 'openapi'
+  format: 'csv' | 'json' | 'openapi' | 'graphql' | 'dns' | 'nmap'
   content: string
   dry_run?: boolean
   review?: string | null

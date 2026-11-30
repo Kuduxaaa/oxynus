@@ -155,7 +155,7 @@ them: `skipped_limit`).
 
 ## Imports
 
-`POST /assets/import` `{format: csv|json|openapi, content, dry_run =
+`POST /assets/import` `{format: csv|json|openapi|graphql|dns|nmap, content, dry_run =
 true, review?: discovered|accepted, base_url?}`; content up to 2 MiB and
 5,000 rows or operations. CSV needs `type,value` headers (`method`,
 `name`, `location`, `kind`, `title` refine; other columns become custom
@@ -163,13 +163,22 @@ fields); JSON is a list or `{"assets": [...]}`. Bad rows are reported
 (`errors: [{row, message}]`) and skipped. OpenAPI 3 / Swagger 2 in JSON
 or YAML (aliases refused) becomes an `api` asset and one endpoint per
 operation (`describes`), with parameter names and `operationId`.
-Imports bring implied parents (host, domain, service). The observation
+A GraphQL introspection result (`{"data": {"__schema": ...}}`, with
+the endpoint URL as `base_url`) becomes a `graphql` API and its POST
+endpoint with the query, mutation and subscription names. DNS zone
+records (`name [ttl] [class] type data`, `$ORIGIN`, `@`) give the hosts
+and addresses of A, AAAA, CNAME, MX and NS records, with `resolves_to`
+for A, AAAA and CNAME and the record kept as the `dns` custom field.
+nmap XML (`-oX`) gives each host's addresses and names (`resolves_to`)
+and its open ports as services it `serves`, with product and version;
+XML that declares entities is refused. Imports bring implied parents
+(host, domain, service). The observation
 source is the file's SHA-256, so re-importing changes nothing. Imported
 assets are `accepted` unless `review` says otherwise.
 
 Result: `{dry_run, format, rows, valid, assets, created, existing,
 relations, errors, error_count, preview: [{row, type, value, key,
-exists}] (50), api: {value, version, endpoints}, batch}`.
+exists}] (50), api: {value, version, endpoints, operations?}, batch}`.
 
 ## REST
 
@@ -330,9 +339,9 @@ asset's `links.notes`.
 
 ## Not yet
 
-- Graph: edge details in the canvas, saved views and snapshots.
+- Graph: edge details in the canvas.
 - Passive providers, DNS resolution, certificate collection, monitoring
-  (M3 MONITOR), GraphQL schema import, saved graph views.
+  (M3 MONITOR).
 - Crawler endpoints are not persisted by the scanner, so scans add only
   their base URL.
 - Registrable domains use a built-in suffix list, not the full PSL.

@@ -14,6 +14,7 @@ import hashlib
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.core.assets.imports.records import parse_dns, parse_graphql, parse_nmap
 from app.core.assets.drafts import Evidence
 from app.core.assets.imports.inventory import ParsedImport, parse_csv, parse_json
 from app.core.assets.imports.openapi import parse_openapi
@@ -43,6 +44,17 @@ class AssetImportService(AssetAccess):
         """
 
         try:
+            if payload.format == 'graphql':
+                evidence, api_asset, operations = parse_graphql(payload.content, payload.base_url)
+                count = sum(len(names) for names in operations.values())
+
+                return [(None, evidence, {})], ParsedImport(total=1), {'value': api_asset.value, 'version': None, 'endpoints': 1, 'operations': count}
+
+            if payload.format in ('dns', 'nmap'):
+                items, report = (parse_dns if payload.format == 'dns' else parse_nmap)(payload.content)
+
+                return items, report, None
+
             if payload.format == 'openapi':
                 parsed_api = parse_openapi(payload.content, payload.base_url)
                 report = ParsedImport(total=len(parsed_api.endpoints))
@@ -90,7 +102,7 @@ class AssetImportService(AssetAccess):
             dry_run     = payload.dry_run,
             format      = payload.format,
             rows        = report.total,
-            valid       = len(report.rows) if payload.format != 'openapi' else report.total,
+            valid       = len(report.rows) if payload.format in ('csv', 'json') else (len(items) if payload.format in ('dns', 'nmap') else report.total),
             assets      = len(merged.assets),
             existing    = sum(1 for draft in merged.assets if (draft.type.value, draft.key) in existing),
             relations   = len(merged.relations),

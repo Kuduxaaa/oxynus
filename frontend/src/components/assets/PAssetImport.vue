@@ -22,6 +22,9 @@ const FORMATS: { value: ImportFormat; label: string }[] = [
   { value: 'csv', label: 'CSV' },
   { value: 'json', label: 'JSON' },
   { value: 'openapi', label: 'OpenAPI' },
+  { value: 'graphql', label: 'GraphQL' },
+  { value: 'dns', label: 'DNS zone' },
+  { value: 'nmap', label: 'nmap XML' },
 ]
 
 const format = ref<ImportFormat>('csv')
@@ -30,13 +33,25 @@ const baseUrl = ref<string>('')
 const preview = ref<ImportResult | null>(null)
 const working = ref<boolean>(false)
 
+/**
+ * The format of a chosen file, from its name and first bytes.
+ */
+function detectFormat(name: string, head: string): ImportFormat {
+  if (/<nmaprun/.test(head)) return 'nmap'
+  if (/"__schema"/.test(head)) return 'graphql'
+  if (/\.(ya?ml)$/i.test(name) || /openapi|swagger/i.test(head.slice(0, 400))) return 'openapi'
+  if (/\.(zone|db)$/i.test(name) || /^\$ORIGIN|\sIN\s+(A|AAAA|CNAME|MX|NS)\s/m.test(head)) return 'dns'
+
+  return name.endsWith('.json') ? 'json' : 'csv'
+}
+
 async function readFile(event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0]
 
   if (!file) return
 
   content.value = await file.text()
-  format.value = /\.(ya?ml)$/i.test(file.name) || /openapi|swagger/i.test(content.value.slice(0, 400)) ? 'openapi' : file.name.endsWith('.json') ? 'json' : 'csv'
+  format.value = detectFormat(file.name, content.value.slice(0, 4000))
   preview.value = null
 }
 
@@ -58,8 +73,8 @@ async function check(dryRun: boolean): Promise<void> {
   <section class="p-asset-import" aria-label="Import assets" @keydown.esc="emit('cancel')">
     <div class="p-asset-import__row">
       <PSegmented v-model="format" :options="FORMATS" label="Inventory format" />
-      <label class="p-asset-import__file">Open file…<input type="file" accept=".csv,.json,.yaml,.yml,text/csv,application/json" @change="readFile" /></label>
-      <input v-if="format === 'openapi'" v-model="baseUrl" type="url" placeholder="Base URL when the description has none" aria-label="API base URL" />
+      <label class="p-asset-import__file">Open file…<input type="file" accept=".csv,.json,.yaml,.yml,.zone,.db,.txt,.xml,text/csv,application/json,text/xml" @change="readFile" /></label>
+      <input v-if="format === 'openapi' || format === 'graphql'" v-model="baseUrl" type="url" :placeholder="format === 'graphql' ? 'GraphQL endpoint URL' : 'Base URL when the description has none'" aria-label="API base URL" />
     </div>
 
     <textarea v-model="content" rows="8" spellcheck="false" aria-label="Inventory text" placeholder="type,value&#10;subdomain,api.example.com" @input="preview = null" />
