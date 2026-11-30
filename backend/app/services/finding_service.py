@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.findings.cvss import VectorError, score_vector
+from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
 from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
 from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate
@@ -46,7 +47,7 @@ def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
     return {'cvss_vector': vector, 'cvss_version': version, 'cvss_source': source, 'cvss_score': f'{value:.1f}'}
 
 
-TRACKED = (('status', 'status'), ('severity', 'severity'), ('cvss', 'cvss_vector'), ('rationale', 'severity_rationale'), ('assignee', 'assignee'))
+TRACKED = (('status', 'status'), ('severity', 'severity'), ('cvss', 'cvss_vector'), ('rationale', 'severity_rationale'), ('assignee', 'assignee'), ('confidence', 'confidence'))
 
 
 def shown(value: Any) -> Optional[str]:
@@ -166,7 +167,7 @@ class FindingService(BaseService):
 
         await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
 
-        values = payload.model_dump()
+        values = {**payload.model_dump(), 'source': 'agent' if in_agent_call() else 'manual'}
 
         if payload.cvss_vector is not None:
             values.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
@@ -317,8 +318,17 @@ class FindingService(BaseService):
         if duplicate is not None:
             return None
 
+        try:
+            weakness = normal_cwe(values.get('cwe_id'))
+        except ValueError:
+            weakness = None
+
         finding = await self.findings.create({
             **values,
+            'title':        normal_title(values['title'])[:500],
+            'cwe_id':       weakness,
+            'source':       'scan',
+            'confidence':   values.get('confidence') if values.get('confidence') in CONFIDENCE else 'firm',
             'target_id':    target_id,
             'scan_id':      scan_id,
             'signature_id': signature_id,

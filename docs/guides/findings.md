@@ -23,6 +23,13 @@ findings are created, triaged and connected to the rest of the research.
 
 ## Fields
 
+Whichever way a finding arrives (by hand, by an agent, from a scan or an
+import), its fields take one form: a title without stray whitespace,
+a severity and status from the lists below, CWE and CVE ids in their
+standard spelling, a source and a confidence. The assets a finding
+affects come from the asset inventory, which links each finding to its
+host and URL when it syncs.
+
 | Field | Notes |
 |---|---|
 | `target_id` | The target the finding is about; deleting the target deletes its findings |
@@ -36,7 +43,9 @@ findings are created, triaged and connected to the rest of the research.
 | `severity_rationale` | Why this severity: the evidence and impact it rests on |
 | `assignee` | Who works on it: a name, up to 80 characters |
 | `is_duplicate`, `duplicate_of_id` | Merged as a duplicate of that finding, see Duplicates |
-| `cwe_id`, `cve_id` | Classification |
+| `cwe_id`, `cve_id` | Classification: `CWE-79` and `CVE-2024-12345` (other spellings of a number are read as these; anything else is refused) |
+| `confidence` | How sure the evidence is: `tentative`, `firm` (default) or `certain`; changes are in the history |
+| `source` | How the finding arrived, never changed: `scan`, `manual`, `agent` or `import` |
 | `evidence` | Signature matches, for engine-produced findings |
 | `bounty_amount` | The reward, once known |
 | `scan_id`, `signature_id` | Origin, for engine-produced findings |

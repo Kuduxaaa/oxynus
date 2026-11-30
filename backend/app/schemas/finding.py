@@ -4,8 +4,9 @@ Finding schemas.
 
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, field_validator, StringConstraints
 
+from app.core.findings.normalize import normal_cve, normal_cwe, normal_title
 from app.models import FindingStatus, Severity
 from app.schemas.common import LongText, ReadSchema, Schema, UTCDateTime
 
@@ -19,6 +20,8 @@ CvssVector = Annotated[str, StringConstraints(min_length=1, max_length=200, stri
 CvssScore = Annotated[str, StringConstraints(max_length=10)]
 
 Assignee = Annotated[str, StringConstraints(max_length=80, strip_whitespace=True)]
+
+Confidence = Literal['tentative', 'firm', 'certain']
 
 
 class FindingCreate(Schema):
@@ -39,6 +42,27 @@ class FindingCreate(Schema):
     cwe_id:             Optional[ShortCode] = None
     cve_id:             Optional[ShortCode] = None
     severity_rationale: Optional[LongText] = None
+    confidence:         Confidence = 'firm'
+
+    @field_validator('title')
+    @classmethod
+    def tidy_title(cls, value: str) -> str:
+        title = normal_title(value)
+
+        if not title:
+            raise ValueError('A title is needed')
+
+        return title
+
+    @field_validator('cwe_id')
+    @classmethod
+    def tidy_cwe(cls, value: Optional[str]) -> Optional[str]:
+        return normal_cwe(value)
+
+    @field_validator('cve_id')
+    @classmethod
+    def tidy_cve(cls, value: Optional[str]) -> Optional[str]:
+        return normal_cve(value)
 
 
 class FindingUpdate(Schema):
@@ -57,6 +81,20 @@ class FindingUpdate(Schema):
     cvss_score:    Optional[CvssScore] = None
     severity_rationale: Optional[LongText] = None
     assignee:      Optional[Assignee] = None
+    confidence:    Optional[Confidence] = None
+
+    @field_validator('title')
+    @classmethod
+    def tidy_title(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+
+        title = normal_title(value)
+
+        if not title:
+            raise ValueError('A title is needed')
+
+        return title
 
 
 class FindingBatch(Schema):
@@ -100,6 +138,8 @@ class FindingRead(ReadSchema):
     cvss_source:        Optional[Literal['computed', 'provided']] = None
     severity_rationale: Optional[str] = None
     assignee:           Optional[str] = None
+    source:             str = 'manual'
+    confidence:         str = 'firm'
     is_duplicate:       bool = False
     duplicate_of_id:    Optional[int] = None
     cwe_id:             Optional[str] = None
@@ -118,7 +158,7 @@ class FindingEventRead(ReadSchema):
 
     id:         int
     finding_id: int
-    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee', 'duplicate']
+    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee', 'duplicate', 'confidence']
     before:     Optional[str] = None
     after:      Optional[str] = None
     actor:      str

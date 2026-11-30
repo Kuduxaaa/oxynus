@@ -5,7 +5,7 @@ Findings pass through the MCP redaction policy: credentials in the
 description, affected URL, PoC and evidence are masked unless revealed.
 """
 
-from typing import Annotated, Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
@@ -92,7 +92,8 @@ def register(toolkit: Toolkit) -> None:
         cvss_score:         Annotated[Optional[str], Field(description='CVSS score; required with a v4.0 vector, checked against a v3.1 one.')] = None,
         cvss_vector:        Annotated[Optional[str], Field(description='CVSS base vector, e.g. "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"; a v3.1 score is computed from it.')] = None,
         cwe_id:             Annotated[Optional[str], Field(description='CWE id, e.g. "CWE-79".')] = None,
-        cve_id:             Annotated[Optional[str], Field(description='CVE id.')] = None,
+        cve_id:             Annotated[Optional[str], Field(description='CVE id, e.g. "CVE-2024-12345".')] = None,
+        confidence:         Annotated[Optional[Literal['tentative', 'firm', 'certain']], Field(description='How sure the evidence is; default firm.')] = None,
     ) -> Dict[str, Any]:
         """
         Record a finding manually on a target of the vault.
@@ -118,6 +119,7 @@ def register(toolkit: Toolkit) -> None:
                 'cvss_vector':        cvss_vector,
                 'cwe_id':             cwe_id,
                 'cve_id':             cve_id,
+                'confidence':         confidence,
             }.items()
             if value is not None
         })
@@ -142,6 +144,7 @@ def register(toolkit: Toolkit) -> None:
         cvss_score:    Annotated[Optional[str], Field(description='CVSS score for a v4.0 vector.')] = None,
         severity_rationale: Annotated[Optional[str], Field(description='Why this severity: the evidence and impact it rests on.', max_length=100_000)] = None,
         assignee:      Annotated[Optional[str], Field(description='Who works on it (a name); an empty string unassigns.', max_length=80)] = None,
+        confidence:    Annotated[Optional[Literal['tentative', 'firm', 'certain']], Field(description='How sure the evidence is.')] = None,
     ) -> Dict[str, Any]:
         """
         Triage or edit a finding; omitted arguments keep their value.
@@ -166,6 +169,7 @@ def register(toolkit: Toolkit) -> None:
                 'cvss_score':    cvss_score,
                 'severity_rationale': severity_rationale,
                 'assignee':      assignee,
+                'confidence':    confidence,
             }.items()
             if value is not None
         }

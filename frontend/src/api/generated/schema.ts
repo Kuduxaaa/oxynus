@@ -1030,12 +1030,13 @@ export interface FindingCreate {
   cwe_id?: string | null
   cve_id?: string | null
   severity_rationale?: string | null
+  confidence?: 'tentative' | 'firm' | 'certain'
 }
 
 export interface FindingEventRead {
   id: number
   finding_id: number
-  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate'
+  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate' | 'confidence'
   before?: string | null
   after?: string | null
   actor: string
@@ -1094,6 +1095,8 @@ export interface FindingRead {
   cvss_source?: 'computed' | 'provided' | null
   severity_rationale?: string | null
   assignee?: string | null
+  source?: string
+  confidence?: string
   is_duplicate?: boolean
   duplicate_of_id?: number | null
   cwe_id?: string | null
@@ -1118,6 +1121,7 @@ export interface FindingUpdate {
   cvss_score?: string | null
   severity_rationale?: string | null
   assignee?: string | null
+  confidence?: 'tentative' | 'firm' | 'certain' | null
 }
 
 export interface FipsRead {

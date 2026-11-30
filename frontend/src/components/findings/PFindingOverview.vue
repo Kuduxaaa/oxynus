@@ -19,7 +19,7 @@ import { useUiStore } from '@/stores/ui'
 import { assigneeNames } from '@/utils/findingAssignees'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
-import { SEVERITY_OPTIONS, STATUS_OPTIONS } from '@/utils/findingView'
+import { CONFIDENCE_OPTIONS, SEVERITY_OPTIONS, STATUS_OPTIONS, sourceLabel } from '@/utils/findingView'
 import { maskUrl } from '@/utils/secrets'
 
 interface Props {
@@ -60,6 +60,16 @@ async function split(): Promise<void> {
       <label>
         <span>Status</span>
         <PSelect :model-value="finding.status" :options="STATUS_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="state.setStatus" />
+      </label>
+
+      <label>
+        <span>Confidence</span>
+        <PSelect :model-value="finding.confidence" :options="CONFIDENCE_OPTIONS" :disabled="state.busy.value" size="sm" @update:model-value="(value) => state.patch({ confidence: value as Finding['confidence'] }, `Confidence: ${value}`)" />
+      </label>
+
+      <label>
+        <span>Source</span>
+        <span class="p-finding-overview__origin">{{ sourceLabel(finding) }}</span>
       </label>
 
       <label class="p-finding-overview__assignee">
@@ -183,6 +193,14 @@ async function split(): Promise<void> {
   border-radius: var(--r-1);
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-finding-overview__origin {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  font-size: 12.5px;
+  color: var(--fg);
 }
 
 .p-finding-overview__assignee {

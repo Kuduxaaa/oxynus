@@ -27,7 +27,8 @@ from sqlalchemy import select
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import ConflictError, InvalidValueError, PermissionDeniedError
 from app.core.findings.dedupe import duplicate_key
-from app.core.findings.formats import from_csv, from_json, from_sarif, normal_cwe, to_csv, to_json, to_sarif
+from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, to_json, to_sarif
+from app.core.findings.normalize import CONFIDENCE
 from app.core.redaction import redact_data, redact_text
 from app.core.redaction.policy import EXPORT_SETTING, export_decision
 from app.models import Finding, FindingStatus, Severity, Target
@@ -85,6 +86,8 @@ def record(finding: Finding) -> Dict[str, Any]:
         'remediation':        finding.remediation,
         'poc':                finding.poc,
         'assignee':           finding.assignee,
+        'source':             finding.source,
+        'confidence':         finding.confidence,
         'created_at':         finding.created_at.isoformat() if finding.created_at else None,
         'signature':          f'signature-{finding.signature_id}' if finding.signature_id is not None else None,
         'evidence':           finding.evidence or None,
@@ -220,7 +223,7 @@ class FindingTransferService(FindingService):
         statuses = tuple(item.value for item in FindingStatus)
         fields = {name: row.get(name) for name in ('title', 'description', 'affected_url', 'affected_parameter', 'poc', 'remediation', 'cvss_score', 'cvss_vector', 'cve_id')}
         fields = {name: (str(value) if value is not None else None) for name, value in fields.items()}
-        fields['cwe_id'] = normal_cwe(row['cwe_id']) if row.get('cwe_id') else None
+        fields['cwe_id'] = str(row['cwe_id']) if row.get('cwe_id') else None
         fields['severity'] = choice(row.get('severity'), severities, 'info', 'severity')
 
         if not fields['title'] or not fields['title'].strip():
@@ -234,6 +237,8 @@ class FindingTransferService(FindingService):
 
         values['status'] = FindingStatus(choice(row.get('status'), statuses, 'new', 'status'))
         values['assignee'] = str(row['assignee']).strip()[:80] if row.get('assignee') else None
+        values['source'] = 'import'
+        values['confidence'] = choice(row.get('confidence'), CONFIDENCE, 'firm', 'confidence')
 
         if values['status'] == FindingStatus.REPORTED:
             values['reported_at'] = datetime.now(timezone.utc)

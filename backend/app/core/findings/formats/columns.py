@@ -14,10 +14,12 @@ import re
 
 from typing import Any, Dict, List
 
+from app.core.findings.normalize import normal_cwe as strict_cwe
+
 
 COLUMNS = (
     'id', 'target', 'title', 'severity', 'status', 'cvss_score', 'cvss_vector', 'cwe_id', 'cve_id',
-    'affected_url', 'affected_parameter', 'description', 'remediation', 'poc', 'assignee', 'created_at',
+    'affected_url', 'affected_parameter', 'description', 'remediation', 'poc', 'assignee', 'confidence', 'source', 'created_at',
 )
 
 FORMULA = ('=', '+', '-', '@', '\t', '\r')
@@ -25,13 +27,17 @@ FORMULA = ('=', '+', '-', '@', '\t', '\r')
 
 def normal_cwe(value: Any) -> str:
     """
-    `CWE-79` from `79`, `cwe-79` or `CWE79`; anything else unchanged.
+    `CWE-79` from `79`, `cwe-79` or `CWE79` (`app.core.findings.
+    normalize`); anything else unchanged, for the finding check to
+    refuse with its reason.
     """
 
     text = str(value or '').strip()
-    match = re.fullmatch(r'(?i)(?:cwe[-_ ]?)?(\d{1,5})', text)
 
-    return f'CWE-{match.group(1)}' if match else text
+    try:
+        return strict_cwe(text) or text
+    except ValueError:
+        return text
 
 
 def key(name: str) -> str:

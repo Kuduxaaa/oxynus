@@ -88,3 +88,13 @@ describe('finding change events', () => {
     expect(changeEvent({ ...base, field: 'cvss', before: null, after: '9.8 CVSS:3.1/…' }).text).toBe('CVSS: — → 9.8 CVSS:3.1/…')
   })
 })
+
+describe('finding source', () => {
+  it('says how a finding arrived', async () => {
+    const { sourceLabel } = await import('../findingView')
+
+    expect(sourceLabel({ source: 'scan', scan_id: 4 })).toBe('Found by a scan (#4)')
+    expect(sourceLabel({ source: 'import', scan_id: null })).toBe('Imported')
+    expect(sourceLabel({ source: 'agent', scan_id: null })).toBe('Recorded by an agent')
+  })
+})

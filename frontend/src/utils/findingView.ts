@@ -22,6 +22,26 @@ export const SEVERITY_OPTIONS = [
   { value: 'INFO',     label: 'Info' },
 ]
 
+export const CONFIDENCE_OPTIONS = [
+  { value: 'tentative', label: 'Tentative' },
+  { value: 'firm',      label: 'Firm' },
+  { value: 'certain',   label: 'Certain' },
+]
+
+const SOURCE_LABEL: Record<Finding['source'], string> = {
+  scan:   'Found by a scan',
+  manual: 'Recorded by hand',
+  agent:  'Recorded by an agent',
+  import: 'Imported',
+}
+
+/**
+ * How a finding arrived, in words.
+ */
+export function sourceLabel(finding: Pick<Finding, 'source' | 'scan_id'>): string {
+  return finding.source === 'scan' && finding.scan_id !== null ? `${SOURCE_LABEL.scan} (#${finding.scan_id})` : SOURCE_LABEL[finding.source]
+}
+
 export const STATUS_OPTIONS = [
   { value: 'SUSPECTED',      label: 'Suspected' },
   { value: 'NEW',            label: 'New' },
@@ -133,6 +153,7 @@ const FIELD_LABEL: Record<FindingChange['field'], string> = {
   rationale: 'Severity rationale',
   assignee:  'Assignee',
   duplicate: 'Duplicate of',
+  confidence: 'Confidence',
 }
 
 /**

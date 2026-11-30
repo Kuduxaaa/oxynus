@@ -25,6 +25,7 @@ export interface FindingPatch {
   cvss_score?:    string | null
   severity_rationale?: string | null
   assignee?:      string | null
+  confidence?:    'tentative' | 'firm' | 'certain'
 }
 
 export interface FindingInput {
@@ -127,6 +128,7 @@ export const useFindingsStore = defineStore('findings', () => {
         cvss_score:    patch.cvss_score,
         severity_rationale: patch.severity_rationale,
         assignee:      patch.assignee === null ? '' : patch.assignee,
+        confidence:    patch.confidence,
       }),
     )
 

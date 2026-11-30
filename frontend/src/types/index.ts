@@ -121,6 +121,8 @@ export interface Finding {
   severity_rationale: string | null
   assignee: string | null
   is_duplicate: boolean
+  source: 'scan' | 'manual' | 'agent' | 'import'
+  confidence: 'tentative' | 'firm' | 'certain'
   duplicate_of_id: number | null
   cve_id?: string | null
   cwe_id?: string | null

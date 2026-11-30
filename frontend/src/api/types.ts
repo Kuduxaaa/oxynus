@@ -133,6 +133,8 @@ export interface Finding {
   severity_rationale?: string | null
   assignee?: string | null
   is_duplicate?: boolean
+  source?: FindingSource
+  confidence?: FindingConfidence
   duplicate_of_id?: number | null
   cwe_id: string | null
   cve_id: string | null
@@ -152,6 +154,10 @@ export interface FindingInput {
   remediation?: string | null
 }
 
+export type FindingSource = 'scan' | 'manual' | 'agent' | 'import'
+
+export type FindingConfidence = 'tentative' | 'firm' | 'certain'
+
 export interface FindingPatch {
   status?: FindingStatus
   severity?: Severity
@@ -164,6 +170,7 @@ export interface FindingPatch {
   cvss_score?: string | null
   severity_rationale?: string | null
   assignee?: string | null
+  confidence?: FindingConfidence
 }
 
 export interface ScanConfig {
@@ -411,7 +418,7 @@ export interface RealtimeMessage<T = unknown> {
 export interface FindingChange {
   id:         number
   finding_id: number
-  field:      'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate'
+  field:      'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate' | 'confidence'
   before:     string | null
   after:      string | null
   actor:      string

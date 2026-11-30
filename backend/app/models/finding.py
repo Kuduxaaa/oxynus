@@ -84,6 +84,8 @@ class Finding(BaseModel):
     remediation = Column(Text, nullable=True)
     severity_rationale = Column(Text, nullable=True)
     assignee = Column(String(80), nullable=True)
+    source = Column(String(16), nullable=False, default='manual', server_default='manual')
+    confidence = Column(String(12), nullable=False, default='firm', server_default='firm')
     
     affected_url = Column(Text, nullable=True)
     affected_parameter = Column(String(255), nullable=True)
