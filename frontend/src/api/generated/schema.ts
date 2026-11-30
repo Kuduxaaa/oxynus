@@ -2650,6 +2650,11 @@ export interface ScanRead {
   created_at?: string | null
 }
 
+export interface ScanRetention {
+  days?: number | null
+  keep_latest?: number
+}
+
 export type ScanStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed'
 
 export type ScanType = 'subdomain_enumeration' | 'javascript_analysis' | 'service_detection' | 'dns_resolution' | 'port_scan' | 'web_crawl' | 'technology_detection' | 'ssl_analysis' | 'vulnerability_scan' | 'custom_signature' | 'full_recon'

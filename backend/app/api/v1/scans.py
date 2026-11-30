@@ -11,9 +11,10 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import Scans
 from app.api.v1.connections.guard import UserOnly
 from app.models import ScanStatus
-from app.schemas.scan import EngineInfo, ScanComparison, ScanCreate, ScanDetail, ScanRead, ScheduleCreate, ScheduleRead, ScheduleUpdate
+from app.schemas.scan import EngineInfo, ScanComparison, ScanCreate, ScanDetail, ScanRead, ScanRetention, ScheduleCreate, ScheduleRead, ScheduleUpdate
 from app.services.scan_compare import ScanCompareService
 from app.services.scan_schedules import ScanScheduleService
+from app.services.scan_retention import policy as retention_policy, prune_in, set_policy
 
 
 router = APIRouter(tags=['scans'])
@@ -49,6 +50,27 @@ async def create_scan(vault_id: int, payload: ScanCreate, scans: Scans) -> ScanR
     """
 
     return await scans.create(vault_id, payload)
+
+
+@router.get('/scan-retention', response_model=ScanRetention)
+async def get_retention(scans: Scans) -> ScanRetention:
+    """
+    How long finished scans are kept.
+    """
+
+    return await retention_policy(scans.session)
+
+
+@router.put('/scan-retention', response_model=ScanRetention, dependencies=UserOnly)
+async def put_retention(payload: ScanRetention, scans: Scans) -> ScanRetention:
+    """
+    Set how long finished scans are kept, and apply it at once.
+    """
+
+    saved = await set_policy(scans.session, scans.bus, payload)
+    await prune_in(scans.session, scans.bus)
+
+    return saved
 
 
 @router.get('/vaults/{vault_id}/scan-schedules', response_model=List[ScheduleRead], dependencies=UserOnly)

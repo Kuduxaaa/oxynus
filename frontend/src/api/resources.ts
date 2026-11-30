@@ -200,6 +200,8 @@ export const scansApi = {
     http.post<ScanSchedule>(`/vaults/${vaultId}/scan-schedules`, input),
   updateSchedule: (vaultId: number, id: number, input: { enabled?: boolean; every_hours?: number; name?: string }) =>
     http.patch<ScanSchedule>(`/vaults/${vaultId}/scan-schedules/${id}`, input),
+  retention: () => http.get<{ days: number | null; keep_latest: number }>('/scan-retention'),
+  setRetention: (input: { days: number | null; keep_latest: number }) => http.put<{ days: number | null; keep_latest: number }>('/scan-retention', input),
   runSchedule: (vaultId: number, id: number) => http.post<ScanSchedule>(`/vaults/${vaultId}/scan-schedules/${id}/run`),
   deleteSchedule: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scan-schedules/${id}`),
 }

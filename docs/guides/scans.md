@@ -99,6 +99,17 @@ A run is never authorised just because the schedule was.
   /vaults/{id}/scan-schedules`, `PATCH|DELETE
   /scan-schedules/{schedule_id}`, `POST /scan-schedules/{schedule_id}/run`).
 
+## Retention
+
+Finished scans are kept forever unless you choose otherwise. At the foot
+of the scan history, **Kept forever** opens the choices: 30 days, 90
+days or one year after a scan ended. The newest three scans of each
+target always stay, so Compare has something to compare with. Queued,
+running and paused scans are never removed. A removed scan's findings
+stay and are detached from it, as when you delete a scan yourself. The
+policy is applied when you change it and every six hours. Changing it
+is for you only (`GET|PUT /scan-retention`).
+
 ## Engines
 
 - **Crawler.** Same-origin discovery of links, parameters and forms.

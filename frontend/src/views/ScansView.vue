@@ -17,6 +17,7 @@ import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PScanHero from '@/components/scans/PScanHero.vue'
 import PScanSchedules from '@/components/scans/PScanSchedules.vue'
+import PScanRetention from '@/components/scans/PScanRetention.vue'
 import PScanLog from '@/components/scans/PScanLog.vue'
 import PScanProgress from '@/components/scans/PScanProgress.vue'
 import PScanRowMenu from '@/components/scans/PScanRowMenu.vue'
@@ -101,6 +102,8 @@ const scheduleVersion = ref<number>(0)
     </PScanRowMenu>
 
     <PScanSchedules :version="scheduleVersion" />
+
+    <PScanRetention class="p-scans__retention" />
   </PSecondaryNav>
 
   <PMainPanel>

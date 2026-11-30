@@ -34,6 +34,7 @@ from app.runtime.container import Container
 from app.services.revocation_service import follow_revocations
 from app.services.bounty_schedule import follow_bounty_refresh
 from app.services.scan_schedules import follow_scan_schedules
+from app.services.scan_retention import follow_scan_retention
 from app.services.assets.schedule import follow_asset_sync
 from app.services.scope_service import apply_scope_dates, follow_scope_dates
 from app.utils.logger import logger
@@ -71,8 +72,8 @@ def create_app(
         """
         Start and stop the runtime container, the MCP session manager, the
         follower that stops a revoked token's work, and the one that applies
-        dated scope entries, scheduled scans, the scheduled asset sync, and
-        the scheduled refresh of watched programs.
+        dated scope entries, scheduled scans, scan retention, the scheduled
+        asset sync, and the scheduled refresh of watched programs.
         """
 
         logger.info('Starting %s %s', settings.PROJECT_NAME, settings.VERSION)
@@ -82,6 +83,7 @@ def create_app(
         revocations = asyncio.get_running_loop().create_task(follow_revocations(container))
         scope_dates = asyncio.get_running_loop().create_task(follow_scope_dates(container.session_factory, container.bus))
         asset_sync = asyncio.get_running_loop().create_task(follow_asset_sync(container.session_factory, container.bus, container.settings))
+        scan_retention = asyncio.get_running_loop().create_task(follow_scan_retention(container.session_factory, container.bus))
         scan_schedules = asyncio.get_running_loop().create_task(follow_scan_schedules(container.session_factory, container.bus, container.runner, container.registry))
         bounty_refresh = asyncio.get_running_loop().create_task(follow_bounty_refresh(container.session_factory, container.bus, container.settings, lambda: getattr(container, 'bounty_transport', None)))
 
@@ -95,7 +97,8 @@ def create_app(
             bounty_refresh.cancel()
             scan_schedules.cancel()
             asset_sync.cancel()
-            await asyncio.gather(revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, return_exceptions=True)
+            scan_retention.cancel()
+            await asyncio.gather(revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, return_exceptions=True)
 
             try:
                 await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)

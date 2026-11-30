@@ -204,3 +204,14 @@ class ScheduleRead(ReadSchema):
     last_outcome: Optional[str] = None
     last_message: Optional[str] = None
     created_at:   Optional[UTCDateTime] = None
+
+
+class ScanRetention(Schema):
+    """
+    How long finished scans are kept: forever when `days` is None,
+    otherwise `days` after they ended, always keeping the newest
+    `keep_latest` of each target.
+    """
+
+    days:        Optional[int] = Field(default=None, ge=1, le=3650)
+    keep_latest: int = Field(default=3, ge=0, le=100)
