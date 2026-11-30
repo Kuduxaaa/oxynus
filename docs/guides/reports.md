@@ -123,6 +123,14 @@ Both formats render the same sections. Finding sections are numbered
   each finding on a new page, the footer on every page.
 - **PDF**: the interface opens the HTML page and uses the browser's
   print dialog. The backend has no PDF engine.
+- **DOCX** (evaluated, not built): no customer workflow so far needs an
+  editable Word file that the HTML page cannot give. Word opens the
+  exported `.html` directly (File → Open) with headings, tables and
+  severity colours, which covers editing a delivered report. A native
+  DOCX writer would add a dependency and a second renderer to keep in
+  step with the safe Markdown subset, so it waits until a program or
+  client requires DOCX; the document model (`app/core/reports/document.py`)
+  is format-neutral, so a renderer can be added beside Markdown and HTML.
 
 ## Validation
 

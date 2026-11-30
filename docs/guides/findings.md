@@ -66,12 +66,14 @@ version.
 
 | Status | Meaning |
 |---|---|
+| `suspected` | A lead that is not confirmed yet, such as a passive observation |
 | `new` | Recorded, not looked at yet |
 | `triaging` | Being investigated |
 | `validated` | Confirmed as real |
 | `reported` | Submitted to the program or client |
 | `accepted` | Accepted by the program or client |
 | `resolved` | Fixed |
+| `reopened` | Was resolved, and a retest shows it is back |
 | `duplicate` | Already known |
 | `false_positive` | Not a real issue |
 | `wont_fix` | Real, but will not be fixed |
