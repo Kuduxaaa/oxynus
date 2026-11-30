@@ -32,11 +32,11 @@ from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, t
 from app.core.findings.normalize import CONFIDENCE
 from app.core.redaction import redact_data, redact_text
 from app.core.redaction.policy import EXPORT_SETTING, export_decision
-from app.models import Finding, FindingStatus, Severity, Target
+from app.models import Finding, FindingStatus, Severity, Target, Vault
 from app.repositories import FindingFilter
 from app.schemas.finding import FindingCreate
 from app.schemas.finding_transfer import MAX_IMPORT_ROWS, FindingImport, FindingImportResult, ImportPreview, ImportRowError
-from app.services.finding_service import FindingService, cvss_columns
+from app.services.finding_service import FindingService, cvss_columns, scope_values
 from app.services.setting_service import SettingService
 
 
@@ -303,8 +303,10 @@ class FindingTransferService(FindingService):
                 preview.append(ImportPreview(row=number, title=values['title'][:200], severity=values['severity'], target=target.identifier, existing=seen))
 
         if not payload.dry_run and fresh:
+            vault = await self.session.get(Vault, vault_id)
+
             for values in fresh:
-                await self.findings.create(values)
+                await self.findings.create({**values, **scope_values(vault, values.get('affected_url'))})
 
             await self.commit()
             await self.announce('findings.imported', {'vault_id': vault_id, 'created': len(fresh)}, vault_id=vault_id)

@@ -1142,6 +1142,9 @@ export interface FindingRead {
   confidence?: string
   app_version?: string | null
   external_report_id?: number | null
+  scope_version?: number | null
+  scope_rules?: Record<string, unknown> | null
+  scope_in?: boolean | null
   is_duplicate?: boolean
   duplicate_of_id?: number | null
   cwe_id?: string | null

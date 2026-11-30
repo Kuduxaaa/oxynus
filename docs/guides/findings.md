@@ -235,6 +235,12 @@ differ. A captured request keeps its capture time. An attached file
 keeps its name, size, SHA-256, type, pinned revision, who attached it,
 when and the Phantom version.
 
+A finding also keeps the vault's scope as it was when the finding was
+recorded: the scope version, the rules, and whether its URL was in scope
+then (`scope_version`, `scope_rules`, `scope_in`). A later scope change
+does not rewrite them, so a finding recorded out of scope stays marked
+that way. The Where section shows it (rules on hover).
+
 Requests also count as evidence when the finding's text or a note about
 it references them (`[[flow:812]]`). In [Report Studio](./reports.md) a
 finding section takes linked requests first, then referenced ones, and

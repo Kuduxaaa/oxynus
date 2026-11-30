@@ -98,3 +98,12 @@ describe('finding source', () => {
     expect(sourceLabel({ source: 'agent', scan_id: null })).toBe('Recorded by an agent')
   })
 })
+
+describe('recorded scope', () => {
+  it('says how the URL stood when the finding was recorded', async () => {
+    const { recordedScope } = await import('../findingView')
+
+    expect(recordedScope({ scope_version: 3, scope_in: false })).toBe('When recorded: out of scope · scope version 3')
+    expect(recordedScope({ scope_version: null, scope_in: null })).toBeNull()
+  })
+})

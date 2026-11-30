@@ -20,7 +20,7 @@ import { useUiStore } from '@/stores/ui'
 import { assigneeNames } from '@/utils/findingAssignees'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
-import { CONFIDENCE_OPTIONS, SEVERITY_OPTIONS, STATUS_OPTIONS, sourceLabel } from '@/utils/findingView'
+import { CONFIDENCE_OPTIONS, SEVERITY_OPTIONS, STATUS_OPTIONS, recordedScope, scopeRulesTitle, sourceLabel } from '@/utils/findingView'
 import { maskUrl } from '@/utils/secrets'
 
 interface Props {
@@ -129,6 +129,9 @@ async function split(): Promise<void> {
       <p v-if="finding.affected_parameter" class="p-finding-overview__param">
         Parameter <code>{{ finding.affected_parameter }}</code>
       </p>
+      <p v-if="recordedScope(finding)" class="p-finding-overview__param" :class="{ 'is-out': finding.scope_in === false }" :title="scopeRulesTitle(finding)">
+        {{ recordedScope(finding) }}
+      </p>
     </section>
 
     <section>
@@ -204,6 +207,10 @@ async function split(): Promise<void> {
   height: 28px;
   font-size: 12.5px;
   color: var(--fg);
+}
+
+.p-finding-overview__param.is-out {
+  color: var(--err);
 }
 
 .p-finding-overview__assignee {

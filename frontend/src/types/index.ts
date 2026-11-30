@@ -125,6 +125,9 @@ export interface Finding {
   confidence: 'tentative' | 'firm' | 'certain'
   app_version: string | null
   external_report_id: number | null
+  scope_version: number | null
+  scope_rules: { in: string[]; out: string[] } | null
+  scope_in: boolean | null
   duplicate_of_id: number | null
   cve_id?: string | null
   cwe_id?: string | null

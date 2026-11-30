@@ -12,7 +12,7 @@ from app.core.agents.context import in_agent_call
 from app.core.exceptions import InvalidValueError, NotFoundError
 from app.core.findings.cvss import VectorError, score_vector
 from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
-from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity
+from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity, Vault
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
 from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate
 from app.services.base import BaseService
@@ -88,6 +88,24 @@ def history_rows(finding: Finding, changes: Dict[str, Any]) -> List[FindingEvent
             rows.append(FindingEvent(finding_id=finding.id, field=field, before=before, after=after, actor=actor))
 
     return rows
+
+
+def scope_values(vault: Optional[Vault], url: Optional[str]) -> Dict[str, Any]:
+    """
+    The vault scope in effect as a finding is recorded: its policy
+    version, its rules, and whether the affected URL was in scope then
+    (None without a URL).
+    """
+
+    if vault is None:
+        return {}
+
+    return {
+        'scope_version': vault.policy_version,
+        'scope_rules':   dict(vault.scope_rules or {}),
+        'scope_in':      vault.scope.allows(url) if url else None,
+    }
+
 
 class FindingService(BaseService):
     """
@@ -169,6 +187,7 @@ class FindingService(BaseService):
         await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
 
         values = {**payload.model_dump(), 'source': 'agent' if in_agent_call() else 'manual', 'app_version': settings.VERSION}
+        values.update(scope_values(await self.session.get(Vault, vault_id), payload.affected_url))
 
         if payload.cvss_vector is not None:
             values.update(cvss_columns(payload.cvss_vector, payload.cvss_score))
@@ -326,6 +345,7 @@ class FindingService(BaseService):
 
         finding = await self.findings.create({
             **values,
+            **scope_values(await self.session.get(Vault, vault_id), values.get('affected_url')),
             'title':        normal_title(values['title'])[:500],
             'cwe_id':       weakness,
             'source':       'scan',

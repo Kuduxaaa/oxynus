@@ -196,3 +196,23 @@ export function matchBody(match: EvidenceMatch): string {
 export function extractedEntries(match: EvidenceMatch): [string, string][] {
   return Object.entries(match.extracted ?? {}).map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value)])
 }
+
+/**
+ * The scope a finding was recorded under, in words, or null when it
+ * predates scope snapshots.
+ */
+export function recordedScope(finding: Pick<Finding, 'scope_version' | 'scope_in'>): string | null {
+  if (finding.scope_version === null) return null
+
+  const verdict = finding.scope_in === null ? 'no URL to check' : finding.scope_in ? 'in scope' : 'out of scope'
+
+  return `When recorded: ${verdict} · scope version ${finding.scope_version}`
+}
+
+export function scopeRulesTitle(finding: Pick<Finding, 'scope_rules'>): string | undefined {
+  const rules = finding.scope_rules
+
+  if (!rules) return undefined
+
+  return `In: ${rules.in.join(', ') || 'nothing'}\nOut: ${rules.out.join(', ') || 'nothing'}`
+}

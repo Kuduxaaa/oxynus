@@ -88,6 +88,9 @@ class Finding(BaseModel):
     confidence = Column(String(12), nullable=False, default='firm', server_default='firm')
     app_version = Column(String(16), nullable=True)
     external_report_id = Column(Integer, ForeignKey('external_reports.id', ondelete='SET NULL'), nullable=True)
+    scope_version = Column(Integer, nullable=True)
+    scope_rules = Column(JSON, nullable=True)
+    scope_in = Column(Boolean, nullable=True)
     
     affected_url = Column(Text, nullable=True)
     affected_parameter = Column(String(255), nullable=True)

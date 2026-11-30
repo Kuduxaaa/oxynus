@@ -142,6 +142,9 @@ class FindingRead(ReadSchema):
     confidence:         str = 'firm'
     app_version:        Optional[str] = None
     external_report_id: Optional[int] = None
+    scope_version:      Optional[int] = None
+    scope_rules:        Optional[Dict[str, Any]] = None
+    scope_in:           Optional[bool] = None
     is_duplicate:       bool = False
     duplicate_of_id:    Optional[int] = None
     cwe_id:             Optional[str] = None
