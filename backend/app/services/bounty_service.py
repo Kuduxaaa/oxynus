@@ -27,19 +27,20 @@ import httpx
 
 from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import delete, func, select
+from sqlalchemy.orm import defer
 
 from app.config import Settings
 from app.core.agents.context import in_agent_call
 from app.core.bounty.diff import scope_diff
 from app.core.bounty.hackerone import HackerOneProvider
 from app.core.bounty.scope_map import entries_of
-from app.core.bounty.types import BountyProvider, ProviderError, ProviderScope
+from app.core.bounty.types import FACTS, BountyProvider, ProviderError, ProviderScope
 from app.core.config_key import config_fernet
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.scope_entries import NETWORK_KINDS, entry_from, parse_url
 from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, PlatformType, ScopeEntryRecord, Vault
 from app.repositories.scope_entry import values_of
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramPage, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
 from app.schemas.vault import VaultCreate
 from app.services.notifications import notify
 from app.services.base import BaseService
@@ -65,6 +66,38 @@ def now() -> datetime:
 
 def checksum(items: List[Dict[str, Any]]) -> str:
     return hashlib.sha256(json.dumps(items, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
+MISSING = object()
+
+READ_COLUMNS = (
+    'id', 'account_id', 'provider', 'provider_id', 'handle', 'name', 'url', 'visibility', 'submissions', 'offers_bounties',
+    'currency', 'listed', 'watched', 'vault_id', 'fetched_at', 'scope_fetched_at', 'started_at', *FACTS,
+)
+
+SORTS = {
+    'name':    lambda: func.lower(BountyProgram.name),
+    'started': lambda: BountyProgram.started_at,
+    'reports': lambda: BountyProgram.my_reports,
+    'earned':  lambda: BountyProgram.my_earned,
+    'scope':   lambda: BountyProgram.scope_count,
+    'synced':  lambda: BountyProgram.fetched_at,
+}
+
+FLAGS = ('triage_active', 'fast_payments', 'safe_harbor', 'open_scope')
+
+
+def moment(value: Any) -> Optional[datetime]:
+    """
+    A provider timestamp as an aware datetime, or None.
+    """
+
+    try:
+        parsed = datetime.fromisoformat(str(value).replace('Z', '+00:00')) if value else None
+    except ValueError:
+        return None
+
+    return parsed.replace(tzinfo=timezone.utc) if parsed is not None and parsed.tzinfo is None else parsed
 
 
 class BountyService(BaseService):
@@ -259,7 +292,8 @@ class BountyService(BaseService):
             values = {
                 'provider_id': program.provider_id, 'name': program.name[:200], 'url': program.url[:500], 'visibility': program.visibility,
                 'submissions': program.submissions, 'offers_bounties': program.offers_bounties, 'currency': program.currency,
-                'raw': program.raw, 'listed': True, 'fetched_at': now(),
+                'raw': program.raw, 'listed': True, 'fetched_at': now(), 'started_at': moment(program.started_at),
+                **{name: program.facts.get(name) for name in FACTS},
             }
 
             if program.policy is not None:
@@ -301,21 +335,98 @@ class BountyService(BaseService):
     async def latest(self, program_id: int) -> Optional[BountyScopeSnapshot]:
         return (await self.session.execute(select(BountyScopeSnapshot).where(BountyScopeSnapshot.program_id == program_id).order_by(BountyScopeSnapshot.id.desc()).limit(1))).scalar_one_or_none()
 
-    async def program_read(self, row: BountyProgram, detail: bool = False) -> ProgramRead:
-        snapshot = await self.latest(row.id)
-        values = {
-            column: getattr(row, column) for column in (
-                'id', 'account_id', 'provider', 'provider_id', 'handle', 'name', 'url', 'visibility', 'submissions', 'offers_bounties',
-                'currency', 'listed', 'watched', 'vault_id', 'fetched_at', 'scope_fetched_at',
-            )
-        }
-        values['scope_items'] = len(snapshot.items) if snapshot is not None else 0
+    async def program_read(self, row: BountyProgram, detail: bool = False, snapshot: Any = MISSING) -> ProgramRead:
+        """
+        A program for the interface; `snapshot` is its latest snapshot
+        when the caller already loaded it (None for none).
+        """
+
+        if snapshot is MISSING:
+            snapshot = await self.latest(row.id) if row.vault_id is not None else None
+
+        values = {column: getattr(row, column) for column in READ_COLUMNS}
+        values['scope_items'] = row.scope_count or 0
         values['pending_review'] = bool(snapshot is not None and row.vault_id is not None and snapshot.widened and snapshot.adopted_at is None)
 
         if detail:
             return ProgramDetail(**values, policy=row.policy, raw=row.raw or {})
 
         return ProgramRead(**values)
+
+    async def directory(
+        self,
+        search:      Optional[str] = None,
+        submissions: Optional[str] = None,
+        bounties:    Optional[bool] = None,
+        watched:     Optional[bool] = None,
+        account_id:  Optional[int] = None,
+        visibility:  Optional[str] = None,
+        listed:      Optional[bool] = None,
+        vault:       Optional[bool] = None,
+        reported:    Optional[bool] = None,
+        flags:       Tuple[str, ...] = (),
+        sort:        str = 'name',
+        descending:  bool = False,
+        limit:       int = 50,
+        offset:      int = 0,
+    ) -> ProgramPage:
+        """
+        One page of the directory with its filters and sort, and how many
+        match. Only the columns the list shows are read, and pending scope
+        reviews are looked up for the page in one query.
+        """
+
+        user_only('Reading the program directory')
+
+        conditions = []
+
+        if search:
+            pattern = f'%{search.strip().lower()}%'
+            conditions.append(func.lower(BountyProgram.name).like(pattern) | func.lower(BountyProgram.handle).like(pattern))
+
+        if submissions:
+            conditions.append(BountyProgram.submissions == submissions)
+
+        if bounties is not None:
+            conditions.append(BountyProgram.offers_bounties.is_(bounties))
+
+        if watched is not None:
+            conditions.append(BountyProgram.watched.is_(watched))
+
+        if account_id is not None:
+            conditions.append(BountyProgram.account_id == account_id)
+
+        if visibility:
+            conditions.append(BountyProgram.visibility == visibility)
+
+        if listed is not None:
+            conditions.append(BountyProgram.listed.is_(listed))
+
+        if vault is not None:
+            conditions.append(BountyProgram.vault_id.is_not(None) if vault else BountyProgram.vault_id.is_(None))
+
+        if reported is not None:
+            conditions.append(BountyProgram.my_reports > 0 if reported else func.coalesce(BountyProgram.my_reports, 0) == 0)
+
+        for name in flags:
+            if name in FLAGS:
+                conditions.append(getattr(BountyProgram, name).is_(True))
+
+        total = (await self.session.execute(select(func.count()).select_from(BountyProgram).where(*conditions))).scalar_one()
+        column = SORTS.get(sort, SORTS['name'])()
+        ordering = [column.is_(None), column.desc() if descending else column.asc(), BountyProgram.id]
+        rows = (await self.session.execute(
+            select(BountyProgram).options(defer(BountyProgram.raw), defer(BountyProgram.policy)).where(*conditions).order_by(*ordering).limit(limit).offset(offset)
+        )).scalars().all()
+
+        linked = [row.id for row in rows if row.vault_id is not None]
+        latest: Dict[int, BountyScopeSnapshot] = {}
+
+        if linked:
+            newest = select(func.max(BountyScopeSnapshot.id)).where(BountyScopeSnapshot.program_id.in_(linked)).group_by(BountyScopeSnapshot.program_id)
+            latest = {snapshot.program_id: snapshot for snapshot in (await self.session.execute(select(BountyScopeSnapshot).where(BountyScopeSnapshot.id.in_(newest)))).scalars().all()}
+
+        return ProgramPage(items=[await self.program_read(row, snapshot=latest.get(row.id)) for row in rows], total=total)
 
     async def programs(self, search: Optional[str] = None, submissions: Optional[str] = None, bounties: Optional[bool] = None, watched: Optional[bool] = None, account_id: Optional[int] = None) -> List[ProgramRead]:
         """
@@ -394,6 +505,8 @@ class BountyService(BaseService):
 
         records = [item.to_json() for item in items]
         previous = await self.latest(program.id)
+
+        program.scope_count = len(records)
 
         if previous is not None and previous.checksum == checksum(records):
             await self.commit()

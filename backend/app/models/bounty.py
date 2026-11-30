@@ -10,7 +10,7 @@ one fetch, never edited, with its checksum and the difference from the
 snapshot before it. A program may be linked to the vault created from it.
 """
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false, func
+from sqlalchemy import Float, JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false, func
 
 from app.database import Base
 
@@ -51,10 +51,21 @@ class BountyProgram(Base):
     vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='SET NULL'), nullable=True)
     fetched_at = Column(DateTime(timezone=True), nullable=True)
     scope_fetched_at = Column(DateTime(timezone=True), nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    triage_active = Column(Boolean, nullable=True)
+    fast_payments = Column(Boolean, nullable=True)
+    safe_harbor = Column(Boolean, nullable=True)
+    open_scope = Column(Boolean, nullable=True)
+    bounty_splitting = Column(Boolean, nullable=True)
+    my_reports = Column(Integer, nullable=True)
+    my_valid_reports = Column(Integer, nullable=True)
+    my_earned = Column(Float, nullable=True)
+    scope_count = Column(Integer, nullable=False, default=0, server_default='0')
 
     __table_args__ = (
         UniqueConstraint('account_id', 'handle', name='uq_bounty_program_handle'),
         Index('ix_bounty_program_vault', 'vault_id'),
+        Index('ix_bounty_program_name', 'name'),
     )
 
 

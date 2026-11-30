@@ -2,16 +2,16 @@
 /**
  * Programs: researcher accounts on bug bounty platforms and the programs
  * they can see. Accounts in the sidebar with their status (right click:
- * sync, check, replace token, remove); filters for submissions, rewards
- * and watched programs. The directory lists each program's states as
- * the platform states them, with scope changes not yet seen above it
- * (watched programs are refreshed on a schedule); open one for its
- * policy, scope snapshots and
- * differences, and to make a vault from its scope. A program listing is
- * not permission to test: the vault's scope and the program's rules are.
+ * sync, check, replace token, remove), then filters: submissions,
+ * rewards, visibility, watched, vault, your reports and the platform's
+ * badges. The directory is a sortable table read a page at a time (pages
+ * already seen show at once), with scope changes not yet seen above it;
+ * pick programs to watch them or import them as vaults, or open one for
+ * its policy, scope snapshots and differences. A program listing is not
+ * permission to test: the vault's scope and the program's rules are.
  */
 
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
@@ -24,22 +24,29 @@ import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PProgramConnect from '@/components/programs/PProgramConnect.vue'
 import PProgramDetail from '@/components/programs/PProgramDetail.vue'
 import PScopeInbox from '@/components/programs/PScopeInbox.vue'
+import PProgramTable from '@/components/programs/PProgramTable.vue'
+import PProgramBulk from '@/components/programs/PProgramBulk.vue'
+import PSelect from '@/components/atoms/PSelect.vue'
 import PExternalReports from '@/components/programs/PExternalReports.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import { bountyApi } from '@/api/resources'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import type { BountyAccount, BountyProgram, ProgramQuery } from '@/api/bountyTypes'
+import type { BountyAccount, BountyProgram, DirectoryQuery, ProgramFlag, ProgramSort } from '@/api/bountyTypes'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
-import { ACCOUNT_STATUS, SUBMISSIONS, VISIBILITY, bountyLabel } from '@/utils/bounty'
-import { accountMenu, programMenu, type AccountAction, type ProgramAction } from '@/utils/menus/program'
+import { ACCOUNT_STATUS, FLAGS } from '@/utils/bounty'
+import { accountMenu, type AccountAction, type ProgramAction } from '@/utils/menus/program'
 import { onMenuKey } from '@/utils/menuKey'
 import { fmtRel } from '@/utils/time'
 
 const SUBMISSION_OPTIONS = ['all', 'open', 'paused', 'closed'] as const
 const REWARD_OPTIONS = ['all', 'bounty', 'no bounty'] as const
 const WATCH_OPTIONS = ['all', 'watched'] as const
+const VISIBILITY_OPTIONS = ['all', 'public', 'private'] as const
+const VAULT_OPTIONS = ['all', 'with vault', 'without vault'] as const
+const REPORT_OPTIONS = ['all', 'reported', 'not reported'] as const
+const PAGE_SIZES = [25, 50, 100] as const
 
 const bounty = useBountyStore()
 const ui = useUiStore()
@@ -50,6 +57,15 @@ const search = ref<string>('')
 const submissions = ref<string>('all')
 const rewards = ref<string>('all')
 const watching = ref<string>('all')
+const visibility = ref<string>('all')
+const vaultFilter = ref<string>('all')
+const reported = ref<string>('all')
+const flags = ref<ProgramFlag[]>([])
+const sort = ref<ProgramSort>('name')
+const order = ref<'asc' | 'desc'>('asc')
+const pageSize = ref<number>(50)
+const pageIndex = ref<number>(0)
+const selected = ref<Map<number, BountyProgram>>(new Map())
 const connectOpen = ref<boolean>(false)
 const tokenFor = ref<BountyAccount | null>(null)
 const detailId = ref<number | null>(null)
@@ -59,16 +75,80 @@ const reportsVersion = ref<number>(0)
 
 const SECTIONS = [{ value: 'programs', label: 'Programs' }, { value: 'reports', label: 'My reports' }]
 
-const query = computed<ProgramQuery>(() => ({
+const filters = computed<DirectoryQuery>(() => ({
   search:      search.value.trim() || undefined,
   submissions: submissions.value === 'all' ? undefined : submissions.value,
   bounties:    rewards.value === 'all' ? undefined : rewards.value === 'bounty',
+  visibility:  visibility.value === 'all' ? undefined : visibility.value,
   watched:     watching.value === 'watched' ? true : undefined,
+  vault:       vaultFilter.value === 'all' ? undefined : vaultFilter.value === 'with vault',
+  reported:    reported.value === 'all' ? undefined : reported.value === 'reported',
+  flags:       flags.value.length ? [...flags.value] : undefined,
 }))
+
+const query = computed<DirectoryQuery>(() => ({
+  ...filters.value,
+  sort:   sort.value,
+  order:  order.value,
+  limit:  pageSize.value,
+  offset: pageIndex.value * pageSize.value,
+}))
+
+const pageCount = computed<number>(() => Math.max(1, Math.ceil(bounty.total / pageSize.value)))
+const firstRow = computed<number>(() => (bounty.total ? pageIndex.value * pageSize.value + 1 : 0))
+const lastRow = computed<number>(() => Math.min(bounty.total, (pageIndex.value + 1) * pageSize.value))
+const picked = computed<BountyProgram[]>(() => [...selected.value.values()])
+const pickedIds = computed<Set<number>>(() => new Set(selected.value.keys()))
+const sizeOptions = PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} rows` }))
+const sizeValue = computed<string>({ get: () => String(pageSize.value), set: (value) => (pageSize.value = Number(value)) })
+
+/**
+ * Sort by a column; the same column again reverses. Numbers start with
+ * the largest, names with A.
+ */
+function sortBy(column: ProgramSort): void {
+  if (sort.value === column) {
+    order.value = order.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sort.value = column
+    order.value = column === 'name' ? 'asc' : 'desc'
+  }
+}
+
+function toggleFlag(flag: ProgramFlag): void {
+  flags.value = flags.value.includes(flag) ? flags.value.filter((item) => item !== flag) : [...flags.value, flag]
+}
+
+function pick(program: BountyProgram, on: boolean): void {
+  const next = new Map(selected.value)
+
+  if (on) next.set(program.id, program)
+  else next.delete(program.id)
+
+  selected.value = next
+}
+
+function pickPage(on: boolean): void {
+  const next = new Map(selected.value)
+
+  for (const program of bounty.programs) {
+    if (on) next.set(program.id, program)
+    else next.delete(program.id)
+  }
+
+  selected.value = next
+}
+
+function afterBulk(): void {
+  selected.value = new Map()
+  void bounty.loadDirectory(query.value, true).catch(ui.fail)
+}
 
 onMounted(() => void bounty.load(query.value).catch(ui.fail))
 
-watchDebounced(query, () => void bounty.loadPrograms(query.value).catch(ui.fail), { debounce: 200, deep: true })
+watch(filters, () => (pageIndex.value = 0), { deep: true })
+watch([sort, order, pageSize], () => (pageIndex.value = 0))
+watchDebounced(query, () => void bounty.loadDirectory(query.value).catch(ui.fail), { debounce: 150, deep: true })
 
 /**
  * Whether any connected account is syncing its programs.
@@ -135,7 +215,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
 </script>
 
 <template>
-  <PSecondaryNav title="Accounts" :footer="`${bounty.programs.length} programs`">
+  <PSecondaryNav title="Accounts" :footer="`${bounty.total} programs`">
     <ul class="p-programs__accounts" aria-label="Bounty accounts">
       <li v-for="account in bounty.accounts" :key="account.id">
         <ContextMenu :modal="false">
@@ -146,7 +226,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
                 <strong>{{ account.label }}</strong>
                 <small>{{ account.username }} · {{ ACCOUNT_STATUS[account.status] }}<template v-if="account.synced_at"> · synced {{ fmtRel(new Date(account.synced_at)) }}</template></small>
               </span>
-              <button type="button" class="p-programs__sync" :disabled="bounty.busy.has(`account:${account.id}`)" :aria-label="`Sync ${account.label}`" title="Sync programs" @click="accountAction('sync', account)">
+              <button type="button" class="p-programs__sync" :class="{ 'is-spinning': bounty.busy.has(`account:${account.id}`) }" :disabled="bounty.busy.has(`account:${account.id}`)" :aria-label="`Sync ${account.label}`" title="Sync programs" @click="accountAction('sync', account)">
                 <PIcon name="refresh" :size="12" />
               </button>
             </div>
@@ -169,29 +249,34 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
 
     <PFilterGroup v-model="submissions" label="Submissions" :options="SUBMISSION_OPTIONS" />
     <PFilterGroup v-model="rewards" label="Rewards" :options="REWARD_OPTIONS" />
+    <PFilterGroup v-model="visibility" label="Visibility" :options="VISIBILITY_OPTIONS" />
     <PFilterGroup v-model="watching" label="Watching" :options="WATCH_OPTIONS" />
+    <PFilterGroup v-model="vaultFilter" label="Vault" :options="VAULT_OPTIONS" />
+    <PFilterGroup v-model="reported" label="My reports" :options="REPORT_OPTIONS" />
+
+    <fieldset class="p-programs__flags">
+      <legend>Badges</legend>
+      <label v-for="flag in FLAGS" :key="flag.id" :title="flag.hint">
+        <input type="checkbox" :checked="flags.includes(flag.id)" @change="toggleFlag(flag.id)" />
+        <span>{{ flag.label }}</span>
+        <abbr>{{ flag.short }}</abbr>
+      </label>
+    </fieldset>
   </PSecondaryNav>
 
   <PMainPanel>
-    <div class="p-programs p-page">
-      <div class="p-page__head p-page__head--rule">
-        <header class="p-programs__head">
-          <div>
-            <span class="p-programs__eyebrow">Bug bounty</span>
-            <h1>Programs</h1>
-          </div>
-          <PSegmented v-model="section" :options="SECTIONS" label="Section" />
-          <label class="p-programs__search">
-            <PIcon name="search" :size="13" />
-            <input v-model="search" type="search" placeholder="Search name or handle" aria-label="Search programs" />
-          </label>
-        </header>
-      </div>
+    <div class="p-programs">
+      <header class="p-programs__head">
+        <div class="p-programs__title">
+          <h1>Programs</h1>
+          <p>Bug bounty programs your accounts can see. Phantom only reads; a listing is not permission to test.</p>
+        </div>
+        <PSegmented v-model="section" :options="SECTIONS" label="Section" />
+      </header>
 
-      <div class="p-page__body">
-        <PExternalReports v-if="section === 'reports'" :version="reportsVersion" />
+      <PExternalReports v-if="section === 'reports'" :version="reportsVersion" />
 
-        <template v-else>
+      <template v-else>
         <PScopeInbox v-if="bounty.connected" @review="(id) => (detailId = id)" />
 
         <PEmptyTorii
@@ -204,33 +289,50 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
           </template>
         </PEmptyTorii>
 
-        <PEmptyTorii v-else-if="!bounty.programs.length && syncingAny" title="Syncing programs…" hint="Reading the programs your account can see. A few hundred take a little while; they appear here when it finishes." />
+        <template v-else>
+          <div class="p-programs__toolbar">
+            <label class="p-programs__search">
+              <PIcon name="search" :size="13" />
+              <input v-model="search" type="search" placeholder="Search name or handle" aria-label="Search programs" />
+            </label>
+            <span class="p-programs__count">
+              <template v-if="bounty.total">{{ firstRow }}–{{ lastRow }} of {{ bounty.total }}</template>
+              <span v-if="bounty.refreshing" class="p-programs__fresh">updating…</span>
+            </span>
+          </div>
 
-        <PEmptyTorii v-else-if="!bounty.loading && !bounty.programs.length" title="No programs" hint="Sync an account, or widen the filters." />
+          <PProgramBulk v-if="picked.length" :programs="picked" @clear="selected = new Map()" @done="afterBulk" />
 
-        <ul v-else class="p-programs__list" aria-label="Programs">
-          <li v-for="program in bounty.programs" :key="program.id">
-            <ContextMenu :modal="false">
-              <ContextMenuTrigger as-child>
-                <button type="button" class="p-programs__row" :class="{ 'is-unlisted': !program.listed }" @click="detailId = program.id" @keydown="onMenuKey">
-                  <PIcon v-if="program.watched" name="star" :size="12" class="p-programs__star" />
-                  <span class="p-programs__name">
-                    <strong>{{ program.name }}</strong>
-                    <small>{{ program.handle }} · {{ VISIBILITY[program.visibility] }}<template v-if="!program.listed"> · no longer listed</template></small>
-                  </span>
-                  <span class="p-programs__chip" :class="`is-${program.submissions}`">{{ SUBMISSIONS[program.submissions] }}</span>
-                  <span class="p-programs__meta">{{ bountyLabel(program.offers_bounties) }}</span>
-                  <span class="p-programs__meta">{{ program.scope_items ? `${program.scope_items} scope items` : 'Scope not read' }}</span>
-                  <span v-if="program.pending_review" class="p-programs__chip is-review">Review scope</span>
-                  <span v-else-if="program.vault_id" class="p-programs__chip is-vault">Vault</span>
-                </button>
-              </ContextMenuTrigger>
-              <PObjectMenu :items="programMenu(program)" :label="program.name" @pick="(action: ProgramAction) => programAction(action, program)" />
-            </ContextMenu>
-          </li>
-        </ul>
+          <PEmptyTorii v-if="!bounty.programs.length && syncingAny" title="Syncing programs…" hint="Reading the programs your account can see. A few hundred take a little while; they appear here when it finishes." />
+
+          <PEmptyTorii v-else-if="!bounty.loading && !bounty.programs.length" title="No programs match" hint="Sync an account, clear the search, or widen the filters." />
+
+          <template v-else>
+            <PProgramTable
+              :programs="bounty.programs"
+              :sort="sort"
+              :order="order"
+              :selected="pickedIds"
+              :busy="bounty.loading"
+              @sort="sortBy"
+              @open="(program) => (detailId = program.id)"
+              @pick="pick"
+              @all="pickPage"
+              @action="programAction"
+            />
+
+            <nav class="p-programs__pager" aria-label="Pages">
+              <PSelect v-model="sizeValue" :options="sizeOptions" size="sm" />
+              <span class="p-programs__spacer" />
+              <span>Page {{ pageIndex + 1 }} of {{ pageCount }}</span>
+              <PButton variant="ghost" size="sm" :disabled="pageIndex === 0" aria-label="First page" @click="pageIndex = 0">«</PButton>
+              <PButton variant="ghost" size="sm" :disabled="pageIndex === 0" @click="pageIndex -= 1">Previous</PButton>
+              <PButton variant="ghost" size="sm" :disabled="pageIndex + 1 >= pageCount" @click="pageIndex += 1">Next</PButton>
+              <PButton variant="ghost" size="sm" :disabled="pageIndex + 1 >= pageCount" aria-label="Last page" @click="pageIndex = pageCount - 1">»</PButton>
+            </nav>
+          </template>
         </template>
-      </div>
+      </template>
     </div>
   </PMainPanel>
 

@@ -18,6 +18,7 @@ BOUNTY = (
             'GET /bounty/inbox',
             'POST /bounty/inbox/seen',
             'GET /bounty/programs',
+            'GET /bounty/directory',
             'GET /bounty/programs/{program_id}',
             'PATCH /bounty/programs/{program_id}',
             'GET /bounty/programs/{program_id}/snapshots',
@@ -30,9 +31,9 @@ BOUNTY = (
         ),
         gui    = (
             'bountyApi.accounts', 'bountyApi.connect', 'bountyApi.updateAccount', 'bountyApi.check', 'bountyApi.sync', 'bountyApi.disconnect',
-            'bountyApi.programs', 'bountyApi.program', 'bountyApi.updateProgram', 'bountyApi.snapshots', 'bountyApi.refresh', 'bountyApi.adopt', 'bountyApi.createVault', 'bountyApi.inbox', 'bountyApi.markSeen', 'bountyApi.syncReports', 'bountyApi.reports', 'bountyApi.linkReport',
+            'bountyApi.programs', 'bountyApi.directory', 'bountyApi.program', 'bountyApi.updateProgram', 'bountyApi.snapshots', 'bountyApi.refresh', 'bountyApi.adopt', 'bountyApi.createVault', 'bountyApi.inbox', 'bountyApi.markSeen', 'bountyApi.syncReports', 'bountyApi.reports', 'bountyApi.linkReport',
         ),
-        tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py', 'test_bounty_reports.py'),
+        tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py', 'test_bounty_reports.py', 'test_bounty_directory.py'),
         policy = 'User only; refused for agents and MCP; read-only provider calls; tokens encrypted and never returned',
         notes  = (
             ('mcp', 'deliberately absent: account credentials, scope adoption and vault creation are decisions for the user'),

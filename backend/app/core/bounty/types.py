@@ -76,10 +76,14 @@ class ProviderScope:
         }
 
 
+FACTS = ('triage_active', 'fast_payments', 'safe_harbor', 'open_scope', 'bounty_splitting', 'my_reports', 'my_valid_reports', 'my_earned')
+
+
 @dataclass(frozen=True)
 class ProviderProgram:
     """
-    One program the account can see.
+    One program the account can see. `facts` holds what the directory
+    filters and sorts by, under provider-neutral names (`FACTS`).
     """
 
     provider_id:     str
@@ -92,6 +96,7 @@ class ProviderProgram:
     currency:        Optional[str] = None
     policy:          Optional[str] = None
     started_at:      Optional[str] = None
+    facts:           Dict[str, Any] = field(default_factory=dict)
     raw:             Dict[str, Any] = field(default_factory=dict)
 
 

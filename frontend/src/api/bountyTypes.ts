@@ -54,6 +54,41 @@ export interface BountyProgram {
   scope_fetched_at: string | null
   scope_items:      number
   pending_review:   boolean
+  started_at:       string | null
+  triage_active:    boolean | null
+  fast_payments:    boolean | null
+  safe_harbor:      boolean | null
+  open_scope:       boolean | null
+  bounty_splitting: boolean | null
+  my_reports:       number | null
+  my_valid_reports: number | null
+  my_earned:        number | null
+}
+
+export interface ProgramPage {
+  items: BountyProgram[]
+  total: number
+}
+
+export type ProgramFlag = 'safe_harbor' | 'fast_payments' | 'open_scope' | 'triage_active'
+
+export type ProgramSort = 'name' | 'started' | 'reports' | 'earned' | 'scope' | 'synced'
+
+export interface DirectoryQuery {
+  search?:      string
+  submissions?: string
+  bounties?:    boolean
+  watched?:     boolean
+  account_id?:  number
+  visibility?:  string
+  listed?:      boolean
+  vault?:       boolean
+  reported?:    boolean
+  flags?:       ProgramFlag[]
+  sort?:        ProgramSort
+  order?:       'asc' | 'desc'
+  limit?:       number
+  offset?:      number
 }
 
 export interface BountyProgramDetail extends BountyProgram {

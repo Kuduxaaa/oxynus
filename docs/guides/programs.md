@@ -46,8 +46,35 @@ or no:
 | Visibility | public, private, invited, unknown |
 | Rewards | bounty, no bounty, unknown |
 
-Filter by submissions, rewards and watched programs, or search by name
-or handle. Watch a program from its row menu.
+The directory is a table, read a page at a time (25, 50 or 100 rows).
+Its columns are the program and handle, submissions, rewards, the year
+it started accepting reports, your reports (valid of all), what you
+earned, the size of its latest scope snapshot, the platform's badges and
+the linked vault. Click **Program**, **Since**, **Reports**, **Earned**
+or **Scope** to sort, and click again to reverse. Programs without a
+value sort last.
+
+| Badge | Meaning |
+|---|---|
+| SH | Gold standard safe harbor |
+| FP | Fast payments |
+| OS | Open scope: reports on assets outside the listed scope are considered |
+| TR | Triage by the platform is active |
+
+The sidebar filters by submissions, rewards, visibility, watched
+programs, whether a program has a vault, whether you reported to it, and
+badges (every checked badge must be present). Search matches the name
+or handle. A page you have already seen shows at once and is read again
+in the background after a minute. Syncing, watching or making a vault
+reads it fresh.
+
+Tick programs to act on several at once: **Watch**, **Unwatch** or
+**Import as vaults…**. Importing asks you once to confirm that you read
+the rules of every picked program and may test their scope. It reads
+each program's scope when it never was, then makes its vault from that
+snapshot. Programs that already have a vault, or whose scope lists no
+web destination, are skipped and the reason is shown. Right click a row
+(or press Shift+F10) for its own menu.
 
 ## Scope snapshots
 
@@ -145,6 +172,7 @@ are refused, and there are no MCP tools for this.
 | `POST /bounty/accounts/{id}/sync` | | `{account, added, updated, unlisted}` |
 | `DELETE /bounty/accounts/{id}` | | `204` |
 | `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
+| `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}` |
 | `GET /bounty/programs/{id}` / `PATCH` | `{watched}` | `Program` with `policy` and `raw` |
 | `GET /bounty/programs/{id}/snapshots` | | `[Snapshot]` newest first |
 | `POST /bounty/programs/{id}/refresh` | | `Snapshot` (the latest, new only when changed) |

@@ -10,7 +10,7 @@ from typing import Any, Callable, Dict, List, Optional
 import httpx
 
 
-def program(handle: str, name: str, state: str = 'public_mode', submission: str = 'open', bounties: bool = True, identifier: str = '1') -> Dict[str, Any]:
+def program(handle: str, name: str, state: str = 'public_mode', submission: str = 'open', bounties: bool = True, identifier: str = '1', **extra: Any) -> Dict[str, Any]:
     return {
         'id':   identifier,
         'type': 'program',
@@ -18,6 +18,7 @@ def program(handle: str, name: str, state: str = 'public_mode', submission: str 
             'handle': handle, 'name': name, 'currency': 'usd', 'state': state, 'submission_state': submission,
             'offers_bounties': bounties, 'started_accepting_at': '2024-01-01T00:00:00.000Z',
             'policy': f'# {name} policy\n\nNo denial of service.',
+            **extra,
         },
     }
 

@@ -84,6 +84,24 @@ class ProgramRead(ReadSchema):
     scope_fetched_at: Optional[UTCDateTime] = None
     scope_items:      int = 0
     pending_review:   bool = False
+    started_at:       Optional[UTCDateTime] = None
+    triage_active:    Optional[bool] = None
+    fast_payments:    Optional[bool] = None
+    safe_harbor:      Optional[bool] = None
+    open_scope:       Optional[bool] = None
+    bounty_splitting: Optional[bool] = None
+    my_reports:       Optional[int] = None
+    my_valid_reports: Optional[int] = None
+    my_earned:        Optional[float] = None
+
+
+class ProgramPage(Schema):
+    """
+    One page of the directory and how many programs match.
+    """
+
+    items: List[ProgramRead]
+    total: int
 
 
 class ProgramDetail(ProgramRead):

@@ -204,6 +204,37 @@ def relative(link: Optional[str]) -> Optional[str]:
     return link if link.startswith('/') and not link.startswith('//') else None
 
 
+FACT_FIELDS = {
+    'triage_active':    ('triage_active', bool),
+    'fast_payments':    ('fast_payments', bool),
+    'safe_harbor':      ('gold_standard_safe_harbor', bool),
+    'open_scope':       ('open_scope', bool),
+    'bounty_splitting': ('allows_bounty_splitting', bool),
+    'my_reports':       ('number_of_reports_for_user', int),
+    'my_valid_reports': ('number_of_valid_reports_for_user', int),
+    'my_earned':        ('bounty_earned_for_user', float),
+}
+
+
+def facts_of(attributes: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    The directory facts HackerOne states for a program; a missing or
+    mistyped field is left out rather than guessed.
+    """
+
+    found: Dict[str, Any] = {}
+
+    for name, (field, kind) in FACT_FIELDS.items():
+        value = attributes.get(field)
+
+        if kind is bool and isinstance(value, bool):
+            found[name] = value
+        elif kind is not bool and isinstance(value, (int, float)) and not isinstance(value, bool):
+            found[name] = kind(value)
+
+    return found
+
+
 def program_of(item: Dict[str, Any]) -> ProviderProgram:
     attributes = item.get('attributes') or {}
     handle = str(attributes.get('handle') or '')
@@ -214,7 +245,7 @@ def program_of(item: Dict[str, Any]) -> ProviderProgram:
     return ProviderProgram(
         provider_id     = str(item.get('id') or handle),
         handle          = handle,
-        name            = str(attributes.get('name') or handle),
+        name            = ' '.join(str(attributes.get('name') or handle).split()),
         url             = f'https://hackerone.com/{handle}',
         visibility      = STATE.get(str(attributes.get('state')), 'unknown'),
         submissions     = SUBMISSION.get(str(attributes.get('submission_state')), 'unknown'),
@@ -222,6 +253,7 @@ def program_of(item: Dict[str, Any]) -> ProviderProgram:
         currency        = attributes.get('currency'),
         policy          = attributes.get('policy'),
         started_at      = attributes.get('started_accepting_at'),
+        facts           = facts_of(attributes),
         raw             = {key: value for key, value in attributes.items() if key != 'policy'},
     )
 

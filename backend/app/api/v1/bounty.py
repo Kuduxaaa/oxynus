@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query, Response, status as http
 
 from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ReportSyncResult, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ProgramPage, ReportSyncResult, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
 from app.services.bounty_reports import BountyReportService
 from app.services.bounty_service import BountyService
 
@@ -101,6 +101,33 @@ async def mark_seen(payload: InboxSeen, bounty: BountyReportService = Bounty) ->
     """
 
     return {'seen': await bounty.mark_seen(payload.snapshot_ids)}
+
+
+@router.get('/directory', response_model=ProgramPage)
+async def directory(
+    bounty:      BountyReportService = Bounty,
+    search:      Optional[str] = Query(default=None, max_length=120),
+    submissions: Optional[str] = Query(default=None, pattern='^(open|paused|closed|unknown)$'),
+    bounties:    Optional[bool] = None,
+    watched:     Optional[bool] = None,
+    account_id:  Optional[int] = None,
+    visibility:  Optional[str] = Query(default=None, pattern='^(public|private|invited|unknown)$'),
+    listed:      Optional[bool] = None,
+    vault:       Optional[bool] = None,
+    reported:    Optional[bool] = None,
+    flags:       List[str] = Query(default=[], max_length=4),
+    sort:        str = Query(default='name', pattern='^(name|started|reports|earned|scope|synced)$'),
+    order:       str = Query(default='asc', pattern='^(asc|desc)$'),
+    limit:       int = Query(default=50, ge=1, le=200),
+    offset:      int = Query(default=0, ge=0),
+) -> ProgramPage:
+    """
+    One page of the program directory, filtered and sorted, with the total.
+    `flags` keeps programs with every named badge (triage_active,
+    fast_payments, safe_harbor, open_scope).
+    """
+
+    return await bounty.directory(search, submissions, bounties, watched, account_id, visibility, listed, vault, reported, tuple(flags), sort, order == 'desc', limit, offset)
 
 
 @router.get('/programs', response_model=List[ProgramRead])

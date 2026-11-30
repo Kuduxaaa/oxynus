@@ -2127,8 +2127,22 @@ export interface ProgramDetail {
   scope_fetched_at?: string | null
   scope_items?: number
   pending_review?: boolean
+  started_at?: string | null
+  triage_active?: boolean | null
+  fast_payments?: boolean | null
+  safe_harbor?: boolean | null
+  open_scope?: boolean | null
+  bounty_splitting?: boolean | null
+  my_reports?: number | null
+  my_valid_reports?: number | null
+  my_earned?: number | null
   policy?: string | null
   raw?: Record<string, unknown>
+}
+
+export interface ProgramPage {
+  items: ProgramRead[]
+  total: number
 }
 
 export interface ProgramRead {
@@ -2150,6 +2164,15 @@ export interface ProgramRead {
   scope_fetched_at?: string | null
   scope_items?: number
   pending_review?: boolean
+  started_at?: string | null
+  triage_active?: boolean | null
+  fast_payments?: boolean | null
+  safe_harbor?: boolean | null
+  open_scope?: boolean | null
+  bounty_splitting?: boolean | null
+  my_reports?: number | null
+  my_valid_reports?: number | null
+  my_earned?: number | null
 }
 
 export interface ProgramUpdate {

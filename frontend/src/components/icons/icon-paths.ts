@@ -38,6 +38,7 @@ export type IconName =
   | 'command'
   | 'chevron-right'
   | 'chevron-down'
+  | 'chevron-up'
   | 'chevrons-up-down'
   | 'arrow-right'
   | 'play'
@@ -108,6 +109,7 @@ export const ICON_PATHS: Record<IconName, string> = {
   command: '<path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12"/>',
   'chevron-right': '<path d="m9 6 6 6-6 6"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  'chevron-up': '<path d="M6 15l6-6 6 6"/>',
   'chevrons-up-down': '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   play: '<path d="M6 4l14 8-14 8z"/>',

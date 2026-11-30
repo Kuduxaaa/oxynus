@@ -31,7 +31,7 @@ async function load(): Promise<void> {
 
 onMounted(load)
 
-watch(() => bounty.programs.map((program) => `${program.id}:${program.scope_fetched_at}:${program.pending_review}`).join(','), () => void load())
+watch(() => bounty.version, () => void load())
 
 async function seen(ids: number[]): Promise<void> {
   try {
