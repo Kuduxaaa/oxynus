@@ -31,7 +31,7 @@ from app.database import SessionFactory
 from app.mcp.server import build_server as build_mcp_server, mount as mount_mcp
 from app.runtime.container import Container
 from app.services.revocation_service import follow_revocations
-from app.services.scope_service import follow_scope_dates
+from app.services.scope_service import apply_scope_dates, follow_scope_dates
 from app.utils.logger import logger
 
 
@@ -72,6 +72,7 @@ def create_app(
 
         logger.info('Starting %s %s', settings.PROJECT_NAME, settings.VERSION)
         await container.start()
+        await apply_scope_dates(container.session_factory, container.bus)
 
         revocations = asyncio.get_running_loop().create_task(follow_revocations(container))
         scope_dates = asyncio.get_running_loop().create_task(follow_scope_dates(container.session_factory, container.bus))

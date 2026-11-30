@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.runtime.container import Container
 from app.services.engagement_service import EngagementService
 from app.services.scope_service import ScopeService
+from app.services.sequencer_service import SequencerService
 from app.services.annotations import AnnotationServices
 from app.services.bridge import BridgeServices
 from app.services.assets import AssetServices
@@ -87,6 +88,14 @@ class Services:
         """
 
         return SignatureService(self.session, self.container.bus)
+
+    @property
+    def sequencer(self) -> SequencerService:
+        """
+        Randomness analysis.
+        """
+
+        return SequencerService(self.session, self.container.bus)
 
     @property
     def scope(self) -> ScopeService:

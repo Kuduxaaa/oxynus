@@ -251,6 +251,35 @@ export interface SafetyState {
   stopped: { scans?: number; attacks?: number; repeater?: number }
 }
 
+/**
+ * Randomness analysis of token samples (`POST /vaults/{id}/sequencer/analyze`).
+ */
+export interface SequencerSource {
+  kind:      'cookie' | 'header' | 'body'
+  name?:     string | null
+  pattern?:  string | null
+  search?:   string | null
+  limit?:    number
+}
+
+export interface SequencerReport {
+  samples:        number
+  distinct:       number
+  duplicates:     number
+  min_length:     number
+  max_length:     number
+  alphabet:       number
+  estimated_bits: number
+  bit_limit:      number
+  verdict:        'insufficient' | 'weak' | 'reasonable' | 'strong'
+  summary:        string
+  positions:      { position: number; distinct: number; entropy: number; bits: number }[]
+  fips:           { name: string; passed: boolean; value: number; bounds: string }[]
+  fips_note:      string | null
+  limitations:    string[]
+  flows_read:     number | null
+}
+
 export type ScopeKind = 'host' | 'wildcard' | 'ip' | 'cidr' | 'url' | 'app' | 'other'
 
 export type ScopeEligibility = 'eligible' | 'ineligible' | 'unknown'

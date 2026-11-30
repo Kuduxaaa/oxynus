@@ -286,7 +286,7 @@ export interface AttackRead {
   created_at?: string | null
   updated_at?: string | null
   template: string
-  positions: PositionRead[]
+  positions: app__schemas__intruder__attack__PositionRead[]
   payload_sets: (Record<string, unknown>)[]
   matchers: (Record<string, unknown>)[]
   options: Record<string, unknown>
@@ -999,6 +999,13 @@ export interface FindingUpdate {
   remediation?: string | null
   poc?: string | null
   bounty_amount?: number | null
+}
+
+export interface FipsRead {
+  name: string
+  passed: boolean
+  value: number
+  bounds: string
 }
 
 export interface FlagRead {
@@ -1797,18 +1804,9 @@ export interface PollRead {
   reset?: boolean
 }
 
-export interface PositionRead {
-  name: string
-  start: number
-  end: number
-  char_start: number
-  char_end: number
-  base: string
-}
-
 export interface PositionsPreview {
   text: string
-  positions: PositionRead[]
+  positions: app__schemas__intruder__attack__PositionRead[]
   suggestions: Suggestion[]
   auto: string
 }
@@ -2428,6 +2426,38 @@ export interface SendSummary {
 
 export interface SendUpdate {
   note?: string | null
+}
+
+export interface SequencerRead {
+  samples: number
+  distinct: number
+  duplicates: number
+  min_length: number
+  max_length: number
+  alphabet: number
+  estimated_bits: number
+  bit_limit: number
+  verdict: 'insufficient' | 'weak' | 'reasonable' | 'strong'
+  summary: string
+  positions: app__schemas__sequencer__PositionRead[]
+  fips: FipsRead[]
+  fips_note?: string | null
+  limitations: string[]
+  flows_read?: number | null
+}
+
+export interface SequencerRequest {
+  samples?: string[] | null
+  source?: SequencerSource | null
+}
+
+export interface SequencerSource {
+  kind: 'cookie' | 'header' | 'body'
+  name?: string | null
+  pattern?: string | null
+  search?: string | null
+  flow_ids?: number[]
+  limit?: number
 }
 
 export interface SetupRead {
@@ -3316,6 +3346,15 @@ export interface app__schemas__bridge__events__EventRead {
   data: Record<string, unknown>
 }
 
+export interface app__schemas__intruder__attack__PositionRead {
+  name: string
+  start: number
+  end: number
+  char_start: number
+  char_end: number
+  base: string
+}
+
 export interface app__schemas__notes__note__GraphEdge {
   source: string
   target: string
@@ -3386,6 +3425,13 @@ export interface app__schemas__reports__section__SectionRead {
   open_comments?: number
   created_at?: string | null
   updated_at?: string | null
+}
+
+export interface app__schemas__sequencer__PositionRead {
+  position: number
+  distinct: number
+  entropy: number
+  bits: number
 }
 
 export interface app__schemas__skills__checks__IssueRead {

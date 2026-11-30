@@ -48,6 +48,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Коллекции полезных нагрузок', link: '/ru/guides/payloads' },
       { text: 'Comparer',                    link: '/ru/guides/comparer' },
       { text: 'Decoder',                     link: '/ru/guides/decoder' },
+      { text: 'Sequencer',                   link: '/ru/guides/sequencer' },
       { text: 'Сканирования',                link: '/ru/guides/scans' },
     ],
   },

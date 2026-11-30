@@ -38,6 +38,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Payload collections', link: '/en/guides/payloads' },
       { text: 'Comparer',            link: '/en/guides/comparer' },
       { text: 'Decoder',             link: '/en/guides/decoder' },
+      { text: 'Sequencer',           link: '/en/guides/sequencer' },
       { text: 'Scans',               link: '/en/guides/scans' },
     ],
   },

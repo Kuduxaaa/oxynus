@@ -49,7 +49,7 @@ import type {
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
-  AuthorizationDecision, Diagnostics, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
+  AuthorizationDecision, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
 } from './types'
 
 export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
@@ -73,6 +73,11 @@ export const vaultsApi = {
   create: (input: VaultInput) => http.post<Vault>('/vaults', input),
   update: (id: number, input: Partial<VaultInput>) => http.patch<Vault>(`/vaults/${id}`, input),
   remove: (id: number) => http.delete(`/vaults/${id}`),
+}
+
+export const sequencerApi = {
+  analyze: (vaultId: number, input: { samples: string[] } | { source: SequencerSource }) =>
+    http.post<SequencerReport>(`/vaults/${vaultId}/sequencer/analyze`, input),
 }
 
 export const scopeApi = {

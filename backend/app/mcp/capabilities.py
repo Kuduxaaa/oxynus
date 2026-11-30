@@ -129,6 +129,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Sequencer (token randomness)',
+        rest   = ('POST /vaults/{vault_id}/sequencer/analyze',),
+        mcp    = ('sequencer_analyze',),
+        gui    = ('sequencerApi.analyze',),
+        tests  = ('test_sequencer_stats.py', 'test_sequencer_api.py'),
+        policy = 'Reading tokens from history needs http_evidence.read; the report holds statistics only, never the tokens',
+        notes  = (
+            ('gui', 'Sequencer tool in Proxy: tokens from a cookie, a header or a body pattern over the flows a history search finds, or pasted; verdict, effective bits by position, FIPS 140-2 tests and limitations'),
+        ),
+    ),
+    Capability(
         name   = 'Typed scope entries',
         rest   = ('GET /vaults/{vault_id}/scope/entries', 'POST /vaults/{vault_id}/scope/entries', 'PATCH /vaults/{vault_id}/scope/entries/{entry_id}', 'DELETE /vaults/{vault_id}/scope/entries/{entry_id}'),
         mcp    = ('scope_entries', 'scope_exclude', 'scope_entry_remove'),

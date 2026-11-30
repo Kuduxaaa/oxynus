@@ -193,35 +193,50 @@ class ScopeService(BaseService):
         return True
 
 
+async def apply_scope_dates(session_factory: Any, bus: Any) -> int:
+    """
+    Recompute the scope in effect of vaults whose entries have dates,
+    announcing `scope.expired` for each that changed.
+
+    Returns:
+        How many vaults changed.
+    """
+
+    changed = 0
+
+    try:
+        async with session_factory() as session:
+            service = ScopeService(session, bus)
+            ids = (await session.execute(select(ScopeEntryRecord.vault_id).where((ScopeEntryRecord.starts_on.is_not(None)) | (ScopeEntryRecord.ends_on.is_not(None))).distinct())).scalars().all()
+
+            for vault_id in ids:
+                vault = await session.get(Vault, vault_id)
+
+                if vault is None:
+                    continue
+
+                before = dict(vault.scope_rules or {})
+
+                if await service.apply(vault, await service.rows(vault_id)):
+                    changed += 1
+                    await service.announce(EXPIRED_EVENT, {'vault_id': vault_id, 'before': before, 'after': vault.scope_rules, 'policy_version': vault.policy_version}, vault_id=vault_id)
+                    logger.info('Scope of vault %d changed with a dated entry (policy v%d)', vault_id, vault.policy_version)
+
+    except asyncio.CancelledError:
+        raise
+
+    except Exception:
+        logger.warning('Could not apply dated scope entries', exc_info=True)
+
+    return changed
+
+
 async def follow_scope_dates(session_factory: Any, bus: Any) -> None:
     """
-    Every ten minutes, recompute the scope in effect of vaults whose
-    entries have dates, announcing `scope.expired` when one stopped
-    applying.
+    Apply dated scope entries every ten minutes; the start applies them
+    once before serving (`apply_scope_dates`), so this waits first.
     """
 
     while True:
-        try:
-            async with session_factory() as session:
-                service = ScopeService(session, bus)
-                ids = (await session.execute(select(ScopeEntryRecord.vault_id).where((ScopeEntryRecord.starts_on.is_not(None)) | (ScopeEntryRecord.ends_on.is_not(None))).distinct())).scalars().all()
-
-                for vault_id in ids:
-                    vault = await session.get(Vault, vault_id)
-
-                    if vault is None:
-                        continue
-
-                    before = dict(vault.scope_rules or {})
-
-                    if await service.apply(vault, await service.rows(vault_id)):
-                        await service.announce(EXPIRED_EVENT, {'vault_id': vault_id, 'before': before, 'after': vault.scope_rules, 'policy_version': vault.policy_version}, vault_id=vault_id)
-                        logger.info('Scope of vault %d changed with a dated entry (policy v%d)', vault_id, vault.policy_version)
-
-        except asyncio.CancelledError:
-            raise
-
-        except Exception:
-            logger.warning('Could not apply dated scope entries', exc_info=True)
-
         await asyncio.sleep(CHECK_SECONDS)
+        await apply_scope_dates(session_factory, bus)

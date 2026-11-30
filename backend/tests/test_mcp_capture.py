@@ -153,8 +153,12 @@ def test_agents_cannot_reach_the_api_by_any_spelling_of_this_machine() -> None:
         'http://localhost.:8000/api/v1/settings/redaction',
     ]
 
-    if socket.gethostname():
+    try:
+        socket.getaddrinfo(socket.gethostname(), None)
         urls.append(f'http://{socket.gethostname()}:8000/api/v1/connections/tokens')
+
+    except OSError:
+        pass
 
     urls += [f'http://[{address}]:8000/api/v1/connections/tokens' if ':' in address else f'http://{address}:8000/api/v1/connections/tokens' for address in interface_addresses()]
 

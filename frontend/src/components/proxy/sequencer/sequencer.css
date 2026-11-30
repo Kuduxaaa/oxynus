@@ -1,0 +1,101 @@
+.p-sequencer {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.p-sequencer__column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 28px 80px;
+}
+
+.p-sequencer__head h1 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+.p-sequencer__head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.p-sequencer__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-sequencer__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.p-sequencer__row > input,
+.p-sequencer__form textarea,
+.p-sequencer__limit input {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-1);
+  outline: none;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.p-sequencer__row > input {
+  flex: 1;
+  height: 30px;
+}
+
+.p-sequencer__form textarea {
+  resize: vertical;
+}
+
+.p-sequencer__row > input:focus,
+.p-sequencer__form textarea:focus,
+.p-sequencer__limit input:focus {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-sequencer__limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fg-faint);
+}
+
+.p-sequencer__limit input {
+  width: 80px;
+  height: 30px;
+  text-align: right;
+}
+
+.p-sequencer__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.p-sequencer__count {
+  font-size: 12px;
+  color: var(--fg-faint);
+}
