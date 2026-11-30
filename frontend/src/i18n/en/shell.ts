@@ -80,6 +80,25 @@ const shell = {
     proxyOther:  'Capturing into another vault · click to capture here',
   },
 
+  channels: {
+    overview: 'Overview',
+    home: 'Home',
+    homeSub: 'Shared across vaults',
+    research: 'Research',
+    document: 'Document',
+    library: 'Library',
+    assist: 'Assist',
+    planned: 'Planned',
+    addVault: 'New vault',
+    vaultMenu: 'Vault options',
+    allVaults: 'All vaults',
+    manage: 'Rename or delete in Vaults',
+    proxyOn: 'Capturing here',
+    proxyOffShort: 'Proxy stopped',
+    proxyElsewhere: 'Capturing elsewhere',
+    vaults: 'Vaults',
+  },
+
   sidebar: {
     label:      'Sidebar',
     find:       'Find request, host, finding…',

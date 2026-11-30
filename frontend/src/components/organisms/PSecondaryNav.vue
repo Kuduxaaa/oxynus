@@ -2,9 +2,8 @@
 /**
  * Sidebar between the navigation rail and the workspace sheet.
  *
- * The top is the same on every page: the vault switcher and the search
- * field that opens the command palette. Below it each page puts its own
- * list under a section title, with an optional `action` slot (usually a
+ * The vault and the search field live in the channel list beside it
+ * (`PChannelList`); here each page puts its own list under a section title, with an optional `action` slot (usually a
  * "+" button) and footer text. Its width is dragged from the right edge;
  * dragging it narrow collapses it, and dragging the same edge back out
  * (or Ctrl+B) brings it back. In a narrow window, and while the agent
@@ -13,15 +12,12 @@
  * Escape or a click beside it closes it.
  */
 
-import PIcon from '../atoms/PIcon.vue'
 import PResizeHandle from '../atoms/PResizeHandle.vue'
-import PVaultSwitcher from '../molecules/PVaultSwitcher.vue'
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import { t } from '@/i18n'
 import { closeSidebarDrawer, useSidebarPanel } from '@/composables/usePanels'
-import { useUiStore } from '@/stores/ui'
 
 interface Props {
   title:   string
@@ -30,7 +26,6 @@ interface Props {
 
 defineProps<Props>()
 
-const ui = useUiStore()
 const panel = useSidebarPanel()
 const route = useRoute()
 
@@ -39,8 +34,6 @@ const sidebarRoot = ref<HTMLElement | null>(null)
 useArrowNavigation(sidebarRoot, 'button.p-nav-row, button.p-proxy-nav__item')
 
 watch(() => route.fullPath, closeSidebarDrawer)
-
-const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 </script>
 
 <template>
@@ -63,16 +56,6 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
           transform: `translateX(${(panel.presence.value - 1) * 12}px)`,
         }"
       >
-        <div class="p-sidebar__top">
-          <PVaultSwitcher />
-
-          <button type="button" class="p-sidebar__find" @click="ui.openPalette()">
-            <PIcon name="search" :size="15" />
-            <span>{{ t('shell.sidebar.find') }}</span>
-            <kbd>{{ paletteKey }}</kbd>
-          </button>
-        </div>
-
         <header class="p-sidebar__header">
           <span>{{ title }}</span>
           <slot name="action" />
@@ -108,7 +91,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   position: fixed;
   top: 0;
   bottom: 0;
-  left: 60px;
+  left: var(--shell-nav, 60px);
   z-index: 40;
   background: var(--bg);
   box-shadow: 24px 0 60px var(--shade-4);
@@ -120,7 +103,7 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 
 .p-sidebar__scrim {
   position: fixed;
-  inset: 0 0 0 60px;
+  inset: 0 0 0 var(--shell-nav, 60px);
   z-index: -1;
   background: var(--scrim-soft);
 }
@@ -139,7 +122,6 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
   transition: none;
 }
 
-
 .p-sidebar__inner {
   height: 100%;
   display: flex;
@@ -152,57 +134,12 @@ const paletteKey = /mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
     transform 320ms var(--ease-out);
 }
 
-.p-sidebar__top {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-bottom: 6px;
-}
-
-.p-sidebar__find {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 8px 0 12px;
-  border-radius: var(--r-3);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--fg-faint);
-  font-size: 12.5px;
-  text-align: left;
-  transition:
-    box-shadow var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-}
-
-.p-sidebar__find:hover {
-  color: var(--fg-subtle);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.p-sidebar__find span {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.p-sidebar__find kbd {
-  font-family: var(--font-sans);
-  font-size: 10.5px;
-  color: var(--fg-subtle);
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--fill-2);
-}
-
 .p-sidebar__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 32px;
-  margin-top: 14px;
+  margin-top: 2px;
   padding: 0 8px;
   font-size: 11px;
   font-weight: 600;

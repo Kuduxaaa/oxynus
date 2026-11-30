@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Top-level application chrome: navigation rail, routed page (sidebar and
- * workspace sheet), global command palette, dialogs and toasts.
+ * Top-level application chrome: the vault column and channel list
+ * (Discord-like: vaults on the edge, the active vault's modules or Home's
+ * shared modules beside them), routed page (sidebar and workspace sheet), global command palette, dialogs and toasts.
  *
  * Connects the realtime channel, publishes this window's workspace
  * context, carries out what agents ask this window to show
@@ -20,7 +21,8 @@ import { realtime } from '@/api/realtime'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import PPrimaryNav from '@/components/organisms/PPrimaryNav.vue'
+import PChannelList from '@/components/shell/PChannelList.vue'
+import PVaultRail from '@/components/shell/PVaultRail.vue'
 import PCommandPalette from '@/components/organisms/PCommandPalette.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
 import PNewVaultModal from '@/components/organisms/PNewVaultModal.vue'
@@ -45,6 +47,7 @@ import { setAgentPanelHosted, useAgentPanel, useSidebarPanel } from '@/composabl
 import { useAgentUiActions } from '@/composables/useAgentUiActions'
 import { t } from '@/i18n'
 import { useWorkspaceContextPublisher } from '@/composables/useWorkspaceContext'
+import { useNavChords } from '@/composables/useNavChords'
 
 const ui = useUiStore()
 const vaults = useVaultsStore()
@@ -59,6 +62,7 @@ const onAgentPage = computed<boolean>(() => route.path === '/agent')
 const routed = computed<boolean>(() => route.matched.length > 0)
 
 useWorkspaceContextPublisher()
+useNavChords()
 useAgentUiActions()
 
 watchEffect(() => setAgentPanelHosted(routed.value && !onAgentPage.value))
@@ -159,7 +163,8 @@ const exportReviews = useExportReviewStore()
           </div>
 
           <template v-else>
-            <PPrimaryNav />
+            <PVaultRail />
+            <PChannelList />
             <RouterView v-slot="{ Component }">
               <component :is="Component" :key="vaults.activeId ?? 0" />
             </RouterView>
@@ -209,6 +214,8 @@ const exportReviews = useExportReviewStore()
 }
 
 .p-app__body {
+  --shell-nav: 304px;
+
   flex: 1;
   display: flex;
   min-height: 0;

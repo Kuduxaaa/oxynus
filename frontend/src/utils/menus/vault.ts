@@ -26,3 +26,27 @@ export function vaultMenu(vault: Vault, active: boolean): MenuItem<VaultAction>[
     ],
   )
 }
+
+export type VaultRailAction = 'open' | 'overview' | 'domain' | 'program' | 'attach' | 'manage'
+
+/**
+ * The menu of a vault in the vault column: switch to it, open its
+ * overview, copy its domain, open its program page, attach it, and
+ * rename or delete it from the Vaults page.
+ */
+export function vaultRailMenu(vault: Vault, active: boolean): MenuItem<VaultRailAction>[] {
+  return grouped<VaultRailAction>(
+    [
+      { id: 'open', label: active ? t('menus.vault.openActive') : t('menus.vault.switchTo'), icon: 'vault', shortcut: '↵', disabled: active },
+      { id: 'overview', label: t('shell.channels.overview'), icon: 'grid' },
+    ],
+    [
+      { id: 'domain', label: t('menus.vault.domain'), icon: 'copy' },
+      vault.program_url ? { id: 'program', label: t('menus.vault.program'), icon: 'external' } : null,
+      { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
+    ],
+    [
+      { id: 'manage', label: t('shell.channels.manage'), icon: 'settings' },
+    ],
+  )
+}

@@ -58,3 +58,38 @@ export const PLANNED: NavItem[] = [
 ]
 
 export const SETTINGS: NavItem = item('settings', 'settings', 'shell.nav.settings', '/settings', 'G ,')
+
+export interface NavSection {
+  key:   'research' | 'document' | 'library' | 'assist' | 'planned'
+  items: NavItem[]
+}
+
+const byId = (id: ViewKey): NavItem => [...PRIMARY, ...PLANNED].find((nav) => nav.id === id) as NavItem
+
+/**
+ * The channel list of a vault: its overview and the modules that
+ * capture and probe (research), then those that record what was found
+ * (document).
+ */
+export const VAULT_SECTIONS: NavSection[] = [
+  { key: 'research', items: [byId('vaults'), byId('proxy'), byId('targets'), byId('scans'), byId('assets')] },
+  { key: 'document', items: [byId('findings'), byId('notes'), byId('files'), byId('reports')] },
+]
+
+/**
+ * The channel list of Home: the libraries shared by every vault, the
+ * agent, and the modules still planned.
+ */
+export const HOME_SECTIONS: NavSection[] = [
+  { key: 'library', items: [byId('programs'), byId('signatures'), byId('skills'), byId('payloads')] },
+  { key: 'assist',  items: [byId('agent')] },
+  { key: 'planned', items: PLANNED },
+]
+
+/**
+ * Whether a route's first segment belongs to Home (shared across
+ * vaults) rather than to the active vault.
+ */
+export function isHomeView(id: string): boolean {
+  return id === SETTINGS.id || HOME_SECTIONS.some((section) => section.items.some((nav) => nav.id === id))
+}

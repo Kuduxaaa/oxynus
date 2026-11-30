@@ -22,6 +22,21 @@ captures into it, and History, Repeater, Intruder, notes, findings and
 reports all show that vault's objects. Each vault reports its number of
 targets, findings by severity, active scans and last activity.
 
+Every vault is a tile in the column on the left edge of the window: its
+initials, a dot in its platform's colour, and a pulse while a scan runs
+in it. Click a tile to switch to that vault. Beside the column, the
+channel list shows the active vault's modules in two groups: **Research**
+(Overview, Proxy, Targets, Scans, Assets) and **Document** (Findings,
+Notes, Files, Reports). The torii at the top of the column opens
+**Home**, the modules every vault shares: Programs, Signatures, Skills,
+Payloads and the agent. Switching between Home and a vault returns to
+the page you had open on that side. The proxy's state sits at the foot
+of the channel list; click it to start capture into the active vault,
+stop it, or move it here. Right-click a tile (or Shift+F10) to switch
+to the vault, open its overview, copy its domain, open its program page
+or attach it to the agent conversation; "+" under the tiles creates a
+vault.
+
 Right-click a vault in the list (or Shift+F10) to switch to it, rename it
 in place (F2), copy its domain, open its program page, attach it to the
 agent conversation, or delete it after a confirmation in the row.
