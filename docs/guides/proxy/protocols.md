@@ -161,6 +161,18 @@ has the model, limits, API, MCP tools and HAR mapping.
   handshake. A cheaper step is stripping `Alt-Svc` so clients keep using
   TCP.
 
+## gRPC
+
+| Variant | Transport | Through the proxy |
+|---|---|---|
+| gRPC (native) | HTTP/2 only, trailers carry `grpc-status` | Does not work: no HTTP/2 on either side (see ALPN above). Clients fail the handshake or see a protocol error; nothing is captured. |
+| gRPC-Web | HTTP/1.1 `POST` with `application/grpc-web` or `application/grpc-web-text`; trailers framed in the body | Works as ordinary HTTP: captured, intercepted, replayed and sent from Repeater. Bodies are length-prefixed protobuf frames, shown as binary (or base64 text for `-text`); there is no protobuf decoder. |
+| gRPC transcoded to JSON (gateway) | HTTP/1.1 JSON | Works as ordinary HTTP. |
+
+Native gRPC needs HTTP/2 first; on top of it, a useful view needs the
+service's `.proto` descriptors (or server reflection) to decode messages,
+and Repeater and Intruder would have to re-frame edited messages.
+
 ## Capture and storage
 
 - Request and response bodies are stored as seen on the wire after
