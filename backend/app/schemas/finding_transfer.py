@@ -14,15 +14,17 @@ MAX_IMPORT_BYTES = 5_000_000
 
 MAX_IMPORT_ROWS = 5_000
 
-ImportFormat = Literal['json', 'csv', 'sarif']
+ImportFormat = Literal['json', 'csv', 'sarif', 'nuclei', 'zap']
 
 ExportFormat = Literal['json', 'csv', 'sarif']
 
 
 class FindingImport(Schema):
     """
-    A JSON, CSV or SARIF text to import. Rows name their target by
-    identifier, or by the host of their URL, else `target_id` is used.
+    A JSON, CSV or SARIF text, or a Nuclei or ZAP report, to import. Rows
+    name their target by identifier, or by the host of their URL, else
+    `target_id` is used. Results of other scanners outside the vault's
+    scope are refused.
     `dry_run` (default true) previews without saving.
     """
 

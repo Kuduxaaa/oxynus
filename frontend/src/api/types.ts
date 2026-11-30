@@ -437,7 +437,7 @@ export interface DuplicateGroup {
   findings:   Finding[]
 }
 
-export type FindingImportFormat = 'json' | 'csv' | 'sarif'
+export type FindingImportFormat = 'json' | 'csv' | 'sarif' | 'nuclei' | 'zap'
 
 export interface FindingImportInput {
   format:     FindingImportFormat

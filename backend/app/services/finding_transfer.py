@@ -29,6 +29,7 @@ from app.core.agents.context import in_agent_call
 from app.core.exceptions import ConflictError, InvalidValueError, PermissionDeniedError
 from app.core.findings.dedupe import duplicate_key
 from app.core.findings.formats import from_csv, from_json, from_sarif, to_csv, to_json, to_sarif
+from app.core.findings.formats.scanners import ADAPTERS
 from app.core.findings.normalize import CONFIDENCE
 from app.core.redaction import redact_data, redact_text
 from app.core.redaction.spans import find_secrets
@@ -214,6 +215,8 @@ class FindingTransferService(FindingService):
                 rows = from_csv(payload.content)
             elif payload.format == 'sarif':
                 rows = from_sarif(json.loads(payload.content))
+            elif payload.format in ADAPTERS:
+                rows = ADAPTERS[payload.format](payload.content)
             else:
                 rows = from_json(payload.content)
         except (ValueError, TypeError) as error:
@@ -275,7 +278,7 @@ class FindingTransferService(FindingService):
 
         values['status'] = FindingStatus(choice(row.get('status'), statuses, 'new', 'status'))
         values['assignee'] = str(row['assignee']).strip()[:80] if row.get('assignee') else None
-        values['source'] = 'import'
+        values['source'] = f'import:{row["tool"]}' if row.get('tool') else 'import'
         values['app_version'] = settings.VERSION
         values['confidence'] = choice(row.get('confidence'), CONFIDENCE, 'firm', 'confidence')
 
@@ -306,6 +309,7 @@ class FindingTransferService(FindingService):
             if default is None:
                 raise InvalidValueError('The default target is not in this vault', details={'field': 'target_id'})
 
+        vault = await self.session.get(Vault, vault_id)
         known = {
             duplicate_key(item.target_id, item.signature_id, item.title, item.affected_url, item.affected_parameter)
             for item in await self.findings.list_for_vault(vault_id, FindingFilter())
@@ -317,6 +321,9 @@ class FindingTransferService(FindingService):
 
         for number, row in enumerate(rows, start=1):
             try:
+                if row.get('tool') and row.get('affected_url') and vault is not None and not vault.scope.allows(str(row['affected_url'])):
+                    raise ValueError(f'{row["affected_url"]} is outside this vault\'s scope; results of other scanners are imported only in scope')
+
                 target = self.target_of(row, targets, default)
                 values = self.values(row, target)
             except ValidationError as error:
@@ -340,8 +347,6 @@ class FindingTransferService(FindingService):
                 preview.append(ImportPreview(row=number, title=values['title'][:200], severity=values['severity'], target=target.identifier, existing=seen))
 
         if not payload.dry_run and fresh:
-            vault = await self.session.get(Vault, vault_id)
-
             for values in fresh:
                 await self.findings.create({**values, **scope_values(vault, values.get('affected_url'))})
 

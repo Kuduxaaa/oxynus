@@ -120,6 +120,25 @@ dry_run}` (at most 5 MB and 5,000 rows) returns rows, valid, created,
 existing, the skipped rows with reasons and a preview. Import and export
 are user actions.
 
+### Results of other scanners
+
+**Import** also reads the results of two scanners you ran yourself:
+
+- **Nuclei**: JSON lines (`-jsonl`) or a JSON list. Each result becomes
+  a finding with the template's name, severity, CWE, CVE, CVSS vector
+  and remediation.
+- **ZAP**: the traditional JSON report. Each instance of an alert
+  becomes a finding (at most 50 per alert) with its parameter, the
+  confidence ZAP gave it, and the evidence. Alerts ZAP marked as false
+  positives are left out.
+
+The format is detected from the file. Each finding keeps where it came
+from: its source is `import:nuclei` or `import:zap`, and its description
+names the template, matcher or rule. A result whose URL is outside the
+vault's scope is refused with the reason and never imported: another
+tool's output never widens what you may test. Phantom only reads these
+reports; it does not run the tools.
+
 ### Mapping
 
 JSON (`{findings: [...]}` or a list) and CSV (one header row) use the

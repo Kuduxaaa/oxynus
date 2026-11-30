@@ -28,6 +28,8 @@ const FORMATS: { value: FindingImportFormat; label: string }[] = [
   { value: 'sarif', label: 'SARIF' },
   { value: 'csv', label: 'CSV' },
   { value: 'json', label: 'JSON' },
+  { value: 'nuclei', label: 'Nuclei' },
+  { value: 'zap', label: 'ZAP' },
 ]
 
 const targets = useTargetsStore()
@@ -49,13 +51,24 @@ watch(() => props.open, (open) => {
 
 watch([format, target], () => (preview.value = null))
 
+/**
+ * The format of a chosen file, from its name and first bytes.
+ */
+function detectFormat(name: string, head: string): FindingImportFormat {
+  if (/\.sarif(\.json)?$/i.test(name) || /"runs"\s*:/.test(head)) return 'sarif'
+  if (/"template-id"\s*:/.test(head)) return 'nuclei'
+  if (/"site"\s*:\s*\[/.test(head) && /"alerts"|"@name"/.test(head)) return 'zap'
+
+  return name.toLowerCase().endsWith('.json') || name.toLowerCase().endsWith('.jsonl') ? 'json' : 'csv'
+}
+
 async function readFile(event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0]
 
   if (!file) return
 
   content.value = await file.text()
-  format.value = /\.sarif(\.json)?$/i.test(file.name) || /"runs"\s*:/.test(content.value.slice(0, 4000)) ? 'sarif' : file.name.toLowerCase().endsWith('.json') ? 'json' : 'csv'
+  format.value = detectFormat(file.name, content.value.slice(0, 4000))
   preview.value = null
 }
 
@@ -90,7 +103,7 @@ async function check(dryRun: boolean): Promise<void> {
     <div class="p-finding-import">
       <div class="p-finding-import__row">
         <PSegmented v-model="format" :options="FORMATS" label="Import format" />
-        <label class="p-finding-import__file">Open file…<input type="file" accept=".sarif,.json,.csv,application/json,text/csv" @change="readFile" /></label>
+        <label class="p-finding-import__file">Open file…<input type="file" accept=".sarif,.json,.jsonl,.csv,application/json,text/csv" @change="readFile" /></label>
       </div>
 
       <label class="p-finding-import__target">
