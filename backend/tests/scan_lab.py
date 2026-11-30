@@ -20,7 +20,7 @@ import threading
 
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterator, List
+from typing import Any, Callable, Dict, Iterator, List
 
 from aiohttp import web
 
@@ -69,19 +69,18 @@ def answer(lab: Lab, request: web.Request) -> web.Response:
 
 
 @contextmanager
-def scan_lab(mode: str) -> Iterator[Lab]:
+def serving(lab: Lab, handler: Callable[[Lab, web.Request], web.Response]) -> Iterator[Lab]:
     """
-    Run the lab on 127.0.0.1 in its own thread and loop.
+    Serve `handler` for `lab` on 127.0.0.1 in its own thread and loop.
     """
 
     loop = asyncio.new_event_loop()
     ready = threading.Event()
-    lab = Lab(mode=mode)
     state: Dict[str, Any] = {}
 
     async def start() -> None:
         app = web.Application()
-        app.router.add_route('*', '/{tail:.*}', lambda request: answer(lab, request))
+        app.router.add_route('*', '/{tail:.*}', lambda request: handler(lab, request))
         runner = web.AppRunner(app)
         await runner.setup()
         site = web.TCPSite(runner, '127.0.0.1', 0)
@@ -105,3 +104,13 @@ def scan_lab(mode: str) -> Iterator[Lab]:
         asyncio.run_coroutine_threadsafe(state['runner'].cleanup(), loop).result(10)
         loop.call_soon_threadsafe(loop.stop)
         thread.join(10)
+
+
+@contextmanager
+def scan_lab(mode: str) -> Iterator[Lab]:
+    """
+    Run the lab on 127.0.0.1 in its own thread and loop.
+    """
+
+    with serving(Lab(mode=mode), answer) as lab:
+        yield lab

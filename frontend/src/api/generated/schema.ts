@@ -779,6 +779,7 @@ export interface CookieRead {
 export interface CrawlOptions {
   depth?: number
   max_pages?: number
+  api_metadata?: boolean
 }
 
 export interface DailyWindow {

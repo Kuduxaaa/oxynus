@@ -19,11 +19,13 @@ HeaderValue = Annotated[str, StringConstraints(max_length=8192)]
 
 class CrawlOptions(Schema):
     """
-    Options for the crawler engine.
+    Options for the crawler engine. `api_metadata` also asks for an API
+    description at the usual locations (three GET requests).
     """
 
-    depth:     int = Field(default=3, ge=0, le=10)
-    max_pages: int = Field(default=100, ge=1, le=5000)
+    depth:        int = Field(default=3, ge=0, le=10)
+    max_pages:    int = Field(default=100, ge=1, le=5000)
+    api_metadata: bool = True
 
 
 class SignatureOptions(Schema):

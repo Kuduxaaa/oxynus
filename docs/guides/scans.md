@@ -36,6 +36,7 @@ under the same policy as the proxy.
 | `engines` | `crawler`, `signature` | The pipeline, in order (`GET /api/v1/engines` lists what is installed) |
 | `crawl.depth` | `3` (0 to 10) | Link depth from the start URL |
 | `crawl.max_pages` | `100` (1 to 5000) | Pages the crawler visits at most |
+| `crawl.api_metadata` | `true` | Also ask for an API description at the usual locations (three GET requests) |
 | `signatures.ids`, `tags`, `severities` | all active | Which signatures run; empty lists mean every active signature |
 | `http.concurrency` | `10` (1 to 200) | Parallel requests |
 | `http.timeout` | `15` s (1 to 300) | Per request |
@@ -113,8 +114,17 @@ is for you only (`GET|PUT /scan-retention`).
 ## Engines
 
 - **Crawler.** Same-origin discovery of links, parameters and forms.
-  Discovered parameters become injection points: payload-driven
-  signatures are also sent against the target's own inputs.
+  It also reads same-origin scripts for the paths they name, so a
+  single-page application's routes and API calls are found even when the
+  page has no links. An OpenAPI or Swagger JSON document (linked, named
+  in a script, or at `/openapi.json`, `/swagger.json` or `/v3/api-docs`
+  while `crawl.api_metadata` is on) adds each GET operation's query
+  parameters. Templated paths, other hosts and static assets are not
+  followed, and only GET requests are sent: other methods in an API
+  description are never called. To crawl behind a sign-in, give the scan
+  the session in `http.headers` (for example a `Cookie`). Discovered
+  parameters become injection points: payload-driven signatures are also
+  sent against the target's own inputs.
 - **Signature engine.** Runs YAML signatures: requests, matchers,
   extractors, multi-step chains and payload attacks. Each match becomes a
   [finding](./findings.md) with its evidence. Writing signatures is

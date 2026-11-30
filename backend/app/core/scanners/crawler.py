@@ -2,7 +2,11 @@
 Phantom Framework - Web Crawler
 
 Discovers pages, URL parameters, and HTML forms on the target
-for directed vulnerability scanning.
+for directed vulnerability scanning. Same-origin scripts are read for
+the paths they name (single-page application routes and API calls), and
+OpenAPI or Swagger documents (linked, named in a script, or at the
+usual locations when `api_metadata` is on) for their GET parameters.
+Only GET requests are sent.
 """
 
 import asyncio
@@ -11,10 +15,12 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, parse_qs, urlunparse
 from typing import Dict, Any, List, Set, Optional, Callable
 
+from app.core.scanners.discovery import API_DOCUMENTS, api_document, get_operations, script_paths
+
 
 IGNORED_EXTENSIONS = {
     '.jpg', '.jpeg', '.png', '.gif', '.svg', '.ico', '.webp', '.bmp',
-    '.css', '.js', '.woff', '.woff2', '.ttf', '.eot', '.otf',
+    '.css', '.woff', '.woff2', '.ttf', '.eot', '.otf',
     '.pdf', '.zip', '.tar', '.gz', '.rar', '.7z',
     '.mp3', '.mp4', '.avi', '.mov', '.wmv', '.flv',
     '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
@@ -84,6 +90,7 @@ class Crawler:
         max_depth: int = 3,
         max_pages: int = 50,
         concurrency: int = 10,
+        api_metadata: bool = True,
     ):
         """
         Initialize the crawler.
@@ -93,11 +100,16 @@ class Crawler:
             max_depth: Maximum link depth to follow from start URL.
             max_pages: Maximum number of pages to fetch.
             concurrency: Maximum concurrent HTTP requests.
+            api_metadata: Also ask for an API description at the usual
+                locations (`/openapi.json`, `/swagger.json`,
+                `/v3/api-docs`).
         """
         self.http_client = http_client
         self.max_depth = max_depth
         self.max_pages = max_pages
         self.concurrency = concurrency
+        self.api_metadata = api_metadata
+        self._api_documents = 0
 
         self._visited: Set[str] = set()
         self._seen_params: Set[tuple] = set()
@@ -127,6 +139,10 @@ class Crawler:
         self._base_netloc = parsed.netloc
 
         queue = [(start_url, 0)]
+
+        if self.api_metadata:
+            origin = f'{parsed.scheme}://{parsed.netloc}'
+            queue.extend((f'{origin}{path}', 1) for path in API_DOCUMENTS)
         sem = asyncio.Semaphore(self.concurrency)
 
         while queue and len(self._visited) < self.max_pages:
@@ -168,22 +184,40 @@ class Crawler:
                                 queue.append((redir, depth))
                     continue
 
-                if response.get('error') or status == 0:
+                if response.get('error') or status == 0 or status >= 400:
                     continue
 
-                content_type = self._get_header(response, 'content-type')
+                self._extract_params(url)
+
+                content_type = self._get_header(response, 'content-type').lower()
+                body = response.get('body', '')
+
+                if 'javascript' in content_type or urlparse(url).path.lower().endswith('.js'):
+                    origin = f'{urlparse(url).scheme}://{urlparse(url).netloc}'
+
+                    for path in script_paths(body, origin):
+                        full = urljoin(url, path)
+
+                        if self._should_follow(full) and self._normalize(full) not in self._visited:
+                            queue.append((full, depth + 1))
+
+                    continue
+
+                if 'json' in content_type:
+                    document = api_document(body)
+
+                    if document is not None:
+                        self._ingest_api(document)
+
+                    continue
+
                 if content_type and 'html' not in content_type:
                     continue
-
-                body = response.get('body', '')
                 extractor = LinkExtractor()
                 try:
                     extractor.feed(body)
                 except Exception:
                     continue
-
-                # Record URL parameters as injection points
-                self._extract_params(url)
 
                 # Enqueue discovered links
                 new_links = 0
@@ -217,6 +251,7 @@ class Crawler:
             'pages_crawled': len(self._visited),
             'parameters': len(self._seen_params),
             'forms_found': len(self._forms),
+            'api_documents': self._api_documents,
             'injection_paths': sorted(self._injection_paths),
         }
 
@@ -299,6 +334,18 @@ class Crawler:
             self._injection_paths.append(
                 f"{parsed.path}?{'&'.join(parts)}"
             )
+
+    def _ingest_api(self, document: Dict[str, Any]) -> None:
+        """
+        Record the GET parameters an API document describes, like a GET
+        form per operation.
+        """
+
+        self._api_documents += 1
+
+        for path, names in get_operations(document):
+            if names:
+                self._forms.append({'path': path, 'method': 'GET', 'inputs': names})
 
     def _extract_form_params(self) -> None:
         """

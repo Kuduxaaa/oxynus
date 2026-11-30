@@ -20,7 +20,7 @@ class CrawlerEngine(Engine):
 
     name = 'crawler'
     title = 'Crawler'
-    description = 'Follows same-origin links and collects parameters and GET forms as injection points.'
+    description = 'Follows same-origin links, script paths and API descriptions, and collects parameters and GET forms as injection points.'
     produces = ('endpoints',)
 
     async def run(self, context: ScanContext) -> Dict[str, Any]:
@@ -41,7 +41,8 @@ class CrawlerEngine(Engine):
             http_client = context.http,
             max_depth   = int(options.get('depth', 3)),
             max_pages   = max_pages,
-            concurrency = int(context.config.get('http', {}).get('concurrency', 10)),
+            concurrency  = int(context.config.get('http', {}).get('concurrency', 10)),
+            api_metadata = bool(options.get('api_metadata', True)),
         )
 
         await context.log(f'Crawling {context.base_url} (depth {crawler.max_depth}, up to {max_pages} pages)')
@@ -55,6 +56,7 @@ class CrawlerEngine(Engine):
         await context.log(
             f'Crawled {result["pages_crawled"]} pages, found {result["parameters"]} parameters '
             f'and {result["forms_found"]} forms'
+            + (f'; read {result["api_documents"]} API description(s)' if result.get('api_documents') else '')
         )
 
         return {
@@ -62,4 +64,5 @@ class CrawlerEngine(Engine):
             'parameters':    result['parameters'],
             'forms':         result['forms_found'],
             'endpoints':     len(endpoints),
+            'api_documents': result.get('api_documents', 0),
         }

@@ -1,0 +1,109 @@
+"""
+What the crawler reads beyond HTML links: paths named in an
+application's JavaScript (API calls and client routes of single-page
+applications) and the GET operations of an OpenAPI or Swagger document.
+Pure functions; nothing here sends a request.
+"""
+
+import json
+import re
+
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
+
+
+QUOTED = re.compile(r"""(["'`])((?:https?://[A-Za-z0-9.\-:]+)?/[A-Za-z0-9_\-./~%]*(?:\?[A-Za-z0-9_\-.~%=&]*)?)\1""")
+
+API_DOCUMENTS = ('/openapi.json', '/swagger.json', '/v3/api-docs')
+
+MAX_SCRIPT_PATHS = 200
+
+MAX_API_PATHS = 500
+
+ASSET_SUFFIXES = ('.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.webp', '.css', '.woff', '.woff2', '.ttf', '.map', '.mp4', '.mp3')
+
+
+def script_paths(body: str, origin: str) -> List[str]:
+    """
+    Same-origin paths written as string literals in a script: `/api/x`,
+    `"/route"`, or a full URL on `origin` (`scheme://host[:port]`).
+    Templated strings, protocol-relative URLs, other hosts and static
+    assets are left out.
+    """
+
+    found: List[str] = []
+    seen = set()
+
+    for match in QUOTED.finditer(body or ''):
+        value = match.group(2)
+
+        if value.startswith('//') or '//' in urlparse(value).path:
+            continue
+
+        if value.startswith('http'):
+            parsed = urlparse(value)
+
+            if f'{parsed.scheme}://{parsed.netloc}' != origin:
+                continue
+
+            value = parsed.path + (f'?{parsed.query}' if parsed.query else '')
+
+        if len(value) < 2 or value.lower().split('?')[0].endswith(ASSET_SUFFIXES) or value in seen:
+            continue
+
+        seen.add(value)
+        found.append(value)
+
+        if len(found) >= MAX_SCRIPT_PATHS:
+            break
+
+    return found
+
+
+def api_document(body: str) -> Optional[Dict[str, Any]]:
+    """
+    The parsed document when `body` is an OpenAPI 3 or Swagger 2 JSON
+    document with paths, else None.
+    """
+
+    try:
+        data = json.loads(body)
+    except (TypeError, ValueError):
+        return None
+
+    if isinstance(data, dict) and isinstance(data.get('paths'), dict) and ('openapi' in data or 'swagger' in data):
+        return data
+
+    return None
+
+
+def get_operations(document: Dict[str, Any]) -> List[Tuple[str, List[str]]]:
+    """
+    Each GET path without path templates and the names of its query
+    parameters (from the operation and the path item). Other methods are
+    never listed: the crawler only reads.
+    """
+
+    found: List[Tuple[str, List[str]]] = []
+    base = ''
+
+    servers = document.get('servers') or []
+
+    if servers and isinstance(servers[0], dict):
+        base = urlparse(str(servers[0].get('url') or '')).path.rstrip('/')
+    elif isinstance(document.get('basePath'), str):
+        base = document['basePath'].rstrip('/')
+
+    for path, item in list((document.get('paths') or {}).items())[:MAX_API_PATHS]:
+        if not isinstance(item, dict) or '{' in path or not isinstance(item.get('get'), dict):
+            continue
+
+        names: List[str] = []
+
+        for parameter in [*(item.get('parameters') or []), *(item['get'].get('parameters') or [])]:
+            if isinstance(parameter, dict) and parameter.get('in') == 'query' and isinstance(parameter.get('name'), str) and parameter['name'] not in names:
+                names.append(parameter['name'])
+
+        found.append((f'{base}{path}', names))
+
+    return found
