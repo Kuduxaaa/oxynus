@@ -451,3 +451,14 @@ export interface FindingImportResult {
   preview:     { row: number; title: string; severity: string; target: string; existing: boolean }[]
   dry_run:     boolean
 }
+
+export interface FindingRequestItem {
+  flow_id:     number
+  note:        string | null
+  actor:       string
+  linked_at:   string | null
+  method:      string
+  url:         string
+  status_code: number | null
+  captured_at: string | null
+}

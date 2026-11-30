@@ -112,6 +112,11 @@ const menus = {
     pinTraffic:  'Pin to Traffic',
   },
 
+  linkedRequest: {
+    copy:   'Copy URL',
+    unlink: 'Unlink from the finding',
+  },
+
   duplicate: {
     keep:  'Keep this one',
     merge: 'Merge into the kept one',

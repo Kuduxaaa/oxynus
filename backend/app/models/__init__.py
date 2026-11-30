@@ -36,6 +36,7 @@ from app.models.request_collection import RequestCollection, RequestCollectionIt
 from app.models.session_profile import SessionProfile
 from app.models.finding_event import FindingEvent
 from app.models.report_revision import ReportSectionRevision
+from app.models.finding_request import FindingRequest
 
 __all__ = [
     'BaseModel',
@@ -131,4 +132,5 @@ __all__ = [
     'SessionProfile',
     'FindingEvent',
     'ReportSectionRevision',
+    'FindingRequest',
 ]

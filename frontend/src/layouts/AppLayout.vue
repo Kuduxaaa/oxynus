@@ -27,6 +27,7 @@ import PNewVaultModal from '@/components/organisms/PNewVaultModal.vue'
 import PNewTargetModal from '@/components/organisms/PNewTargetModal.vue'
 import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
 import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
+import PLinkToFindingModal from '@/components/findings/PLinkToFindingModal.vue'
 import PNewSignatureModal from '@/components/organisms/PNewSignatureModal.vue'
 import PTagManager from '@/components/annotations/PTagManager.vue'
 import PShortcutsSheet from '@/components/organisms/PShortcutsSheet.vue'
@@ -168,6 +169,7 @@ function closeDialog(open: boolean): void {
         <PNewTargetModal v-if="ui.dialog?.name === 'target'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PNewScanModal v-if="ui.dialog?.name === 'scan'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+        <PLinkToFindingModal v-if="ui.dialog?.name === 'linkFinding'" :open="true" :flow-ids="(ui.dialog.props.flowIds as number[]) ?? []" :label="ui.dialog.props.label as string" @update:open="closeDialog" />
         <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PTagManager v-if="ui.dialog?.name === 'tags'" :open="true" @update:open="closeDialog" />
         <PShortcutsSheet v-if="ui.dialog?.name === 'shortcuts'" :open="true" @update:open="closeDialog" />

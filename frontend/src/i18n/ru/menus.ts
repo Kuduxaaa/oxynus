@@ -113,6 +113,11 @@ const menus: MenusMessages = {
     pinTraffic:  'Закрепить в разделе «Трафик»',
   },
 
+  linkedRequest: {
+    copy:   'Копировать URL',
+    unlink: 'Отвязать от находки',
+  },
+
   duplicate: {
     keep:  'Оставить эту',
     merge: 'Объединить с оставленной',

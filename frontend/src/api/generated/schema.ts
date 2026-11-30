@@ -1107,6 +1107,22 @@ export interface FindingRead {
   updated_at?: string | null
 }
 
+export interface FindingRequestLink {
+  flow_id: number
+  note?: string | null
+}
+
+export interface FindingRequestRead {
+  flow_id: number
+  note?: string | null
+  actor: string
+  linked_at?: string | null
+  method: string
+  url: string
+  status_code?: number | null
+  captured_at?: string | null
+}
+
 export type FindingStatus = 'suspected' | 'new' | 'triaging' | 'validated' | 'reported' | 'accepted' | 'resolved' | 'duplicate' | 'false_positive' | 'wont_fix' | 'reopened'
 
 export interface FindingUpdate {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Right-click actions of one row in the HTTP history table: send to the
- * repeater, Intruder, replay, compare, scan the host, bookmark, tag or annotate
+ * repeater, Intruder, replay, compare, create a finding or link the request (or the selection) to one, scan the host, bookmark, tag or annotate
  * (for every selected row when several are selected), copy as URL or
  * cURL, export as HAR (the row, or the selection), change or filter by
  * the host's scope, attach to the agent conversation, and delete (the row, or the selection; confirmed in
@@ -134,6 +134,11 @@ function settleFocus(event: Event): void {
     <ContextMenuItem @select="handOff(() => createFinding())">
       <PIcon name="bug" :size="14" />
       Create finding from this request…
+    </ContextMenuItem>
+
+    <ContextMenuItem @select="handOff(() => ui.open('linkFinding', { flowIds: targets.map((entry) => entry.id), label: targets.length === 1 ? `${row.method} ${row.host}${row.path}`.slice(0, 160) : `${targets.length} selected requests` }))">
+      <PIcon name="finding" :size="14" />
+      Link to finding…
     </ContextMenuItem>
 
     <ContextMenuItem @select="actions.scanHost(row)">

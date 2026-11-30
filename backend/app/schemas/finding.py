@@ -4,7 +4,7 @@ Finding schemas.
 
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import Field, field_validator, StringConstraints
+from pydantic import BaseModel, Field, field_validator, StringConstraints
 
 from app.core.findings.normalize import normal_cve, normal_cwe, normal_title
 from app.models import FindingStatus, Severity
@@ -183,3 +183,28 @@ class DuplicateGroup(ReadSchema):
     reason:     str
     primary_id: int
     findings:   List[FindingRead]
+
+
+class FindingRequestLink(Schema):
+    """
+    A request of the vault's history to link to a finding as evidence.
+    """
+
+    flow_id: int
+    note:    Optional[Annotated[str, StringConstraints(max_length=200, strip_whitespace=True)]] = None
+
+
+class FindingRequestRead(BaseModel):
+    """
+    A request linked to a finding: its request line, status, when it was
+    captured, the note, who linked it and when.
+    """
+
+    flow_id:     int
+    note:        Optional[str] = None
+    actor:       str
+    linked_at:   Optional[UTCDateTime] = None
+    method:      str
+    url:         str
+    status_code: Optional[int] = None
+    captured_at: Optional[UTCDateTime] = None

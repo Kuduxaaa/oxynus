@@ -11,6 +11,8 @@ referenced by the finding's own text or by notes that reference it.
 
 from typing import Dict, Iterable, List, Optional, Sequence
 
+from sqlalchemy import select
+
 from app.core.agents.context import current_principal, require
 from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import InvalidValueError
@@ -19,7 +21,7 @@ from app.core.reports.kinds import SectionKind
 from app.core.reports.limits import MAX_EVIDENCE_PER_FINDING
 from app.core.reports.severity import rank
 from app.core.reports.spec import SCOPE_MARK, TemplateSpec
-from app.models import Finding, Report, Vault
+from app.models import Finding, FindingRequest, Report, Vault
 from app.schemas.reports import ReportCreate
 from app.services.reports.access import current_actor
 from app.services.reports.resolver import ReportResolver
@@ -119,8 +121,8 @@ class ReportBuilder(ReportResolver):
 
     async def discover(self, vault_id: int, finding: Finding, chosen: Sequence[int]) -> List[int]:
         """
-        Evidence of a finding: the chosen requests, then those its own
-        text and the notes about it reference, existing ones only, at
+        Evidence of a finding: the chosen requests, then those linked to
+        it, then those its own text and the notes about it reference, existing ones only, at
         most 20. An agent without `http_evidence.read` gets only what it
         chose, which was checked already.
         """
@@ -131,7 +133,8 @@ class ReportBuilder(ReportResolver):
             return list(chosen)[:MAX_EVIDENCE_PER_FINDING]
 
         texts = [finding.description or '', finding.poc or '', finding.remediation or '']
-        linked = [object_id for text in texts for kind, object_id in distinct_links(text) if kind == LinkKind.FLOW]
+        linked = list((await self.session.execute(select(FindingRequest.flow_id).where(FindingRequest.finding_id == finding.id).order_by(FindingRequest.id))).scalars().all())
+        linked += [object_id for text in texts for kind, object_id in distinct_links(text) if kind == LinkKind.FLOW]
         linked += await self.sources.flows_noted_with(vault_id, finding.id, MAX_EVIDENCE_PER_FINDING * 2)
 
         existing = await self.sources.flows(vault_id, linked)

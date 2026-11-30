@@ -49,7 +49,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, DuplicateGroup, FindingChange, FindingImportInput, FindingImportResult, FindingPatch, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, DuplicateGroup, FindingChange, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -173,6 +173,10 @@ export const findingsApi = {
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/findings/${id}`),
   history: (vaultId: number, id: number) => http.get<FindingChange[]>(`/vaults/${vaultId}/findings/${id}/history`),
   importFindings: (vaultId: number, input: FindingImportInput) => http.post<FindingImportResult>(`/vaults/${vaultId}/findings/import`, input),
+  requests: (vaultId: number, id: number) => http.get<FindingRequestItem[]>(`/vaults/${vaultId}/findings/${id}/requests`),
+  linkRequest: (vaultId: number, id: number, flowId: number, note: string | null) =>
+    http.post<FindingRequestItem[]>(`/vaults/${vaultId}/findings/${id}/requests`, { flow_id: flowId, note }),
+  unlinkRequest: (vaultId: number, id: number, flowId: number) => http.delete<FindingRequestItem[]>(`/vaults/${vaultId}/findings/${id}/requests/${flowId}`),
   duplicates: (vaultId: number) => http.get<DuplicateGroup[]>(`/vaults/${vaultId}/findings/duplicates`),
   merge: (vaultId: number, id: number, intoId: number) => http.post<Finding>(`/vaults/${vaultId}/findings/${id}/merge`, { into_id: intoId }),
   split: (vaultId: number, id: number) => http.post<Finding>(`/vaults/${vaultId}/findings/${id}/split`),

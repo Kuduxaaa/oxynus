@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
- * Evidence of a finding: each matched request in the shared message
- * viewer (secrets masked, payloads marked), extracted values, the
- * reproduction steps, and the vault files attached as evidence.
+ * Evidence of a finding: the requests of the history linked to it, each
+ * matched request in the shared message viewer (secrets masked, payloads
+ * marked), extracted values, the reproduction steps, and the vault files
+ * attached as evidence.
  */
 
 import { computed } from 'vue'
 import PCodeBlock from '@/components/atoms/PCodeBlock.vue'
 import PAttachedFiles from '@/components/files/PAttachedFiles.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
+import PFindingRequests from './PFindingRequests.vue'
 import type { EvidenceMatch, Finding } from '@/types'
 import { extractedEntries, matchBody, matchTitle } from '@/utils/findingView'
 import { maskText } from '@/utils/secrets'
@@ -25,7 +27,9 @@ const total = computed<number>(() => props.finding.evidence?.total_matches ?? ma
 
 <template>
   <div class="p-finding-evidence">
-    <p v-if="!matches.length && !finding.poc" class="p-finding-evidence__muted">No requests or reproduction recorded for this finding.</p>
+    <p v-if="!matches.length && !finding.poc" class="p-finding-evidence__muted">No matched requests or reproduction recorded. Link requests from HTTP history (right click, Link to finding…).</p>
+
+    <PFindingRequests :finding="finding" />
 
     <section v-if="matches.length">
       <h3>

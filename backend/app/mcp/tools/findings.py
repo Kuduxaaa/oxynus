@@ -16,6 +16,7 @@ from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import FindingId, TargetId, VaultId
 from app.repositories import FindingFilter
 from app.services.finding_duplicates import FindingDuplicateService
+from app.services.finding_requests import FindingRequestService
 from app.schemas.finding import FindingBatch, FindingCreate, FindingUpdate
 
 
@@ -208,6 +209,27 @@ def register(toolkit: Toolkit) -> None:
             groups = await FindingDuplicateService(services.findings.session, services.findings.bus).groups(vault_id)
 
         return {'groups': [{**group.model_dump(mode='json', exclude={'findings'}), 'findings': disclosure.findings(group.findings)} for group in groups]}
+
+    @toolkit.tool('finding_request_link', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
+    async def finding_request_link(
+        vault_id:   VaultId,
+        finding_id: FindingId,
+        flow_id:    Annotated[int, Field(description='A request of the vault history (from flow_list) that shows the issue.')],
+        note:       Annotated[Optional[str], Field(description='What the request shows, up to 200 characters.', max_length=200)] = None,
+    ) -> Dict[str, Any]:
+        """
+        Link a request of the HTTP history to a finding as its evidence; linking again updates the note. Report Studio takes linked requests first.
+
+        Returns:
+            {requests: [{flow_id, note, actor, method, url, status_code, linked_at, captured_at}]}.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            rows = await FindingRequestService(services.findings.session, services.findings.bus).link(vault_id, finding_id, flow_id, note)
+
+        return {**disclosure.reports({'requests': [row.model_dump(mode='json') for row in rows]}), **disclosure.marker}
 
     @toolkit.tool('finding_batch_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_batch_update(

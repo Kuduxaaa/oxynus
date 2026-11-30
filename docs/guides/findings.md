@@ -212,11 +212,25 @@ values the signature extracted, plus the total number of matches and the
 signature id. The Evidence tab shows them.
 
 For findings you confirm by hand, the evidence is the traffic itself.
-Keep the requests that prove a finding in the vault's history, tag or
-bookmark them, and reference them from a note with `[[flow:812]]`. In
-[Report Studio](./reports.md) a finding section cites evidence requests by
-reference, so the report always shows the stored request and response,
-redacted under the export policy.
+In HTTP history, right click a request (or a selection) and choose
+**Link to finding…**: search the vault's findings, add a note on what
+the request shows, and pick one. The Evidence tab lists the linked
+requests with their request line, status, note and who linked them;
+open, copy the URL or unlink from the row menu (the request stays in the
+history). A request is linked once per finding (again updates the note),
+at most 50 per finding; links go with the finding or the request. Agents
+link requests with `finding_request_link`. REST: `GET|POST
+/findings/{id}/requests` `{flow_id, note?}`, `DELETE
+/findings/{id}/requests/{flow_id}`.
+
+Requests also count as evidence when the finding's text or a note about
+it references them (`[[flow:812]]`). In [Report Studio](./reports.md) a
+finding section takes linked requests first, then referenced ones, and
+cites them by reference, so the report always shows the stored request
+and response, redacted under the export policy. Files (screenshots,
+logs, response dumps) are attached in the Evidence tab with their
+revision pinned ([Files](../files/index.md)), and notes attach through
+the finding's annotation and `[[finding:id]]` references.
 
 ## Connections
 

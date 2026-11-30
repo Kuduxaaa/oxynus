@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ReportSection, ReportSummary } from '@/api/reportTypes'
 import type { Finding, ScanRecord } from '@/types'
-import { duplicateMenu, enumLabel, findingMenu } from '../menus/finding'
+import { duplicateMenu, enumLabel, findingMenu, linkedRequestMenu } from '../menus/finding'
 import { reportMenu, revisionMenu, sectionMenu } from '../menus/report'
 import { scanFinished, scanMenu } from '../menus/scan'
 import { menuIds } from '../menus/types'
@@ -97,5 +97,11 @@ describe('duplicate group menu', () => {
   it('keeps or merges any finding but the kept one', () => {
     expect(menuIds(duplicateMenu(false))).toEqual(['open', 'keep', 'merge'])
     expect(menuIds(duplicateMenu(true))).toEqual(['open'])
+  })
+})
+
+describe('linked request menu', () => {
+  it('opens, copies or unlinks', () => {
+    expect(menuIds(linkedRequestMenu())).toEqual(['open', 'copy', 'unlink'])
   })
 })

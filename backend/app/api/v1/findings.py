@@ -9,10 +9,11 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import Findings
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
-from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingUpdate
+from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingRequestLink, FindingRequestRead, FindingUpdate
 from app.config import settings
 from app.schemas.finding_transfer import ExportFormat, FindingImport, FindingImportResult
 from app.services.finding_duplicates import FindingDuplicateService
+from app.services.finding_requests import FindingRequestService
 from app.services.finding_transfer import FindingTransferService
 
 
@@ -143,6 +144,33 @@ async def split_finding(vault_id: int, finding_id: int, findings: Findings) -> F
     """
 
     return await FindingDuplicateService(findings.session, findings.bus).split(vault_id, finding_id)
+
+
+@router.get('/{finding_id}/requests', response_model=List[FindingRequestRead])
+async def finding_requests(vault_id: int, finding_id: int, findings: Findings) -> List[FindingRequestRead]:
+    """
+    The requests linked to the finding as evidence, oldest link first.
+    """
+
+    return await FindingRequestService(findings.session, findings.bus).requests(vault_id, finding_id)
+
+
+@router.post('/{finding_id}/requests', response_model=List[FindingRequestRead])
+async def link_finding_request(vault_id: int, finding_id: int, payload: FindingRequestLink, findings: Findings) -> List[FindingRequestRead]:
+    """
+    Link a request of the vault to the finding; again updates the note.
+    """
+
+    return await FindingRequestService(findings.session, findings.bus).link(vault_id, finding_id, payload.flow_id, payload.note)
+
+
+@router.delete('/{finding_id}/requests/{flow_id}', response_model=List[FindingRequestRead])
+async def unlink_finding_request(vault_id: int, finding_id: int, flow_id: int, findings: Findings) -> List[FindingRequestRead]:
+    """
+    Unlink a request from the finding; the request stays in the history.
+    """
+
+    return await FindingRequestService(findings.session, findings.bus).unlink(vault_id, finding_id, flow_id)
 
 
 @router.get('/{finding_id}/history', response_model=List[FindingEventRead])
