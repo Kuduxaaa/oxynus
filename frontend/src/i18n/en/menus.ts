@@ -134,6 +134,8 @@ const menus = {
   },
 
   linkedRequest: {
+    preview: 'Preview here',
+    caption: 'Edit caption',
     copy:   'Copy URL',
     unlink: 'Unlink from the finding',
   },

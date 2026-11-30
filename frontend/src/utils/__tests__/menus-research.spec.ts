@@ -102,7 +102,7 @@ describe('duplicate group menu', () => {
 })
 
 describe('linked request menu', () => {
-  it('opens, copies or unlinks', () => {
-    expect(menuIds(linkedRequestMenu())).toEqual(['open', 'copy', 'unlink'])
+  it('opens, previews, captions, copies or unlinks', () => {
+    expect(menuIds(linkedRequestMenu())).toEqual(['open', 'preview', 'caption', 'copy', 'unlink'])
   })
 })

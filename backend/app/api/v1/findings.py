@@ -16,6 +16,7 @@ from app.services.finding_duplicates import FindingDuplicateService
 from app.services.finding_requests import FindingRequestService
 from app.services.finding_transfer import FindingTransferService
 from app.services.cve_enrichment import CveEnrichmentService
+from app.services.finding_bundle import FindingBundleService
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/findings', tags=['findings'])
@@ -193,6 +194,29 @@ async def unlink_finding_request(vault_id: int, finding_id: int, flow_id: int, f
     """
 
     return await FindingRequestService(findings.session, findings.bus).unlink(vault_id, finding_id, flow_id)
+
+
+@router.get('/{finding_id}/bundle')
+async def finding_bundle(vault_id: int, finding_id: int, findings: Findings, reveal: Optional[bool] = None) -> Response:
+    """
+    The finding and its evidence (linked requests as HAR, captions,
+    attached file list, manifest of SHA-256 digests) as a ZIP, under the
+    export redaction policy.
+    """
+
+    bundle = await FindingBundleService(findings.session, findings.bus).bundle(vault_id, finding_id, reveal)
+
+    return Response(
+        content    = bundle.data,
+        media_type = 'application/zip',
+        headers    = {
+            'Content-Disposition':    f'attachment; filename="{bundle.filename}"',
+            'X-Content-Type-Options': 'nosniff',
+            'Cache-Control':          'no-store',
+            'X-Phantom-Redacted':     'true' if bundle.redacted else 'false',
+            'X-Phantom-Entries':      str(bundle.requests),
+        },
+    )
 
 
 @router.get('/{finding_id}/cve')

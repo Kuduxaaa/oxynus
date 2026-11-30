@@ -4,12 +4,17 @@
  * line (credentials masked), status, the note and who linked it, with
  * the SHA-256 kept at linking and a warning when the stored request no
  * longer matches it. Open
- * one in HTTP history, copy its URL or unlink it (the request stays).
- * Every row has the same actions on right click and Shift+F10. Requests
- * are linked from the history row menu (Link to finding…) or by agents.
+ * one in HTTP history, preview it in place, edit its caption, copy its
+ * URL or unlink it (the request stays). Every row has the same actions
+ * on right click and Shift+F10. **Evidence bundle** downloads the
+ * finding with these requests, their captions and attached files as a
+ * ZIP, masked under the export policy. Requests are linked from the
+ * history row menu (Link to finding…) or by agents.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { API_BASE } from '@/api/http'
+import PFindingRequestPreview from './PFindingRequestPreview.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { findingsApi } from '@/api/resources'
@@ -34,6 +39,34 @@ const vaults = useVaultsStore()
 const openObject = useOpenObject()
 
 const rows = ref<FindingRequestItem[]>([])
+const previewing = ref<Set<number>>(new Set())
+const captioning = ref<number | null>(null)
+const caption = ref<string>('')
+
+const bundleUrl = computed<string>(() => {
+  const path = `${API_BASE}/vaults/${vaults.activeId}/findings/${props.finding.id}/bundle`
+
+  return `${path}?reveal=false`
+})
+
+function togglePreview(flowId: number): void {
+  const next = new Set(previewing.value)
+
+  if (!next.delete(flowId)) next.add(flowId)
+
+  previewing.value = next
+}
+
+async function saveCaption(row: FindingRequestItem): Promise<void> {
+  if (vaults.activeId === null) return
+
+  try {
+    rows.value = await findingsApi.linkRequest(vaults.activeId, props.finding.id, row.flow_id, caption.value.trim() || null)
+    captioning.value = null
+  } catch (failure) {
+    ui.fail(failure)
+  }
+}
 
 watch(() => [props.finding.id, props.finding.updated_at?.getTime()], async () => {
   rows.value = vaults.activeId === null ? [] : await findingsApi.requests(vaults.activeId, props.finding.id).catch(() => [])
@@ -42,6 +75,11 @@ watch(() => [props.finding.id, props.finding.updated_at?.getTime()], async () =>
 async function run(action: LinkedRequestAction, row: FindingRequestItem): Promise<void> {
   if (action === 'open') {
     openObject('flow', row.flow_id)
+  } else if (action === 'preview') {
+    togglePreview(row.flow_id)
+  } else if (action === 'caption') {
+    caption.value = row.note ?? ''
+    captioning.value = row.flow_id
   } else if (action === 'copy') {
     try {
       await navigator.clipboard.writeText(maskUrl(row.url))
@@ -62,7 +100,10 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
 
 <template>
   <section v-if="rows.length" class="p-finding-requests" aria-label="Linked requests">
-    <h3>Linked requests <span>{{ rows.length }}</span></h3>
+    <header class="p-finding-requests__head">
+      <h3>Linked requests <span>{{ rows.length }}</span></h3>
+      <a class="p-finding-requests__bundle" :href="bundleUrl" download title="The finding, these requests, their captions and attached files as a ZIP, credentials masked">Evidence bundle</a>
+    </header>
 
     <ul>
       <li v-for="row in rows" :key="row.flow_id">
@@ -84,12 +125,68 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
 
           <PObjectMenu :items="linkedRequestMenu()" :label="`${row.method} ${row.url}`" @pick="(action: LinkedRequestAction) => run(action, row)" />
         </ContextMenu>
+
+        <form v-if="captioning === row.flow_id" class="p-finding-requests__caption" @submit.prevent="saveCaption(row)" @keydown.esc="captioning = null">
+          <input v-model="caption" maxlength="200" placeholder="What this request shows" aria-label="Caption" autofocus />
+          <button type="submit">Save</button>
+          <button type="button" @click="captioning = null">Cancel</button>
+        </form>
+
+        <PFindingRequestPreview v-if="previewing.has(row.flow_id)" :flow-id="row.flow_id" />
       </li>
     </ul>
   </section>
 </template>
 
 <style scoped>
+.p-finding-requests__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.p-finding-requests__bundle {
+  font-size: 12px;
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+
+.p-finding-requests__bundle:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+.p-finding-requests__caption {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 6px 54px;
+}
+
+.p-finding-requests__caption input {
+  flex: 1;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--fg);
+  outline: none;
+}
+
+.p-finding-requests__caption button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--hover);
+  font: inherit;
+  font-size: 12px;
+  color: var(--fg);
+  cursor: pointer;
+}
+
 .p-finding-requests h3 span {
   margin-left: 6px;
   font-weight: 400;

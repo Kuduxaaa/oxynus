@@ -256,6 +256,22 @@ sets one status or severity on all of them in one request
 `severity`, up to 500; agents: `finding_batch_update`). Marking them
 reported records the report time of each once, as a single change does.
 
+## Evidence bundle
+
+**Evidence bundle** above the linked requests downloads one ZIP with
+the finding and everything that backs it:
+
+| File | Holds |
+|---|---|
+| `finding.json` | The finding's fields, as the finding export writes them |
+| `evidence.har` | The linked requests and responses, oldest first |
+| `captions.json` | Each request's caption, who linked it and when, and the SHA-256 kept at linking with whether the stored request still matches |
+| `files.json` | The vault files attached to the finding: name, type, size and SHA-256 (contents are not included) |
+| `manifest.json` | Format, time, Phantom version, whether secrets were masked, and the SHA-256 of every file above |
+
+The export redaction policy decides whether credentials are masked, as
+for every other export (`GET /findings/{id}/bundle?reveal=`).
+
 ## Evidence
 
 Engine-produced findings carry the signature's matches: up to 20, each
@@ -267,9 +283,11 @@ For findings you confirm by hand, the evidence is the traffic itself.
 In HTTP history, right click a request (or a selection) and choose
 **Link to finding…**: search the vault's findings, add a note on what
 the request shows, and pick one. The Evidence tab lists the linked
-requests with their request line, status, note and who linked them;
-open, copy the URL or unlink from the row menu (the request stays in the
-history). A request is linked once per finding (again updates the note),
+requests with their request line, status, caption and who linked
+them. From the row menu, open one in HTTP history, **Preview here** to
+see the request and response under the row (credentials masked until
+revealed), **Edit caption**, copy the URL, or unlink it (the request
+stays in the history). A request is linked once per finding (again updates the note),
 at most 50 per finding; links go with the finding or the request. Agents
 link requests with `finding_request_link`. REST: `GET|POST
 /findings/{id}/requests` `{flow_id, note?}`, `DELETE

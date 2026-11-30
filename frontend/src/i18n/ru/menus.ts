@@ -135,6 +135,8 @@ const menus: MenusMessages = {
   },
 
   linkedRequest: {
+    preview: 'Показать здесь',
+    caption: 'Изменить подпись',
     copy:   'Копировать URL',
     unlink: 'Отвязать от находки',
   },

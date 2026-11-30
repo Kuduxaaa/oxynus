@@ -77,7 +77,7 @@ export function duplicateMenu(kept: boolean): MenuItem<DuplicateAction>[] {
   )
 }
 
-export type LinkedRequestAction = 'open' | 'copy' | 'unlink'
+export type LinkedRequestAction = 'open' | 'preview' | 'caption' | 'copy' | 'unlink'
 
 /**
  * The menu of one request linked to a finding.
@@ -86,6 +86,8 @@ export function linkedRequestMenu(): MenuItem<LinkedRequestAction>[] {
   return grouped<LinkedRequestAction>(
     [
       { id: 'open', label: t('menus.common.open'), icon: 'proxy', shortcut: '↵' },
+      { id: 'preview', label: t('menus.linkedRequest.preview'), icon: 'search' },
+      { id: 'caption', label: t('menus.linkedRequest.caption'), icon: 'note' },
       { id: 'copy', label: t('menus.linkedRequest.copy'), icon: 'copy' },
     ],
     [{ id: 'unlink', label: t('menus.linkedRequest.unlink'), icon: 'close', danger: true }],
