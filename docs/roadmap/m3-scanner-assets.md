@@ -10,7 +10,7 @@
 - [ ] Add signed or trusted template repository support with pinned versions and change review; never execute arbitrary imported code by default.
 - [x] Create deterministic test fixtures and lab benchmarks for detection coverage, false positives, false negatives, resource use and regression behavior. — A deterministic lab in hardened and vulnerable modes: zero false positives across all built-in signatures, the known weaknesses found (XSS three ways, error-based SQL injection, SSRF), a request budget, run on every CI build; it found and led to fixing four false-positive signatures (`tests/scan_lab.py`, `test_scan_benchmark.py`).
 - [ ] Add controlled authenticated and browser-aware crawling tests; verify SPA discovery and API metadata ingestion in owned labs.
-- [ ] Distinguish observed evidence, suspected findings and validated findings; retain scanner limitations and confidence.
+- [x] Distinguish observed evidence, suspected findings and validated findings; retain scanner limitations and confidence. — Observations stay in history and the asset inventory, findings move from `suspected` through `validated`, each has a confidence, and a signature's `info.confidence` and `info.limitations` reach the findings it produces (built-ins say what they cannot tell, shown in the Evidence tab) (`test_signature_confidence.py`, `test_finding_normalization.py`).
 - [ ] Provide incremental result comparison, safe rerun of a recorded assessment and exportable diagnostics.
 - [ ] Evaluate integrations with approved external scanners through adapter contracts; preserve source attribution and authorization boundaries.
 

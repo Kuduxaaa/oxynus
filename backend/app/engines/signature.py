@@ -147,6 +147,9 @@ class SignatureEngine(Engine):
             'signature_id':  definition.get('id'),
         }
 
+        if metadata.get('limitations'):
+            evidence['limitations'] = str(metadata['limitations']).strip()[:2000]
+
         return FindingReport(
             title        = str(definition.get('name') or definition.get('id')),
             severity     = str(definition.get('severity') or 'info').lower(),
@@ -156,4 +159,5 @@ class SignatureEngine(Engine):
             remediation  = metadata.get('remediation'),
             cwe_id       = metadata.get('cwe_id'),
             evidence     = evidence,
+            confidence   = metadata.get('confidence'),
         )

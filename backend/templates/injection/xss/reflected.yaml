@@ -3,6 +3,10 @@ name: Reflected XSS - Tag Injection Detection
 version: 1.0
 author: Phantom Team
 severity: high
+info:
+  confidence: firm
+  limitations: >
+    Shows the marker tag is reflected unencoded; whether a script runs also depends on the page and its Content-Security-Policy.
 description: >
   Detects reflected cross-site scripting by injecting a custom HTML tag marker
   and checking if it appears unencoded in the response body. This confirms

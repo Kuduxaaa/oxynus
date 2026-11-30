@@ -3,6 +3,10 @@ name: SSRF - Parameter Fuzzing
 version: 1.0
 author: Phantom Team
 severity: medium
+info:
+  confidence: firm
+  limitations: >
+    Finds SSRF only when the server returns what it fetched; blind SSRF needs an out-of-band check.
 description: >
   Fuzzes common URL-accepting parameter names with SSRF payloads targeting
   internal resources, cloud metadata endpoints (AWS), and local files.

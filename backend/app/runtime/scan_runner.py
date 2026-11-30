@@ -605,6 +605,7 @@ class ScanRunner:
             'remediation':        report.remediation,
             'cwe_id':             report.cwe_id,
             'evidence':           report.evidence,
+            'confidence':         report.confidence,
         }
 
         async with self._session_factory() as session:

@@ -103,9 +103,11 @@ class SignatureParser:
             'cvss_metrics': metadata.get('cvss-metrics'),
             'classification': metadata.get('classification', {}),
             'remediation': metadata.get('remediation'),
+            'confidence': metadata.get('confidence'),
+            'limitations': metadata.get('limitations'),
             'custom': {k: v for k, v in metadata.items() 
                       if k not in ['cve-id', 'cwe-id', 'cvss-score', 'cvss-metrics', 
-                                   'classification', 'remediation']}
+                                   'classification', 'remediation', 'confidence', 'limitations']}
         }
     
     @staticmethod

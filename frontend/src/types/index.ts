@@ -136,7 +136,7 @@ export interface Finding {
   description: string
   poc: string
   remediation: string
-  evidence: { matches?: EvidenceMatch[]; total_matches?: number; signature_id?: string } | null
+  evidence: { matches?: EvidenceMatch[]; total_matches?: number; signature_id?: string; limitations?: string } | null
   created_at: Date
   updated_at: Date | null
   reported_at?: Date | null

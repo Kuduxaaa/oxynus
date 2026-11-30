@@ -125,7 +125,7 @@ export interface Finding {
   affected_parameter: string | null
   poc: string | null
   remediation: string | null
-  evidence: { matches?: EvidenceMatch[]; total_matches?: number; signature_id?: string } | null
+  evidence: { matches?: EvidenceMatch[]; total_matches?: number; signature_id?: string; limitations?: string } | null
   cvss_score: string | null
   cvss_vector?: string | null
   cvss_version?: '3.1' | '4.0' | null

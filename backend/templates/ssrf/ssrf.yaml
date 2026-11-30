@@ -9,6 +9,9 @@ description: >
   Checks for indicators of successful internal resource access.
 
 info:
+  confidence: firm
+  limitations: >
+    Finds SSRF only when the server returns what it fetched; blind SSRF (no reflected answer) needs an out-of-band check.
   cwe-id: CWE-918
 
 tags:

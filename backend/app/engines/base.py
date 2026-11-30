@@ -38,7 +38,9 @@ class FindingReport:
         remediation: Suggested fix.
         affected_parameter: Vulnerable parameter, if known.
         cwe_id: CWE identifier.
-        evidence: Structured evidence (requests, matches, extracted values).
+        evidence: Structured evidence (requests, matches, extracted values,
+            and the signature's known limitations).
+        confidence: How sure the signature is (tentative, firm, certain).
     """
 
     title:              str
@@ -50,6 +52,7 @@ class FindingReport:
     affected_parameter: Optional[str] = None
     cwe_id:             Optional[str] = None
     evidence:           Dict[str, Any] = field(default_factory=dict)
+    confidence:         Optional[str] = None
 
 
 @dataclass

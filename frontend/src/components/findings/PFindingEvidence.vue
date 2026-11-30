@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Evidence of a finding: the requests of the history linked to it, each
+ * Evidence of a finding: what the signature that found it cannot tell,
+ * the requests of the history linked to it, each
  * matched request in the shared message viewer (secrets masked, payloads
  * marked), extracted values, the reproduction steps, and the vault files
  * attached as evidence.
@@ -30,6 +31,10 @@ const total = computed<number>(() => props.finding.evidence?.total_matches ?? ma
     <p v-if="!matches.length && !finding.poc" class="p-finding-evidence__muted">No matched requests or reproduction recorded. Link requests from HTTP history (right click, Link to finding…).</p>
 
     <PFindingRequests :finding="finding" />
+
+    <p v-if="finding.evidence?.limitations" class="p-finding-evidence__limits" role="note">
+      <strong>What this check cannot tell:</strong> {{ finding.evidence.limitations }}
+    </p>
 
     <section v-if="matches.length">
       <h3>
@@ -137,5 +142,20 @@ const total = computed<number>(() => props.finding.evidence?.total_matches ?? ma
   margin: 0;
   color: var(--fg);
   overflow-wrap: anywhere;
+}
+
+.p-finding-evidence__limits {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.p-finding-evidence__limits strong {
+  color: var(--fg);
+  font-weight: 500;
 }
 </style>

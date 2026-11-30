@@ -3,6 +3,10 @@ name: SQL Injection - Time Based Detection
 version: 1.0
 author: Phantom Team
 severity: high
+info:
+  confidence: tentative
+  limitations: >
+    Delays can come from the network or a busy server; repeat the request and compare with a payload that sleeps longer before you report it.
 description: >
   Detects time-based blind SQL injection by injecting sleep/waitfor/pg_sleep
   payloads and checking if the response time exceeds the expected delay.
