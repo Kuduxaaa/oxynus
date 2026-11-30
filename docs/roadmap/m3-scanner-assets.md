@@ -27,10 +27,10 @@
 
 ### GRAPH — Attack surface visualization [P2]
 
-- [ ] Provide interactive relationship graphs with domain, host, service, endpoint and finding nodes. — *Progress (backend, `c58c34e`):* graph endpoint and `asset_graph`: focus walk (depth ≤ 3) or filtered view, finding and target nodes, level and group hints (`test_assets_graph.py`). Interface open.
+- [x] Provide interactive relationship graphs with domain, host, service, endpoint and finding nodes. — *Progress (backend, `c58c34e`):* graph endpoint and `asset_graph`: focus walk (depth ≤ 3) or filtered view, finding and target nodes, level and group hints (`test_assets_graph.py`). Interface open. Interface: the Assets page Graph view draws them on a force layout with findings and targets optional (`components/assets/PAssetGraph.vue`, `assetGraph.spec.ts`).
 - [ ] Show typed edges, provenance, confidence, timestamps and relationship direction. — *Progress (backend, `c58c34e`):* edges carry relation, direction, origin, per-source counts, confidence, first / last seen and details.
-- [ ] Add pan/zoom, layout selection, grouping, filtering and graph search.
-- [ ] Expand from existing authorized research data; never start active testing merely by expanding a node. — *Progress (backend, `c58c34e`):* graph reads stored relations only; a test asserts no outbound connection.
+- [ ] Add pan/zoom, layout selection, grouping, filtering and graph search. — *Progress:* pan, zoom, fit, the page filters, findings and targets toggles and highlight search in the Graph view; layout choice and grouping open.
+- [x] Expand from existing authorized research data; never start active testing merely by expanding a node. — *Progress (backend, `c58c34e`):* graph reads stored relations only; a test asserts no outbound connection. Interface: Shift+click focuses the graph on an asset with depth 1 to 3, reading stored relations only.
 - [ ] Support saved graph views and exportable investigation snapshots.
 - [ ] Add large-graph virtualization or clustering and reproducible layout tests. — *Progress (backend, `c58c34e`):* server bounds (500 nodes, 2,000 edges, `truncated`) and `groups` cluster hints; virtualization and layout open.
 

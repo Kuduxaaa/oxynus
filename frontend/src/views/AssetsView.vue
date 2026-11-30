@@ -6,7 +6,8 @@
  * Type, review and scope filters with counts in the sidebar; search,
  * sort and Sync (read research recorded since the last sync) in the
  * header; Ctrl/Shift selection for bulk review; the inspector on the
- * right. Discovery never grants testing permission: scope stays where
+ * right. The Graph view draws the same filtered assets with their
+ * relations (`PAssetGraph`). Discovery never grants testing permission: scope stays where
  * the vault's scope puts it.
  */
 
@@ -16,6 +17,8 @@ import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
+import PSegmented from '@/components/atoms/PSegmented.vue'
+import PAssetGraph from '@/components/assets/PAssetGraph.vue'
 import PAssetInspector from '@/components/assets/PAssetInspector.vue'
 import PAssetTable from '@/components/assets/PAssetTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
@@ -54,6 +57,15 @@ const search = ref<string>('')
 const typed = ref<string>('')
 const picked = ref<SelectionState>(emptySelection())
 const syncing = ref<boolean>(false)
+const mode = ref<'list' | 'graph'>('list')
+
+const MODES: { value: 'list' | 'graph'; label: string }[] = [{ value: 'list', label: 'List' }, { value: 'graph', label: 'Graph' }]
+
+const graphFilters = computed(() => {
+  const { sort: _sort, ...filters } = query.value
+
+  return filters
+})
 
 watchDebounced(search, (value) => (typed.value = value), { debounce: 250 })
 
@@ -135,10 +147,16 @@ function run(asset: AssetSummary, action: AssetAction): void {
             <h1>Assets</h1>
             <p>What recorded research has seen in this vault. Review new discoveries; scope is set on the vault, not here.</p>
           </div>
-          <PButton variant="ghost" size="sm" :disabled="syncing || !vaults.active" @click="sync">{{ syncing ? 'Syncing…' : 'Sync' }}</PButton>
+          <div class="p-assets__actions">
+            <PSegmented v-model="mode" :options="MODES" label="Show assets as" />
+            <PButton variant="ghost" size="sm" :disabled="syncing || !vaults.active" @click="sync">{{ syncing ? 'Syncing…' : 'Sync' }}</PButton>
+          </div>
         </header>
 
-        <div class="p-assets__toolbar">
+        <PAssetGraph v-if="mode === 'graph'" :filters="graphFilters" :active="assets.openId" @open="(id) => attempt(() => assets.open(id))" />
+
+
+        <div v-if="mode === 'list'" class="p-assets__toolbar">
           <input v-model="search" type="search" spellcheck="false" placeholder="Search values" aria-label="Search assets" />
           <PSelect v-model="sort" :options="SORTS" size="sm" />
           <template v-if="picked.ids.size">
@@ -149,6 +167,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
           </template>
         </div>
 
+        <template v-if="mode === 'list'">
         <PEmptyTorii
           v-if="!assets.loading && !assets.items.length"
           :title="assets.counts?.total ? 'Nothing matches' : 'No assets yet'"
@@ -166,6 +185,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
           />
           <button v-if="assets.next" type="button" class="p-assets__more" :disabled="assets.loading" @click="attempt(assets.loadMore)">Load more</button>
         </div>
+        </template>
       </section>
 
       <PAssetInspector v-if="assets.detail" :asset="assets.detail" @review="(value) => attempt(() => assets.review([assets.detail!.id], value))" @close="assets.open(null)" />

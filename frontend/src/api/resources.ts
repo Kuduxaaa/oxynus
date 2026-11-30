@@ -10,7 +10,7 @@ import type {
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
-import type { AssetCounts, AssetDetail, AssetPage, AssetQuery, AssetReview } from './assetTypes'
+import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetPage, AssetQuery, AssetReview } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
@@ -126,6 +126,7 @@ export const assetsApi = {
     http.patch<AssetDetail>(`/vaults/${vaultId}/assets/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/${id}`),
   sync: (vaultId: number) => http.post<{ created: number; pending_flows: number }>(`/vaults/${vaultId}/assets/sync`),
+  graph: (vaultId: number, query: AssetGraphQuery = {}) => http.get<AssetGraph>(`/vaults/${vaultId}/assets/graph`, { ...query }),
 }
 
 export const scopeApi = {

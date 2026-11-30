@@ -116,3 +116,54 @@ export interface AssetQuery {
   cursor?:       string
   limit?:        number
 }
+
+export interface AssetGraphNode {
+  id:             string
+  kind:           'asset' | 'finding' | 'target' | string
+  object_id:      number
+  label:          string
+  level:          number
+  group:          string | null
+  type:           AssetType | null
+  review:         AssetReview | null
+  scope:          AssetScope | null
+  active:         boolean | null
+  confidence:     number | null
+  finding_count:  number | null
+  degree:         number | null
+  severity:       string | null
+  status:         string | null
+  missing:        boolean
+}
+
+export interface AssetGraphEdge {
+  id:                string
+  source:            string
+  target:            string
+  relation:          string
+  origin:            string
+  sources:           Record<string, number>
+  confidence:        number
+  observation_count: number
+  first_seen_at:     string
+  last_seen_at:      string
+}
+
+export interface AssetGraph {
+  focus:         string | null
+  depth:         number
+  nodes:         AssetGraphNode[]
+  edges:         AssetGraphEdge[]
+  groups:        { id: string; label: string; node_count: number }[]
+  truncated:     boolean
+  omitted_edges: number
+  node_limit:    number
+}
+
+export interface AssetGraphQuery extends Omit<AssetQuery, 'sort' | 'cursor' | 'limit'> {
+  focus?:            number
+  depth?:            number
+  limit?:            number
+  include_findings?: boolean
+  include_targets?:  boolean
+}

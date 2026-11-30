@@ -957,11 +957,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
         name   = 'Attack surface graph',
         rest   = ('GET /vaults/{vault_id}/assets/graph',),
         mcp    = ('asset_graph',),
-        tests  = ('test_assets_graph.py', 'test_mcp_assets.py'),
+        gui    = ('assetsApi.graph',),
+        tests  = ('test_assets_graph.py', 'test_mcp_assets.py', 'assetGraph.spec.ts'),
         policy = 'Read-only and bounded (500 nodes, 2,000 edges, depth 3); expanding never sends traffic',
         notes  = (
             ('mcp', 'labels and edge details redacted'),
-            ('gui', 'interface in progress'),
+            ('gui', 'Assets page Graph view: force layout, pan, zoom, highlight, findings and targets toggles, Shift+click focus with depth'),
         ),
     ),
     Capability(

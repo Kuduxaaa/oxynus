@@ -272,10 +272,20 @@ asset's `links.notes`.
   attributes, relations with their peers, the latest observations
   (deleted sources marked) and history. Scope is shown, never changed
   here; it follows the vault's scope.
+- **Graph** (the List / Graph switch): the filtered assets with their
+  relations and, optionally, findings and targets, as a force layout.
+  Drag to pan, the wheel or the buttons to zoom, Fit to frame it;
+  hovering lights a node's neighbours and shows what it is. A click on
+  an asset opens it in the inspector; Shift+click focuses the graph on
+  it, with depth 1 to 3 around it, and the close button returns to the
+  filtered assets. Highlight marks matching labels. A cut graph says how
+  many nodes it shows and how many relations it left out. The graph
+  reads stored relations only; focusing a node never sends anything.
 
 ## Not yet
 
-- Graph canvas in the interface (the graph endpoint exists).
+- Graph: layout choice, grouping by registrable domain, edge details in
+  the canvas, saved views and snapshots.
 - Passive providers, DNS resolution, certificate collection, monitoring
   (M3 MONITOR), GraphQL schema import, saved graph views.
 - Crawler endpoints are not persisted by the scanner, so scans add only

@@ -1,0 +1,183 @@
+<script setup lang="ts">
+/**
+ * The asset graph: hosts, services, endpoints, technologies and the
+ * findings and targets they relate to, as a force layout on a canvas
+ * (`useForceGraph`): drag to pan, wheel or the buttons to zoom, Fit to
+ * frame it. The page's filters choose the assets; a click on an asset
+ * opens it in the inspector, Shift+click focuses the graph on it (its
+ * neighbourhood to the chosen depth). Highlight marks matching labels.
+ * The graph reads stored relations only: expanding a node never sends
+ * anything. A cut graph says so.
+ */
+
+import { computed, ref, shallowRef, watch } from 'vue'
+import PIcon from '@/components/atoms/PIcon.vue'
+import PSegmented from '@/components/atoms/PSegmented.vue'
+import { assetsApi } from '@/api/resources'
+import type { AssetGraph, AssetGraphQuery } from '@/api/assetTypes'
+import { useForceGraph } from '@/composables/useForceGraph'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
+import { buildAssetGraph, colourOfNode, legendOf, type AssetPoint } from '@/utils/assets/graph'
+
+interface Props {
+  filters: AssetGraphQuery
+  active:  number | null
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{ open: [assetId: number] }>()
+
+const DEPTHS: { value: '1' | '2' | '3'; label: string }[] = [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }]
+
+const ui = useUiStore()
+const vaults = useVaultsStore()
+
+const canvas = ref<HTMLCanvasElement | null>(null)
+const graph = shallowRef<AssetGraph | null>(null)
+const focus = ref<{ id: number; label: string } | null>(null)
+const depth = ref<'1' | '2' | '3'>('1')
+const findings = ref<boolean>(true)
+const targets = ref<boolean>(false)
+const search = ref<string>('')
+const loading = ref<boolean>(false)
+
+const view = computed(() => (graph.value ? buildAssetGraph(graph.value, search.value) : null))
+const activeKey = computed<string | null>(() => (props.active === null ? null : `asset:${props.active}`))
+const legend = computed(() => (graph.value ? legendOf(graph.value) : []))
+const matches = computed<number>(() => view.value?.points.filter((point) => point.match).length ?? 0)
+
+async function load(): Promise<void> {
+  if (vaults.activeId === null) {
+    graph.value = null
+
+    return
+  }
+
+  loading.value = true
+
+  try {
+    graph.value = await assetsApi.graph(vaults.activeId, {
+      ...(focus.value ? {} : props.filters),
+      focus:            focus.value?.id,
+      depth:            focus.value ? Number(depth.value) : undefined,
+      include_findings: findings.value,
+      include_targets:  targets.value,
+    })
+  } catch (error) {
+    ui.fail(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+function open(point: AssetPoint, shift: boolean): void {
+  if (point.node.kind !== 'asset' || point.node.missing) {
+    return
+  }
+
+  if (shift) {
+    focus.value = { id: point.node.object_id, label: point.node.label }
+
+    return
+  }
+
+  emit('open', point.node.object_id)
+}
+
+const { hovered, zoom, fit, zoomBy, onDown, onMove, onUp, onWheel, leave } = useForceGraph<AssetPoint>({
+  canvas,
+  view,
+  active:     activeKey,
+  open,
+  colourOf:   (point) => colourOfNode(point.node),
+  earlyLabel: (point) => point.node.kind !== 'asset' || point.node.type === 'domain' || point.node.type === 'subdomain',
+})
+
+watch([() => props.filters, focus, depth, findings, targets, () => vaults.activeId], () => void load(), { immediate: true, deep: true })
+</script>
+
+<template>
+  <section class="p-graph p-asset-graph" aria-label="Asset graph">
+    <canvas
+      ref="canvas"
+      class="p-graph__canvas"
+      :class="{ 'is-pointing': hovered }"
+      role="img"
+      :aria-label="`Graph of ${view?.points.length ?? 0} assets, findings and targets with ${view?.lines.length ?? 0} relations`"
+      @pointerdown="onDown"
+      @pointermove="onMove"
+      @pointerup="onUp"
+      @pointerleave="leave"
+      @wheel.prevent="onWheel"
+    />
+
+    <header class="p-graph__bar">
+      <div class="p-graph__title">
+        <h2>{{ focus ? focus.label : 'Graph' }}</h2>
+        <span v-if="view">{{ view.points.length }} nodes · {{ view.lines.length }} relations</span>
+      </div>
+
+      <label class="p-graph__search">
+        <PIcon name="search" :size="13" />
+        <input v-model="search" type="search" placeholder="Highlight…" aria-label="Highlight nodes by name" />
+        <span v-if="search" class="p-graph__found">{{ matches }}</span>
+      </label>
+
+      <template v-if="focus">
+        <PSegmented v-model="depth" :options="DEPTHS" label="Depth around the focused asset" />
+        <button type="button" class="p-graph__close" title="Show the filtered assets again" aria-label="Clear focus" @click="focus = null">
+          <PIcon name="close" :size="14" />
+        </button>
+      </template>
+    </header>
+
+    <div class="p-graph__legend" role="group" aria-label="Legend and what to include">
+      <span v-for="item in legend" :key="item.label" class="p-graph__kind is-static">
+        <i :style="{ background: `var(${item.colour})` }" />{{ item.label }}
+      </span>
+      <span class="p-graph__sep" aria-hidden="true" />
+      <button type="button" class="p-graph__kind" :class="{ 'is-off': !findings }" :aria-pressed="findings" @click="findings = !findings">Findings</button>
+      <button type="button" class="p-graph__kind" :class="{ 'is-off': !targets }" :aria-pressed="targets" @click="targets = !targets">Targets</button>
+    </div>
+
+    <div class="p-graph__zoom">
+      <button type="button" aria-label="Zoom out" title="Zoom out" @click="zoomBy(1 / 1.3)">−</button>
+      <span>{{ Math.round(zoom * 100) }}%</span>
+      <button type="button" aria-label="Zoom in" title="Zoom in" @click="zoomBy(1.3)">+</button>
+      <button type="button" class="p-graph__fit" title="Fit everything" @click="fit">Fit</button>
+    </div>
+
+    <Transition name="p-graph-card">
+      <aside v-if="hovered" class="p-graph__card">
+        <span class="p-graph__card-kind"><i :style="{ background: `var(${colourOfNode(hovered.node)})` }" />{{ hovered.node.kind === 'asset' ? (hovered.node.type ?? 'asset').replace('_', ' ') : hovered.node.kind }}</span>
+        <strong>{{ hovered.label }}</strong>
+        <span v-if="hovered.node.kind === 'asset'">{{ hovered.node.review }} · {{ hovered.node.scope === 'in' ? 'in scope' : hovered.node.scope === 'out' ? 'out of scope' : 'scope unknown' }} · {{ hovered.degree }} relations</span>
+        <span v-else-if="hovered.node.kind === 'finding'">{{ hovered.node.severity }} · {{ hovered.node.status }}</span>
+        <span v-if="hovered.node.kind === 'asset' && !hovered.node.missing">click to open · Shift+click to focus</span>
+      </aside>
+    </Transition>
+
+    <p v-if="graph?.truncated" class="p-graph__notice">Showing the first {{ graph.node_limit.toLocaleString() }} nodes; {{ graph.omitted_edges.toLocaleString() }} relations left out. Narrow the filters or focus on an asset.</p>
+
+    <div v-if="graph && !graph.nodes.length && !loading" class="p-graph__empty">
+      <h3>No relations to draw</h3>
+      <p>Sync the inventory or widen the filters. Relations come from recorded research; nothing is discovered from here.</p>
+    </div>
+
+    <p v-if="loading" class="p-graph__loading">Laying out…</p>
+  </section>
+</template>
+
+<style scoped src="../notes/note-graph.css"></style>
+
+<style scoped>
+.p-asset-graph {
+  min-height: 520px;
+}
+
+.p-graph__kind.is-static {
+  cursor: default;
+}
+</style>
