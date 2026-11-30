@@ -20,14 +20,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.agent_auth import check_mode
+from app.api.body_limit import FRAMING, BodyLimitMiddleware
 from app.api.errors import register_error_handlers
 from app.api.security import OriginGuardMiddleware
 from app.api.trusted_hosts import TrustedHosts
 from app.api.v1 import api_router
 from app.config import Settings, settings as default_settings
+from app.core.har.limits import MAX_HAR_BYTES
 from app.database import SessionFactory
 from app.mcp.server import build_server as build_mcp_server, mount as mount_mcp
 from app.runtime.container import Container
+from app.services.revocation_service import follow_revocations
+from app.services.scope_service import follow_scope_dates
 from app.utils.logger import logger
 
 
@@ -61,17 +65,26 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         """
-        Start and stop the runtime container and the MCP session manager.
+        Start and stop the runtime container, the MCP session manager, the
+        follower that stops a revoked token's work, and the one that applies
+        dated scope entries.
         """
 
         logger.info('Starting %s %s', settings.PROJECT_NAME, settings.VERSION)
         await container.start()
+
+        revocations = asyncio.get_running_loop().create_task(follow_revocations(container))
+        scope_dates = asyncio.get_running_loop().create_task(follow_scope_dates(container.session_factory, container.bus))
 
         try:
             async with mcp_server.session_manager.run():
                 yield
 
         finally:
+            revocations.cancel()
+            scope_dates.cancel()
+            await asyncio.gather(revocations, scope_dates, return_exceptions=True)
+
             try:
                 await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)
 
@@ -91,6 +104,11 @@ def create_app(
     app.state.mcp = mcp_server
     app.state.mcp_requirements = requirements
 
+    app.add_middleware(BodyLimitMiddleware, default=settings.API_MAX_BODY_BYTES, routes=(
+        ('POST', rf'{settings.API_V1_PREFIX}/vaults/\d+/files(/upload)?', settings.FILES_MAX_BYTES + FRAMING),
+        ('PUT', rf'{settings.API_V1_PREFIX}/vaults/\d+/files/\d+/content', settings.FILES_MAX_BYTES + FRAMING),
+        ('POST', rf'{settings.API_V1_PREFIX}/vaults/\d+/flows/import', MAX_HAR_BYTES + FRAMING),
+    ))
     app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.CORS_ORIGINS)
     app.add_middleware(TrustedHosts, allowed=settings.ALLOWED_HOSTS)
 

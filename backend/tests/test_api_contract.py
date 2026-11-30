@@ -102,7 +102,7 @@ def test_system_info_and_vault_crud(client: TestClient) -> None:
 
     assert updated['name'] == 'Renamed'
     assert updated['program_url'] == 'https://hackerone.com/example'
-    assert updated['scope_rules'] == {'in': ['*.example.com'], 'out': []}
+    assert updated['scope_rules'] == {'in': ['*.example.com'], 'out': [], 'in_urls': [], 'out_urls': []}
 
     cleared = client.patch(f'/api/v1/vaults/{created["id"]}', json={'program_url': None}).json()
 

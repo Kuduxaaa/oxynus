@@ -65,6 +65,7 @@ class Attack(BaseModel):
     name = Column(String(255), nullable=False)
     status = Column(String(16), default=AttackStatus.DRAFT.value, server_default=AttackStatus.DRAFT.value, nullable=False)
     actor = Column(String(8), default='user', server_default='user', nullable=False)
+    agent_id = Column(Integer, ForeignKey('agents.id', ondelete='SET NULL'), nullable=True)
     strategy = Column(String(16), nullable=False)
     source_flow_id = Column(Integer, nullable=True)
 

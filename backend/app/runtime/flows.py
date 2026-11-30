@@ -61,7 +61,7 @@ def flow_values(
         'response_truncated': exchange.response.truncated,
         'mime_type':          exchange.mime_type,
         'duration_ms':        exchange.duration_ms,
-        'in_scope':           policy.allows(exchange.host),
+        'in_scope':           policy.covers_host(exchange.host),
         'error':              exchange.error,
         'intercepted':        exchange.intercepted,
         'edited':             exchange.edited,

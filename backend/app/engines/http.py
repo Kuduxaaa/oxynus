@@ -12,11 +12,12 @@ the scope, so an in-scope host cannot bounce a request to an internal or
 third-party address.
 """
 
-from typing import Any, Dict, Optional, Set
+from typing import Any, Callable, Dict, Optional, Set
 from urllib.parse import urljoin
 
 from app.core.scanners.http_client import HTTPClient
 from app.core.scope import ScopePolicy, extract_host
+from app.core.scope_resolve import resolved_refusal
 
 
 REDIRECT_STATUSES = {301, 302, 303, 307, 308}
@@ -50,14 +51,31 @@ class ScopedHTTPClient(HTTPClient):
         policy: Scope policy of the vault being scanned.
         blocked_hosts: Hosts that were refused during this scan.
         follow: Whether redirects should be followed (scope-checked).
+        admission: Engagement gate asked before every request and
+            redirect hop; returns why it is refused, or None.
+        refused: Requests the engagement gate refused.
     """
 
-    def __init__(self, policy: ScopePolicy, follow_redirects: bool = False, **kwargs: Any):
+    def __init__(self, policy: ScopePolicy, follow_redirects: bool = False, admission: Optional[Callable[[], Optional[str]]] = None, **kwargs: Any):
         super().__init__(follow_redirects=False, **kwargs)
 
         self.policy = policy
         self.follow = follow_redirects
+        self.admission = admission
+        self.refused = 0
         self.blocked_hosts: Set[str] = set()
+
+    def _refused(self, url: str, reason: str) -> Dict[str, Any]:
+        """
+        The empty response of a request the engagement gate refused.
+        """
+
+        self.refused += 1
+
+        return {'url': url, 'status_code': 0, 'headers': {}, 'body': '', 'raw': '', 'error': f'blocked: {reason}', 'blocked': True}
+
+    def _admit(self) -> Optional[str]:
+        return self.admission() if self.admission is not None else None
 
     def _blocked(self, url: str) -> Dict[str, Any]:
         """
@@ -107,6 +125,14 @@ class ScopedHTTPClient(HTTPClient):
         if not self.policy.allows(url):
             return self._blocked(url)
 
+        if await resolved_refusal(self.policy, extract_host(url)):
+            return self._blocked(url)
+
+        reason = self._admit()
+
+        if reason is not None:
+            return self._refused(url, reason)
+
         response = await super().request(method, url, headers=headers, body=body)
 
         for _ in range(MAX_REDIRECTS):
@@ -120,13 +146,16 @@ class ScopedHTTPClient(HTTPClient):
 
             target = urljoin(response.get('url') or url, location)
 
-            if not self.policy.allows(target):
+            if not self.policy.allows(target) or await resolved_refusal(self.policy, extract_host(target)):
                 self.blocked_hosts.add(extract_host(target))
 
                 return response
 
             if response['status_code'] == 303 or (response['status_code'] in (301, 302) and method.upper() == 'POST'):
                 method, body = 'GET', None
+
+            if self._admit() is not None:
+                return response
 
             response = await super().request(method, target, headers=headers, body=body)
 

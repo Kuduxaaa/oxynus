@@ -133,10 +133,18 @@ read-only, destructive, idempotent, and open-world (sends traffic to targets).
 ### Vaults and targets
 - `vault_list`, `vault_get`: vaults with scope rules and statistics.
 - `vault_create`: create a vault. The default scope is the domain plus its
-  subdomains.
+  subdomains. A vault an agent creates starts with active testing off
+  until the user turns it on.
 - `vault_update`: change name, platform, domain, program URL, or the
   `scope_in` / `scope_out` lists (each list is replaced as a whole; a list
-  you leave out is kept).
+  you leave out is kept). An agent may only narrow the scope: adding an
+  inclusion or lifting an exclusion is refused (`permission_denied`).
+- `engagement_get`, `engagement_decisions`: the vault's engagement rules
+  (active testing, windows, dates, daily budget with today's count,
+  whether active work is refused right now) and the gate's recent
+  decisions. Read them before planning active work; a refused send fails
+  with `engagement_refused`, and with `engagement_halted` while the
+  emergency stop is on.
 - `vault_delete`: delete a vault and all of its data.
 - `target_list` (filters `status`, `search`), `target_get`.
 - `target_create`: checked against the scope, so it can fail with

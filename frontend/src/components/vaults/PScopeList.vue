@@ -1,18 +1,29 @@
 <script setup lang="ts">
 /**
- * One side of a vault's scope (in or out) as removable chips with an add
- * field. The field checks the pattern as you type and says what it would
- * cover; the parent saves the change on the backend.
+ * One side of a vault's scope (in or out) as entries: the value as
+ * written, its kind, bounty eligibility, dates and the program's wording,
+ * faded when it does not apply today. The add field checks host patterns
+ * as you type (URLs, app ids and other entries go through with a kind);
+ * Details opens kind, eligibility, dates and wording. Every row has a
+ * right-click menu (edit, eligibility, copy, remove confirmed in place).
+ * The parent saves on the backend.
  */
 
 import { computed, ref } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import type { ScopeEligibility, ScopeEntry, ScopeEntryInput } from '@/api/types'
+import { t } from '@/i18n'
+import { scopeEntryMenu, type ScopeEntryAction } from '@/utils/menus/scopeEntry'
+import { blankDetails, datesText, detailsOf, entryInput, type EntryDetails } from '@/utils/scopeEntries'
 import { checkScopePattern, describePattern } from '@/utils/scopePatterns'
+import PScopeEntryForm from './PScopeEntryForm.vue'
 
 interface Props {
   title:       string
   tone:        'in' | 'out'
-  patterns:    string[]
+  entries:     ScopeEntry[]
   placeholder: string
   busy:        boolean
 }
@@ -20,34 +31,85 @@ interface Props {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  add:    [pattern: string]
-  remove: [pattern: string]
+  add:    [entry: ScopeEntryInput]
+  change: [entry: ScopeEntry, changes: Partial<ScopeEntryInput>]
+  remove: [entry: ScopeEntry]
 }>()
 
 const draft = ref<string>('')
+const details = ref<EntryDetails>(blankDetails())
+const showDetails = ref<boolean>(false)
+const editing = ref<number | null>(null)
+const editDraft = ref<EntryDetails>(blankDetails())
+const removing = ref<number | null>(null)
 
-const check = computed(() => (draft.value.trim() ? checkScopePattern(draft.value) : null))
-const duplicate = computed<boolean>(() => Boolean(check.value && 'pattern' in check.value && props.patterns.includes(check.value.pattern)))
+const effect = computed<'include' | 'exclude'>(() => (props.tone === 'in' ? 'include' : 'exclude'))
+const free = computed<boolean>(() => details.value.kind === 'app' || details.value.kind === 'other' || details.value.kind === 'url' || /^[a-z][a-z0-9+.-]*:\/\//i.test(draft.value.trim()))
+const check = computed(() => (draft.value.trim() && !free.value ? checkScopePattern(draft.value) : null))
+const duplicate = computed<boolean>(() => props.entries.some((entry) => entry.value === draft.value.trim().toLowerCase() || (check.value && 'pattern' in check.value && entry.value === check.value.pattern)))
+const invalid = computed<boolean>(() => Boolean(check.value && 'error' in check.value) || duplicate.value)
 
 const hint = computed<string>(() => {
-  if (!check.value) {
+  if (!draft.value.trim()) {
     return ''
   }
 
-  if ('error' in check.value) {
-    return check.value.error
+  if (duplicate.value) {
+    return t('vaults.scope.already')
   }
 
-  return duplicate.value ? 'Already listed' : describePattern(check.value.pattern)
+  if (free.value) {
+    return t('vaults.scope.freeHint')
+  }
+
+  return check.value && 'error' in check.value ? check.value.error : check.value ? describePattern(check.value.pattern) : ''
 })
 
 function add(): void {
-  if (!check.value || 'error' in check.value || duplicate.value) {
+  if (!draft.value.trim() || invalid.value) {
     return
   }
 
-  emit('add', check.value.pattern)
+  const value = check.value && 'pattern' in check.value ? check.value.pattern : draft.value
+
+  emit('add', entryInput(value, effect.value, details.value))
   draft.value = ''
+  details.value = blankDetails()
+  showDetails.value = false
+}
+
+function startEdit(entry: ScopeEntry): void {
+  editing.value = entry.id
+  editDraft.value = detailsOf(entry)
+}
+
+function saveEdit(entry: ScopeEntry): void {
+  const input = entryInput(entry.value, entry.effect, editDraft.value)
+
+  emit('change', entry, { kind: input.kind ?? entry.kind, eligibility: input.eligibility, note: input.note, starts_on: input.starts_on, ends_on: input.ends_on })
+  editing.value = null
+}
+
+async function run(action: ScopeEntryAction, entry: ScopeEntry): Promise<void> {
+  if (action === 'edit') {
+    startEdit(entry)
+  } else if (action.startsWith('eligibility:')) {
+    emit('change', entry, { eligibility: action.split(':')[1] as ScopeEligibility })
+  } else if (action === 'copy') {
+    await navigator.clipboard.writeText(entry.value).catch(() => undefined)
+  } else if (action === 'remove') {
+    removing.value = entry.id
+  }
+}
+
+function onKey(event: KeyboardEvent, entry: ScopeEntry): void {
+  if (event.key === 'Delete') {
+    event.preventDefault()
+    removing.value = entry.id
+  } else if (event.key === 'F2' || event.key === 'Enter') {
+    event.preventDefault()
+    startEdit(entry)
+  }
 }
 </script>
 
@@ -56,187 +118,62 @@ function add(): void {
     <div class="p-scope-list__head">
       <span class="p-scope-list__dot" />
       <span class="p-scope-list__title">{{ title }}</span>
-      <span class="p-scope-list__count">{{ patterns.length }}</span>
+      <span class="p-scope-list__count">{{ entries.length }}</span>
     </div>
 
-    <TransitionGroup tag="ul" name="p-scope-chip" class="p-scope-list__chips">
-      <li v-for="pattern in patterns" :key="pattern" :title="describePattern(pattern)">
-        <span>{{ pattern }}</span>
-        <button type="button" :aria-label="`Remove ${pattern}`" :disabled="busy" @click="emit('remove', pattern)">
-          <PIcon name="close" :size="11" />
-        </button>
-      </li>
-    </TransitionGroup>
+    <ul class="p-scope-list__rows">
+      <li v-for="entry in entries" :key="entry.id">
+        <ContextMenu :modal="false">
+          <ContextMenuTrigger as-child>
+            <div class="p-scope-row" :class="{ 'is-idle': !entry.in_effect }" tabindex="0" @keydown="onKey($event, entry)">
+              <div class="p-scope-row__line">
+                <span class="p-scope-row__value" :title="entry.value">{{ entry.value }}</span>
+                <span class="p-scope-row__kind">{{ t(`vaults.scope.kinds.${entry.kind}`) }}</span>
+                <span v-if="entry.eligibility !== 'unknown'" class="p-scope-row__mark" :class="`is-${entry.eligibility}`">{{ t(`vaults.scope.eligibility.${entry.eligibility}`) }}</span>
+              </div>
 
-    <form class="p-scope-list__add" :class="{ 'is-invalid': check && ('error' in check || duplicate) }" @submit.prevent="add">
+              <div v-if="datesText(entry) || !entry.in_effect || entry.source !== 'manual' || entry.actor === 'agent'" class="p-scope-row__meta">
+                <span v-if="!entry.in_effect">{{ t('vaults.scope.notInEffect') }}</span>
+                <span v-if="datesText(entry)">{{ datesText(entry) }}</span>
+                <span v-if="entry.source !== 'manual'">{{ entry.source }}</span>
+                <span v-if="entry.actor === 'agent'">{{ t('vaults.scope.byAgent') }}</span>
+              </div>
+
+              <p v-if="entry.note && editing !== entry.id" class="p-scope-row__note">{{ entry.note }}</p>
+
+              <div v-if="removing === entry.id" class="p-scope-row__confirm" role="alert">
+                {{ t('vaults.scope.removeAsk') }}
+                <button type="button" class="is-danger" :disabled="busy" @click="emit('remove', entry); removing = null">{{ t('vaults.scope.menu.remove') }}</button>
+                <button type="button" @click="removing = null">{{ t('vaults.scope.keep') }}</button>
+              </div>
+
+              <template v-if="editing === entry.id">
+                <PScopeEntryForm v-model="editDraft" />
+                <div class="p-scope-row__edit-actions">
+                  <button type="button" @click="editing = null">{{ t('vaults.scope.cancel') }}</button>
+                  <button type="button" :disabled="busy" @click="saveEdit(entry)">{{ t('vaults.scope.saveEntry') }}</button>
+                </div>
+              </template>
+            </div>
+          </ContextMenuTrigger>
+          <PObjectMenu :items="scopeEntryMenu(entry)" :label="entry.value" @pick="(action) => run(action, entry)" />
+        </ContextMenu>
+      </li>
+    </ul>
+
+    <form class="p-scope-list__add" :class="{ 'is-invalid': invalid }" @submit.prevent="add">
       <PIcon name="plus" :size="12" />
-      <input v-model="draft" type="text" spellcheck="false" autocomplete="off" :placeholder="placeholder" :aria-label="`Add to ${title.toLowerCase()}`" />
-      <kbd v-if="check && 'pattern' in check && !duplicate">↵</kbd>
+      <input v-model="draft" type="text" spellcheck="false" autocomplete="off" :placeholder="placeholder" :aria-label="t('vaults.scope.addTo', { side: title })" />
+      <kbd v-if="draft.trim() && !invalid">↵</kbd>
     </form>
 
-    <p class="p-scope-list__hint">{{ hint || ' ' }}</p>
+    <p class="p-scope-list__hint">{{ hint || ' ' }}</p>
+
+    <button type="button" class="p-scope-list__more" :aria-expanded="showDetails" @click="showDetails = !showDetails">
+      {{ showDetails ? t('vaults.scope.hideDetails') : t('vaults.scope.details') }}
+    </button>
+    <PScopeEntryForm v-if="showDetails" v-model="details" />
   </div>
 </template>
 
-<style scoped>
-.p-scope-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.p-scope-list__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.p-scope-list__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent);
-}
-
-.is-out .p-scope-list__dot {
-  background: var(--err);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 18%, transparent);
-}
-
-.p-scope-list__title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--fg-muted);
-}
-
-.p-scope-list__count {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-faint);
-}
-
-.p-scope-list__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.p-scope-list__chips li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 4px 0 10px;
-  border-radius: var(--r-2);
-  background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--fg);
-}
-
-.p-scope-list__chips button {
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  color: var(--fg-faint);
-  opacity: 0;
-  transition:
-    opacity var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease),
-    background-color var(--dur-fast) var(--ease);
-  position: relative;
-}
-
-.p-scope-list__chips button::after {
-  content: '';
-  position: absolute;
-  inset: -2px -2px;
-}
-
-.p-scope-list__chips li:hover button,
-.p-scope-list__chips button:focus-visible {
-  opacity: 1;
-}
-
-.p-scope-list__chips button:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-.p-scope-list__add {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: var(--r-3);
-  background: var(--bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-  color: var(--fg-faint);
-  transition: box-shadow var(--dur-fast) var(--ease);
-}
-
-.p-scope-list__add:focus-within {
-  box-shadow:
-    inset 0 0 0 1px var(--focus),
-    0 0 0 3px var(--accent-soft);
-}
-
-.p-scope-list__add.is-invalid:focus-within {
-  box-shadow: inset 0 0 0 1px var(--err);
-}
-
-.p-scope-list__add input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: var(--fg);
-}
-
-.p-scope-list__add input::placeholder {
-  color: var(--fg-faint);
-}
-
-.p-scope-list__add kbd {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-subtle);
-}
-
-.p-scope-list__hint {
-  margin: -4px 0 0;
-  min-height: 16px;
-  font-size: 11.5px;
-  color: var(--fg-faint);
-}
-
-.p-scope-list__add.is-invalid + .p-scope-list__hint {
-  color: var(--err);
-}
-
-.p-scope-chip-enter-active,
-.p-scope-chip-leave-active {
-  transition:
-    opacity var(--dur) var(--ease),
-    transform var(--dur) var(--ease-out);
-}
-
-.p-scope-chip-enter-from,
-.p-scope-chip-leave-to {
-  opacity: 0;
-  transform: scale(0.94);
-}
-</style>
+<style scoped src="./scope-list.css"></style>

@@ -58,11 +58,11 @@ class AttachmentRead(ReadSchema):
     sha256:       str
     mime:         str
     note:         Optional[str]
-    actor:        str
+    actor:        Literal['user', 'agent']
     agent_id:     Optional[int]
     created_at:   UTCDateTime
     updated_at:   UTCDateTime
     file_exists:  bool
     file_name:    Optional[str] = None
-    file_state:   Optional[str] = None
+    file_state:   Optional[Literal['active', 'archived', 'trashed']] = None
     changed:      bool = False

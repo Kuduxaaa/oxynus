@@ -17,6 +17,16 @@ one vault.
 | `target_domain` | String(255) | Not null |
 | `program_url` | String(255) | Nullable |
 | `scope_rules` | JSON | Not null, default `{"in": [], "out": []}`: lists of exact hosts, `*.` suffixes, IP literals or CIDR ranges, stored canonical |
+| `engagement` | JSON | Nullable: engagement rules (`app/core/engagement`); null allows everything |
+| `policy_version` | Integer | Not null, default 1; grows with every scope or rules change |
+
+AuthorizationDecision (`authorization_decisions`, `engagement.py`): one
+decision of the engagement gate: `vault_id` (CASCADE), `created_at`,
+`actor`, `agent_id` (SET NULL), `operation` (`scan`, `attack`,
+`repeater`, `replay`), `host`, `policy_version`, `outcome` (`allowed`,
+`refused`), `reason`, `message`. EngagementUsage (`engagement_usage`):
+requests originated per vault and engagement day, unique per pair.
+Attacks and scans carry the `agent_id` that started them (SET NULL).
 
 **Relationships (backrefs defined on the child models):** `targets` (1→N,
 `cascade='all, delete-orphan'`), `proxy_flows` (1→N, `cascade='all,

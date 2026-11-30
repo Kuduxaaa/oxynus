@@ -117,6 +117,16 @@ class PermissionDeniedError(PhantomError):
     code = 'permission_denied'
 
 
+class EngagementRefusedError(PermissionDeniedError):
+    """
+    Raised when a vault's engagement rules refuse active work: active
+    testing off, outside the dates or windows, or the daily budget spent
+    (`docs/design/engagement-safety.md`).
+    """
+
+    code = 'engagement_refused'
+
+
 class EgressRefusedError(PermissionDeniedError):
     """
     Raised when a provider request would go somewhere the egress guard

@@ -129,6 +129,30 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Typed scope entries',
+        rest   = ('GET /vaults/{vault_id}/scope/entries', 'POST /vaults/{vault_id}/scope/entries', 'PATCH /vaults/{vault_id}/scope/entries/{entry_id}', 'DELETE /vaults/{vault_id}/scope/entries/{entry_id}'),
+        mcp    = ('scope_entries', 'scope_exclude', 'scope_entry_remove'),
+        gui    = ('scopeApi.list', 'scopeApi.add', 'scopeApi.update', 'scopeApi.remove'),
+        tests  = ('test_scope_api.py', 'test_scope_entries.py', 'scopeEntries.spec.ts'),
+        policy = 'vault_meta.read to list, vault_meta.update to change; agents only narrow (add exclusions, remove inclusions); the scope in effect is recomputed from the entries and their dates, bumping the policy version',
+        notes  = (
+            ('mcp', 'no tool adds an inclusion, lifts an exclusion or edits an entry: widening is the user decision'),
+            ('gui', 'Scope card on the vault page: entries with kind, eligibility, dates and wording, add with details, edit, eligibility, copy and remove from the row menu'),
+        ),
+    ),
+    Capability(
+        name   = 'Engagement rules and decisions',
+        rest   = ('GET /vaults/{vault_id}/engagement', 'PUT /vaults/{vault_id}/engagement', 'GET /vaults/{vault_id}/engagement/decisions'),
+        mcp    = ('engagement_get', 'engagement_decisions'),
+        gui    = ('engagementApi.get', 'engagementApi.update', 'engagementApi.decisions'),
+        tests  = ('test_engagement.py', 'test_engagement_rules.py', 'engagement.spec.ts'),
+        policy = 'Reading needs vault_meta.read; changing the rules is user only and bumps the policy version; every scan, attack, Repeater send and replay asks the gate (active testing, dates, windows, daily budget counted per request) and is recorded',
+        notes  = (
+            ('mcp', 'read only: agents check the rules before planning; a refused send fails with engagement_refused'),
+            ('gui', 'Engagement rules card on the vault page: active testing switch, daily budget with the count of today, time zone, dates, testing windows, recent decisions'),
+        ),
+    ),
+    Capability(
         name   = 'Vault list / details',
         rest   = ('GET /vaults', 'GET /vaults/{vault_id}'),
         mcp    = ('vault_list', 'vault_get', 'phantom://vaults', 'phantom://vault/{vault_id}'),

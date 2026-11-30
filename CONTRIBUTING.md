@@ -107,8 +107,14 @@ Run what CI runs before you push:
 ```bash
 cd backend && python -m pytest -q
 cd backend && python -m scripts.parity --check
+cd backend && python -m scripts.api_types --check
 cd backend && python -m alembic upgrade head && python -m alembic check
 ```
+
+A change to a response schema needs `python -m scripts.api_types` (it
+rewrites `frontend/src/api/generated/schema.ts`); the interface's own
+types are checked against it in `frontend/src/api/contract.ts`, so the
+type check fails when they drift apart.
 
 ```bash
 cd frontend && npm run type-check && npm test && npm run build-only

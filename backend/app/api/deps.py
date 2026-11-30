@@ -12,6 +12,8 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
+from app.services.engagement_service import EngagementService
+from app.services.scope_service import ScopeService
 from app.services.agents import AgentServices
 from app.services.annotations import AnnotationServices
 from app.services.assets import AssetServices
@@ -120,7 +122,7 @@ def proxy_service(session: SessionDep, container: ContainerDep) -> ProxyService:
     Provide a ProxyService.
     """
 
-    return ProxyService(session, container.bus, container.safety)
+    return ProxyService(session, container.bus, container.safety, container.engagement)
 
 
 def intercept_service(session: SessionDep, container: ContainerDep) -> InterceptService:
@@ -291,6 +293,22 @@ def provider_services(session: SessionDep, container: ContainerDep) -> ProviderS
     return ProviderServices(session, container.bus, container.agents, container.providers.state)
 
 
+def scope_service(session: SessionDep, container: ContainerDep) -> ScopeService:
+    """
+    Provide a ScopeService.
+    """
+
+    return ScopeService(session, container.bus)
+
+
+def engagement_service(session: SessionDep, container: ContainerDep) -> EngagementService:
+    """
+    Provide an EngagementService.
+    """
+
+    return EngagementService(session, container.bus, container.engagement)
+
+
 Vaults = Annotated[VaultService, Depends(vault_service)]
 Targets = Annotated[TargetService, Depends(target_service)]
 Findings = Annotated[FindingService, Depends(finding_service)]
@@ -307,6 +325,8 @@ HarExports = Annotated[HarExportService, Depends(har_export_service)]
 HarImports = Annotated[HarImportService, Depends(har_import_service)]
 Retention = Annotated[RetentionService, Depends(retention_service)]
 FlowDeletes = Annotated[FlowDeleteService, Depends(flow_delete_service)]
+Engagement = Annotated[EngagementService, Depends(engagement_service)]
+Scope = Annotated[ScopeService, Depends(scope_service)]
 WsFrames = Annotated[WsFrameService, Depends(ws_frame_service)]
 Intruder = Annotated[IntruderServices, Depends(intruder_services)]
 Repeater = Annotated[RepeaterServices, Depends(repeater_services)]

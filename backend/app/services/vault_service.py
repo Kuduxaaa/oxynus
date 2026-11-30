@@ -7,13 +7,17 @@ grant (`docs/agents/permissions.md`); without it the scope is read only.
 
 import ipaddress
 
-from typing import List
+from datetime import datetime, timezone
 
-from app.core.agents.context import require
+from typing import Any, Dict, List
+
+from app.core.agents.context import in_agent_call, require
 from app.core.agents.permissions import Action, Resource
-from app.core.exceptions import NotFoundError
+from app.core.engagement import rules_from
+from app.core.scope_entries import same_rules
+from app.core.exceptions import NotFoundError, PermissionDeniedError
 from app.models import Vault
-from app.repositories import ProxyFlowRepository, VaultRepository, rescope_assets
+from app.repositories import ProxyFlowRepository, ScopeEntryRepository, VaultRepository, rescope_assets
 from app.schemas.vault import VaultCreate, VaultRead, VaultStats, VaultUpdate
 from app.services.base import BaseService
 
@@ -39,6 +43,30 @@ def default_scope(target_domain: str) -> dict:
         return {'in': [domain, f'*.{domain}'], 'out': []}
 
     return {'in': [domain], 'out': []}
+
+
+def refuse_agent_widening(before: Dict[str, Any], after: Dict[str, Any]) -> None:
+    """
+    Refuse an agent that would widen a scope: adding an inclusion or
+    removing an exclusion authorises testing more, which is the user's
+    decision. Narrowing (removing an inclusion, adding an exclusion) is
+    allowed.
+
+    Raises:
+        PermissionDeniedError: An agent call that widens the scope.
+    """
+
+    if not in_agent_call():
+        return
+
+    added = set(after.get('in') or []) - set(before.get('in') or [])
+    lifted = set(before.get('out') or []) - set(after.get('out') or [])
+
+    if added or lifted:
+        raise PermissionDeniedError(
+            'Only the user can widen a vault scope; agents may narrow it',
+            details = {'added_in': sorted(added), 'removed_out': sorted(lifted)},
+        )
 
 
 class VaultService(BaseService):
@@ -110,6 +138,9 @@ class VaultService(BaseService):
         Returns:
             The created vault.
 
+        A vault an agent creates starts with active testing off: its scope
+        is the agent's suggestion until the user turns testing on.
+
         Raises:
             PermissionDeniedError: An agent without `vault_meta.create`.
         """
@@ -117,6 +148,7 @@ class VaultService(BaseService):
         require(Resource.VAULT_META, Action.CREATE)
 
         rules = payload.scope_rules.to_rules() if payload.scope_rules else default_scope(payload.target_domain)
+        rules = {'in': [], 'out': [], 'in_urls': [], 'out_urls': [], **rules}
 
         vault = await self.vaults.create({
             'name':          payload.name,
@@ -124,7 +156,10 @@ class VaultService(BaseService):
             'target_domain': payload.target_domain,
             'program_url':   str(payload.program_url) if payload.program_url else None,
             'scope_rules':   rules,
+            'engagement':    {'active_testing': False} if in_agent_call() else None,
         })
+
+        await ScopeEntryRepository(self.session).replace_patterns(vault.id, rules, 'agent' if in_agent_call() else 'user')
 
         await self.commit()
 
@@ -158,7 +193,15 @@ class VaultService(BaseService):
             changes['program_url'] = str(payload.program_url) if payload.program_url else None
 
         if payload.scope_rules is not None:
-            changes['scope_rules'] = payload.scope_rules.to_rules()
+            submitted = payload.scope_rules.to_rules()
+            refuse_agent_widening(vault.scope_rules or {}, submitted)
+
+            entries = ScopeEntryRepository(self.session)
+            await entries.replace_patterns(vault.id, submitted, 'agent' if in_agent_call() else 'user')
+            changes['scope_rules'] = await entries.effective(vault.id, rules_from(vault.engagement).day(datetime.now(timezone.utc)))
+
+            if not same_rules(changes['scope_rules'], vault.scope_rules):
+                changes['policy_version'] = (vault.policy_version or 1) + 1
 
         await self.vaults.update(vault, changes)
 
@@ -197,7 +240,7 @@ class VaultService(BaseService):
         hosts = await flows.distinct_hosts(vault.id)
         scope = vault.scope
 
-        inside = [host for host in hosts if scope.allows(f'http://[{host}]/' if ':' in host else host)]
+        inside = [host for host in hosts if scope.covers_host(f'http://[{host}]/' if ':' in host else host)]
         chosen = set(inside)
         outside = [host for host in hosts if host not in chosen]
 

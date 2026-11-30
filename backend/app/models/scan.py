@@ -121,6 +121,7 @@ class Scan(BaseModel):
     completed_at = Column(DateTime(timezone=True), nullable=True)
     duration_seconds = Column(Integer, nullable=True)
     triggered_by = Column(String(50), default='manual')
+    agent_id = Column(Integer, ForeignKey('agents.id', ondelete='SET NULL'), nullable=True)
 
     __table_args__ = (
         Index('ix_scan_target_status', 'target_id', 'status'),

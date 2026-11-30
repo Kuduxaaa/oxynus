@@ -40,6 +40,8 @@ export type FlowSource = 'proxy' | 'replay' | 'import' | 'intruder'
 export interface ScopeRules {
   in: string[]
   out: string[]
+  in_urls?: string[]
+  out_urls?: string[]
 }
 
 export interface VaultStats {
@@ -247,6 +249,81 @@ export interface SafetyState {
   reason:  string | null
   since:   string | null
   stopped: { scans?: number; attacks?: number; repeater?: number }
+}
+
+export type ScopeKind = 'host' | 'wildcard' | 'ip' | 'cidr' | 'url' | 'app' | 'other'
+
+export type ScopeEligibility = 'eligible' | 'ineligible' | 'unknown'
+
+/**
+ * One line of a vault's scope as written (`/vaults/{id}/scope/entries`).
+ */
+export interface ScopeEntry {
+  id:          number
+  value:       string
+  kind:        ScopeKind
+  effect:      'include' | 'exclude'
+  eligibility: ScopeEligibility
+  source:      string
+  note:        string | null
+  starts_on:   string | null
+  ends_on:     string | null
+  actor:       string
+  created_at:  string
+  in_effect:   boolean
+}
+
+export interface ScopeEntryInput {
+  value:        string
+  kind?:        ScopeKind | null
+  effect:       'include' | 'exclude'
+  eligibility?: ScopeEligibility
+  note?:        string | null
+  starts_on?:   string | null
+  ends_on?:     string | null
+}
+
+export type DayName = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+
+export interface EngagementWindow {
+  days:  DayName[]
+  start: string
+  end:   string
+}
+
+/**
+ * A vault's engagement rules as sent (`PUT /vaults/{id}/engagement`).
+ */
+export interface EngagementRules {
+  active_testing: boolean
+  windows:        EngagementWindow[]
+  timezone:       string
+  starts_on:      string | null
+  ends_on:        string | null
+  daily_budget:   number | null
+}
+
+/**
+ * The rules as read, with their version, today's count and whether
+ * active work would be refused right now.
+ */
+export interface Engagement extends EngagementRules {
+  policy_version: number
+  today:          { day: string; used: number; remaining: number | null }
+  refused_now:    { code: string; message: string } | null
+}
+
+export interface AuthorizationDecision {
+  id:             number
+  created_at:     string
+  actor:          'user' | 'agent'
+  agent_id:       number | null
+  operation:      string
+  host:           string | null
+  policy_version: number
+  outcome:        'allowed' | 'refused'
+  reason:         string | null
+  message:        string | null
 }
 
 export type DiagnosticState = 'ok' | 'warn' | 'fail' | 'off'

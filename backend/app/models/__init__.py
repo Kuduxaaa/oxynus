@@ -30,6 +30,8 @@ from app.models.system_config import SystemConfig
 from app.models.vault_file import FileRevision, VaultFile, file_tags
 from app.models.file_attachment import FileAttachment
 from app.models.skill import Skill, SkillUsage, SkillVaultSetting, SkillVersion
+from app.models.engagement import AuthorizationDecision, EngagementUsage
+from app.models.scope_entry import ScopeEntryRecord
 
 __all__ = [
     'BaseModel',
@@ -116,4 +118,7 @@ __all__ = [
     'SkillVersion',
     'SkillVaultSetting',
     'SkillUsage',
+    'AuthorizationDecision',
+    'EngagementUsage',
+    'ScopeEntryRecord',
 ]

@@ -30,6 +30,7 @@ HEADERS = {
 
 EXPECTED_TOOLS = {
     'system_info',
+    'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove',
     'vault_list', 'vault_get', 'vault_create', 'vault_update', 'vault_delete',
     'target_list', 'target_get', 'target_create', 'target_update', 'target_delete',
     'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_delete',
@@ -222,19 +223,22 @@ def test_http_endpoint_handshake_and_origin_guard(client: TestClient) -> None:
 def test_vault_target_finding_workflow_matches_rest(client: TestClient) -> None:
     """
     Vaults, targets and findings created through MCP are the same records
-    the REST API (and so the interface) serves.
+    the REST API (and so the interface) serves; an agent narrows scope but
+    never widens it, and its vault starts with active testing off.
     """
 
     vault = tool(client, 'vault_create', name='Lab', target_domain='127.0.0.1', scope_in=['127.0.0.1', 'localhost'])
 
-    assert vault['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': []}
+    assert vault['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': [], 'in_urls': [], 'out_urls': []}
 
     assert tool(client, 'vault_update', vault_id=vault['id'], scope_out=['localhost'])['scope_rules']['out'] == ['localhost']
-    assert tool(client, 'vault_update', vault_id=vault['id'], scope_out=[])['scope_rules']['out'] == []
+    assert tool_error(client, 'vault_update', vault_id=vault['id'], scope_out=[])['code'] == 'permission_denied'
+    assert tool_error(client, 'vault_update', vault_id=vault['id'], scope_in=['127.0.0.1', 'localhost', 'lab.test'])['details']['added_in'] == ['lab.test']
+    assert client.get(f'/api/v1/vaults/{vault["id"]}/engagement').json()['active_testing'] is False
 
     updated = tool(client, 'vault_update', vault_id=vault['id'], name='Lab')
 
-    assert updated['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': []}
+    assert updated['scope_rules'] == {'in': ['127.0.0.1', 'localhost'], 'out': ['localhost'], 'in_urls': [], 'out_urls': []}
     assert tool(client, 'vault_get', vault_id=vault['id'])['name'] == 'Lab'
     assert [item['id'] for item in tool(client, 'vault_list')] == [vault['id']]
 

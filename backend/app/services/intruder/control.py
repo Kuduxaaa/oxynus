@@ -87,7 +87,7 @@ class AttackControl(AttackService):
 
             vault = await self.vaults.get(vault_id)
 
-            if not vault.scope.allows(attack.host):
+            if not vault.scope.covers_host(attack.host):
                 raise ScopeViolationError(attack.host, vault.name)
 
             compiled = await self.compiler.compile(vault_id, config_of(attack))
@@ -102,6 +102,9 @@ class AttackControl(AttackService):
                     f'A vault may run at most {MAX_RUNNING_PER_VAULT} attacks at once; pause or cancel one first',
                     details = {'limit': MAX_RUNNING_PER_VAULT},
                 )
+
+            if self.runtime.engagement is not None:
+                await self.runtime.engagement.authorize(vault, 'attack', attack.host)
 
             values = {'total': total, 'error': None, 'finished_at': None}
 

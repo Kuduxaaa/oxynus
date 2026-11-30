@@ -81,7 +81,7 @@ def test_vault_scope_is_validated_and_canonical(client: TestClient) -> None:
     refused = client.post('/api/v1/vaults', json={'name': 'Bad', 'target_domain': 'example.com', 'scope_rules': {'in': ['example.com', '*example.com']}})
 
     assert refused.status_code == 422
-    assert refused.json()['detail'][0]['loc'][-3:] == ['scope_rules', 'in', 1]
+    assert refused.json()['error']['details']['errors'][0]['loc'][-3:] == ['scope_rules', 'in', 1]
 
     created = client.post('/api/v1/vaults', json={
         'name':          'Good',
@@ -90,7 +90,7 @@ def test_vault_scope_is_validated_and_canonical(client: TestClient) -> None:
     })
 
     assert created.status_code == 201, created.text
-    assert created.json()['scope_rules'] == {'in': ['example.com', '*.example.com', '10.0.0.0/24'], 'out': ['::1']}
+    assert created.json()['scope_rules'] == {'in': ['example.com', '*.example.com', '10.0.0.0/24'], 'out': ['::1'], 'in_urls': [], 'out_urls': []}
 
 
 @pytest.mark.parametrize('header, host', [

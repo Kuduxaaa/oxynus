@@ -28,7 +28,7 @@ def test_vault_gets_default_scope(client: TestClient) -> None:
     response = client.post('/api/v1/vaults', json={'name': 'Program', 'target_domain': 'example.com'})
 
     assert response.status_code == 201
-    assert response.json()['scope_rules'] == {'in': ['example.com', '*.example.com'], 'out': []}
+    assert response.json()['scope_rules'] == {'in': ['example.com', '*.example.com'], 'out': [], 'in_urls': [], 'out_urls': []}
 
 
 def test_target_scope_is_enforced(client: TestClient) -> None:

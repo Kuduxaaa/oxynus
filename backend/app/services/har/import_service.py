@@ -141,7 +141,7 @@ class HarImportService(BaseService):
 
                 continue
 
-            in_scope = vault.scope.allows(entry.target.host)
+            in_scope = vault.scope.covers_host(entry.target.host)
 
             if report.accept(index, entry, in_scope) and not options.dry_run:
                 accepted.append((entry, in_scope))

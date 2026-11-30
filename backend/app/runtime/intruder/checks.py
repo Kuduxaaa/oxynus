@@ -19,12 +19,13 @@ A refused request is not sent; its result records why.
 
 import posixpath
 
-from typing import Optional
+from typing import Callable, Optional
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 from app.core.exceptions import PermissionDeniedError
 from app.core.intruder import OutgoingRequest
 from app.core.scope import ScopePolicy
+from app.core.scope_resolve import resolved_refusal
 from app.mcp.guards import refuse_workstation_control
 
 
@@ -47,10 +48,11 @@ class Destinations:
         scope: Vault scope in effect.
     """
 
-    def __init__(self, scope: ScopePolicy, agent: bool, api_prefix: str):
+    def __init__(self, scope: ScopePolicy, agent: bool, api_prefix: str, admission: Optional[Callable[[], Optional[str]]] = None):
         self.scope = scope
         self._agent = agent
         self._api_prefix = api_prefix
+        self._admission = admission
 
     def update(self, scope: ScopePolicy) -> None:
         """
@@ -59,44 +61,56 @@ class Destinations:
 
         self.scope = scope
 
-    def check(self, host: str, url: str) -> Optional[str]:
+    def check(self, host: str, url: str, admit: bool = True) -> Optional[str]:
         """
-        Why a destination is refused.
+        Why a destination is refused; an allowed one is admitted (counted
+        against the engagement's daily budget) unless `admit` is False.
+        The sender's hook calls it for every request it is about to send,
+        redirects included; preparing a request checks without admitting.
 
         Args:
             host: Destination host.
             url: Absolute URL.
+            admit: Ask the engagement gate too.
 
         Returns:
             The reason, or None when it may be sent.
         """
 
-        if not self.scope.allows(host):
+        if not self.scope.allows(url):
             return f'Out of scope: {host} is not in the vault scope; the request was not sent'
 
-        if not self._agent:
-            return None
+        if self._agent:
+            try:
+                refuse_workstation_control(url, self._api_prefix)
+                refuse_workstation_control(normalized(url), self._api_prefix)
 
-        try:
-            refuse_workstation_control(url, self._api_prefix)
-            refuse_workstation_control(normalized(url), self._api_prefix)
+            except PermissionDeniedError as error:
+                return f'{error.message}; the request was not sent'
 
-        except PermissionDeniedError as error:
-            return f'{error.message}; the request was not sent'
+            except ValueError:
+                return 'The URL cannot be checked; the request was not sent'
 
-        except ValueError:
-            return 'The URL cannot be checked; the request was not sent'
+        return self._admission() if admit and self._admission is not None else None
 
-        return None
+    async def resolved(self, host: str) -> Optional[str]:
+        """
+        Why a destination is refused because of where its name resolves
+        now (an excluded address or range), checked before every send.
+        """
+
+        reason = await resolved_refusal(self.scope, host)
+
+        return f'Out of scope: {reason}; the request was not sent' if reason else None
 
     def request(self, request: OutgoingRequest) -> Optional[str]:
         """
         Why a request is refused, Host header included.
         """
 
-        reason = self.check(request.host, request.url)
+        reason = self.check(request.host, request.url, admit=False)
 
-        if reason is None and request.host_header is not None and not self.scope.allows(request.host_header):
+        if reason is None and request.host_header is not None and not self.scope.covers_host(request.host_header):
             return f'Out of scope: the Host header names {request.host_header}, which is not in the vault scope; the request was not sent'
 
         return reason

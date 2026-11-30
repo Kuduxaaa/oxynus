@@ -1,13 +1,20 @@
 <script setup lang="ts">
 /**
- * The vault's scope, editable in place. Every change is saved on the
- * backend at once; out-of-scope patterns always win over in-scope ones.
- * The backend validates again and stores patterns in canonical form.
+ * The vault's scope as typed entries, editable in place: inclusions and
+ * exclusions with their kind, bounty eligibility, dates and the program's
+ * wording. Every change is saved on the backend at once, which recomputes
+ * the scope in effect (exclusions win; URL entries cover only their path;
+ * app and other entries authorise no traffic) and bumps the policy
+ * version. Follows changes made elsewhere live.
  */
 
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import PScopeList from './PScopeList.vue'
+import { realtime } from '@/api/realtime'
+import { scopeApi } from '@/api/resources'
+import type { ScopeEntry, ScopeEntryInput } from '@/api/types'
 import type { Vault } from '@/types'
+import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 
@@ -20,16 +27,27 @@ const props = defineProps<Props>()
 const ui = useUiStore()
 const vaults = useVaultsStore()
 
+const entries = ref<ScopeEntry[]>([])
 const saving = ref<boolean>(false)
 
-async function save(side: 'in' | 'out', next: string[], message: string): Promise<void> {
-  const rules = { ...props.vault.scope_rules, [side]: next }
+const included = computed<ScopeEntry[]>(() => entries.value.filter((entry) => entry.effect === 'include'))
+const excluded = computed<ScopeEntry[]>(() => entries.value.filter((entry) => entry.effect === 'exclude'))
 
+async function load(): Promise<void> {
+  entries.value = await scopeApi.list(props.vault.id).catch((error) => {
+    ui.fail(error)
+
+    return entries.value
+  })
+}
+
+async function saved(work: () => Promise<unknown>, message: string): Promise<void> {
   saving.value = true
 
   try {
-    await vaults.update(props.vault.id, { scope_rules: rules })
+    await work()
     ui.notify(message)
+    await Promise.all([load(), vaults.load()])
   } catch (error) {
     ui.fail(error)
   } finally {
@@ -37,41 +55,64 @@ async function save(side: 'in' | 'out', next: string[], message: string): Promis
   }
 }
 
-function add(side: 'in' | 'out', pattern: string): void {
-  void save(side, [...props.vault.scope_rules[side], pattern], side === 'in' ? `${pattern} is in scope` : `${pattern} is excluded`)
+function add(entry: ScopeEntryInput): void {
+  void saved(() => scopeApi.add(props.vault.id, entry), entry.effect === 'include' ? t('vaults.scope.added', { value: entry.value }) : t('vaults.scope.excluded', { value: entry.value }))
 }
 
-function remove(side: 'in' | 'out', pattern: string): void {
-  void save(side, props.vault.scope_rules[side].filter((item) => item !== pattern), `${pattern} removed from scope`)
+function change(entry: ScopeEntry, changes: Partial<ScopeEntryInput>): void {
+  void saved(() => scopeApi.update(props.vault.id, entry.id, changes), t('vaults.scope.changed', { value: entry.value }))
 }
+
+function remove(entry: ScopeEntry): void {
+  void saved(() => scopeApi.remove(props.vault.id, entry.id), t('vaults.scope.removed', { value: entry.value }))
+}
+
+const stops = [
+  realtime.on('vault.updated', (message) => {
+    if (message.data?.id === props.vault.id && !saving.value) {
+      void load()
+    }
+  }),
+  realtime.on('scope.expired', (message) => {
+    if (message.data?.vault_id === props.vault.id) {
+      void load()
+    }
+  }),
+]
+
+watch(() => props.vault.id, () => void load(), { immediate: true })
+
+onBeforeUnmount(() => stops.forEach((stop) => stop()))
 </script>
 
 <template>
   <section class="p-vault-scope">
     <header>
-      <h2>Scope</h2>
-      <p>Hosts, <code>*.domain</code>, IPs or CIDR ranges. Exclusions win.</p>
+      <h2>{{ t('vaults.scope.title') }}</h2>
+      <p>{{ t('vaults.scope.lead') }}</p>
     </header>
 
     <div class="p-vault-scope__lists">
       <PScopeList
-        title="In scope"
+        :title="t('vaults.scope.inScope')"
         tone="in"
-        :patterns="vault.scope_rules.in"
+        :entries="included"
         placeholder="*.example.com"
         :busy="saving"
-        @add="(pattern) => add('in', pattern)"
-        @remove="(pattern) => remove('in', pattern)"
+        @add="add"
+        @change="change"
+        @remove="remove"
       />
 
       <PScopeList
-        title="Out of scope"
+        :title="t('vaults.scope.outOfScope')"
         tone="out"
-        :patterns="vault.scope_rules.out"
+        :entries="excluded"
         placeholder="admin.example.com"
         :busy="saving"
-        @add="(pattern) => add('out', pattern)"
-        @remove="(pattern) => remove('out', pattern)"
+        @add="add"
+        @change="change"
+        @remove="remove"
       />
     </div>
   </section>
@@ -99,12 +140,6 @@ function remove(side: 'in' | 'out', pattern: string): void {
   margin: 0;
   font-size: 12px;
   color: var(--fg-faint);
-}
-
-.p-vault-scope code {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--fg-subtle);
 }
 
 .p-vault-scope__lists {

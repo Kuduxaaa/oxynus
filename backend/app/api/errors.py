@@ -10,6 +10,8 @@ body has the same shape so clients can rely on it:
 from typing import Any, Dict, Type
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
@@ -100,6 +102,40 @@ async def handle_phantom_error(_request: Request, error: PhantomError) -> JSONRe
     )
 
 
+async def handle_validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
+    """
+    Convert a malformed request into the standard error shape: 422
+    `invalid_value`, the first problem as the message, and every problem
+    with its location under `details.errors`.
+
+    Args:
+        _request: Incoming request (unused).
+        error: FastAPI's validation error.
+
+    Returns:
+        JSON error response.
+    """
+
+    problems = []
+
+    for item in error.errors():
+        location = [part for part in item.get('loc', ()) if part not in ('body', 'query', 'path')]
+        problems.append({
+            'loc':     list(item.get('loc', ())),
+            'field':   '.'.join(str(part) for part in location),
+            'message': str(item.get('msg', 'Invalid value')),
+            'type':    item.get('type'),
+        })
+
+    first = problems[0] if problems else {'field': '', 'message': 'The request is not valid'}
+    message = f"{first['field']}: {first['message']}" if first['field'] else first['message']
+
+    return JSONResponse(
+        status_code = status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content     = jsonable_encoder(error_body('invalid_value', message, {'errors': problems})),
+    )
+
+
 async def handle_integrity_error(_request: Request, _error: IntegrityError) -> JSONResponse:
     """
     Convert a database constraint violation into a 409 response.
@@ -127,4 +163,5 @@ def register_error_handlers(app: FastAPI) -> None:
     """
 
     app.add_exception_handler(PhantomError, handle_phantom_error)
+    app.add_exception_handler(RequestValidationError, handle_validation_error)
     app.add_exception_handler(IntegrityError, handle_integrity_error)

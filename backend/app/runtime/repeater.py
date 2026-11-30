@@ -10,7 +10,7 @@ without a record.
 
 import asyncio
 
-from typing import Dict
+from typing import Any, Dict, Optional
 
 from app.core.exceptions import InvalidStateError
 
@@ -27,6 +27,7 @@ class RepeaterRuntime:
         self.api_prefix = api_prefix
         self._running: Dict[int, asyncio.Task] = {}
         self.safety: Optional[Any] = None
+        self.engagement: Optional[Any] = None
 
     def sending(self, tab_id: int) -> bool:
         """

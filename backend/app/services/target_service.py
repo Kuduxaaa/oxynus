@@ -119,7 +119,7 @@ class TargetService(BaseService):
 
         host = extract_host(identifier)
 
-        if not host or not vault.scope.allows(host):
+        if not host or not vault.scope.covers_host(host):
             raise ScopeViolationError(host or identifier, vault.name)
 
         return host

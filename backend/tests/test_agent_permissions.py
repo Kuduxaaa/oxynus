@@ -16,7 +16,7 @@ from app.core.agents.permissions import APPLICABLE, Action, GrantSet, Resource
 from app.core.agents.presets import PRESETS, READ_ONLY, matching_preset, preset
 from app.core.exceptions import InvalidValueError
 from tests.agent_support import issue_token
-from tests.test_mcp import rpc, tool
+from tests.test_mcp import rpc, tool, tool_error
 
 
 JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2lnbmF0dXJlLXZhbHVlLWhlcmU'
@@ -76,7 +76,7 @@ def test_every_capability_declares_a_requirement(client: TestClient) -> None:
     templates = rpc(client, 'resources/templates/list').json()['result']['resourceTemplates']
     registry = client.app.state.mcp_requirements
 
-    assert len(tools) == 160
+    assert len(tools) == 165
 
     for entry in tools:
         assert entry['_meta']['phantom/requires'] == registry[entry['name']].label
@@ -189,7 +189,8 @@ def test_reveal_needs_policy_and_sensitive_grant(client: TestClient, vault: dict
 def test_vault_scope_history_and_reports_follow_grants(client: TestClient, vault: dict) -> None:
     """
     Changing scope, deleting history and finalising or exporting reports
-    are ordinary grants: refused without them, done with Full access.
+    are ordinary grants: refused without them, done with Full access;
+    even then an agent narrows a scope but never widens it.
     """
 
     assistant, _token = issue_token(client, preset='research_assistant')
@@ -209,12 +210,13 @@ def test_vault_scope_history_and_reports_follow_grants(client: TestClient, vault
 
     assert client.get(f'/api/v1/vaults/{vault["id"]}').json()['scope_rules'] == vault['scope_rules']
 
-    widened = tool(client, 'vault_update', vault_id=vault['id'], scope_in=['*.wide.test'])
+    narrowed = tool(client, 'vault_update', vault_id=vault['id'], scope_out=['127.0.0.2'])
+    widening = tool_error(client, 'vault_update', vault_id=vault['id'], scope_in=['*.wide.test'])
     review = tool(client, 'report_status', vault_id=vault['id'], report_id=report['id'], status='in_review')
     final = tool(client, 'report_status', vault_id=vault['id'], report_id=report['id'], status='final', force=True)
     exported = tool(client, 'report_export', vault_id=vault['id'], report_id=report['id'], format='markdown', force=True)
 
-    assert widened['scope_rules']['in'] == ['*.wide.test']
+    assert narrowed['scope_rules']['out'] == ['127.0.0.2'] and widening['code'] == 'permission_denied'
     assert review['status'] == 'in_review' and final['status'] == 'final' and final['locked'] is True
     assert exported['filename'].endswith('.md') and exported['redacted_in_file'] is True
     assert tool(client, 'flow_clear', vault_id=vault['id']) == {'deleted': 0}

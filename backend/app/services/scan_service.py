@@ -11,6 +11,7 @@ from typing import List, Optional, TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.agents.context import current_principal
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, NotFoundError, ScopeViolationError
 from app.core.scope import extract_host
@@ -155,6 +156,7 @@ class ScanService(BaseService):
             ScopeViolationError: If the start URL is out of scope.
             UnknownEngineError: If the pipeline references unknown engines.
             EngagementHaltedError: The emergency stop is on.
+            EngagementRefusedError: The vault's engagement rules refuse it.
         """
 
         refuse_if_halted(getattr(self.runner, 'safety', None), 'scan')
@@ -177,12 +179,21 @@ class ScanService(BaseService):
 
         self.registry.validate(payload.config.engines)
 
+        engagement = getattr(self.runner, 'engagement', None)
+
+        if engagement is not None:
+            await engagement.authorize(vault, 'scan', url)
+
+        principal = current_principal()
+        agent = principal is not None and principal.is_agent
+
         scan = await self.scans.create({
             'target_id':    target.id,
             'scan_type':    ScanType.VULNERABILITY_SCAN,
             'status':       ScanStatus.QUEUED,
             'config':       {**payload.config.model_dump(mode='json'), 'url': url},
-            'triggered_by': 'manual',
+            'triggered_by': 'agent' if agent else 'manual',
+            'agent_id':     principal.agent_id if agent else None,
         })
 
         await self.commit()

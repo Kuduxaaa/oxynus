@@ -26,6 +26,7 @@ from typing import Any, Callable, Deque, Dict, List, Optional, Set
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.engagement import rules_from
 from app.core.events import EventBus
 from app.core.signatures.compiler import compile_signature
 from app.engines import FindingReport, ScanContext
@@ -97,6 +98,7 @@ class ScanRunner:
         self._cancelled_queued: Set[int] = set()
         self.halted: Callable[[], bool] = lambda: False
         self.safety: Optional[Any] = None
+        self.engagement: Optional[Any] = None
 
     async def start(self) -> None:
         """
@@ -330,8 +332,16 @@ class ScanRunner:
 
         await self._announce_scan(scan)
 
+        admission = None
+
+        if self.engagement is not None:
+            rules = rules_from(vault.engagement)
+            await self.engagement.prime(vault.id, rules)
+            admission = self.engagement.admitter(vault.id, rules)
+
         http = ScopedHTTPClient(
             vault.scope,
+            admission        = admission,
             timeout          = int(http_options.get('timeout', 15)),
             follow_redirects = bool(http_options.get('follow_redirects', False)),
             headers          = dict(http_options.get('headers', {})),

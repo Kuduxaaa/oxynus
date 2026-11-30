@@ -1,7 +1,7 @@
 # Design: Engagement safety and authorization
 
-Status: **in progress** (roadmap M0, POLICY). Slice A is available; the
-rest is designed here and built in order.
+Status: **available** (roadmap M0, POLICY): slices A, B and C, described
+for users in `docs/guides/vaults.md`.
 
 Phantom sends traffic to systems the researcher does not own. Every
 request it originates must be one the researcher is authorised to send,
@@ -67,7 +67,7 @@ recorded one by one.
   warning in Diagnostics. No keyboard shortcut, so it is never pressed
   by accident while typing.
 
-## Slice B: engagement rules and the decision log
+## Slice B: engagement rules and the decision log (available)
 
 - Per vault: `active_testing` (on by default for existing vaults, so
   nothing changes on upgrade), test windows (days of the week and hours
@@ -79,17 +79,26 @@ recorded one by one.
 - Attacks and scans record the agent that started them; revoking a
   token pauses that agent's running attacks and cancels its scans, on
   top of the Bridge work it already withdraws.
+- An agent may narrow a scope but never widen it (adding an inclusion or
+  lifting an exclusion is refused), and a vault an agent creates starts
+  with active testing off: discovery never turns into authorization.
+- Rule changes apply to jobs that start after them; a running job keeps
+  the rules it started with, apart from the emergency stop.
 
-## Slice C: typed scope entries
+## Slice C: typed scope entries (available)
 
-- Table `scope_entries` replaces the JSON rules (migrated in place): kind
+- Table `scope_entries` holds the record (migration `c3e7a1d5f9b2`
+  converts every vault's rules, keeping invalid exclusions as
+  exclusions); `vaults.scope_rules` stays the scope in effect: kind
   (`host`, `wildcard`, `url_prefix`, `ip`, `cidr`, `app_id`, `other`),
   value as written and normalized, include or exclude, bounty
   eligibility (`eligible`, `ineligible`, `unknown`), the provider's rule
   text, source (`manual`, `import:<platform>`), effective from and until.
 - `url_prefix` entries are matched against scheme, host, port and path
   prefix; `app_id` and `other` never authorise network traffic.
-- An entry passing its end date is an event (`scope.expired`) and
-  running active work on hosts it covered is paused for revalidation.
+- An entry starting or passing its end date recomputes the scope in
+  effect (checked every ten minutes), bumps the policy version and is
+  announced as `scope.expired`; running attacks re-read the scope, and
+  every request is checked against the scope in effect.
 - Resolved addresses are checked against excluded IP and CIDR entries
   before a connection is made.

@@ -155,7 +155,7 @@ class FlowWriter:
 
                 policy = policies[vault_id]
 
-                if policy is None or self._capture.skips(vault_id, exchange, policy.allows(exchange.host)):
+                if policy is None or self._capture.skips(vault_id, exchange, policy.covers_host(exchange.host)):
                     if handle is not None:
                         handle.discard()
 

@@ -119,7 +119,7 @@ def test_update_details_branding_and_list(client: TestClient, vault: dict) -> No
     stored = get_report(client, vault['id'], first['id'])['branding']
 
     assert changed['title'] == 'First, revised' and meta == {'client': 'ACME', 'program': 'VDP', 'version': '1.0'}
-    assert changed['branding']['org_name'] == 'Kuro' and bad['detail'][0]['loc'][-1] == 'accent_color' and stored['accent_color'] is None
+    assert changed['branding']['org_name'] == 'Kuro' and bad['error']['details']['errors'][0]['loc'][-1] == 'accent_color' and stored['accent_color'] is None
     assert [item['id'] for item in listed] == [first['id'], second['id']] and 'sections' not in listed[0]
 
 

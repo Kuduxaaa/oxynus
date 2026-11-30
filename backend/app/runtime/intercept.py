@@ -358,7 +358,7 @@ class InterceptRuntime:
         async with self._session_factory() as session:
             vault = await session.get(Vault, vault_id)
 
-            return vault is not None and vault.scope.allows(host)
+            return vault is not None and vault.scope.covers_host(host)
 
     def selects(
         self,

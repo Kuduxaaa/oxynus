@@ -100,7 +100,9 @@ class Sender:
         budget:     MemoryBudget,
         check:      Check,
         pace:       Callable[[], Awaitable[None]],
+        resolved:   Optional[Callable[[str], Awaitable[Optional[str]]]] = None,
     ):
+        self._resolved = resolved
         self._options = options
         self._tls = tls
         self._body_limit = body_limit
@@ -143,6 +145,9 @@ class Sender:
         """
 
         reason = self._check(request.url.host, str(request.url))
+
+        if reason is None and self._resolved is not None:
+            reason = await self._resolved(request.url.host)
 
         if reason is not None:
             raise Refused(reason)

@@ -2,7 +2,7 @@
 HTTP history and replay use cases.
 """
 
-from typing import List, Optional
+from typing import Any, List, Optional
 
 import httpx
 
@@ -13,6 +13,7 @@ from app.core.agents.permissions import Action, Resource
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.core.scope import extract_host
+from app.core.scope_resolve import resolved_refusal
 from app.models import AnnotationKind, FlowKind, FlowSource, ProxyFlow
 from app.repositories import AnnotationMarkRepository, AnnotationRepository, FlowFilter, ProxyFlowRepository, WsSessionRepository
 from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
@@ -31,11 +32,12 @@ class ProxyService(BaseService):
     Browse, clear and replay a vault's HTTP history.
     """
 
-    def __init__(self, session: AsyncSession, bus: EventBus, safety: Optional[SafetyRuntime] = None):
+    def __init__(self, session: AsyncSession, bus: EventBus, safety: Optional[SafetyRuntime] = None, engagement: Optional[Any] = None):
         super().__init__(session, bus)
 
         self.vaults = VaultService(session, bus)
         self.safety = safety
+        self.engagement = engagement
 
     @property
     def flows(self) -> ProxyFlowRepository:
@@ -258,6 +260,7 @@ class ProxyService(BaseService):
             ScopeViolationError: If the URL host is out of scope.
             InvalidValueError: If a header name is not ASCII.
             EngagementHaltedError: The emergency stop is on.
+            EngagementRefusedError: The vault's engagement rules refuse it.
         """
 
         refuse_if_halted(self.safety, 'replay')
@@ -273,6 +276,12 @@ class ProxyService(BaseService):
 
         except httpx.InvalidURL as error:
             raise InvalidStateError(f'Invalid URL: {error}') from error
+
+        if await resolved_refusal(vault.scope, extract_host(url)):
+            raise ScopeViolationError(extract_host(url) or url, vault.name)
+
+        if self.engagement is not None:
+            await self.engagement.authorize(vault, 'replay', url, count=1)
 
         body = payload.body.encode('utf-8') if payload.body else b''
         request_headers = [(name, value) for name, value in payload.headers if name.lower() != 'content-length']

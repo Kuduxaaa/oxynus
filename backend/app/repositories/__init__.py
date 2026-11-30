@@ -46,6 +46,7 @@ from app.repositories.report_review import ReportCommentRepository, ReportSnapsh
 from app.repositories.report_source import ReportSourceRepository
 from app.repositories.saved_view import SavedViewRepository
 from app.repositories.scan import ScanRepository
+from app.repositories.scope_entry import ScopeEntryRepository
 from app.repositories.skill import SkillRepository, SkillUsageRepository, SkillVaultSettingRepository, SkillVersionRepository
 from app.repositories.signature import SignatureRepository
 from app.repositories.tag import TagRepository
@@ -133,4 +134,5 @@ __all__ = [
     'findings_of_target',
     'rescope_assets',
     'SystemConfigRepository',
+    'ScopeEntryRepository',
 ]

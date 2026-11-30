@@ -15,7 +15,7 @@ marked paused the same way.
 
 import asyncio
 
-from typing import Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -54,6 +54,7 @@ class IntruderRuntime:
         self._api_prefix = api_prefix
         self._runs: Dict[int, AttackRun] = {}
         self.safety: Optional[Any] = None
+        self.engagement: Optional[Any] = None
 
         self.lock = asyncio.Lock()
         self.bucket = TokenBucket(GLOBAL_RATE)
@@ -97,6 +98,7 @@ class IntruderRuntime:
             budget          = self._budget,
             global_bucket   = self.bucket,
             api_prefix      = self._api_prefix,
+            engagement      = self.engagement,
         )
 
         self._runs[attack_id] = run

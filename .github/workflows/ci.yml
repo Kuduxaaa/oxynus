@@ -1,6 +1,7 @@
 # Phantom continuous integration.
 #
-#   backend     pytest suite and the GUI / REST / MCP parity check, on the
+#   backend     pytest suite, the GUI / REST / MCP parity check and the
+#               generated API contract types (frontend/src/api/generated), on the
 #               Python the Docker image ships (3.12) and the one used in
 #               development (3.14). mcp 2.3.0 declares requires-python >=3.10,
 #               so both are supported.
@@ -67,6 +68,9 @@ jobs:
 
       - name: Parity matrix is current
         run: python -m scripts.parity --check
+
+      - name: API contract types are current
+        run: python -m scripts.api_types --check
 
   migrations:
     name: Migrations

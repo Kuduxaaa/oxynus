@@ -18,6 +18,7 @@ import PVaultHero from '@/components/vaults/PVaultHero.vue'
 import PVaultNavRow from '@/components/vaults/PVaultNavRow.vue'
 import PVaultPulse from '@/components/vaults/PVaultPulse.vue'
 import PVaultScope from '@/components/vaults/PVaultScope.vue'
+import PVaultEngagement from '@/components/vaults/PVaultEngagement.vue'
 import PVaultTraffic from '@/components/vaults/PVaultTraffic.vue'
 import { useVaultPulse } from '@/composables/useVaultPulse'
 import { useUiStore } from '@/stores/ui'
@@ -63,8 +64,14 @@ const footer = computed<string>(() => {
         />
 
         <div class="p-vault__grid">
-          <div class="p-vault__card">
-            <PVaultScope :vault="vaults.active" />
+          <div class="p-vault__main">
+            <div class="p-vault__card">
+              <PVaultScope :vault="vaults.active" />
+            </div>
+
+            <div class="p-vault__card">
+              <PVaultEngagement :vault-id="vaults.active.id" />
+            </div>
           </div>
 
           <div class="p-vault__side">
@@ -128,6 +135,13 @@ const footer = computed<string>(() => {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+.p-vault__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
 .p-vault__side {

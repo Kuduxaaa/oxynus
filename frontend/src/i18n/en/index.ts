@@ -18,6 +18,7 @@ import shell from './shell'
 import skills from './skills'
 import files from './files'
 import time from './time'
+import vaults from './vaults'
 import welcome from './welcome'
 
 const en = {
@@ -32,6 +33,7 @@ const en = {
   skills,
   files,
   time,
+  vaults,
   welcome,
 }
 

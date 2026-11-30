@@ -264,6 +264,24 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
   head, file storage, disk space, scan workers, background tasks and the
   proxy; user only; the Settings rail button carries a mark while
   something is wrong. See `docs/reference/diagnostics.md`.
+- **Engagement rules** (migration `b8d4f2a6c1e3`): per vault, active
+  testing on or off, time zone, dates, testing windows and a daily
+  request budget counted per request, versioned with the scope; every
+  scan, attack, Repeater send and replay is decided and recorded with its
+  policy version; agents may narrow scope but not widen it, their vaults
+  start with active testing off, and a revoked token's attacks pause and
+  scans cancel. See `docs/guides/vaults.md`.
+- **Typed scope entries** (migration `c3e7a1d5f9b2`): every line of a
+  program's scope as written (host, wildcard, IP, range, URL prefix, app,
+  other) with effect, bounty eligibility, source, wording and dates; URL
+  entries cover only their path; app and other entries authorise no
+  traffic; dated entries change the scope in effect on their days;
+  names resolving into excluded networks are refused.
+- **Proxy access control**: a user-chosen exposed listener asks other
+  machines for a password (`407` without it); loopback never does.
+- **Emergency stop**: `/system/halt` stops every scan, attack and
+  Repeater send at once and refuses new active work until Resume; kept
+  across restarts.
 - **Agent request guard** (Phase H): agent-chosen requests (replay,
   Intercept edits, Repeater, Intruder) never reach any path of the
   workstation's own API or `/mcp` on this machine, by any address or

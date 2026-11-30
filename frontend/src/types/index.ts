@@ -49,6 +49,8 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'OPTIONS'
 export interface ScopeRules {
   in: string[]
   out: string[]
+  in_urls?: string[]
+  out_urls?: string[]
 }
 
 export interface VaultStats {

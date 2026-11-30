@@ -68,9 +68,11 @@ class AttackRun:
         budget:          MemoryBudget,
         global_bucket:   TokenBucket,
         api_prefix:      str,
+        engagement:      Optional[Any] = None,
     ):
         self._session_factory = session_factory
         self._bus = bus
+        self._engagement = engagement
         self._agent = agent
         self._budget = budget
         self._global = global_bucket
@@ -137,7 +139,13 @@ class AttackRun:
         """
 
         options = setup.plan.options
-        destinations = Destinations(setup.scope, self._agent or setup.attack['actor'] == 'agent', self._api_prefix)
+        admission = None
+
+        if self._engagement is not None:
+            await self._engagement.prime(setup.attack['vault_id'], setup.rules)
+            admission = self._engagement.admitter(setup.attack['vault_id'], setup.rules)
+
+        destinations = Destinations(setup.scope, self._agent or setup.attack['actor'] == 'agent', self._api_prefix, admission)
         bucket = TokenBucket(options.rate)
 
         async def pace() -> None:
@@ -149,7 +157,7 @@ class AttackRun:
             await self._global.acquire()
 
         writer = ResultWriter(self._session_factory, self._bus, setup.attack, self.meter, destinations.update)
-        sender = Sender(options, setup.tls, setup.body_limit, self._budget, destinations.check, pace)
+        sender = Sender(options, setup.tls, setup.body_limit, self._budget, destinations.check, pace, destinations.resolved)
         slots = asyncio.Semaphore(options.concurrency)
         resolver = PayloadResolver(setup.plan, self._session_factory)
 

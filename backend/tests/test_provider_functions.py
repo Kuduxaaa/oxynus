@@ -196,18 +196,18 @@ def test_a_call_cannot_reach_another_vault(client):
 
 
 def test_scope_changes_follow_the_grants(client):
-    adapter = install(client, [call('vault_update', scope_in=['*.wide.test']), final()])
+    adapter = install(client, [call('vault_update', scope_out=['blocked.test']), final()])
     vault_id = vault_of(client)
     provider = create_provider(client)
 
     set_grants(client, provider['id'], grants=FULL_ACCESS.to_json(), auto_approve=['vault_meta.update'])
 
     chat = conversation(client, vault_id, provider)
-    send(client, chat['id'], 'widen the scope')
+    send(client, chat['id'], 'exclude blocked.test')
     wait_for(lambda: task_done(client, vault_id))
 
     assert '"error"' not in adapter.requests[1].messages[-1].text
-    assert client.get(f'/api/v1/vaults/{vault_id}').json()['scope_rules']['in'] == ['*.wide.test']
+    assert client.get(f'/api/v1/vaults/{vault_id}').json()['scope_rules']['out'] == ['blocked.test']
 
 
 def test_destructive_calls_ask_unless_allowed_without_asking():

@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.agents.context import current_principal
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError
 from app.core.intruder import Quota, mark, parse_template, suggest
@@ -141,11 +142,14 @@ class AttackService(BaseService):
 
         compiled = await self.compiler.compile(vault_id, config)
 
+        principal = current_principal()
+
         attack = await self.attacks.add(Attack(
             vault_id       = vault_id,
             name           = name or default_name(compiled.plan.template.text, compiled.plan.endpoint.host),
             status         = AttackStatus.DRAFT.value,
             actor          = current_actor().value,
+            agent_id       = principal.agent_id if principal is not None and principal.is_agent else None,
             source_flow_id = payload.flow_id,
             positions      = positions_of(compiled.plan.template),
             total          = compiled.total,

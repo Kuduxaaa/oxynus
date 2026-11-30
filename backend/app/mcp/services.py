@@ -8,6 +8,8 @@ run the same use case with the same collaborators.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.runtime.container import Container
+from app.services.engagement_service import EngagementService
+from app.services.scope_service import ScopeService
 from app.services.annotations import AnnotationServices
 from app.services.bridge import BridgeServices
 from app.services.assets import AssetServices
@@ -87,6 +89,22 @@ class Services:
         return SignatureService(self.session, self.container.bus)
 
     @property
+    def scope(self) -> ScopeService:
+        """
+        Typed scope entries.
+        """
+
+        return ScopeService(self.session, self.container.bus)
+
+    @property
+    def engagement(self) -> EngagementService:
+        """
+        Engagement rules and decisions.
+        """
+
+        return EngagementService(self.session, self.container.bus, self.container.engagement)
+
+    @property
     def scans(self) -> ScanService:
         """
         Scan use cases.
@@ -100,7 +118,7 @@ class Services:
         HTTP history and replay use cases.
         """
 
-        return ProxyService(self.session, self.container.bus, self.container.safety)
+        return ProxyService(self.session, self.container.bus, self.container.safety, self.container.engagement)
 
     @property
     def flow_deletes(self) -> FlowDeleteService:

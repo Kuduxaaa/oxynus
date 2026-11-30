@@ -28,6 +28,7 @@ from app.core.intruder import OutgoingRequest, RequestError
 from app.core.redaction import in_agent_call
 from app.core.repeater import outgoing
 from app.core.repeater.limits import MAX_SENDS_PER_TAB
+from app.core.scope_resolve import resolved_refusal
 from app.mcp.guards import refuse_workstation_control
 from app.models import FlowSource, ProxyFlow, RepeaterSend, RepeaterTab, SendStatus, Vault
 from app.repositories import ProxyFlowRepository
@@ -64,10 +65,10 @@ class RepeaterSendService(RepeaterAccess):
                 settings, retention or MCP endpoints.
         """
 
-        if not vault.scope.allows(request.host):
+        if not vault.scope.allows(request.url):
             raise ScopeViolationError(request.host, vault.name)
 
-        if request.host_header is not None and not vault.scope.allows(request.host_header):
+        if request.host_header is not None and not vault.scope.covers_host(request.host_header):
             raise ScopeViolationError(request.host_header, vault.name)
 
         if agent:
@@ -117,6 +118,7 @@ class RepeaterSendService(RepeaterAccess):
             PermissionDeniedError: An agent targets the workstation.
             NotFoundError: The tab was deleted while sending.
             EngagementHaltedError: The emergency stop is on.
+            EngagementRefusedError: The vault's engagement rules refuse it.
         """
 
         refuse_if_halted(self.runtime.safety, 'repeater')
@@ -133,6 +135,12 @@ class RepeaterSendService(RepeaterAccess):
             raise InvalidValueError(f'The request cannot be sent: {error}', details={'tab_id': tab.id}) from error
 
         self.refuse(vault, request, agent)
+
+        if await resolved_refusal(vault.scope, request.host):
+            raise ScopeViolationError(request.host, vault.name)
+
+        if self.runtime.engagement is not None:
+            await self.runtime.engagement.authorize(vault, 'repeater', request.host, count=1)
 
         call = ReplayCall(
             method           = request.method,

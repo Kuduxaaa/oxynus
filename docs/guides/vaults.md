@@ -56,6 +56,53 @@ is saved, with a 422 that names the index of the pattern. For example
 `*example.com` is refused because it would also match `evilexample.com`.
 Patterns are stored in canonical form.
 
+### Scope entries
+
+The **Scope** card keeps every line of a program's scope as an entry,
+exactly as written, with what Phantom understands of it:
+
+| Kind | Example | Authorises |
+|---|---|---|
+| host, wildcard, IP, range | as in the table above | The hosts or addresses it matches |
+| URL | `https://app.example.com/api/` | Only requests under that scheme, host, port and path prefix (`/api/x`, not `/apix`) |
+| app | `com.example.app` | No traffic; kept for the record and eligibility |
+| other | `Any asset owned by Example` | No traffic |
+
+Each entry is an inclusion or an exclusion and carries its **bounty
+eligibility** (eligible, not eligible, unknown), where it came from, the
+program's own wording, and optional **first and last days**. An entry
+outside its days is kept but does not apply; the scope in effect is
+recomputed whenever entries change and when a day starts or ends one,
+which is announced as `scope.expired`. Every change to the scope in
+effect bumps the vault's policy version (see Engagement rules).
+
+Leave the kind on **Detect** to read it from the value; choose it to
+record an app id that looks like a host name. URLs are normalized the way
+servers route them (case of scheme and host, default ports, dot
+segments, repeated slashes), so a prefix cannot be sidestepped by
+spelling. A bare host is never admitted by a URL entry alone: requests
+are checked with their full URL.
+
+When a vault excludes IP addresses or ranges, every request Phantom
+sends also checks what the name resolves to at that moment: a host in
+scope that resolves into an excluded network is refused.
+
+Agents read every entry (`scope_entries`) and may narrow a scope: add
+exclusions (`scope_exclude`) and remove inclusions
+(`scope_entry_remove`). Adding an inclusion, lifting an exclusion or
+editing an entry is yours.
+
+| Method | Route | Does |
+|---|---|---|
+| GET | `/vaults/{id}/scope/entries` | Every entry, with whether it applies today |
+| POST | `/vaults/{id}/scope/entries` | Add `{value, kind?, effect, eligibility, note, starts_on, ends_on}` |
+| PATCH | `/vaults/{id}/scope/entries/{entry_id}` | Change an entry (user only) |
+| DELETE | `/vaults/{id}/scope/entries/{entry_id}` | Remove an entry |
+
+The vault's `scope_rules` stay the scope in effect (`in`, `out`, and
+`in_urls`, `out_urls` for URL entries); saving them replaces the
+host-pattern entries and keeps URL, app and other entries.
+
 ### Where scope is enforced
 
 Scope is checked by the backend, for every client:
@@ -103,6 +150,41 @@ Targets are what [scans](./scans.md) run against and what
 bookmark and a note like any other research object
 ([Annotations](./annotations.md)), and they feed the vault's
 [assets](./assets.md).
+
+## Engagement rules
+
+Scope says where testing may go; the **Engagement rules** card on the
+vault page says when and how much. Rules are saved together and each
+save bumps the vault's policy version:
+
+- **Active testing** on or off. Off refuses every scan, attack, Repeater
+  send and replay; capture and inspection go on.
+- **Daily request budget**: requests Phantom originates per day in the
+  engagement's time zone, counted one by one (every scan request,
+  redirect hop and attack request; a Repeater send or replay counts one).
+  The card shows today's count.
+- **Time zone**, **engagement dates** (first and last day, inclusive) and
+  **testing windows** (days of the week and hours; a window ending before
+  it starts runs past midnight). No window means any time.
+
+Every scan, attack start or resume, Repeater send and replay asks the
+gate first. A refusal answers `403 engagement_refused` with the reason
+(`active_testing_off`, `before_engagement`, `after_engagement`,
+`outside_window`, `budget_spent`); requests refused in the middle of a
+scan or attack are not sent and say why. The card lists recent
+decisions: who asked (you or an agent), the operation, the host, the
+policy version and the outcome.
+
+Rules are yours: agents read them (`engagement_get`,
+`engagement_decisions`) but cannot change them. An agent may narrow a
+scope but never widen it, and a vault an agent creates starts with
+active testing off until you turn it on.
+
+| Method | Route | Does |
+|---|---|---|
+| GET | `/vaults/{id}/engagement` | Rules, policy version, today's count, whether active work is refused now |
+| PUT | `/vaults/{id}/engagement` | Replace the rules (user only) |
+| GET | `/vaults/{id}/engagement/decisions?outcome=&limit=` | Newest decisions |
 
 ## Emergency stop
 

@@ -72,6 +72,7 @@ class Settings(BaseSettings):
         FILES_DIR: Root of the managed vault file storage (env
             PHANTOM_FILES_DIR); one private directory per vault.
         FILES_MAX_BYTES: Largest file one upload or save may store.
+        API_MAX_BODY_BYTES: Largest request body any other route reads.
         FILES_VAULT_QUOTA: Bytes of file contents one vault may keep.
         FILES_REVISIONS_KEPT: Newest revisions kept per file.
         FILES_REVISION_BYTES: Bytes the revisions of one file may keep;
@@ -133,6 +134,7 @@ class Settings(BaseSettings):
 
     FILES_DIR: Path = Field(default=Path.home() / '.phantom' / 'files', validation_alias=AliasChoices('PHANTOM_FILES_DIR', 'FILES_DIR'))
     FILES_MAX_BYTES: int = Field(default=100 * 1_048_576, ge=1)
+    API_MAX_BODY_BYTES: int = Field(default=32 * 1_048_576, ge=1024)
     FILES_VAULT_QUOTA: int = Field(default=5 * 1_073_741_824, ge=1)
     FILES_REVISIONS_KEPT: int = Field(default=50, ge=1, le=10_000)
     FILES_REVISION_BYTES: int = Field(default=1_073_741_824, ge=1)

@@ -38,6 +38,11 @@ FileTagIds = Annotated[List[int], Field(max_length=MAX_TAGS_PER_FILE), AfterVali
 FileState = Literal['active', 'archived', 'trashed']
 
 
+
+FileKindName = Literal['markdown', 'text', 'image', 'pdf', 'archive', 'executable', 'binary']
+
+ActorName = Literal['user', 'agent']
+
 class FileCreate(Schema):
     """
     A new text file: `name` in `folder_id` (top level when omitted), or a
@@ -101,7 +106,7 @@ class FileRead(ReadSchema):
     name:             str
     extension:        str
     mime:             str
-    kind:             str
+    kind:             FileKindName
     size:             int
     sha256:           str
     revision:         int
@@ -114,9 +119,9 @@ class FileRead(ReadSchema):
     origin:           Optional[str] = None
     pinned:           bool = False
     tag_ids:          List[int] = Field(default_factory=list)
-    actor:            str
+    actor:            ActorName
     agent_id:         Optional[int] = None
-    creator:          str
+    creator:          ActorName
     creator_agent_id: Optional[int] = None
     archived_at:      Optional[UTCDateTime] = None
     trashed_at:       Optional[UTCDateTime] = None

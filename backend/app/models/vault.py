@@ -2,6 +2,7 @@ import enum
 
 from sqlalchemy import (
     Column,
+    Integer,
     String,
     JSON,
     Enum as SaEnum
@@ -31,6 +32,9 @@ class Vault(BaseModel):
     findings, proxy traffic and notes all belong to one vault. Scope rules
     are stored as JSON with "in" and "out" wildcard pattern lists, for
     example {"in": ["*.example.com"], "out": ["dev.example.com"]}.
+    Engagement rules (`app.core.engagement`) are stored as JSON too, null
+    meaning everything is allowed; `policy_version` grows with every
+    change to the scope or the rules and is recorded with each decision.
     """
 
     __tablename__ = 'vaults'
@@ -40,6 +44,8 @@ class Vault(BaseModel):
     target_domain = Column(String(255), nullable=False)
     program_url = Column(String(255), nullable=True)
     scope_rules = Column(JSON, nullable=False, default=lambda: {'in': [], 'out': []})
+    engagement = Column(JSON, nullable=True)
+    policy_version = Column(Integer, nullable=False, default=1, server_default='1')
 
     def __repr__(self) -> str:
         """

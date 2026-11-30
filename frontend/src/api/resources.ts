@@ -49,7 +49,7 @@ import type {
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
-  Diagnostics, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
+  AuthorizationDecision, Diagnostics, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
 } from './types'
 
 export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
@@ -73,6 +73,20 @@ export const vaultsApi = {
   create: (input: VaultInput) => http.post<Vault>('/vaults', input),
   update: (id: number, input: Partial<VaultInput>) => http.patch<Vault>(`/vaults/${id}`, input),
   remove: (id: number) => http.delete(`/vaults/${id}`),
+}
+
+export const scopeApi = {
+  list: (vaultId: number) => http.get<ScopeEntry[]>(`/vaults/${vaultId}/scope/entries`),
+  add: (vaultId: number, entry: ScopeEntryInput) => http.post<ScopeEntry>(`/vaults/${vaultId}/scope/entries`, entry),
+  update: (vaultId: number, entryId: number, changes: Partial<ScopeEntryInput>) => http.patch<ScopeEntry>(`/vaults/${vaultId}/scope/entries/${entryId}`, changes),
+  remove: (vaultId: number, entryId: number) => http.delete(`/vaults/${vaultId}/scope/entries/${entryId}`),
+}
+
+export const engagementApi = {
+  get: (vaultId: number) => http.get<Engagement>(`/vaults/${vaultId}/engagement`),
+  update: (vaultId: number, rules: EngagementRules) => http.put<Engagement>(`/vaults/${vaultId}/engagement`, rules),
+  decisions: (vaultId: number, outcome?: 'allowed' | 'refused', limit = 20) =>
+    http.get<AuthorizationDecision[]>(`/vaults/${vaultId}/engagement/decisions`, { outcome, limit }),
 }
 
 export const targetsApi = {

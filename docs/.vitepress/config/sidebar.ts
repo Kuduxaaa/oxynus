@@ -120,6 +120,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Diagnostics',   link: '/en/reference/diagnostics' },
       { text: 'Threat model',  link: '/en/reference/threat-model' },
       { text: 'Data and backups', link: '/en/reference/backup' },
+      { text: 'API conventions', link: '/en/reference/api-conventions' },
       { text: 'License',       link: '/en/reference/license' },
       { text: 'Third-party attributions', link: '/en/reference/third-party-attributions' },
       { text: 'Support',       link: '/en/support' },

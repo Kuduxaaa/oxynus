@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.events import EventBus
 from app.core.intruder import AttackPlan, build_plan
 from app.core.intruder.limits import MAX_CONCURRENCY
+from app.core.engagement import EngagementRules, rules_from
 from app.core.scope import ScopePolicy
 from app.core.tls import UpstreamTLSPolicy
 from app.models import AttackStatus
@@ -41,6 +42,7 @@ class RunSetup:
         start: First request index.
         done: Indexes from `start` on that already have a result.
         scope: Vault scope.
+        rules: Vault engagement rules.
         tls: Upstream TLS policy.
         body_limit: Capture body limit.
     """
@@ -51,6 +53,7 @@ class RunSetup:
     start:      int
     done:       FrozenSet[int]
     scope:      ScopePolicy
+    rules:      EngagementRules
     tls:        UpstreamTLSPolicy
     body_limit: int
 
@@ -110,6 +113,7 @@ async def load_setup(session_factory: async_sessionmaker[AsyncSession], bus: Eve
             start      = start,
             done       = frozenset(done),
             scope      = vault.scope,
+            rules      = rules_from(vault.engagement),
             tls        = await UpstreamTLSService(session, bus).policy(),
             body_limit = await CaptureService(session, bus).body_limit(),
         )
