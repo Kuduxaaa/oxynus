@@ -1,0 +1,176 @@
+<script setup lang="ts">
+/**
+ * Assets: the vault's inventory of domains, hosts, services, endpoints,
+ * parameters, APIs and technologies, built from recorded research (the
+ * proxy, scans, findings, targets, imports) and reviewed by the user.
+ * Type, review and scope filters with counts in the sidebar; search,
+ * sort and Sync (read research recorded since the last sync) in the
+ * header; Ctrl/Shift selection for bulk review; the inspector on the
+ * right. Discovery never grants testing permission: scope stays where
+ * the vault's scope puts it.
+ */
+
+import { computed, ref, watch } from 'vue'
+import { watchDebounced } from '@vueuse/core'
+import { useRouter } from 'vue-router'
+import PButton from '@/components/atoms/PButton.vue'
+import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
+import PSelect from '@/components/atoms/PSelect.vue'
+import PAssetInspector from '@/components/assets/PAssetInspector.vue'
+import PAssetTable from '@/components/assets/PAssetTable.vue'
+import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
+import PMainPanel from '@/components/organisms/PMainPanel.vue'
+import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
+import type { AssetQuery, AssetReview, AssetScope, AssetSort, AssetSummary, AssetType } from '@/api/assetTypes'
+import { useObjectMenu } from '@/composables/useObjectMenu'
+import { useAssetsStore } from '@/stores/assets'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
+import { clicked, emptySelection, type SelectionState } from '@/utils/findingSelection'
+import type { AssetAction } from '@/utils/menus/asset'
+
+const TYPES = ['all', 'domain', 'subdomain', 'ip', 'service', 'endpoint', 'parameter', 'api', 'technology', 'certificate', 'websocket', 'email', 'repository', 'cloud_resource'] as const
+const REVIEWS = ['all', 'discovered', 'accepted', 'ignored'] as const
+const SCOPES = ['all', 'in', 'out', 'unknown'] as const
+const SORTS: { value: AssetSort; label: string }[] = [
+  { value: 'last_seen', label: 'Last seen' },
+  { value: 'first_seen', label: 'First seen' },
+  { value: 'value', label: 'Value' },
+  { value: 'confidence', label: 'Confidence' },
+  { value: 'observations', label: 'Most observed' },
+]
+
+const assets = useAssetsStore()
+const vaults = useVaultsStore()
+const ui = useUiStore()
+const menu = useObjectMenu()
+const router = useRouter()
+
+const type = ref<string>('all')
+const review = ref<string>('discovered')
+const scope = ref<string>('all')
+const sort = ref<AssetSort>('last_seen')
+const search = ref<string>('')
+const typed = ref<string>('')
+const picked = ref<SelectionState>(emptySelection())
+const syncing = ref<boolean>(false)
+
+watchDebounced(search, (value) => (typed.value = value), { debounce: 250 })
+
+const query = computed<AssetQuery>(() => ({
+  type:   type.value === 'all' ? undefined : [type.value as AssetType],
+  review: review.value === 'all' ? undefined : [review.value as AssetReview],
+  scope:  scope.value === 'all' ? undefined : [scope.value as AssetScope],
+  search: typed.value.trim() || undefined,
+  sort:   sort.value,
+}))
+
+watch([query, () => vaults.activeId], () => {
+  picked.value = emptySelection()
+  assets.setQuery(query.value)
+}, { immediate: true })
+
+const typeCounts = computed(() => assets.counts?.by_type ?? {})
+const reviewCounts = computed(() => assets.counts?.by_review ?? {})
+const scopeCounts = computed(() => assets.counts?.by_scope ?? {})
+
+async function attempt(action: () => Promise<unknown>): Promise<void> {
+  try {
+    await action()
+  } catch (error) {
+    ui.fail(error)
+  }
+}
+
+function sync(): Promise<void> {
+  syncing.value = true
+
+  return attempt(async () => {
+    const created = await assets.sync()
+
+    ui.notify(created ? `${created} new ${created === 1 ? 'asset' : 'assets'} from recorded research` : 'Inventory is up to date')
+  }).finally(() => (syncing.value = false))
+}
+
+function bulk(decision: AssetReview): Promise<void> {
+  const ids = [...picked.value.ids]
+
+  return attempt(async () => {
+    const updated = await assets.review(ids, decision)
+
+    ui.notify(`${updated} ${updated === 1 ? 'asset' : 'assets'} marked ${decision}`)
+    picked.value = emptySelection()
+  })
+}
+
+function targets(asset: AssetSummary): number[] {
+  return picked.value.ids.has(asset.id) ? [...picked.value.ids] : [asset.id]
+}
+
+function run(asset: AssetSummary, action: AssetAction): void {
+  switch (action) {
+    case 'open':    void attempt(() => assets.open(asset.id)); break
+    case 'accept':  void attempt(() => assets.review(targets(asset), 'accepted')); break
+    case 'ignore':  void attempt(() => assets.review(targets(asset), 'ignored')); break
+    case 'reset':   void attempt(() => assets.review(targets(asset), 'discovered')); break
+    case 'history': void router.push({ path: '/proxy', query: { tool: 'history', host: asset.host ?? undefined } }); break
+    case 'copy':    void menu.copy(asset.value, 'Value copied'); break
+    case 'delete':  void attempt(() => assets.remove(asset.id)); break
+  }
+}
+</script>
+
+<template>
+  <PSecondaryNav title="Inventory" :footer="`${assets.items.length} of ${assets.total} assets`">
+    <PFilterGroup v-model="review" label="Review" :options="REVIEWS" :counts="reviewCounts" />
+    <PFilterGroup v-model="scope" label="Scope" :options="SCOPES" :counts="scopeCounts" />
+    <PFilterGroup v-model="type" label="Type" :options="TYPES" :counts="typeCounts" />
+  </PSecondaryNav>
+
+  <PMainPanel>
+    <div class="p-assets" :class="{ 'has-inspector': assets.detail }">
+      <section class="p-assets__main">
+        <header class="p-assets__head">
+          <div>
+            <h1>Assets</h1>
+            <p>What recorded research has seen in this vault. Review new discoveries; scope is set on the vault, not here.</p>
+          </div>
+          <PButton variant="ghost" size="sm" :disabled="syncing || !vaults.active" @click="sync">{{ syncing ? 'Syncing…' : 'Sync' }}</PButton>
+        </header>
+
+        <div class="p-assets__toolbar">
+          <input v-model="search" type="search" spellcheck="false" placeholder="Search values" aria-label="Search assets" />
+          <PSelect v-model="sort" :options="SORTS" size="sm" />
+          <template v-if="picked.ids.size">
+            <span class="p-assets__picked">{{ picked.ids.size }} selected</span>
+            <PButton variant="ghost" size="sm" @click="bulk('accepted')">Accept</PButton>
+            <PButton variant="ghost" size="sm" @click="bulk('ignored')">Ignore</PButton>
+            <PButton variant="ghost" size="sm" @click="picked = emptySelection()">Clear</PButton>
+          </template>
+        </div>
+
+        <PEmptyTorii
+          v-if="!assets.loading && !assets.items.length"
+          :title="assets.counts?.total ? 'Nothing matches' : 'No assets yet'"
+          :hint="assets.counts?.total ? 'Widen the review, scope or type filters, or clear the search.' : 'Capture traffic, run a scan or add targets, then Sync to build the inventory.'"
+        />
+
+        <div v-else class="p-assets__card">
+          <PAssetTable
+            :assets="assets.items"
+            :open-id="assets.openId"
+            :selected="picked.ids"
+            @open="(asset) => attempt(() => assets.open(asset.id))"
+            @pick="(asset, order, shift) => (picked = clicked(picked, asset.id, order, shift))"
+            @action="run"
+          />
+          <button v-if="assets.next" type="button" class="p-assets__more" :disabled="assets.loading" @click="attempt(assets.loadMore)">Load more</button>
+        </div>
+      </section>
+
+      <PAssetInspector v-if="assets.detail" :asset="assets.detail" @review="(value) => attempt(() => assets.review([assets.detail!.id], value))" @close="assets.open(null)" />
+    </div>
+  </PMainPanel>
+</template>
+
+<style scoped src="./assets-view.css"></style>

@@ -181,6 +181,16 @@ const menus: MenusMessages = {
     colour:  'Цвет',
   },
 
+  asset: {
+    open:    'Открыть',
+    accept:  'Принять',
+    ignore:  'Игнорировать',
+    reset:   'Вернуть в обнаруженные',
+    history: 'Показать трафик в History',
+    copy:    'Копировать значение',
+    delete:  'Удалить актив',
+  },
+
   requestCollection: {
     rename: 'Переименовать',
     export: 'Экспорт в JSON',

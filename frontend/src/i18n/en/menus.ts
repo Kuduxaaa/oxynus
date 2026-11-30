@@ -180,6 +180,16 @@ const menus = {
     colour:  'Colour',
   },
 
+  asset: {
+    open:    'Open',
+    accept:  'Accept',
+    ignore:  'Ignore',
+    reset:   'Back to discovered',
+    history: 'Show its traffic in History',
+    copy:    'Copy value',
+    delete:  'Delete asset',
+  },
+
   requestCollection: {
     rename: 'Rename',
     export: 'Export JSON',

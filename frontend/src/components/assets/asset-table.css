@@ -1,0 +1,133 @@
+.p-asset-table {
+  --columns: 96px minmax(0, 1fr) 96px 104px 150px 72px 84px;
+}
+
+.p-asset-table__head,
+.p-asset-table__row {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.p-asset-table__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 34px;
+  background: var(--surface-2);
+  box-shadow: inset 0 -1px 0 var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-asset-table__row {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--line-soft, var(--line));
+  text-align: left;
+  font-size: 13px;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.p-asset-table__row:hover {
+  background: var(--hover);
+}
+
+.p-asset-table__row.is-open {
+  background: var(--active);
+}
+
+.p-asset-table__row.is-picked {
+  background: var(--accent-soft);
+}
+
+.p-asset-table__row.is-inactive {
+  opacity: 0.6;
+}
+
+.p-asset-table__row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.p-asset-table__type {
+  font-size: 11.5px;
+  text-transform: capitalize;
+  color: var(--fg-muted);
+}
+
+.p-asset-table__value {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.p-asset-table__value strong,
+.p-asset-table__value small {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-asset-table__value strong {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.p-asset-table__value small {
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-asset-table__review {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--bg-sunken);
+  color: var(--fg-muted);
+}
+
+.p-asset-table__review.is-accepted {
+  color: var(--ok);
+}
+
+.p-asset-table__review.is-ignored {
+  color: var(--fg-faint);
+  text-decoration: line-through;
+}
+
+.p-asset-table__scope {
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.p-asset-table__scope.is-in {
+  color: var(--ok);
+}
+
+.p-asset-table__scope.is-out {
+  color: var(--err);
+}
+
+.p-asset-table__faint {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--fg-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-asset-table__num,
+.is-end {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

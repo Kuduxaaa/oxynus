@@ -13,6 +13,7 @@ const shell: ShellMessages = {
     targets:    'Цели',
     scans:      'Сканирования',
     findings:   'Находки',
+    assets:     'Активы',
     signatures: 'Сигнатуры',
     skills:     'Навыки',
     files:      'Файлы',

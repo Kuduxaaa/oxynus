@@ -10,6 +10,7 @@ import type {
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
+import type { AssetCounts, AssetDetail, AssetPage, AssetQuery, AssetReview } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
@@ -112,6 +113,21 @@ export const sessionProfilesApi = {
   check: (vaultId: number, id: number) => http.post<SessionProfile>(`/vaults/${vaultId}/session-profiles/${id}/check`),
 }
 
+/**
+ * The asset inventory: filtered pages, counts, review, sync from
+ * recorded research (`docs/guides/assets.md`).
+ */
+export const assetsApi = {
+  list: (vaultId: number, query: AssetQuery = {}) => http.get<AssetPage>(`/vaults/${vaultId}/assets`, { ...query }),
+  counts: (vaultId: number) => http.get<AssetCounts>(`/vaults/${vaultId}/assets/counts`),
+  get: (vaultId: number, id: number) => http.get<AssetDetail>(`/vaults/${vaultId}/assets/${id}`),
+  review: (vaultId: number, ids: number[], review: AssetReview) => http.post<{ updated: number; ids: number[] }>(`/vaults/${vaultId}/assets/review`, { ids, review }),
+  update: (vaultId: number, id: number, input: { review?: AssetReview; custom_fields?: Record<string, string>; note?: string | null }) =>
+    http.patch<AssetDetail>(`/vaults/${vaultId}/assets/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/${id}`),
+  sync: (vaultId: number) => http.post<{ created: number; pending_flows: number }>(`/vaults/${vaultId}/assets/sync`),
+}
+
 export const scopeApi = {
   list: (vaultId: number) => http.get<ScopeEntry[]>(`/vaults/${vaultId}/scope/entries`),
   add: (vaultId: number, entry: ScopeEntryInput) => http.post<ScopeEntry>(`/vaults/${vaultId}/scope/entries`, entry),
@@ -141,6 +157,8 @@ export const findingsApi = {
   update: (vaultId: number, id: number, input: FindingPatch) =>
     http.patch<Finding>(`/vaults/${vaultId}/findings/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/findings/${id}`),
+  batch: (vaultId: number, input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity'] }) =>
+    http.post<{ updated: number }>(`/vaults/${vaultId}/findings/batch`, input),
 }
 
 export const scansApi = {

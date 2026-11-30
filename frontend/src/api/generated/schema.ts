@@ -983,6 +983,16 @@ export interface FileVerify {
   ok: boolean
 }
 
+export interface FindingBatch {
+  ids: number[]
+  status?: FindingStatus | null
+  severity?: Severity | null
+}
+
+export interface FindingBatchResult {
+  updated: number
+}
+
 export interface FindingCreate {
   target_id: number
   title: string
@@ -993,6 +1003,7 @@ export interface FindingCreate {
   poc?: string | null
   remediation?: string | null
   cvss_score?: string | null
+  cvss_vector?: string | null
   cwe_id?: string | null
   cve_id?: string | null
 }
@@ -1022,6 +1033,9 @@ export interface FindingRead {
   remediation?: string | null
   evidence?: Record<string, unknown> | null
   cvss_score?: string | null
+  cvss_vector?: string | null
+  cvss_version?: '3.1' | '4.0' | null
+  cvss_source?: 'computed' | 'provided' | null
   cwe_id?: string | null
   cve_id?: string | null
   bounty_amount?: number | null
@@ -1040,6 +1054,8 @@ export interface FindingUpdate {
   remediation?: string | null
   poc?: string | null
   bounty_amount?: number | null
+  cvss_vector?: string | null
+  cvss_score?: string | null
 }
 
 export interface FipsRead {

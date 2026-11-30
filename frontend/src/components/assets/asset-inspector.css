@@ -1,0 +1,141 @@
+.p-asset-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 18px 20px 40px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.p-asset-inspector header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.p-asset-inspector header small {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-asset-inspector h2 {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+  word-break: break-all;
+}
+
+.p-asset-inspector__close {
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+.p-asset-inspector__close:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.p-asset-inspector__review {
+  display: flex;
+  gap: 6px;
+}
+
+.p-asset-inspector h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.p-asset-inspector__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.p-asset-inspector__facts dt,
+.p-asset-inspector__attrs dt {
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-asset-inspector__facts dd {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.p-asset-inspector__attrs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.p-asset-inspector__attrs div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.p-asset-inspector__attrs dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+  word-break: break-all;
+}
+
+.p-asset-inspector__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-asset-inspector__list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.p-asset-inspector__list li > span::first-letter {
+  text-transform: uppercase;
+}
+
+.p-asset-inspector__list small {
+  font-size: 11px;
+  color: var(--fg-faint);
+}
+
+.p-asset-inspector__list code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+.p-asset-inspector__list .is-missing {
+  text-decoration: line-through;
+  color: var(--fg-faint);
+}

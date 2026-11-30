@@ -1,0 +1,118 @@
+/**
+ * The asset inventory, as returned by `/vaults/{id}/assets`
+ * (`docs/guides/assets.md`).
+ */
+
+export type AssetType =
+  | 'domain' | 'subdomain' | 'ip' | 'service' | 'endpoint' | 'parameter' | 'api' | 'technology'
+  | 'certificate' | 'websocket' | 'email' | 'repository' | 'cloud_resource'
+
+export type AssetReview = 'discovered' | 'accepted' | 'ignored'
+
+export type AssetScope = 'in' | 'out' | 'unknown'
+
+export type AssetSort = 'last_seen' | 'first_seen' | 'value' | 'confidence' | 'observations'
+
+export interface AssetSource {
+  count:      number
+  confidence: number
+  last_seen:  string | null
+}
+
+export interface AssetSummary {
+  id:                number
+  vault_id:          number
+  type:              AssetType
+  key:               string
+  value:             string
+  host:              string | null
+  review:            AssetReview
+  scope:             AssetScope
+  active:            boolean
+  confidence:        number
+  observation_count: number
+  first_seen_at:     string
+  last_seen_at:      string
+  reviewed_at:       string | null
+  origin:            string
+  actor:             string
+  sources:           Record<string, AssetSource>
+  attributes:        Record<string, unknown>
+  custom_fields:     Record<string, string>
+  finding_count:     number
+  bookmarked:        boolean
+  tag_ids:           number[]
+  has_note:          boolean
+}
+
+export interface AssetPage {
+  items:       AssetSummary[]
+  total:       number
+  next_cursor: string | null
+}
+
+export interface AssetCounts {
+  total:          number
+  by_type:        Record<string, number>
+  by_review:      Record<string, number>
+  by_scope:       Record<string, number>
+  inactive:       number
+  pending_flows:  number
+  flow_watermark: number
+  synced_at:      string | null
+  rebuilt_at:     string | null
+}
+
+export interface AssetObservation {
+  id:          number
+  source_kind: string
+  source_ref:  string
+  source_id:   number | null
+  observed_at: string
+  confidence:  number
+  details:     Record<string, unknown>
+  exists:      boolean | null
+}
+
+export interface AssetRelation {
+  id:                number
+  relation:          string
+  direction:         string
+  peer:              { kind: string; id: number; label: string; type: string | null; missing: boolean }
+  origin:            string
+  sources:           Record<string, number>
+  confidence:        number
+  observation_count: number
+  first_seen_at:     string
+  last_seen_at:      string
+  details:           Record<string, unknown>
+}
+
+export interface AssetEvent {
+  id:         number
+  kind:       string
+  actor:      string
+  details:    Record<string, unknown>
+  created_at: string | null
+}
+
+export interface AssetDetail extends AssetSummary {
+  note:              string | null
+  observations:      AssetObservation[]
+  observations_next: string | null
+  relations:         AssetRelation[]
+  history:           AssetEvent[]
+  links?:            { findings: number; flows: number; scans: number; targets: number; notes: number }
+}
+
+export interface AssetQuery {
+  type?:         AssetType[]
+  review?:       AssetReview[]
+  scope?:        AssetScope[]
+  search?:       string
+  has_findings?: boolean
+  active?:       boolean
+  sort?:         AssetSort
+  cursor?:       string
+  limit?:        number
+}

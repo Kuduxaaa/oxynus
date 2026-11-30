@@ -9,7 +9,8 @@ researcher imports or types; it never sends traffic. Discovery is kept
 apart from permission: a discovered asset waits in the review queue, and
 its scope state is computed from the vault's scope, never assumed.
 
-The interface is in progress; this document is the backend contract.
+The **Assets** page (rail, or `G` then `D`) is the interface; see
+[Interface](#interface).
 Graph data: [Graph](#graph). Contract for agents: [MCP](#mcp).
 
 ## Model
@@ -252,9 +253,29 @@ observation details and peer labels go through the MCP redaction policy.
 as missing from another vault or after deletion, and counts in the
 asset's `links.notes`.
 
+## Interface
+
+- **Filters** in the sidebar: review (the queue opens on *discovered*),
+  scope and type, each with its count from `/assets/counts`.
+- **Header**: search over values, sort (last or first seen, value,
+  confidence, most observed) and **Sync**, which reads the research
+  recorded since the last sync and says how many assets it added.
+- **Rows**: type, value with its host, review, scope, the sources that
+  saw it, findings and when it was last seen; inactive assets are dimmed.
+  A click opens the inspector; Ctrl/Cmd+click and Shift+click select
+  rows, and Accept or Ignore applies to the whole selection.
+- **Row menu** (right click, or Shift+F10): open, accept, ignore, back to
+  discovered (on a selection, for all of it), show the host's traffic in
+  History, copy the value, delete (confirmed in the row).
+- **Inspector**: review buttons, scope, confidence, first and last seen,
+  observations and findings counts, sources with counts and confidence,
+  attributes, relations with their peers, the latest observations
+  (deleted sources marked) and history. Scope is shown, never changed
+  here; it follows the vault's scope.
+
 ## Not yet
 
-- Interface (inventory table, review queue, detail panel, graph canvas).
+- Graph canvas in the interface (the graph endpoint exists).
 - Passive providers, DNS resolution, certificate collection, monitoring
   (M3 MONITOR), GraphQL schema import, saved graph views.
 - Crawler endpoints are not persisted by the scanner, so scans add only

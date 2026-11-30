@@ -17,6 +17,10 @@ import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
 import PHistoryPresets from '@/components/proxy/history/PHistoryPresets.vue'
 import PRepeaterFields from '@/components/proxy/repeater/PRepeaterFields.vue'
 import PSessionProfileForm from '@/components/vaults/PSessionProfileForm.vue'
+import PFindingCvss from '@/components/findings/PFindingCvss.vue'
+import PAssetInspector from '@/components/assets/PAssetInspector.vue'
+import type { AssetDetail } from '@/api/assetTypes'
+import type { Finding } from '@/types'
 import PSequencerReport from '@/components/proxy/sequencer/PSequencerReport.vue'
 import type { SequencerReport } from '@/api/types'
 
@@ -77,6 +81,23 @@ describe('accessibility (axe)', () => {
 
   it('the test account form labels every field', async () => {
     expect(await violations(PSessionProfileForm)).toEqual([])
+  })
+
+  it('the CVSS row of a finding has named controls', async () => {
+    const finding = { id: 1, severity: 'LOW', cvss_score: '9.8', cvss_vector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', cvss_version: '3.1', cvss_source: 'computed' } as Finding
+
+    expect(await violations(PFindingCvss, { finding, busy: false })).toEqual([])
+  })
+
+  it('the asset inspector has named controls', async () => {
+    const asset = {
+      id: 1, vault_id: 1, type: 'subdomain', key: 'api.app.test', value: 'api.app.test', host: 'api.app.test', review: 'discovered', scope: 'in', active: true,
+      confidence: 0.9, observation_count: 3, first_seen_at: '2026-11-30T10:00:00Z', last_seen_at: '2026-11-30T12:00:00Z', reviewed_at: null, origin: 'proxy_flow', actor: 'user',
+      sources: { proxy_flow: { count: 3, confidence: 0.9, last_seen: '2026-11-30T12:00:00Z' } }, attributes: { ports: [443] }, custom_fields: {}, finding_count: 0,
+      bookmarked: false, tag_ids: [], has_note: false, note: null, observations: [], observations_next: null, relations: [], history: [],
+    } as AssetDetail
+
+    expect(await violations(PAssetInspector, { asset })).toEqual([])
   })
 
   it('a segmented control is a named radio group', async () => {
