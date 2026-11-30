@@ -76,6 +76,9 @@ class EngagementRules:
         starts_on: First day of the engagement, inclusive.
         ends_on: Last day of the engagement, inclusive.
         daily_budget: Requests per day in that zone; None for no limit.
+        paused_reason: Why active testing was turned off by Phantom (a
+            program closed, unlisted or its account refused); cleared
+            when active testing is turned on again.
     """
 
     active_testing: bool = True
@@ -84,6 +87,7 @@ class EngagementRules:
     starts_on:      Optional[date] = None
     ends_on:        Optional[date] = None
     daily_budget:   Optional[int] = None
+    paused_reason:  Optional[str] = None
 
     @property
     def zone(self) -> ZoneInfo:
@@ -113,7 +117,9 @@ class EngagementRules:
         """
 
         if not self.active_testing:
-            return Refusal('active_testing_off', 'Active testing is turned off for this vault')
+            reason = f': {self.paused_reason}' if self.paused_reason else ''
+
+            return Refusal('active_testing_off', f'Active testing is turned off for this vault{reason}')
 
         local = self.local(moment)
 
@@ -139,6 +145,7 @@ class EngagementRules:
             'starts_on':      self.starts_on.isoformat() if self.starts_on else None,
             'ends_on':        self.ends_on.isoformat() if self.ends_on else None,
             'daily_budget':   self.daily_budget,
+            **({'paused_reason': self.paused_reason} if self.paused_reason else {}),
         }
 
 
@@ -227,8 +234,12 @@ def rules_from(data: Optional[Mapping[str, Any]]) -> EngagementRules:
     if starts_on and ends_on and ends_on < starts_on:
         raise InvalidValueError('The engagement cannot end before it starts', details={'field': 'ends_on'})
 
+    active = bool(data.get('active_testing', True))
+    reason = data.get('paused_reason')
+
     return EngagementRules(
-        active_testing = bool(data.get('active_testing', True)),
+        active_testing = active,
+        paused_reason  = str(reason)[:300] if reason and not active else None,
         windows        = tuple(parse_window(item, index) for index, item in enumerate(windows)),
         timezone       = zone,
         starts_on      = starts_on,

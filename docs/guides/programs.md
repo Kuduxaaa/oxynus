@@ -153,6 +153,19 @@ one of two ways:
 Entries that came from elsewhere (yours, or other imports) are never
 touched.
 
+## When authorization is withdrawn
+
+Phantom stops testing a vault when the platform no longer confirms you
+may test it: its program closes to submissions, stops being listed for
+your account, or the account itself is refused. Active testing is then
+turned off in the vault's engagement rules, with the reason, so every
+new scan, attack, Repeater send and replay is refused and says why;
+scans and attacks already running in that vault are stopped; and a
+notification links to the program. It happens once per change, and
+only you turn active testing back on, in the vault's engagement rules,
+after checking the program. A widened scope never applies on its own
+either: it waits for **Adopt**.
+
 ## Your reports
 
 **Sync my reports** in an account's menu reads your own reports from the
@@ -200,5 +213,4 @@ are refused, and there are no MCP tools for this.
 
 - Bugcrowd and other platforms.
 - Excluded weakness categories.
-- Pausing scans when authorisation is withdrawn.
 - A documented smoke test against a real account.

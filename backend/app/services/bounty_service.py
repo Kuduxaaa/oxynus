@@ -44,6 +44,7 @@ from app.schemas.vault import VaultCreate
 from app.services.notifications import notify
 from app.services.base import BaseService
 from app.services.bounty_access import user_only
+from app.services.bounty_authorization import suspend_testing
 from app.services.bounty_research import record_policy, record_scope
 from app.services.scope_service import MAX_ENTRIES, ScopeService
 from app.services.vault_service import VaultService
@@ -171,6 +172,7 @@ class BountyService(BaseService):
             if error.code in ('auth_failed', 'forbidden'):
                 account.status, account.status_message, account.checked_at = error.code, str(error)[:300], now()
                 await self.commit()
+                await self.withdraw_account(account)
 
             raise InvalidValueError(str(error), details={'code': error.code, 'provider': account.provider}) from error
         finally:
@@ -270,6 +272,17 @@ class BountyService(BaseService):
         await self.commit()
         await self.announce(EVENT, {'action': 'account_deleted', 'account_id': account_id})
 
+    async def withdraw_account(self, account: BountyAccount) -> None:
+        """
+        The platform refused the account: its programs can no longer be
+        confirmed, so testing stops in their vaults.
+        """
+
+        rows = (await self.session.execute(select(BountyProgram).where(BountyProgram.account_id == account.id, BountyProgram.vault_id.is_not(None)))).scalars().all()
+        reason = f'The {account.provider} account {account.label} was refused, so the program can no longer be confirmed.'
+
+        await suspend_testing(self, [(row, reason) for row in rows])
+
     async def sync(self, account_id: int) -> SyncResult:
         """
         Read the programs the account can see (read-only).
@@ -282,6 +295,7 @@ class BountyService(BaseService):
         existing = {row.handle: row for row in (await self.session.execute(select(BountyProgram).where(BountyProgram.account_id == account.id))).scalars().all()}
         added = updated = 0
         seen = set()
+        withdrawn: List[Tuple[BountyProgram, str]] = []
 
         for program in programs:
             seen.add(program.handle)
@@ -301,6 +315,9 @@ class BountyService(BaseService):
                 self.session.add(BountyProgram(account_id=account.id, provider=account.provider, handle=program.handle, **values))
                 added += 1
             else:
+                if row.submissions != 'closed' and program.submissions == 'closed':
+                    withdrawn.append((row, f'{account.provider} lists {row.name} as closed to submissions.'))
+
                 for key, value in values.items():
                     setattr(row, key, value)
 
@@ -312,11 +329,13 @@ class BountyService(BaseService):
             if handle not in seen and row.listed:
                 row.listed = False
                 unlisted += 1
+                withdrawn.append((row, f'{row.name} is no longer listed for the {account.provider} account {account.label}.'))
 
         account.synced_at = now()
         account.status, account.status_message = 'connected', None
         await self.commit()
         await self.announce(EVENT, {'action': 'synced', 'account_id': account.id})
+        await suspend_testing(self, withdrawn)
 
         return SyncResult(account=await self.read(account), added=added, updated=updated, unlisted=unlisted)
 
@@ -523,6 +542,8 @@ class BountyService(BaseService):
 
         details, items = await self.call(account, fetch)
 
+        closing = program.submissions != 'closed' and details.submissions == 'closed'
+
         program.policy = details.policy
         program.submissions, program.visibility = details.submissions, details.visibility
         program.scope_fetched_at = now()
@@ -538,6 +559,9 @@ class BountyService(BaseService):
             record_scope(program, records, changed=False)
             await self.commit()
 
+            if closing:
+                await suspend_testing(self, [(program, f'{program.provider} lists {program.name} as closed to submissions.')])
+
             return SnapshotRead.model_validate(previous)
 
         record_scope(program, records, changed=previous is not None)
@@ -552,6 +576,9 @@ class BountyService(BaseService):
 
         await self.commit()
         await self.announce(EVENT, {'action': 'scope_refreshed', 'program_id': program.id, 'widened': snapshot.widened})
+
+        if closing:
+            await suspend_testing(self, [(program, f'{program.provider} lists {program.name} as closed to submissions.')])
 
         if diff:
             await self.notice_scope(program, snapshot, diff)

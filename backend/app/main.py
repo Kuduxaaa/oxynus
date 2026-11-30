@@ -39,6 +39,7 @@ from app.services.scan_retention import follow_scan_retention
 from app.services.vault_data_policy import follow_vault_policies
 from app.services.assets.schedule import follow_asset_sync
 from app.services.session_refresh import follow_session_refresh
+from app.runtime.suspensions import follow_suspensions
 from app.services.scope_service import apply_scope_dates, follow_scope_dates
 from app.utils.logger import logger
 
@@ -90,6 +91,7 @@ def create_app(
         vault_policies = asyncio.get_running_loop().create_task(follow_vault_policies(container.session_factory, container.bus))
         scan_retention = asyncio.get_running_loop().create_task(follow_scan_retention(container.session_factory, container.bus))
         scan_schedules = asyncio.get_running_loop().create_task(follow_scan_schedules(container.session_factory, container.bus, container.runner, container.registry))
+        suspensions = asyncio.get_running_loop().create_task(follow_suspensions(container))
         session_refresh = asyncio.get_running_loop().create_task(follow_session_refresh(container.session_factory, container.bus, container.settings))
         bounty_refresh = asyncio.get_running_loop().create_task(follow_bounty_refresh(container.session_factory, container.bus, container.settings, lambda: getattr(container, 'bounty_transport', None)))
 
@@ -106,7 +108,8 @@ def create_app(
             scan_retention.cancel()
             vault_policies.cancel()
             session_refresh.cancel()
-            await asyncio.gather(revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, vault_policies, session_refresh, return_exceptions=True)
+            suspensions.cancel()
+            await asyncio.gather(revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, vault_policies, session_refresh, suspensions, return_exceptions=True)
 
             try:
                 await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)

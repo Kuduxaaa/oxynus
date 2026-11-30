@@ -362,6 +362,7 @@ export interface EngagementRules {
  * active work would be refused right now.
  */
 export interface Engagement extends EngagementRules {
+  paused_reason?: string | null
   policy_version: number
   today:          { day: string; used: number; remaining: number | null }
   refused_now:    { code: string; message: string } | null

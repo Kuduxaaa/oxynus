@@ -70,6 +70,7 @@ class EngagementRead(ReadSchema):
     starts_on:      Optional[date] = None
     ends_on:        Optional[date] = None
     daily_budget:   Optional[int] = None
+    paused_reason:  Optional[str] = None
     policy_version: int
     today:          EngagementToday
     refused_now:    Optional[EngagementRefusalRead] = None
