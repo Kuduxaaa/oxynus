@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseSearch, rowMatchesSearch } from '@/utils/historySearch'
 
-const row = { host: 'app.test', path: '/api/login', mime: 'application/json', ts: Date.parse('2026-11-30T12:00:00Z') }
+const row = { host: 'app.test', path: '/api/login', mime: 'application/json', ts: Date.parse('2026-11-30T12:00:00Z'), source: 'proxy' as const }
 
 describe('history search language', () => {
   it('parses words, operators and quotes like the backend', () => {
@@ -9,8 +9,9 @@ describe('history search language', () => {
 
     expect(terms).toEqual({
       text: 'login color:red', mime: 'json', body: 'session expired',
-      since: Date.parse('2026-11-30T00:00:00Z'), until: Date.parse('2026-11-30T18:00:00Z'),
+      since: Date.parse('2026-11-30T00:00:00Z'), until: Date.parse('2026-11-30T18:00:00Z'), source: null,
     })
+    expect(parseSearch('source:repeater').source).toBe('replay')
     expect(parseSearch('until:2026-11-30').until).toBe(Date.parse('2026-12-01T00:00:00Z'))
     expect(parseSearch('since:yesterday').text).toBe('since:yesterday')
   })
@@ -20,6 +21,8 @@ describe('history search language', () => {
     expect(rowMatchesSearch(row, 'type:html')).toBe(false)
     expect(rowMatchesSearch(row, 'until:2026-11-29')).toBe(false)
     expect(rowMatchesSearch(row, 'body:token')).toBe(false)
+    expect(rowMatchesSearch(row, 'source:browser')).toBe(true)
+    expect(rowMatchesSearch(row, 'source:repeater')).toBe(false)
     expect(rowMatchesSearch(row, '')).toBe(true)
   })
 })

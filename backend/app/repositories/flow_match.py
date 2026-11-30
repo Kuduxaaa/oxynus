@@ -16,6 +16,7 @@ from sqlalchemy import ColumnElement, and_, exists, func, or_, select
 from app.core.proxy.search_terms import SearchTerms, parse_search
 from app.repositories.bytes_match import contains_bytes
 from app.models import Annotation, AnnotationKind, ProxyFlow, annotation_tags
+from app.models.proxy_flow import FlowSource
 
 
 @dataclass
@@ -119,6 +120,9 @@ def search_conditions(terms: SearchTerms) -> List[ColumnElement]:
         needle = terms.body.encode('utf-8')
 
         conditions.append(or_(contains_bytes(ProxyFlow.request_body, needle), contains_bytes(ProxyFlow.response_body, needle)))
+
+    if terms.source:
+        conditions.append(ProxyFlow.source == FlowSource(terms.source))
 
     if terms.since:
         conditions.append(ProxyFlow.created_at >= naive_utc(terms.since))

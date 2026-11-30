@@ -11,7 +11,10 @@ A search is words and operators:
   bytes, as captured: a compressed body only matches once decoded, which
   stored bodies are not);
 - `since:` and `until:` bound the capture time, as a date (whole day,
-  UTC) or a date and time.
+  UTC) or a date and time;
+- `source:` keeps traffic of one origin: `browser` (captured by the
+  proxy), `repeater` or `replay` (sent from the workstation), `intruder`
+  (attack results saved to history) or `import` (HAR).
 
 Quotes keep spaces inside a value. An operator the language does not
 know stays a free word, so nothing a user types is silently dropped.
@@ -28,6 +31,8 @@ TOKEN = re.compile(r'(\w+):"([^"]*)"|(\w+):(\S+)|"([^"]*)"|(\S+)')
 
 MAX_VALUE = 200
 
+SOURCES = {'browser': 'proxy', 'proxy': 'proxy', 'repeater': 'replay', 'replay': 'replay', 'intruder': 'intruder', 'import': 'import', 'har': 'import'}
+
 
 @dataclass(frozen=True)
 class SearchTerms:
@@ -35,15 +40,16 @@ class SearchTerms:
     A parsed search.
     """
 
-    text:  Optional[str] = None
-    mime:  Optional[str] = None
-    body:  Optional[str] = None
-    since: Optional[datetime] = None
-    until: Optional[datetime] = None
+    text:   Optional[str] = None
+    mime:   Optional[str] = None
+    body:   Optional[str] = None
+    since:  Optional[datetime] = None
+    until:  Optional[datetime] = None
+    source: Optional[str] = None
 
     @property
     def empty(self) -> bool:
-        return not any((self.text, self.mime, self.body, self.since, self.until))
+        return not any((self.text, self.mime, self.body, self.since, self.until, self.source))
 
 
 def moment(value: str, end: bool) -> Optional[datetime]:
@@ -77,7 +83,7 @@ def parse_search(search: Optional[str]) -> SearchTerms:
         return SearchTerms()
 
     words: List[str] = []
-    values = {'mime': None, 'body': None, 'since': None, 'until': None}
+    values = {'mime': None, 'body': None, 'since': None, 'until': None, 'source': None}
 
     for match in TOKEN.finditer(search):
         key = (match.group(1) or match.group(3) or '').lower()
@@ -90,6 +96,9 @@ def parse_search(search: Optional[str]) -> SearchTerms:
         elif key == 'body' and value:
             values['body'] = value
 
+        elif key == 'source' and value.lower() in SOURCES:
+            values['source'] = SOURCES[value.lower()]
+
         elif key in ('since', 'until') and moment(value, key == 'until'):
             values[key] = moment(value, key == 'until')
 
@@ -98,4 +107,4 @@ def parse_search(search: Optional[str]) -> SearchTerms:
 
     text = ' '.join(words).strip() or None
 
-    return SearchTerms(text=text, mime=values['mime'], body=values['body'], since=values['since'], until=values['until'])
+    return SearchTerms(text=text, mime=values['mime'], body=values['body'], since=values['since'], until=values['until'], source=values['source'])

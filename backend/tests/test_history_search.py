@@ -59,3 +59,21 @@ def test_saved_views_use_the_same_language(client: TestClient, vault: dict) -> N
     listed = client.get(f'/api/v1/vaults/{vault["id"]}/flows', params={'view_id': view.json()['id']}).json()
 
     assert [flow['id'] for flow in listed] == [ids[0]]
+
+
+def test_source_keeps_one_origin(client: TestClient, vault: dict) -> None:
+    from app.models.proxy_flow import FlowSource
+
+    ids = seed_flows(client, vault['id'], [
+        {'path': '/browsed', 'source': FlowSource.PROXY},
+        {'path': '/sent', 'source': FlowSource.REPLAY},
+        {'path': '/imported', 'source': FlowSource.IMPORT},
+    ])
+
+    def found(search: str) -> list:
+        return sorted(flow['id'] for flow in client.get(f'/api/v1/vaults/{vault["id"]}/flows', params={'search': search}).json())
+
+    assert found('source:browser') == [ids[0]]
+    assert found('source:repeater') == [ids[1]] == found('source:replay')
+    assert found('source:har') == [ids[2]]
+    assert parse_search('source:carrier').text == 'source:carrier'

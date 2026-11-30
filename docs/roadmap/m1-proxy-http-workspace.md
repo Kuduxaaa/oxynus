@@ -27,7 +27,7 @@
 
 ### EDITOR — Universal HTTP message viewer [P1]
 
-- [ ] Reuse one message viewer across History, Intercept, Repeater, Findings, Reports and other modules. — *Progress:* `PMessageView` used by History, Intercept, Repeater and finding evidence (`006ee60`, `952c330`); Reports do not exist yet.
+- [x] Reuse one message viewer across History, Intercept, Repeater, Findings, Reports and other modules. — `PMessageView` serves History, Intercept, Repeater, Intruder results and finding evidence (`006ee60`, `952c330`); Report Studio's evidence requests and agent references open in that same viewer in History rather than a copy of it (`docs/guides/reports.md`).
 - [x] Clear separation between Request and Response with adjustable split, side-by-side or stacked layout. — segmented switch or split cards with a draggable divider (`952c330`).
 - [x] Raw, Pretty, Headers, Cookies, Params, Hex and safe Preview modes where applicable. — Headers and Params (query, form, top-level JSON) tables, Parts for multipart, masked; Cookies stays in the request panel switch (`ab24f36`, `viewerFields.spec.ts`).
 - [x] Syntax highlighting, line numbers, folding, search, word wrap and copy/export controls. — line numbers (preference), fold JSON and markup with fold all/unfold all, Ctrl+F find over the shown text with case and bounded regex (`ab24f36`, `viewerCode.spec.ts`).
