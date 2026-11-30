@@ -46,3 +46,18 @@ export type ComparedAction = 'open'
 export function comparedMenu(hasFinding: boolean): MenuItem<ComparedAction>[] {
   return grouped<ComparedAction>([{ id: 'open', label: t('menus.common.open'), icon: 'bug', shortcut: '↵', disabled: !hasFinding }])
 }
+
+export type ScheduleAction = 'run' | 'pause' | 'resume' | 'delete'
+
+/**
+ * The menu of one scheduled scan.
+ */
+export function scheduleMenu(enabled: boolean): MenuItem<ScheduleAction>[] {
+  return grouped<ScheduleAction>(
+    [
+      { id: 'run', label: t('menus.schedule.run'), icon: 'play' },
+      enabled ? { id: 'pause', label: t('menus.schedule.pause'), icon: 'pause' } : { id: 'resume', label: t('menus.schedule.resume'), icon: 'play' },
+    ],
+    [{ id: 'delete', label: t('menus.schedule.delete'), icon: 'trash', danger: true }],
+  )
+}

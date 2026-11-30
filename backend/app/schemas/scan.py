@@ -161,3 +161,46 @@ class ScanComparison(BaseModel):
     new:        List[ComparedIssue] = Field(default_factory=list)
     persisting: List[ComparedIssue] = Field(default_factory=list)
     gone:       List[ComparedIssue] = Field(default_factory=list)
+
+
+class ScheduleCreate(Schema):
+    """
+    Repeat a scan every `every_hours` (1 to 720). The first run is due
+    after `first_in_minutes`, or one interval from now.
+    """
+
+    target_id:        int
+    name:             Optional[Annotated[str, StringConstraints(min_length=1, max_length=120, strip_whitespace=True)]] = None
+    url:              Optional[Annotated[str, StringConstraints(max_length=2048)]] = None
+    config:           ScanConfig = Field(default_factory=ScanConfig)
+    every_hours:      int = Field(ge=1, le=720)
+    first_in_minutes: Optional[int] = Field(default=None, ge=0, le=43_200)
+
+
+class ScheduleUpdate(Schema):
+    name:        Optional[Annotated[str, StringConstraints(min_length=1, max_length=120, strip_whitespace=True)]] = None
+    every_hours: Optional[int] = Field(default=None, ge=1, le=720)
+    enabled:     Optional[bool] = None
+
+
+class ScheduleRead(ReadSchema):
+    """
+    A schedule with its next run and the last run's scan and outcome
+    (`started`, `refused` with the reason, or `skipped` while the
+    previous scan still runs).
+    """
+
+    id:           int
+    vault_id:     int
+    target_id:    int
+    name:         str
+    url:          Optional[str] = None
+    config:       Dict[str, Any] = Field(default_factory=dict)
+    every_hours:  int
+    enabled:      bool
+    next_run_at:  Optional[UTCDateTime] = None
+    last_run_at:  Optional[UTCDateTime] = None
+    last_scan_id: Optional[int] = None
+    last_outcome: Optional[str] = None
+    last_message: Optional[str] = None
+    created_at:   Optional[UTCDateTime] = None

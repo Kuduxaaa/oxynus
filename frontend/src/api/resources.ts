@@ -50,7 +50,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -195,6 +195,13 @@ export const scansApi = {
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scans/${id}`),
   compare: (vaultId: number, id: number) => http.get<ScanComparison>(`/vaults/${vaultId}/scans/${id}/compare`),
   rerun: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/rerun`),
+  schedules: (vaultId: number) => http.get<ScanSchedule[]>(`/vaults/${vaultId}/scan-schedules`),
+  createSchedule: (vaultId: number, input: { target_id: number; url?: string | null; config: unknown; every_hours: number; name?: string }) =>
+    http.post<ScanSchedule>(`/vaults/${vaultId}/scan-schedules`, input),
+  updateSchedule: (vaultId: number, id: number, input: { enabled?: boolean; every_hours?: number; name?: string }) =>
+    http.patch<ScanSchedule>(`/vaults/${vaultId}/scan-schedules/${id}`, input),
+  runSchedule: (vaultId: number, id: number) => http.post<ScanSchedule>(`/vaults/${vaultId}/scan-schedules/${id}/run`),
+  deleteSchedule: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scan-schedules/${id}`),
 }
 
 export const signaturesApi = {

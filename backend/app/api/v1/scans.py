@@ -9,9 +9,11 @@ import json
 from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import Scans
+from app.api.v1.connections.guard import UserOnly
 from app.models import ScanStatus
-from app.schemas.scan import EngineInfo, ScanComparison, ScanCreate, ScanDetail, ScanRead
+from app.schemas.scan import EngineInfo, ScanComparison, ScanCreate, ScanDetail, ScanRead, ScheduleCreate, ScheduleRead, ScheduleUpdate
 from app.services.scan_compare import ScanCompareService
+from app.services.scan_schedules import ScanScheduleService
 
 
 router = APIRouter(tags=['scans'])
@@ -47,6 +49,53 @@ async def create_scan(vault_id: int, payload: ScanCreate, scans: Scans) -> ScanR
     """
 
     return await scans.create(vault_id, payload)
+
+
+@router.get('/vaults/{vault_id}/scan-schedules', response_model=List[ScheduleRead], dependencies=UserOnly)
+async def list_schedules(vault_id: int, scans: Scans) -> List[ScheduleRead]:
+    """
+    The vault's scan schedules.
+    """
+
+    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).list_schedules(vault_id)
+
+
+@router.post('/vaults/{vault_id}/scan-schedules', response_model=ScheduleRead, status_code=status.HTTP_201_CREATED, dependencies=UserOnly)
+async def create_schedule(vault_id: int, payload: ScheduleCreate, scans: Scans) -> ScheduleRead:
+    """
+    Repeat a scan on an interval; each run is checked when it is due.
+    """
+
+    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).create_schedule(vault_id, payload)
+
+
+@router.patch('/vaults/{vault_id}/scan-schedules/{schedule_id}', response_model=ScheduleRead, dependencies=UserOnly)
+async def update_schedule(vault_id: int, schedule_id: int, payload: ScheduleUpdate, scans: Scans) -> ScheduleRead:
+    """
+    Rename a schedule, change its interval, or pause and resume it.
+    """
+
+    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).update_schedule(vault_id, schedule_id, payload)
+
+
+@router.post('/vaults/{vault_id}/scan-schedules/{schedule_id}/run', response_model=ScheduleRead, dependencies=UserOnly)
+async def run_schedule(vault_id: int, schedule_id: int, scans: Scans) -> ScheduleRead:
+    """
+    Run a schedule now, through the same checks as a new scan.
+    """
+
+    return await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).run_now(vault_id, schedule_id)
+
+
+@router.delete('/vaults/{vault_id}/scan-schedules/{schedule_id}', status_code=status.HTTP_204_NO_CONTENT, dependencies=UserOnly)
+async def delete_schedule(vault_id: int, schedule_id: int, scans: Scans) -> Response:
+    """
+    Delete a schedule; its scans stay.
+    """
+
+    await ScanScheduleService(scans.session, scans.bus, scans.runner, scans.registry).delete_schedule(vault_id, schedule_id)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get('/vaults/{vault_id}/scans/{scan_id}', response_model=ScanDetail)

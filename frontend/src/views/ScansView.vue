@@ -6,7 +6,7 @@
  * menu (`PScanRowMenu`).
  */
 
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
@@ -16,6 +16,7 @@ import PNavRow from '@/components/molecules/PNavRow.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PScanHero from '@/components/scans/PScanHero.vue'
+import PScanSchedules from '@/components/scans/PScanSchedules.vue'
 import PScanLog from '@/components/scans/PScanLog.vue'
 import PScanProgress from '@/components/scans/PScanProgress.vue'
 import PScanRowMenu from '@/components/scans/PScanRowMenu.vue'
@@ -78,6 +79,8 @@ onMounted(() => {
     select(scans.activeId)
   }
 })
+
+const scheduleVersion = ref<number>(0)
 </script>
 
 <template>
@@ -96,12 +99,14 @@ onMounted(() => {
         </template>
       </PNavRow>
     </PScanRowMenu>
+
+    <PScanSchedules :version="scheduleVersion" />
   </PSecondaryNav>
 
   <PMainPanel>
     <Transition name="p-scan-swap" mode="out-in">
       <div v-if="state.scan.value" :key="state.scan.value.id" class="p-scan">
-        <PScanHero :scan="state.scan.value" :state="state" />
+        <PScanHero :scan="state.scan.value" :state="state" @scheduled="scheduleVersion += 1" />
 
         <div class="p-scan__card">
           <PScanProgress :scan="state.scan.value" :state="state" />

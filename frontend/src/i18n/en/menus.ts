@@ -164,6 +164,13 @@ const menus = {
     pdf:        'PDF (print dialog)',
   },
 
+  schedule: {
+    run:    'Run now',
+    pause:  'Pause',
+    resume: 'Resume',
+    delete: 'Delete schedule',
+  },
+
   scan: {
     cancel: 'Cancel scan',
     rerun:  'Re-run with the same settings',

@@ -2603,6 +2603,38 @@ export type ScanStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancel
 
 export type ScanType = 'subdomain_enumeration' | 'javascript_analysis' | 'service_detection' | 'dns_resolution' | 'port_scan' | 'web_crawl' | 'technology_detection' | 'ssl_analysis' | 'vulnerability_scan' | 'custom_signature' | 'full_recon'
 
+export interface ScheduleCreate {
+  target_id: number
+  name?: string | null
+  url?: string | null
+  config?: ScanConfig
+  every_hours: number
+  first_in_minutes?: number | null
+}
+
+export interface ScheduleRead {
+  id: number
+  vault_id: number
+  target_id: number
+  name: string
+  url?: string | null
+  config?: Record<string, unknown>
+  every_hours: number
+  enabled: boolean
+  next_run_at?: string | null
+  last_run_at?: string | null
+  last_scan_id?: number | null
+  last_outcome?: string | null
+  last_message?: string | null
+  created_at?: string | null
+}
+
+export interface ScheduleUpdate {
+  name?: string | null
+  every_hours?: number | null
+  enabled?: boolean | null
+}
+
 export interface ScopeEntryInput {
   value: string
   kind?: 'host' | 'wildcard' | 'ip' | 'cidr' | 'url' | 'app' | 'other' | null

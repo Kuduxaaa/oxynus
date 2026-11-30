@@ -39,6 +39,7 @@ from app.models.report_revision import ReportSectionRevision
 from app.models.finding_request import FindingRequest
 from app.models.bounty import BountyAccount, BountyProgram, BountyScopeSnapshot, ExternalReport
 from app.models.signature_revision import SignatureRevision
+from app.models.scan_schedule import ScanSchedule
 
 __all__ = [
     'BaseModel',
@@ -140,4 +141,5 @@ __all__ = [
     'BountyScopeSnapshot',
     'ExternalReport',
     'SignatureRevision',
+    'ScanSchedule',
 ]

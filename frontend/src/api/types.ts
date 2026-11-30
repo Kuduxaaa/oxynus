@@ -506,3 +506,20 @@ export interface ScanComparison {
   persisting: ComparedIssue[]
   gone:       ComparedIssue[]
 }
+
+export interface ScanSchedule {
+  id:           number
+  vault_id:     number
+  target_id:    number
+  name:         string
+  url:          string | null
+  config:       Record<string, unknown>
+  every_hours:  number
+  enabled:      boolean
+  next_run_at:  string | null
+  last_run_at:  string | null
+  last_scan_id: number | null
+  last_outcome: 'started' | 'refused' | 'skipped' | null
+  last_message: string | null
+  created_at:   string | null
+}

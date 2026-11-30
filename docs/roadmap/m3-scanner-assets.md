@@ -6,7 +6,7 @@
 - [x] Inventory supported template fields, matcher types, extractors, execution semantics and limits. — `docs/reference/signatures/` (requests, matchers, extractors, variables, attacks, examples, how a scan runs signatures) with a Supported fields table matching the lists the compiler enforces (`app/core/signatures/fields.py`).
 - [x] Document exactly which signature syntax the engine supports; reject unsupported fields clearly. — Every key outside the supported lists is refused when a signature is saved, with where it is and, for keys known from other engines, why; request-level `redirects` and `max-redirects` are honoured instead of ignored; every built-in signature passes, and one that used an ignored `metadata` block now uses `info` (`test_signature_fields.py`).
 - [x] Provide template schema validation, versioning, author metadata, tags and provenance. — The compiler validates every template and refuses unsupported keys; signatures carry version, author, tags, references, source (built-in path or custom) and, now, a history of replaced templates with version, SHA-256, origin and actor, restorable into custom signatures (migration `c4f7a2b5d9e3`, `test_signature_revisions.py`, `test_signature_fields.py`).
-- [ ] Implement real scan configuration, scheduling options, resource budgets, progress, cancellation and result persistence.
+- [x] Implement real scan configuration, scheduling options, resource budgets, progress, cancellation and result persistence. — Engines, crawl depth and pages, concurrency, timeouts, redirects, headers and history recording per scan; schedules repeating a scan on an interval; budgets as page, request (5,000 history entries) and timeout bounds; live progress, cancellation, and persisted summaries, observations and logs (`test_scan_schedules.py`, `test_scan_compare.py`, `test_scan_history.py`).
 - [ ] Add signed or trusted template repository support with pinned versions and change review; never execute arbitrary imported code by default.
 - [x] Create deterministic test fixtures and lab benchmarks for detection coverage, false positives, false negatives, resource use and regression behavior. — A deterministic lab in hardened and vulnerable modes: zero false positives across all built-in signatures, the known weaknesses found (XSS three ways, error-based SQL injection, SSRF), a request budget, run on every CI build; it found and led to fixing four false-positive signatures (`tests/scan_lab.py`, `test_scan_benchmark.py`).
 - [ ] Add controlled authenticated and browser-aware crawling tests; verify SPA discovery and API metadata ingestion in owned labs.
@@ -36,10 +36,10 @@
 
 ### MONITOR — Continuous authorized monitoring [P2]
 
-- [ ] Schedule passive inventory refreshes and separately authorized periodic assessments.
+- [ ] Schedule passive inventory refreshes and separately authorized periodic assessments. — *Progress:* periodic assessments are scan schedules checked at each run (`test_scan_schedules.py`) and watched bug bounty programs refresh their scope on a schedule; scheduled asset inventory sync is open.
 - [ ] Notify about meaningful changes, newly observed assets, scope changes and confirmed regressions.
 - [ ] Deduplicate recurring observations; support notification throttling and maintenance windows.
-- [ ] Revalidate authorization and program policy before each scheduled execution.
+- [x] Revalidate authorization and program policy before each scheduled execution. — Every scheduled scan run is created through the same path as a new scan, so scope, engagement rules and the emergency stop are checked when it runs; refusals are recorded and retried at the next interval; watched program refreshes skip refused accounts and widening scope changes wait for adoption (`test_scan_schedules.py`, `test_bounty_schedule.py`).
 - [ ] Provide job history, change summaries and user-configurable retention.
 
 **Exit gate:** Publish a repeatable benchmark in controlled test environments. Report results honestly rather than claiming quality based on checklist completion.

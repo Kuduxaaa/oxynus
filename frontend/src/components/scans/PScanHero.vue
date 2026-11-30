@@ -11,6 +11,9 @@ import { useRouter } from 'vue-router'
 import { API_BASE } from '@/api/http'
 import PScanCompare from './PScanCompare.vue'
 import { useVaultsStore } from '@/stores/vaults'
+import { useUiStore } from '@/stores/ui'
+import { scansApi } from '@/api/resources'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PScanStatusPill from '@/components/molecules/PScanStatusPill.vue'
@@ -22,11 +25,38 @@ interface Props {
   state: ScanViewState
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+const emit = defineEmits<{ scheduled: [] }>()
 
 const router = useRouter()
 const vaults = useVaultsStore()
+const ui = useUiStore()
 const comparing = ref<boolean>(false)
+const repeating = ref<boolean>(false)
+
+const INTERVALS = [6, 12, 24, 72, 168]
+
+/**
+ * Repeat this scan every `hours`; each run is checked when it is due.
+ */
+async function repeat(hours: number): Promise<void> {
+  const vaultId = vaults.activeId
+
+  repeating.value = false
+
+  if (vaultId === null) return
+
+  try {
+    const { url: _url, ...config } = props.scan.config
+
+    await scansApi.createSchedule(vaultId, { target_id: props.scan.target_id, url: props.scan.url, config, every_hours: hours })
+    ui.notify(`Repeating every ${hours} h; each run is checked like a new scan`)
+    emit('scheduled')
+  } catch (failure) {
+    ui.fail(failure)
+  }
+}
 
 function diagnosticsUrl(scanId: number): string {
   const path = `${API_BASE}/vaults/${vaults.activeId}/scans/${scanId}/diagnostics`
@@ -65,6 +95,18 @@ function diagnosticsUrl(scanId: number): string {
           Re-run
         </PButton>
         <PButton v-if="state.isFinished.value" variant="ghost" @click="comparing = true">Compare</PButton>
+        <DropdownMenu v-if="state.isFinished.value" v-model:open="repeating">
+          <DropdownMenuTrigger as-child>
+            <PButton variant="ghost">
+              <template #icon><PIcon name="clock" :size="12" /></template>
+              Repeat
+            </PButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-52">
+            <DropdownMenuLabel>Repeat this scan every</DropdownMenuLabel>
+            <DropdownMenuItem v-for="hours in INTERVALS" :key="hours" @select="repeat(hours)">{{ hours < 24 ? `${hours} hours` : hours === 24 ? 'day' : hours === 168 ? 'week' : `${hours / 24} days` }}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <a v-if="state.isFinished.value" class="p-scan-hero__link" :href="diagnosticsUrl(scan.id)" download>Diagnostics</a>
         <PButton v-if="state.isFinished.value" variant="ghost" @click="state.confirmingDelete.value = true">Delete</PButton>
         <PButton variant="ghost" @click="router.push('/findings')">

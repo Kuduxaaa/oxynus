@@ -79,6 +79,26 @@ finished:
   issues and the stored log, for a bug report or an audit
   (`GET /scans/{id}/diagnostics`).
 
+## Schedules
+
+**Repeat** on a finished scan schedules the same target, start URL and
+settings every 6, 12 or 24 hours, every 3 days or every week. Schedules
+are listed under the scan history. Every minute, Phantom starts the ones
+that are due. Each run is created exactly like a new scan, so scope, the
+engagement rules and the emergency stop are checked when the run starts.
+A run is never authorised just because the schedule was.
+
+- A refused run (for example, the target left scope) is recorded with
+  the reason and tried again at the next interval.
+- A run is skipped while the schedule's previous scan is still queued or
+  running.
+- Right click a schedule to run it now, pause or resume it, or delete it.
+  Its scans stay when it is deleted.
+- Setting up repeated testing is the user's decision: agents and
+  requests with agent headers are refused (`GET|POST
+  /vaults/{id}/scan-schedules`, `PATCH|DELETE
+  /scan-schedules/{schedule_id}`, `POST /scan-schedules/{schedule_id}/run`).
+
 ## Engines
 
 - **Crawler.** Same-origin discovery of links, parameters and forms.
