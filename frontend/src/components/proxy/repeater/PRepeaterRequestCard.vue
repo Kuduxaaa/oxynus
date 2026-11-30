@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /**
- * Request card of the Repeater: the raw HTTP editor and a footer with the
- * parse hint, the tab's note about a partially loaded body, and whether
+ * Request card of the Repeater: the raw HTTP editor, or the Fields view
+ * (method, path, query parameters and headers as rows, written back into
+ * the raw text), and a footer with the view switch, the parse hint, the tab's note about a partially loaded body, and whether
  * the draft is saved on the backend. Ctrl/⌘+Enter anywhere in the card
  * emits `send`.
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import PSegmented from '@/components/atoms/PSegmented.vue'
 import PMessageView from '@/components/proxy/message/PMessageView.vue'
+import PRepeaterFields from './PRepeaterFields.vue'
 import type { DraftState } from '@/composables/useRepeaterDraft'
 
 interface Props {
@@ -31,6 +34,13 @@ const STATE_LABEL: Record<DraftState, string> = {
   error:  'Not saved',
 }
 
+const VIEWS: { value: 'raw' | 'fields'; label: string }[] = [
+  { value: 'raw', label: 'Raw' },
+  { value: 'fields', label: 'Fields' },
+]
+
+const view = ref<'raw' | 'fields'>('raw')
+
 const model = computed<string>({
   get: () => props.raw,
   set: (value) => emit('update:raw', value),
@@ -39,10 +49,12 @@ const model = computed<string>({
 
 <template>
   <section @keydown.ctrl.enter.prevent="emit('send')" @keydown.meta.enter.prevent="emit('send')">
-    <PMessageView v-model="model" editable label="Request" />
+    <PMessageView v-if="view === 'raw'" v-model="model" editable label="Request" />
+    <PRepeaterFields v-else v-model="model" />
 
     <footer class="p-repeater__foot">
-      <span :class="{ 'is-err': error }">{{ error ?? note ?? 'Edit the request and press Ctrl ↵ to send' }}</span>
+      <PSegmented v-model="view" :options="VIEWS" label="Request view" />
+      <span class="p-repeater__hint" :class="{ 'is-err': error }">{{ error ?? note ?? 'Edit the request and press Ctrl ↵ to send' }}</span>
       <span class="p-repeater__save" :class="`is-${state}`">{{ STATE_LABEL[state] }}</span>
     </footer>
   </section>
@@ -58,6 +70,14 @@ const model = computed<string>({
   border-top: 1px solid var(--line-soft);
   font-size: 12px;
   color: var(--fg-faint);
+}
+
+.p-repeater__hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .p-repeater__foot .is-err {

@@ -177,6 +177,15 @@ Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
   Repeater" opens a tab from the flow (`flow_id`); a body the backend
   cannot copy (binary, cut by the capture limit) falls back to the text
   the interface has, with a note.
+- **Raw and Fields**: the switch under the request edits it as text
+  (Raw) or as rows (Fields): method, path, query parameters and headers,
+  written back into the raw text on each change. The body stays in the
+  Raw view and is never changed by Fields; unedited parameters keep
+  their exact text and edited ones are percent-encoded; the line ending
+  style is kept. An edit that would break the request (a line break in a
+  value, an invalid header name, a space in the path) is shown and not
+  written, so a field edit cannot inject a header or split the request.
+  Alt+Left and Alt+Right move a focused tab.
 - **Send**: Ctrl/⌘+Enter anywhere in the Repeater. While a send is in
   flight the button becomes Cancel (Esc). The response card shows the
   response, a refused send's message (out of scope, malformed), the
@@ -192,7 +201,8 @@ Proxy → Repeater (`frontend/src/components/proxy/repeater/`, state in
   timeout and the tab note.
 
 Pure helpers (labels, status, order, target resolution) are tested in
-`frontend/src/utils/__tests__/repeater.spec.ts`.
+`frontend/src/utils/__tests__/repeater.spec.ts`, the Fields
+serialization in `requestFields.spec.ts`.
 
 ## Not yet
 
