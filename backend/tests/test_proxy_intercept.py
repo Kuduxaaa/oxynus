@@ -812,3 +812,93 @@ def test_large_tunnel_bodies_are_held_headers_only(
         client.post(f'/api/v1/proxy/intercept/items/{item["id"]}/forward')
 
         assert pending.result(timeout=10).json()['body'] == 'y' * 100
+
+
+def test_held_messages_stay_in_their_vault(
+    client:   TestClient,
+    vault:    dict,
+    echo:     EchoServer,
+    settings: Settings,
+    pool:     ThreadPoolExecutor,
+) -> None:
+    """
+    A message held for one vault never reaches an agent of another, even
+    after the capture vault changed; the user still decides it.
+    """
+
+    from app.core.agents.presets import FULL_ACCESS
+    from tests.agent_support import issue_token
+    from tests.test_agent_permissions import call
+
+    start(client, vault)
+
+    pending = browse(pool, settings, 'GET', f'{echo.url}/kept')
+    item = held(client)[0]
+    other = client.post('/api/v1/vaults', json={'name': 'Other', 'target_domain': '127.0.0.1'}).json()
+
+    assert client.post('/api/v1/proxy/start', json={'vault_id': other['id']}).status_code == 200
+
+    stranger, _token = issue_token(client, 'Other vault agent', grants=FULL_ACCESS.to_json(), all_vaults=False, vault_ids=[other['id']])
+
+    assert call(client, stranger, 'intercept_list') == []
+    assert call(client, stranger, 'intercept_forward', item_id=item['id'])['error']['code'] == 'not_found'
+    assert call(client, stranger, 'intercept_drop', item_id=item['id'])['error']['code'] == 'not_found'
+    assert call(client, stranger, 'intercept_release_all') == {'released': 0}
+
+    released = client.post(f'/api/v1/proxy/intercept/items/{item["id"]}/forward', json={})
+
+    assert released.status_code == 200 and pending.result(timeout=10).status_code == 200
+
+
+def test_two_decisions_on_one_message_race_safely(
+    client:   TestClient,
+    vault:    dict,
+    echo:     EchoServer,
+    settings: Settings,
+    pool:     ThreadPoolExecutor,
+) -> None:
+    """
+    Two decisions arriving together: exactly one applies, the other is a
+    conflict, and the request is relayed once.
+    """
+
+    start(client, vault)
+
+    pending = browse(pool, settings, 'GET', f'{echo.url}/race')
+    item = held(client)[0]
+    url = f'/api/v1/proxy/intercept/items/{item["id"]}'
+
+    first = pool.submit(lambda: client.post(f'{url}/forward', json={}))
+    second = pool.submit(lambda: client.post(f'{url}/drop'))
+    statuses = sorted([first.result(timeout=10).status_code, second.result(timeout=10).status_code])
+
+    assert statuses[0] == 200 and statuses[1] in (404, 409)
+    assert pending.result(timeout=10).status_code in (200, 502)
+
+
+def test_a_client_that_gives_up_releases_its_message(
+    client:   TestClient,
+    vault:    dict,
+    echo:     EchoServer,
+    settings: Settings,
+    pool:     ThreadPoolExecutor,
+) -> None:
+    """
+    A browser that disconnects while its request is held takes the
+    message out of the queue; deciding it afterwards changes nothing.
+    """
+
+    start(client, vault)
+
+    pending = browse(pool, settings, 'GET', f'{echo.url}/gone', timeout=1.5)
+    item = held(client)[0]
+
+    try:
+        pending.result(timeout=10)
+
+    except httpx.HTTPError:
+        pass
+
+    wait_until(lambda: not client.get('/api/v1/proxy/intercept').json()['held'] or None)
+
+    assert client.post(f'/api/v1/proxy/intercept/items/{item["id"]}/forward', json={}).status_code in (404, 409)

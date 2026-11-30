@@ -106,7 +106,7 @@ class PlainHTTPMixin(PlainHoldMixin):
                 body_complete = len(body) <= limit,
             )
 
-            decision = await self._hold('request', plan, exchange, message)
+            decision = await self._hold('request', plan, exchange, message, gone=lambda: request.transport is None or request.transport.is_closing())
 
             if decision.action is Action.DROP:
                 exchange.request.feed(body)

@@ -78,7 +78,7 @@ class PlainHoldMixin(CaptureMixin):
             body_complete = complete,
         )
 
-        decision = await self._hold('response', plan, exchange, self._request_message(exchange), message)
+        decision = await self._hold('response', plan, exchange, self._request_message(exchange), message, gone=lambda: request.transport is None or request.transport.is_closing())
 
         if decision.action is Action.DROP:
             upstream.close()

@@ -11,8 +11,9 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.agents.context import current_principal
 from app.core.events import EventBus
-from app.core.exceptions import InvalidValueError
+from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.core.proxy.intercept import Action, Decision, HeldItem, Message, ReleaseReason
 from app.core.proxy.intercept_rules import RuleError, RuleSet, Sample
 from app.runtime.intercept import (
@@ -42,6 +43,19 @@ from app.services.base import BaseService
 from app.services.setting_service import SettingService
 
 
+def visible(vault_id: Optional[int]) -> bool:
+    """
+    Whether the caller may see and decide a held message of a vault: the
+    user always may; an agent only for vaults its token reaches, so a
+    message held for one vault never reaches an agent of another, even
+    after the capture vault changed.
+    """
+
+    principal = current_principal()
+
+    return principal is None or not principal.is_agent or principal.reaches(vault_id)
+
+
 class InterceptService(BaseService):
     """
     Control interception and decide on held messages.
@@ -57,10 +71,12 @@ class InterceptService(BaseService):
         Switch, options and held messages.
 
         Returns:
-            InterceptState.
+            InterceptState, with only the messages the caller may see.
         """
 
-        return self.intercept.state()
+        state = self.intercept.state()
+
+        return state.model_copy(update={'held': [item for item in state.held if visible(item.vault_id)]})
 
     async def update(self, payload: InterceptUpdate) -> InterceptState:
         """
@@ -245,7 +261,12 @@ class InterceptService(BaseService):
             NotFoundError: If nothing with that id is held.
         """
 
-        return item_detail(self.intercept.item(item_id))
+        held = self.intercept.item(item_id)
+
+        if not visible(held.context.vault_id):
+            raise NotFoundError('Held message', item_id)
+
+        return item_detail(held)
 
     async def forward(self, item_id: int, payload: Optional[InterceptEdit] = None) -> InterceptReleased:
         """
@@ -267,6 +288,10 @@ class InterceptService(BaseService):
         """
 
         item = self.intercept.pending(item_id)
+
+        if not visible(item.context.vault_id):
+            raise NotFoundError('Held message', item_id)
+
         message = self._edited(item, payload) if payload is not None else None
 
         return await self.intercept.decide(item.id, Decision(Action.FORWARD, ReleaseReason.USER, message))
@@ -286,17 +311,40 @@ class InterceptService(BaseService):
             ConflictError: If the message was already released.
         """
 
+        if not visible(self.intercept.pending(item_id).context.vault_id):
+            raise NotFoundError('Held message', item_id)
+
         return await self.intercept.decide(item_id, Decision(Action.DROP, ReleaseReason.USER))
 
     async def release(self) -> InterceptReleaseResult:
         """
         Forward every held message unchanged.
 
+        An agent releases only the messages of vaults its token reaches.
+
         Returns:
             Number of released messages.
         """
 
-        return InterceptReleaseResult(released=await self.intercept.release(ReleaseReason.RELEASE))
+        principal = current_principal()
+
+        if principal is None or not principal.is_agent or principal.all_vaults:
+            return InterceptReleaseResult(released=await self.intercept.release(ReleaseReason.RELEASE))
+
+        released = 0
+
+        for summary in self.intercept.state().held:
+            if not visible(summary.vault_id):
+                continue
+
+            try:
+                await self.intercept.decide(summary.id, Decision(Action.FORWARD, ReleaseReason.RELEASE))
+                released += 1
+
+            except (ConflictError, NotFoundError):
+                continue
+
+        return InterceptReleaseResult(released=released)
 
     def _edited(self, item: HeldItem, payload: InterceptEdit) -> Optional[Message]:
         """

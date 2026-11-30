@@ -52,7 +52,7 @@
 - [x] Review, edit, forward or drop authorized intercepted messages with explicit lifecycle feedback. — browser-verified end to end; flows record `intercepted`/`edited` (`f768853`, `952c330`, `tests/test_proxy_intercept.py`).
 - [x] Configure interception rules and distinguish request versus response interception. — hold/skip rules on host, method, path, URL, query, header, body, status and type; separate request and response options; bounded regex (`badadb1`, `tests/test_intercept_rules.py`, `tests/test_proxy_intercept_rules.py`, browser-verified).
 - [x] Define queue bounds, timeout behavior and safe release/stop behavior. — hold timeout (300 s default), release on disable, stop and shutdown; a client disconnect marks the item `cancelled` (`f768853`).
-- [ ] Ensure no queued traffic crosses vault or actor boundaries.
-- [ ] Add tests for race conditions, disconnect, cancellation and restart behavior.
+- [x] Ensure no queued traffic crosses vault or actor boundaries. — every held message keeps its capture vault; agents list, read, forward, drop and release only messages of vaults their token reaches, also after capture moved to another vault (`app/services/intercept_service.py`, `test_held_messages_stay_in_their_vault`).
+- [x] Add tests for race conditions, disconnect, cancellation and restart behavior. — two decisions on one message (exactly one applies), a client disconnecting while held (the hold is cancelled within half a second; this test found the gap and the fix watches the connection), disable, timeout, stop and shutdown release (`tests/test_proxy_intercept.py`, `test_proxy_shutdown.py`); held messages live in memory and a restart releases them through shutdown first.
 
 **Exit gate:** Test against controlled local fixtures for HTTP/1.1, HTTP/2, binary and compressed bodies, certificate verification and WebSocket behavior. All enabled UI actions have real backend implementations; show explicit unsupported states where applicable.

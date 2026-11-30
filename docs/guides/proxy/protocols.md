@@ -237,8 +237,15 @@ Decisions and releases:
   give up earlier on their own timeouts.
 - Stopping or moving the listener and shutting the application down
   forward held messages unchanged first (`reason = "stopped"`). A message
-  whose client disconnected is released with `reason = "cancelled"`.
-- Deciding on a released message returns 409; unknown ids return 404.
+  whose client disconnects while it is held (the connection is watched
+  twice a second) leaves the queue at once with `reason = "cancelled"`,
+  and nothing is relayed.
+- Deciding on a released message returns 409; unknown ids return 404; of
+  two decisions arriving together exactly one applies.
+- Every held message keeps the vault it was captured for. An agent sees
+  and decides only messages of vaults its token reaches, so moving
+  capture to another vault never hands an agent the previous vault's
+  traffic.
 - On the plain path, the upstream total timeout (300 s) still runs while a
   response is held, so a response body larger than the body limit may be
   cut if it is held for longer.

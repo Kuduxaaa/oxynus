@@ -88,7 +88,7 @@ class TunnelHoldMixin(CaptureMixin):
             body_complete = buffered.complete,
         )
 
-        decision = await self._hold('request', plan, exchange, message)
+        decision = await self._hold('request', plan, exchange, message, gone=client_writer.is_closing)
 
         if decision.action is Action.DROP:
             exchange.request.feed(buffered.data)
@@ -174,7 +174,7 @@ class TunnelHoldMixin(CaptureMixin):
             body_complete = buffered.complete,
         )
 
-        decision = await self._hold('response', plan, exchange, self._request_message(exchange), message)
+        decision = await self._hold('response', plan, exchange, self._request_message(exchange), message, gone=client_writer.is_closing)
 
         if decision.action is Action.DROP:
             exchange.response.feed(buffered.data)

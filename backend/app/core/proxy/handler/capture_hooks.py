@@ -8,7 +8,7 @@ one that was sent.
 
 import asyncio
 
-from typing import Optional
+from typing import Awaitable, Callable, Optional
 from urllib.parse import urlsplit
 
 from app.core.proxy.capture import BodyBuffer, CapturedExchange, Headers
@@ -23,6 +23,9 @@ from app.core.proxy.intercept import (
     ResponseMessage,
 )
 
+
+
+CLIENT_WATCH_SECONDS = 0.5
 
 class CaptureMixin(HandlerBase):
     """
@@ -122,12 +125,16 @@ class CaptureMixin(HandlerBase):
         exchange:  CapturedExchange,
         request:   RequestMessage,
         response:  Optional[ResponseMessage] = None,
+        gone:      Optional[Callable[[], bool]] = None,
     ) -> Decision:
         """
         Hold a message and wait for its decision.
 
         Messages the interceptor does not select (filter rules) are
         forwarded unchanged without being held or flagged as intercepted.
+        While waiting, `gone` is asked twice a second whether the client
+        disconnected; then the hold is cancelled, which releases the
+        message with reason `cancelled`, and the relay stops.
 
         Args:
             direction: Which message is held.
@@ -153,7 +160,7 @@ class CaptureMixin(HandlerBase):
         exchange.intercepted = True
 
         try:
-            decision = await self._interceptor.hold(direction, plan, request, response)
+            decision = await self._watch(self._interceptor.hold(direction, plan, request, response), gone)
 
         except asyncio.CancelledError:
             raise
@@ -166,6 +173,32 @@ class CaptureMixin(HandlerBase):
             exchange.edited = True
 
         return decision
+
+    @staticmethod
+    async def _watch(waiting: Awaitable[Decision], gone: Optional[Callable[[], bool]]) -> Decision:
+        """
+        Await a hold, cancelling it when the client goes away.
+
+        Raises:
+            asyncio.CancelledError: The client disconnected.
+        """
+
+        task = asyncio.ensure_future(waiting)
+
+        if gone is None:
+            return await task
+
+        while True:
+            done, _pending = await asyncio.wait({task}, timeout=CLIENT_WATCH_SECONDS)
+
+            if done:
+                return task.result()
+
+            if gone():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+                raise asyncio.CancelledError('the client disconnected while its message was held')
 
     @staticmethod
     def _apply_request(exchange: CapturedExchange, message: RequestMessage, headers: Headers) -> None:
