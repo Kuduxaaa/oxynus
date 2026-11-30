@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Set
 
 from app.core.files.layout import reference
-from app.core.files.storage import LocalStorage, remove_quietly
+from app.core.files.storage import LocalStorage, remove_quietly, shred
 
 
 VAULT_DIRECTORY = re.compile(r'^v(?P<vault>[1-9][0-9]{0,11})$')
@@ -71,7 +71,7 @@ def sweep(storage: LocalStorage, vault_ids: Set[int], referenced: Set[str]) -> S
 
         for path in (entry / 'objects').glob('*/*'):
             if reference(vault_id, path.name) not in referenced:
-                remove_quietly(path)
+                (shred if storage.secure(vault_id) else remove_quietly)(path)
                 report.objects += 1
 
     return report

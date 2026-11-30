@@ -632,6 +632,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: installing detection content is for the user'),),
     ),
     Capability(
+        name   = 'Vault data policy',
+        rest   = ('GET /vaults/{vault_id}/data-policy', 'PUT /vaults/{vault_id}/data-policy'),
+        gui    = ('vaultsApi.dataPolicy', 'vaultsApi.setDataPolicy'),
+        tests  = ('test_vault_data_policy.py',),
+        policy = 'Changing it is user only; annotated flows and finding evidence are never pruned; secure deletion overwrites stored contents before removal',
+        notes  = (('mcp', 'not exposed: retention and deletion are for the user'),),
+    ),
+    Capability(
         name   = 'Scan job lifecycle',
         rest   = (
             'GET /engines',

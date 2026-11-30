@@ -3625,6 +3625,11 @@ export interface VaultCreate {
   scope_rules?: ScopeRules | null
 }
 
+export interface VaultDataPolicy {
+  flow_days?: number | null
+  secure_delete?: boolean
+}
+
 export interface VaultFromProgram {
   confirm?: boolean
   name?: string | null

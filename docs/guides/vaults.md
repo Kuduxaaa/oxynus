@@ -186,6 +186,28 @@ active testing off until you turn it on.
 | PUT | `/vaults/{id}/engagement` | Replace the rules (user only) |
 | GET | `/vaults/{id}/engagement/decisions?outcome=&limit=` | Newest decisions |
 
+## Data policy
+
+Each vault can keep its own data longer or shorter than the rest, in
+the **Data policy** card of the vault page:
+
+- **Keep HTTP history for N days**: requests older than that are
+  removed from this vault, at once when you save and every six hours.
+  Annotated requests (tags, bookmarks, notes) and requests linked to
+  findings as evidence are never removed. Empty follows the global
+  retention of the proxy settings, which also never removes finding
+  evidence.
+- **Overwrite stored files before removing them**: the vault's stored
+  file contents are overwritten with random bytes and flushed before
+  they are removed, when a file is deleted, when unused contents are
+  cleaned up, and when the whole vault is deleted. On SSDs and
+  copy-on-write file systems old blocks can survive overwriting; disk
+  encryption is the reliable protection there.
+
+Who may read a vault is set where agent access is granted: each token
+lists the vaults it may use. Changing the data policy is for you only
+(`GET|PUT /vaults/{id}/data-policy` `{flow_days, secure_delete}`).
+
 ## Emergency stop
 
 **Stop all active work** in the command palette stops everything Phantom

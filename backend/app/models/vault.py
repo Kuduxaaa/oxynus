@@ -46,6 +46,7 @@ class Vault(BaseModel):
     scope_rules = Column(JSON, nullable=False, default=lambda: {'in': [], 'out': []})
     engagement = Column(JSON, nullable=True)
     policy_version = Column(Integer, nullable=False, default=1, server_default='1')
+    data_policy = Column(JSON, nullable=True)
 
     def __repr__(self) -> str:
         """

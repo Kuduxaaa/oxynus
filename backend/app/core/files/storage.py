@@ -163,6 +163,13 @@ class LocalStorage(StorageLayout):
 
         remove_quietly(received.path)
 
+    def secure(self, vault_id: int) -> bool:
+        """
+        Whether the vault's contents are overwritten before removal.
+        """
+
+        return (self.vault_dir(vault_id) / SECURE_MARKER).exists()
+
     def remove(self, refs: Iterable[str], vault_id: int) -> int:
         """
         Delete contents no row references any more.
@@ -181,7 +188,7 @@ class LocalStorage(StorageLayout):
                 continue
 
             if path.is_file():
-                remove_quietly(path)
+                (shred if self.secure(vault_id) else remove_quietly)(path)
                 removed += 1
 
         return removed
@@ -199,6 +206,11 @@ class LocalStorage(StorageLayout):
         if not target.is_dir() or target.is_symlink():
             return False
 
+        if (target / SECURE_MARKER).exists():
+            for path in target.rglob('*'):
+                if path.is_file() and not path.is_symlink():
+                    shred(path)
+
         shutil.rmtree(target, ignore_errors=True)
 
         return True
@@ -211,6 +223,41 @@ def flush(handle: BinaryIO) -> None:
 
     handle.flush()
     os.fsync(handle.fileno())
+
+
+SECURE_MARKER = '.secure-delete'
+"""
+A file in a vault's directory asking that its contents be overwritten
+before they are removed (the vault's data policy sets it).
+"""
+
+CHUNK = 1024 * 1024
+
+
+def shred(path: Path) -> None:
+    """
+    Overwrite a file with random bytes, flush it to disk, then remove it.
+    On copy-on-write file systems and SSDs the old blocks may survive;
+    disk encryption is the reliable protection there.
+    """
+
+    try:
+        size = path.stat().st_size
+
+        with open(path, 'r+b', buffering=0) as handle:
+            written = 0
+
+            while written < size:
+                chunk = os.urandom(min(CHUNK, size - written))
+                handle.write(chunk)
+                written += len(chunk)
+
+            os.fsync(handle.fileno())
+
+    except OSError:
+        pass
+
+    remove_quietly(path)
 
 
 def remove_quietly(path: Path) -> None:

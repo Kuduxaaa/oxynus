@@ -103,3 +103,15 @@ class VaultRead(ReadSchema):
     created_at:    Optional[UTCDateTime] = None
     updated_at:    Optional[UTCDateTime] = None
     stats:         Optional[VaultStats] = None
+
+
+class VaultDataPolicy(Schema):
+    """
+    A vault's own data policy: keep its HTTP history `flow_days` days
+    (annotated flows and finding evidence always stay; None follows the
+    global retention), and overwrite its stored file contents before
+    removing them (`secure_delete`).
+    """
+
+    flow_days:     Optional[int] = Field(default=None, ge=1, le=3650)
+    secure_delete: bool = False

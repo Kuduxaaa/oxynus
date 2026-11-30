@@ -35,6 +35,7 @@ from app.services.revocation_service import follow_revocations
 from app.services.bounty_schedule import follow_bounty_refresh
 from app.services.scan_schedules import follow_scan_schedules
 from app.services.scan_retention import follow_scan_retention
+from app.services.vault_data_policy import follow_vault_policies
 from app.services.assets.schedule import follow_asset_sync
 from app.services.scope_service import apply_scope_dates, follow_scope_dates
 from app.utils.logger import logger
@@ -83,6 +84,7 @@ def create_app(
         revocations = asyncio.get_running_loop().create_task(follow_revocations(container))
         scope_dates = asyncio.get_running_loop().create_task(follow_scope_dates(container.session_factory, container.bus))
         asset_sync = asyncio.get_running_loop().create_task(follow_asset_sync(container.session_factory, container.bus, container.settings))
+        vault_policies = asyncio.get_running_loop().create_task(follow_vault_policies(container.session_factory, container.bus))
         scan_retention = asyncio.get_running_loop().create_task(follow_scan_retention(container.session_factory, container.bus))
         scan_schedules = asyncio.get_running_loop().create_task(follow_scan_schedules(container.session_factory, container.bus, container.runner, container.registry))
         bounty_refresh = asyncio.get_running_loop().create_task(follow_bounty_refresh(container.session_factory, container.bus, container.settings, lambda: getattr(container, 'bounty_transport', None)))
@@ -98,7 +100,8 @@ def create_app(
             scan_schedules.cancel()
             asset_sync.cancel()
             scan_retention.cancel()
-            await asyncio.gather(revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, return_exceptions=True)
+            vault_policies.cancel()
+            await asyncio.gather(revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, vault_policies, return_exceptions=True)
 
             try:
                 await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)

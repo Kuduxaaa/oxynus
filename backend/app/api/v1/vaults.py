@@ -9,10 +9,12 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import Targets, Vaults
+from app.api.deps import ContainerDep, SessionDep, Targets, Vaults
+from app.api.v1.connections.guard import UserOnly
+from app.services.vault_data_policy import VaultDataPolicyService
 from app.models import TargetStatus
 from app.schemas.target import TargetCreate, TargetRead, TargetUpdate
-from app.schemas.vault import VaultCreate, VaultRead, VaultUpdate
+from app.schemas.vault import VaultCreate, VaultDataPolicy, VaultRead, VaultUpdate
 
 
 router = APIRouter(prefix='/vaults', tags=['vaults'])
@@ -102,3 +104,22 @@ async def delete_target(vault_id: int, target_id: int, targets: Targets) -> None
     """
 
     await targets.delete(vault_id, target_id)
+
+
+@router.get('/{vault_id}/data-policy', response_model=VaultDataPolicy)
+async def get_data_policy(vault_id: int, session: SessionDep, container: ContainerDep) -> VaultDataPolicy:
+    """
+    The vault's retention and secure deletion settings.
+    """
+
+    return await VaultDataPolicyService(session, container.bus, container.files.storage).read(vault_id)
+
+
+@router.put('/{vault_id}/data-policy', response_model=VaultDataPolicy, dependencies=UserOnly)
+async def set_data_policy(vault_id: int, payload: VaultDataPolicy, session: SessionDep, container: ContainerDep) -> VaultDataPolicy:
+    """
+    Change the vault's data policy (user only); its retention applies at
+    once.
+    """
+
+    return await VaultDataPolicyService(session, container.bus, container.files.storage).change(vault_id, payload)

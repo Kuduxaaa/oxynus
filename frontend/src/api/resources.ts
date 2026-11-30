@@ -77,6 +77,8 @@ export const vaultsApi = {
   get: (id: number) => http.get<Vault>(`/vaults/${id}`),
   create: (input: VaultInput) => http.post<Vault>('/vaults', input),
   update: (id: number, input: Partial<VaultInput>) => http.patch<Vault>(`/vaults/${id}`, input),
+  dataPolicy: (id: number) => http.get<{ flow_days: number | null; secure_delete: boolean }>(`/vaults/${id}/data-policy`),
+  setDataPolicy: (id: number, input: { flow_days: number | null; secure_delete: boolean }) => http.put<{ flow_days: number | null; secure_delete: boolean }>(`/vaults/${id}/data-policy`, input),
   remove: (id: number) => http.delete(`/vaults/${id}`),
 }
 

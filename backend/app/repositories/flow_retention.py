@@ -19,6 +19,7 @@ from typing import Dict, List, Optional, Tuple
 from sqlalchemy import ColumnElement, delete, func, or_, select
 
 from app.models import Annotation, AnnotationKind, ProxyFlow, WsSession
+from app.models.finding_request import FindingRequest
 from app.repositories.annotation import AnnotationRepository
 from app.repositories.base import BaseRepository
 
@@ -53,6 +54,17 @@ def annotated_flow() -> ColumnElement:
     )
 
 
+def evidence_flow() -> ColumnElement:
+    """
+    Condition: the flow is linked to a finding as evidence.
+
+    Returns:
+        Correlated EXISTS on finding links.
+    """
+
+    return select(FindingRequest.flow_id).where(FindingRequest.flow_id == ProxyFlow.id).correlate(ProxyFlow).exists()
+
+
 @dataclass(frozen=True)
 class PruneMatch:
     """
@@ -82,6 +94,7 @@ class PruneMatch:
 
         if not self.include_annotated:
             conditions.append(~annotated_flow())
+            conditions.append(~evidence_flow())
 
         return conditions
 
