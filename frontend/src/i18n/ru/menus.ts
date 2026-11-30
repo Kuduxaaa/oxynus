@@ -164,6 +164,7 @@ const menus: MenusMessages = {
     pin:         'Закрепить',
     unpin:       'Открепить',
     duplicate:   'Дублировать',
+    redact:      'Сохранить копию с маскированием',
     download:    'Скачать',
     copyId:      'Копировать id файла',
     copyHash:    'Копировать SHA-256',

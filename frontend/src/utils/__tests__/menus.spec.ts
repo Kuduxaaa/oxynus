@@ -82,6 +82,11 @@ describe('fileMenu', () => {
     archived_at: null, trashed_at: null, created_at: null, updated_at: null,
   }
 
+  it('offers a redacted copy of text files only', () => {
+    expect(menuIds(fileMenu({ ...file, kind: 'text' }))).toContain('redact')
+    expect(menuIds(fileMenu({ ...file, kind: 'image' }))).not.toContain('redact')
+  })
+
   it('attaches a live file as evidence, never one in the trash', () => {
     expect(menuIds(fileMenu(file))).toContain('evidence')
     expect(menuIds(fileMenu({ ...file, state: 'trashed' }))).toEqual(['restore', 'purge'])

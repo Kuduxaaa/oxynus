@@ -12,6 +12,7 @@ from app.schemas.files.file import (
     FileTextRead,
     FileTextWrite,
     FileUpdate,
+    RedactedCopyRead,
 )
 from app.schemas.files.storage import FileBrief, FileRevisionRead, FileVerify, StorageLimits, StorageStats
 
@@ -27,6 +28,7 @@ __all__ = [
     'FilePage',
     'FilePreview',
     'FileRead',
+    'RedactedCopyRead',
     'FileRevisionRead',
     'FileTextRead',
     'FileTextWrite',

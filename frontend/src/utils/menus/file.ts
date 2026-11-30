@@ -1,6 +1,7 @@
 /**
  * The menu of a file in the File Explorer: open, open a Markdown note in
- * Notes, rename, bookmark, duplicate, download, copy its note link
+ * Notes, rename, bookmark, duplicate, a redacted copy (text files),
+ * download, copy its note link
  * (`[[file:id]]`), id or checksum, attach it to the agent conversation
  * or as evidence to a finding or report, archive, and move to the trash;
  * in the trash, restore or delete for good (confirmed in the row).
@@ -11,7 +12,7 @@ import { t } from '@/i18n'
 import { grouped, type MenuItem } from './types'
 
 export type FileAction =
-  | 'open' | 'notes' | 'rename' | 'pin' | 'unpin' | 'duplicate' | 'download' | 'link' | 'copyId' | 'copyHash' | 'attach' | 'evidence'
+  | 'open' | 'notes' | 'rename' | 'pin' | 'unpin' | 'duplicate' | 'redact' | 'download' | 'link' | 'copyId' | 'copyHash' | 'attach' | 'evidence'
   | 'archive' | 'unarchive' | 'trash' | 'restore' | 'purge'
 
 export function fileMenu(file: VaultFile): MenuItem<FileAction>[] {
@@ -31,6 +32,7 @@ export function fileMenu(file: VaultFile): MenuItem<FileAction>[] {
       { id: 'rename', label: t('menus.file.rename'), icon: 'decoder', shortcut: 'F2' },
       file.pinned ? { id: 'unpin', label: t('menus.file.unpin'), icon: 'star' } : { id: 'pin', label: t('menus.file.pin'), icon: 'star' },
       { id: 'duplicate', label: t('menus.file.duplicate'), icon: 'copy' },
+      (file.kind === 'text' || file.kind === 'markdown') && { id: 'redact', label: t('menus.file.redact'), icon: 'shield' },
       { id: 'download', label: t('menus.file.download'), icon: 'download' },
     ],
     [

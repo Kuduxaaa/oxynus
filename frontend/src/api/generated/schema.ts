@@ -2144,6 +2144,13 @@ export interface RawBody {
   size: number
 }
 
+export interface RedactedCopyRead {
+  file: FileRead
+  original_id: number
+  original_sha256: string
+  changed: boolean
+}
+
 export interface RedactionSettings {
   mcp: McpRedactionPolicy
   export: ExportRedactionPolicy

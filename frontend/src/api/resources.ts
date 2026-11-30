@@ -545,6 +545,8 @@ export const filesApi = {
     http.upload<VaultFile>(`/vaults/${vaultId}/files/upload`, file, { name, folder_id: folderId }),
   update: (vaultId: number, id: number, input: FileUpdate) => http.patch<VaultFile>(`/vaults/${vaultId}/files/${id}`, input),
   duplicate: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/duplicate`, {}),
+  redactedCopy: (vaultId: number, id: number) =>
+    http.post<{ file: VaultFile; original_id: number; original_sha256: string; changed: boolean }>(`/vaults/${vaultId}/files/${id}/redacted-copy`),
   archive: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/archive`),
   unarchive: (vaultId: number, id: number) => http.post<VaultFile>(`/vaults/${vaultId}/files/${id}/unarchive`),
   text: (vaultId: number, id: number) => http.get<FileText>(`/vaults/${vaultId}/files/${id}/text`),

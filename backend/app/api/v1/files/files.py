@@ -11,7 +11,7 @@ from app.api.deps import Files
 from app.core.annotations.limits import MAX_QUERY_TAGS
 from app.core.files.limits import DEFAULT_PAGE, MAX_NAME_INPUT_CHARS, MAX_PAGE, MAX_SEARCH_CHARS
 from app.repositories import FileFilter
-from app.schemas.files import FileCreate, FileDuplicate, FilePage, FileRead, FileUpdate
+from app.schemas.files import FileCreate, FileDuplicate, FilePage, FileRead, FileUpdate, RedactedCopyRead
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/files', tags=['files'])
@@ -132,6 +132,16 @@ async def duplicate_file(vault_id: int, file_id: int, files: Files, payload: Opt
     """
 
     return await files.files.duplicate(vault_id, file_id, payload or FileDuplicate())
+
+
+@router.post('/{file_id}/redacted-copy', response_model=RedactedCopyRead, status_code=http.HTTP_201_CREATED)
+async def redacted_copy(vault_id: int, file_id: int, files: Files) -> RedactedCopyRead:
+    """
+    Copy a text file with credentials masked, next to the original; the
+    original is not changed.
+    """
+
+    return await files.redaction.redacted_copy(vault_id, file_id)
 
 
 @router.post('/{file_id}/archive', response_model=FileRead)

@@ -11,6 +11,7 @@ from app.core.events import EventBus
 from app.runtime.files import FilesRuntime
 from app.services.files.attachment_service import FileAttachmentService
 from app.services.files.content_service import FileContentService
+from app.services.files.redacted_copy import FileRedactedCopies
 from app.services.files.file_service import FileService
 from app.services.files.lifecycle_service import FileLifecycle
 from app.services.files.storage_service import FileStorageService
@@ -49,6 +50,14 @@ class FileServices:
         """
 
         return FileContentService(self.session, self.bus, self.runtime)
+
+    @property
+    def redaction(self) -> FileRedactedCopies:
+        """
+        Redacted copies of text files.
+        """
+
+        return FileRedactedCopies(self.session, self.bus, self.runtime)
 
     @property
     def lifecycle(self) -> FileLifecycle:

@@ -163,6 +163,7 @@ const menus = {
     pin:         'Pin',
     unpin:       'Unpin',
     duplicate:   'Duplicate',
+    redact:      'Save a redacted copy',
     download:    'Download',
     copyId:      'Copy file id',
     copyHash:    'Copy SHA-256',

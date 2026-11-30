@@ -64,6 +64,7 @@ const files = {
     upload:    'Uploaded',
     created:   'Created here',
     duplicate: 'Duplicate',
+    redacted:  'Redacted copy',
     note:      'Written in Notes',
   },
 
@@ -192,6 +193,8 @@ const files = {
     created:    '{name} created',
     moved:      '{count} file moved | {count} files moved',
     duplicated: 'Duplicated',
+    redacted:   'Saved {name} with credentials masked; the original is unchanged',
+    redactedClean: 'Saved {name}; no credentials were found to mask',
     archived:   '{count} file archived | {count} files archived',
     unarchived: '{count} file back from the archive | {count} files back from the archive',
     trashed:    '{count} file moved to the trash | {count} files moved to the trash',

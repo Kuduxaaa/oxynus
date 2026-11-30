@@ -201,6 +201,19 @@ export const useFilesStore = defineStore('files', () => {
     return change(() => filesApi.duplicate(vault(), id), t('files.done.duplicated'))
   }
 
+  /**
+   * Copy a text file with credentials masked; the original is unchanged.
+   */
+  async function redactedCopy(id: number): Promise<VaultFile | null> {
+    const result = await change(() => filesApi.redactedCopy(vault(), id))
+
+    if (result) {
+      ui.notify(result.changed ? t('files.done.redacted', { name: result.file.name }) : t('files.done.redactedClean', { name: result.file.name }))
+    }
+
+    return result?.file ?? null
+  }
+
   function archive(ids: number[], value: boolean): Promise<unknown> {
     return change(
       () => Promise.all(ids.map((id) => (value ? filesApi.archive(vault(), id) : filesApi.unarchive(vault(), id)))),
@@ -313,7 +326,7 @@ export const useFilesStore = defineStore('files', () => {
   return {
     place, search, sort, order, view, items, total, loading, loaded, selected, activeId, active, uploading, evidencePick,
     selection, folderId,
-    load, open, show, toggle, selectAll, upload, create, update, move, duplicate, archive, trash, restore, purge, emptyTrash, replace,
+    load, open, show, toggle, selectAll, upload, create, update, move, duplicate, redactedCopy, archive, trash, restore, purge, emptyTrash, replace,
     pickEvidence,
   }
 })

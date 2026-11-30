@@ -64,6 +64,7 @@ const files: FilesMessages = {
     upload:    'Загружен',
     created:   'Создан здесь',
     duplicate: 'Копия',
+    redacted:  'Копия с маскированием',
     note:      'Написан в заметках',
   },
 
@@ -192,6 +193,8 @@ const files: FilesMessages = {
     created:    '{name} создан',
     moved:      'Перемещён {count} файл | Перемещено {count} файла | Перемещено {count} файлов',
     duplicated: 'Копия создана',
+    redacted:   'Сохранён {name} с маскированными учётными данными; оригинал не изменён',
+    redactedClean: 'Сохранён {name}; учётных данных для маскирования не найдено',
     archived:   'В архив: {count} файл | В архив: {count} файла | В архив: {count} файлов',
     unarchived: 'Из архива: {count} файл | Из архива: {count} файла | Из архива: {count} файлов',
     trashed:    'В корзину: {count} файл | В корзину: {count} файла | В корзину: {count} файлов',

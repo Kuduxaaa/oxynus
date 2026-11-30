@@ -57,6 +57,7 @@ export function useFileActions() {
       case 'pin':       void files.update(file.id, { pinned: true }, t('files.done.pinned')); return true
       case 'unpin':     void files.update(file.id, { pinned: false }, t('files.done.unpinned')); return true
       case 'duplicate': void files.duplicate(file.id); return true
+      case 'redact': void files.redactedCopy(file.id); return true
       case 'download':  download(file); return true
       case 'link':      void shared.copyLink('file', file.id); return true
       case 'copyId':    void copy(`file:${file.id}`, t('files.done.copiedId')); return true

@@ -27,6 +27,16 @@ One table, `file_attachments`:
 A file is attached to an object at most once: attaching it again pins
 the current revision instead (`repinned`).
 
+## Redacted copies
+
+An evidence file is never edited to hide something. **Save a redacted
+copy** (file menu, text and Markdown files) writes a new file next to it,
+`<name> (redacted).<ext>`, with credentials masked by the redactor that
+exports use; the original keeps its text, revisions and SHA-256. The copy
+records `source = redacted` and `origin = file:<id>`, and the result says
+whether anything was masked. Attach the original as evidence and share
+the copy (`POST /files/{id}/redacted-copy`, user action).
+
 ## Rules
 
 - **Same vault.** The file and the object must be in the vault of the

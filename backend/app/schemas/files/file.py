@@ -7,7 +7,7 @@ here, so REST and MCP refuse them with the same message and field.
 
 from typing import Annotated, List, Literal, Optional
 
-from pydantic import AfterValidator, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.core.files.limits import MAX_MESSAGE_CHARS, MAX_NAME_INPUT_CHARS, MAX_TAGS_PER_FILE, MAX_TEXT_BYTES
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
@@ -176,3 +176,15 @@ class FilePreview(ReadSchema):
     offset:    int
     length:    int
     truncated: bool
+
+
+class RedactedCopyRead(BaseModel):
+    """
+    A redacted copy: the new file, the original it came from (unchanged,
+    with its checksum) and whether any credential was masked.
+    """
+
+    file:            FileRead
+    original_id:     int
+    original_sha256: str
+    changed:         bool
