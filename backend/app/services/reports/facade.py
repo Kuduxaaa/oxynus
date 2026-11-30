@@ -11,6 +11,7 @@ from app.core.events import EventBus
 from app.services.reports.render_service import ReportRenderService
 from app.services.reports.report_service import ReportService
 from app.services.reports.review_service import ReportReviewService
+from app.services.reports.revisions import ReportRevisionService
 from app.services.reports.section_service import ReportSectionService
 
 
@@ -42,6 +43,14 @@ class ReportServices:
         """
 
         return ReportSectionService(self.session, self.bus)
+
+    @property
+    def revisions(self) -> ReportRevisionService:
+        """
+        Kept versions of sections: list and restore.
+        """
+
+        return ReportRevisionService(self.session, self.bus)
 
     @property
     def review(self) -> ReportReviewService:

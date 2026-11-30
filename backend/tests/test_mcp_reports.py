@@ -41,10 +41,10 @@ def test_report_tools_and_hints(client: TestClient) -> None:
 
     assert names == {
         'report_templates', 'report_list', 'report_get', 'report_create', 'report_section_add',
-        'report_section_update', 'report_comment_add', 'report_validate', 'report_render', 'report_status', 'report_export',
+        'report_section_update', 'report_section_revisions', 'report_comment_add', 'report_validate', 'report_render', 'report_status', 'report_export',
     }
 
-    for name in ('report_templates', 'report_list', 'report_get', 'report_validate', 'report_render', 'report_export'):
+    for name in ('report_templates', 'report_list', 'report_get', 'report_section_revisions', 'report_validate', 'report_render', 'report_export'):
         assert tools[name].annotations.read_only_hint is True
 
     for name in ('report_create', 'report_section_add', 'report_section_update', 'report_comment_add', 'report_status'):

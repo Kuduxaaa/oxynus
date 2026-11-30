@@ -2323,17 +2323,6 @@ export interface RetentionSettings {
   last_run?: RetentionRun | null
 }
 
-export interface RevisionRead {
-  id: number
-  note_id: number
-  title: string
-  size: number
-  actor: string
-  created_at: string
-  updated_at: string
-  body: string
-}
-
 export interface RevisionSummary {
   id: number
   note_id: number
@@ -3554,6 +3543,17 @@ export interface app__schemas__intruder__attack__PositionRead {
   base: string
 }
 
+export interface app__schemas__notes__folder__RevisionRead {
+  id: number
+  note_id: number
+  title: string
+  size: number
+  actor: string
+  created_at: string
+  updated_at: string
+  body: string
+}
+
 export interface app__schemas__notes__note__GraphEdge {
   source: string
   target: string
@@ -3623,6 +3623,17 @@ export interface app__schemas__reports__review__ValidationRead {
   ok: boolean
   errors: app__schemas__reports__review__IssueRead[]
   warnings: app__schemas__reports__review__IssueRead[]
+}
+
+export interface app__schemas__reports__revision__RevisionRead {
+  id: number
+  report_id: number
+  section_id: number
+  title: string
+  body: string
+  actor: string
+  written_at?: string | null
+  created_at?: string | null
 }
 
 export interface app__schemas__reports__section__SectionRead {

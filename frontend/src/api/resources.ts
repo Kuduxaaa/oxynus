@@ -17,7 +17,7 @@ import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
 import type {
   Report, ReportComment, ReportCreate, ReportRender, ReportSection, ReportSummary, ReportTemplate, ReportUpdate,
-  ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, ReportStatusEvent, SnapshotSummary,
+  ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, ReportStatusEvent, SectionRevision, SnapshotSummary,
 } from './reportTypes'
 import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
 import type {
@@ -410,6 +410,9 @@ export const reportsApi = {
     http.get<ReportRender>(`/vaults/${vaultId}/reports/${id}/render`, { format, view }),
   snapshots: (vaultId: number, id: number) => http.get<SnapshotSummary[]>(`/vaults/${vaultId}/reports/${id}/snapshots`),
   history: (vaultId: number, id: number) => http.get<ReportStatusEvent[]>(`/vaults/${vaultId}/reports/${id}/history`),
+  revisions: (vaultId: number, id: number, sectionId: number) => http.get<SectionRevision[]>(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}/revisions`),
+  restoreRevision: (vaultId: number, id: number, sectionId: number, revisionId: number) =>
+    http.post<ReportSection>(`/vaults/${vaultId}/reports/${id}/sections/${sectionId}/revisions/${revisionId}/restore`),
   createSnapshot: (vaultId: number, id: number, label: string | null) =>
     http.post<Snapshot>(`/vaults/${vaultId}/reports/${id}/snapshots`, label ? { label } : {}),
 }

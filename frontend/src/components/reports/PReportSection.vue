@@ -6,6 +6,7 @@
  * finding section shows its finding live above the body; generated
  * sections say what the report adds after the text. Final reports show
  * the section read-only. An agent's highlight shows in either view.
+ * History opens the section's earlier versions, which can be restored.
  */
 
 import { computed, ref, toRef } from 'vue'
@@ -25,6 +26,7 @@ import { GENERATED_KINDS, SECTION_KINDS } from '@/utils/reports/kinds'
 import type { IssueTarget, SectionIssues } from '@/utils/reports/validation'
 import PReportFindingCard from './PReportFindingCard.vue'
 import PReportIssueList from './PReportIssueList.vue'
+import PReportSectionHistory from './PReportSectionHistory.vue'
 import { isKey } from '@/utils/keys'
 
 interface Props {
@@ -48,6 +50,7 @@ const locked = computed<boolean>(() => props.report.locked)
 const { title, body, state, savedAt, dirty, problem, save, saveNow } = useSectionAutosave(toRef(props, 'section'), locked)
 const openObject = useOpenObject()
 const reading = ref<HTMLElement | null>(null)
+const historyOpen = ref<boolean>(false)
 
 useReadAgentMark(reading, () => `report_section:${props.section.id}`, () => body.value)
 
@@ -88,6 +91,10 @@ defineExpose({ flush: save })
         <span>{{ number ? `${number} · ${kind.label}` : kind.label }}</span>
         <span v-if="!section.included" class="p-section__chip">Excluded from the report</span>
         <span v-if="section.actor === 'agent'" class="p-section__chip">Last written by an agent</span>
+        <button type="button" class="p-section__history" title="Earlier versions of this section" @click="historyOpen = true">
+          <PIcon name="clock" :size="12" />
+          History
+        </button>
         <span :key="savedAt" class="p-section__state" :class="[`is-${state}`, { 'is-flash': savedAt && state === 'saved' }]" :title="problem || undefined" aria-live="polite">{{ stateLabel }}</span>
       </div>
 
@@ -119,6 +126,8 @@ defineExpose({ flush: save })
         <PNoteLiveEditor v-else v-model="body" :note-id="null" mode="live" :links="section.links" :mark-key="`report_section:${section.id}`" @open="open" />
       </div>
     </div>
+
+    <PReportSectionHistory v-model:open="historyOpen" :section="section" :locked="locked" :flush="save" />
   </article>
 </template>
 

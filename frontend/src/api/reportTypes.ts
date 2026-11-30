@@ -212,3 +212,14 @@ export interface ReportStatusEvent {
   note:        string | null
   created_at:  string | null
 }
+
+export interface SectionRevision {
+  id:         number
+  report_id:  number
+  section_id: number
+  title:      string
+  body:       string
+  actor:      string
+  written_at: string | null
+  created_at: string | null
+}

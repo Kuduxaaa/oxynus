@@ -1,0 +1,129 @@
+.p-revs__note,
+.p-revs__empty {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+.p-revs__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-revs__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.p-revs__item:hover,
+.p-revs__item:focus-visible,
+.p-revs__item[data-state='open'] {
+  background: var(--hover);
+}
+
+.p-revs__who {
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 2px 6px;
+  border-radius: var(--r-1);
+  background: var(--bg-sunken);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+.p-revs__who.is-agent {
+  color: var(--accent);
+}
+
+.p-revs__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.p-revs__name {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-revs__excerpt {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.p-revs__meta {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--fg-faint);
+}
+
+.p-revs__meta small {
+  font-size: 11px;
+}
+
+.p-revs__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.p-revs__back {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.p-revs__back:hover,
+.p-revs__back:focus-visible {
+  color: var(--fg);
+}
+
+.p-revs__title {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.p-revs__read {
+  padding: 14px 16px;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}

@@ -14,6 +14,8 @@ export type ReportExportAction = `export:${(typeof EXPORT_FORMATS)[number]['kind
 
 export type ReportAction = 'open' | 'rename' | 'submit' | 'draft' | 'reopen' | 'export' | ReportExportAction | 'attach' | 'delete'
 
+export type RevisionAction = 'view' | 'restore' | 'copy'
+
 export type SectionAction = 'open' | 'attach' | 'include' | 'exclude' | 'up' | 'down' | 'refresh' | 'delete'
 
 export interface SectionMenuContext {
@@ -74,5 +76,18 @@ export function sectionMenu(section: ReportSection, context: SectionMenuContext)
       editable && { id: 'down', label: t('menus.report.down'), shortcut: 'Alt ↓', disabled: context.last },
     ],
     [editable && { id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
+  )
+}
+
+/**
+ * The menu of one kept version in a section's history.
+ */
+export function revisionMenu(locked: boolean): MenuItem<RevisionAction>[] {
+  return grouped<RevisionAction>(
+    [
+      { id: 'view', label: t('menus.revision.view'), icon: 'eye', shortcut: '↵' },
+      { id: 'copy', label: t('menus.revision.copy'), icon: 'copy' },
+    ],
+    [!locked && { id: 'restore', label: t('menus.revision.restore'), icon: 'refresh' }],
   )
 }

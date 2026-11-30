@@ -1,6 +1,6 @@
 """
-Report drafting tools: add and change sections, comment as a reviewer,
-validate and render a preview.
+Report drafting tools: add and change sections, read a section's earlier
+versions, comment as a reviewer, validate and render a preview.
 
 Text that still carries a redaction placeholder is refused on write, as
 for notes: copied back from a redacted read it would replace the user's
@@ -122,6 +122,22 @@ def register(toolkit: Toolkit) -> None:
             comment = await services.reports.review.comment_add(vault_id, report_id, payload)
 
         return {**disclosure.reports(comment), **disclosure.marker}
+
+    @toolkit.tool('report_section_revisions', requires=(Resource.REPORTS, Action.READ), read_only=True)
+    async def report_section_revisions(vault_id: VaultId, report_id: ReportId, section_id: SectionId) -> Dict[str, Any]:
+        """
+        Earlier versions of a report section, newest first: the title and body it had, who wrote that version and when it was replaced. Restoring one is a user action.
+
+        Returns:
+            {revisions: [{id, title, body, actor, written_at, created_at}], redacted}.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            rows = await services.reports.revisions.list(vault_id, report_id, section_id)
+
+        return {**disclosure.reports({'revisions': [row.model_dump(mode='json') for row in rows]}), **disclosure.marker}
 
     @toolkit.tool('report_validate', requires=(Resource.REPORTS, Action.READ), read_only=True)
     async def report_validate(vault_id: VaultId, report_id: ReportId) -> Dict[str, Any]:

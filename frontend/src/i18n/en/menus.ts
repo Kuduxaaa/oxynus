@@ -112,6 +112,12 @@ const menus = {
     pinTraffic:  'Pin to Traffic',
   },
 
+  revision: {
+    view:    'View',
+    restore: 'Restore this version',
+    copy:    'Copy text',
+  },
+
   report: {
     submit:     'Submit for review',
     draft:      'Back to draft',

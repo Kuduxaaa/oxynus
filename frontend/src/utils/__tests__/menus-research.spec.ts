@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ReportSection, ReportSummary } from '@/api/reportTypes'
 import type { Finding, ScanRecord } from '@/types'
 import { enumLabel, findingMenu } from '../menus/finding'
-import { reportMenu, sectionMenu } from '../menus/report'
+import { reportMenu, revisionMenu, sectionMenu } from '../menus/report'
 import { scanFinished, scanMenu } from '../menus/scan'
 import { menuIds } from '../menus/types'
 
@@ -83,5 +83,12 @@ describe('scan menu', () => {
 
   it('does not offer the target on the target page', () => {
     expect(menuIds(scanMenu(scan(), { inTarget: true }))).not.toContain('target')
+  })
+})
+
+describe('section revision menu', () => {
+  it('offers restore only while the report is not final', () => {
+    expect(menuIds(revisionMenu(false))).toEqual(['view', 'copy', 'restore'])
+    expect(menuIds(revisionMenu(true))).toEqual(['view', 'copy'])
   })
 })

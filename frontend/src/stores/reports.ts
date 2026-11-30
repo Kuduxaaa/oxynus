@@ -175,6 +175,10 @@ export const useReportsStore = defineStore('reports', () => {
     return acceptSection(await write((vault, report) => reportsApi.updateSection(vault, report, id, input)))
   }
 
+  async function restoreRevision(id: number, revisionId: number): Promise<ReportSection> {
+    return acceptSection(await write((vault, report) => reportsApi.restoreRevision(vault, report, id, revisionId)))
+  }
+
   async function refreshSection(id: number): Promise<ReportSection> {
     return acceptSection(await write((vault, report) => reportsApi.refreshSection(vault, report, id)))
   }
@@ -254,6 +258,6 @@ export const useReportsStore = defineStore('reports', () => {
   return {
     reports, loaded, loading, error, templates, active, opening,
     load, loadTemplates, open, create, update, setStatus, remove, reload,
-    addSection, updateSection, refreshSection, removeSection, reorder,
+    addSection, updateSection, refreshSection, restoreRevision, removeSection, reorder,
   }
 })

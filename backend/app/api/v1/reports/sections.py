@@ -1,12 +1,16 @@
 """
-Report section endpoints: add, change, remove, reorder and refresh. All
-refuse a final report with `409`.
+Report section endpoints: add, change, remove, reorder, refresh, and the
+section history (list kept versions, restore one). Every change refuses a
+final report with `409`.
 """
+
+from typing import List
 
 from fastapi import APIRouter, Response, status as http
 
 from app.api.deps import Reports
 from app.schemas.reports import ReportRead, SectionCreate, SectionOrder, SectionRead, SectionUpdate
+from app.schemas.reports.revision import RevisionRead
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/reports/{report_id}/sections', tags=['reports'])
@@ -48,6 +52,24 @@ async def refresh_section(vault_id: int, report_id: int, section_id: int, report
     """
 
     return await reports.sections.refresh(vault_id, report_id, section_id)
+
+
+@router.get('/{section_id}/revisions', response_model=List[RevisionRead])
+async def section_revisions(vault_id: int, report_id: int, section_id: int, reports: Reports) -> List[RevisionRead]:
+    """
+    The section's kept versions, newest first.
+    """
+
+    return await reports.revisions.list(vault_id, report_id, section_id)
+
+
+@router.post('/{section_id}/revisions/{revision_id}/restore', response_model=SectionRead)
+async def restore_revision(vault_id: int, report_id: int, section_id: int, revision_id: int, reports: Reports) -> SectionRead:
+    """
+    Put a kept version back; the text it replaces is kept first.
+    """
+
+    return await reports.revisions.restore(vault_id, report_id, section_id, revision_id)
 
 
 @router.delete('/{section_id}', status_code=http.HTTP_204_NO_CONTENT)

@@ -13,6 +13,7 @@ from app.models import Report
 from app.schemas.reports import ReportRead, SectionCreate, SectionOrder, SectionRead, SectionUpdate
 from app.services.reports.access import current_actor
 from app.services.reports.report_service import ReportService
+from app.services.reports.revisions import ReportRevisionService
 
 
 def appended(body: str, text: str) -> str:
@@ -141,6 +142,7 @@ class ReportSectionService(ReportService):
         if changes.get('note_id') is not None:
             await self.check_notes(vault_id, [changes['note_id']])
 
+        await ReportRevisionService(self.session, self.bus).keep(section, changes.get('title', section.title), changes.get('body', section.body or ''))
         await self.sections.update(section, {**changes, 'actor': current_actor()})
         await self.touched(report)
         await self.commit()
@@ -220,6 +222,7 @@ class ReportSectionService(ReportService):
         evidence = (await self.discover(vault_id, finding, kept))[:MAX_EVIDENCE_PER_FINDING]
         body = section.body or template_of(report.template).finding_body
 
+        await ReportRevisionService(self.session, self.bus).keep(section, finding.title[:200], body)
         await self.sections.update(section, {'title': finding.title[:200], 'evidence_flow_ids': evidence, 'body': body, 'actor': current_actor()})
         await self.touched(report)
         await self.commit()

@@ -163,6 +163,21 @@ who moved it (user or agent), whether finalising was forced past
 validation errors, and the reviewer's note (`note` in the status change,
 up to 2,000 characters). Staying in the same status adds nothing.
 
+### Section history
+
+A section keeps its earlier versions: before its title or body changes,
+the version being replaced is stored with who wrote it and when. Edits by
+the same writer within ten minutes of the last kept version add nothing,
+so autosave while typing keeps one version per writing session, not one
+per keystroke; a change by someone else (an agent appending a paragraph,
+for example) or after a pause always keeps one. Restoring a version puts
+its title and body back and keeps the text it replaces first, so a
+restore can be undone. At most 50 versions per section, oldest dropped
+first; they are deleted with the section. A final report lists versions
+but refuses restores (`409`). In the studio, **History** above the
+section title lists the versions (right click: view, copy text,
+restore).
+
 ## Export
 
 `GET /export?format=markdown|html&view=&reveal=&force=` validates first
@@ -191,6 +206,8 @@ Paths are under `/api/v1/vaults/{vault_id}/reports`.
 | `PUT /{id}/sections/order` | `{section_ids}` (every id once) | `Report` |
 | `PATCH /{id}/sections/{sid}` / `DELETE` | `{title?, body?, included?, note_id?, evidence_flow_ids?}` | `Section` / `204` |
 | `POST /{id}/sections/{sid}/refresh` | | `Section`: title from the finding, newly linked evidence added |
+| `GET /{id}/sections/{sid}/revisions` | | `[{id, title, body, actor, written_at, created_at}]` newest first |
+| `POST /{id}/sections/{sid}/revisions/{rid}/restore` | | `Section` with the version's title and body |
 | `GET /{id}/comments` | `section_id`, `resolved` | `[Comment]` oldest first |
 | `POST /{id}/comments` / `PATCH /{cid}` / `DELETE /{cid}` | `{body, section_id?}` / `{body?, resolved?}` | `Comment` / `204` |
 | `GET /{id}/validate` | | `{ok, errors, warnings}` |
@@ -215,6 +232,7 @@ comment text); actions `created`, `updated`, `section_created`,
 
 `report_templates`, `report_list`, `report_get`, `report_create`,
 `report_section_add`, `report_section_update` (with `append`),
+`report_section_revisions` (read),
 `report_comment_add`, `report_validate`, `report_render`. Writes record
 `actor: agent` / `author: agent`; every result goes through the MCP
 redaction policy (`reveal_secrets` where allowed); text holding a
@@ -333,6 +351,4 @@ Choosing individual evidence requests per finding in the interface
 (the API takes them; the interface adds them automatically and through
 Refresh); "Add to report" from the Findings page; logo images in branding (text branding only); DOCX;
 evidence objects beyond HTTP requests (screenshots, files) once the
-evidence store exists; CVSS vectors (the finding's score is shown as
-stored); an approval history beyond the final snapshots; section
-revisions; external submission.
+evidence store exists; external submission.
