@@ -283,7 +283,8 @@ asset's `links.notes`.
 - **Graph** (the List / Graph switch): the filtered assets with their
   relations and, optionally, findings and targets, as a force layout.
   Drag to pan, the wheel or the buttons to zoom, Fit to frame it;
-  hovering lights a node's neighbours and shows what it is. A click on
+  hovering lights a node's neighbours and shows what it is with its
+  strongest relations (direction, peer, confidence, sources, last seen). A click on
   an asset opens it in the inspector; Shift+click focuses the graph on
   it, with depth 1 to 3 around it, and the close button returns to the
   filtered assets. **Layout** switches between Force, **By domain**

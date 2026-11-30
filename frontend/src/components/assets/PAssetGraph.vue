@@ -20,7 +20,8 @@ import type { AssetGraph, AssetGraphQuery } from '@/api/assetTypes'
 import { useForceGraph, type ForceLayout } from '@/composables/useForceGraph'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
-import { buildAssetGraph, colourOfNode, legendOf, type AssetPoint } from '@/utils/assets/graph'
+import { buildAssetGraph, colourOfNode, edgesOf, legendOf, type AssetPoint } from '@/utils/assets/graph'
+import { fmtRel } from '@/utils/time'
 
 interface Props {
   filters: AssetGraphQuery
@@ -173,6 +174,13 @@ watch([() => props.filters, focus, depth, findings, targets, () => vaults.active
         <strong>{{ hovered.label }}</strong>
         <span v-if="hovered.node.kind === 'asset'">{{ hovered.node.review }} · {{ hovered.node.scope === 'in' ? 'in scope' : hovered.node.scope === 'out' ? 'out of scope' : 'scope unknown' }} · {{ hovered.degree }} relations</span>
         <span v-else-if="hovered.node.kind === 'finding'">{{ hovered.node.severity }} · {{ hovered.node.status }}</span>
+        <ul v-if="graph && edgesOf(graph, hovered.key).lines.length" class="p-asset-graph__edges">
+          <li v-for="(edge, index) in edgesOf(graph, hovered.key).lines" :key="index">
+            {{ edge.direction === 'out' ? '→' : '←' }} {{ edge.relation }} <strong>{{ edge.peer }}</strong>
+            <small>{{ Math.round(edge.confidence * 100) }}% · {{ edge.sources }} · {{ fmtRel(new Date(edge.lastSeen)) }}</small>
+          </li>
+          <li v-if="edgesOf(graph, hovered.key).more"><small>and {{ edgesOf(graph, hovered.key).more }} more</small></li>
+        </ul>
         <span v-if="hovered.node.kind === 'asset' && !hovered.node.missing">click to open · Shift+click to focus</span>
       </aside>
     </Transition>
@@ -193,6 +201,28 @@ watch([() => props.filters, focus, depth, findings, targets, () => vaults.active
 <style scoped>
 .p-asset-graph {
   min-height: 520px;
+}
+
+.p-asset-graph__edges {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+.p-asset-graph__edges strong {
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.p-asset-graph__edges small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--fg-faint);
 }
 
 .p-graph__kind.is-static {

@@ -48,3 +48,13 @@ describe('graph layouts', () => {
     expect(groupCentres(['only']).get('only')).toEqual({ x: 0, y: 0 })
   })
 })
+
+describe('edge details', () => {
+  it('lists a node\'s relations with direction and peer, strongest first', async () => {
+    const { edgesOf } = await import('../assets/graph')
+    const result = edgesOf(GRAPH, 'b', 1)
+
+    expect(result.lines[0]).toMatchObject({ relation: 'hosts', peer: 'api.app.test', direction: 'in' })
+    expect(result.more).toBe(1)
+  })
+})

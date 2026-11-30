@@ -96,3 +96,35 @@ export function buildAssetGraph(graph: AssetGraph, search: string): AssetGraphVi
 
   return { points, lines, neighbours }
 }
+
+export interface EdgeLine {
+  relation:   string
+  direction:  'out' | 'in'
+  peer:       string
+  confidence: number
+  sources:    string
+  lastSeen:   string
+}
+
+/**
+ * The relations of one node for its hover card: direction from the
+ * node's side, the peer's label, confidence, which sources saw it and
+ * when last; strongest first, at most `limit`.
+ */
+export function edgesOf(graph: AssetGraph, key: string, limit = 5): { lines: EdgeLine[]; more: number } {
+  const labels = new Map(graph.nodes.map((node) => [node.id, node.label]))
+  const touching = graph.edges.filter((edge) => edge.source === key || edge.target === key)
+  const lines = touching
+    .sort((a, b) => b.confidence - a.confidence || b.observation_count - a.observation_count)
+    .slice(0, limit)
+    .map<EdgeLine>((edge) => ({
+      relation:   edge.relation.replace(/_/g, ' '),
+      direction:  edge.source === key ? 'out' : 'in',
+      peer:       labels.get(edge.source === key ? edge.target : edge.source) ?? '?',
+      confidence: edge.confidence,
+      sources:    Object.keys(edge.sources).map((name) => name.replace('_', ' ')).join(', ') || edge.origin,
+      lastSeen:   edge.last_seen_at,
+    }))
+
+  return { lines, more: Math.max(0, touching.length - limit) }
+}
