@@ -61,6 +61,9 @@ class BountyProgram(Base):
     my_valid_reports = Column(Integer, nullable=True)
     my_earned = Column(Float, nullable=True)
     scope_count = Column(Integer, nullable=False, default=0, server_default='0')
+    asset_types = Column(String(300), nullable=True)
+    scope_changed_at = Column(DateTime(timezone=True), nullable=True)
+    notes = Column(Text, nullable=True)
 
     __table_args__ = (
         UniqueConstraint('account_id', 'handle', name='uq_bounty_program_handle'),

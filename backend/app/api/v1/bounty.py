@@ -3,14 +3,16 @@ Bug bounty accounts and the program directory
 (`docs/guides/programs.md`). User only: agent calls are refused.
 """
 
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, Depends, Query, Response, status as http
 
 from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
 from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ProgramPage, ReportSyncResult, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.bounty_research import PolicyVersion, ProgramViewCreate, ProgramViewRead, ProgramViewUpdate
 from app.services.bounty_reports import BountyReportService
+from app.services.bounty_research import BountyResearchService
 from app.services.bounty_service import BountyService
 
 
@@ -27,6 +29,17 @@ def bounty_service(session: SessionDep, container: ContainerDep) -> BountyServic
 
 
 Bounty = Depends(bounty_service)
+
+
+def research_service(session: SessionDep, container: ContainerDep) -> BountyResearchService:
+    """
+    Provide a BountyResearchService.
+    """
+
+    return BountyResearchService(session, container.bus)
+
+
+BountyResearch = Annotated[BountyResearchService, Depends(research_service)]
 
 
 @router.get('/accounts', response_model=List[AccountRead])
@@ -120,14 +133,23 @@ async def directory(
     order:       str = Query(default='asc', pattern='^(asc|desc)$'),
     limit:       int = Query(default=50, ge=1, le=200),
     offset:      int = Query(default=0, ge=0),
+    asset_type:  Optional[str] = Query(default=None, max_length=40, pattern='^[A-Za-z_]+$'),
+    changed_days: Optional[int] = Query(default=None, ge=1, le=365),
+    review:      Optional[bool] = None,
 ) -> ProgramPage:
     """
     One page of the program directory, filtered and sorted, with the total.
     `flags` keeps programs with every named badge (triage_active,
-    fast_payments, safe_harbor, open_scope).
+    fast_payments, safe_harbor, open_scope); `asset_type` those whose latest
+    scope has that kind of asset; `changed_days` those whose scope changed
+    within that many days; `review` those with a widened scope waiting to
+    be adopted into their vault.
     """
 
-    return await bounty.directory(search, submissions, bounties, watched, account_id, visibility, listed, vault, reported, tuple(flags), sort, order == 'desc', limit, offset)
+    return await bounty.directory(
+        search, submissions, bounties, watched, account_id, visibility, listed, vault, reported, tuple(flags), sort, order == 'desc', limit, offset,
+        asset_type=asset_type, changed_days=changed_days, review=review,
+    )
 
 
 @router.get('/programs', response_model=List[ProgramRead])
@@ -230,3 +252,50 @@ async def link_report(vault_id: int, finding_id: int, payload: FindingReportLink
     """
 
     return await bounty.link(vault_id, finding_id, payload.report_id)
+
+
+@router.get('/programs/{program_id}/policy-history', response_model=List[PolicyVersion])
+async def policy_history(program_id: int, research: BountyResearch) -> List[PolicyVersion]:
+    """
+    The program's policy text at each fetch where it changed, newest first.
+    """
+
+    return await research.policy_history(program_id)
+
+
+@router.get('/views', response_model=List[ProgramViewRead])
+async def program_views(research: BountyResearch) -> List[ProgramViewRead]:
+    """
+    Saved views of the directory, pinned first.
+    """
+
+    return await research.views()
+
+
+@router.post('/views', response_model=ProgramViewRead, status_code=201)
+async def create_program_view(payload: ProgramViewCreate, research: BountyResearch) -> ProgramViewRead:
+    """
+    Save the directory's filters, sort and search under a name.
+    """
+
+    return await research.create_view(payload)
+
+
+@router.patch('/views/{view_id}', response_model=ProgramViewRead)
+async def update_program_view(view_id: int, payload: ProgramViewUpdate, research: BountyResearch) -> ProgramViewRead:
+    """
+    Rename, pin or replace the filters of a saved view.
+    """
+
+    return await research.update_view(view_id, payload)
+
+
+@router.delete('/views/{view_id}', status_code=204)
+async def delete_program_view(view_id: int, research: BountyResearch) -> Response:
+    """
+    Delete a saved view.
+    """
+
+    await research.delete_view(view_id)
+
+    return Response(status_code=204)

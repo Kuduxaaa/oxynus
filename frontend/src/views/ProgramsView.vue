@@ -27,6 +27,7 @@ import PScopeInbox from '@/components/programs/PScopeInbox.vue'
 import PProgramTable from '@/components/programs/PProgramTable.vue'
 import PProgramBulk from '@/components/programs/PProgramBulk.vue'
 import PProgramFilters from '@/components/programs/PProgramFilters.vue'
+import PProgramSavedViews from '@/components/programs/PProgramSavedViews.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PExternalReports from '@/components/programs/PExternalReports.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
@@ -37,7 +38,7 @@ import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { ACCOUNT_STATUS } from '@/utils/bounty'
-import { EMPTY_FILTERS, VIEWS, toQuery, type ProgramFilters, type ProgramView } from '@/utils/programFilters'
+import { EMPTY_FILTERS, VIEWS, toQuery, type ProgramFilters, type ProgramView, fromQuery } from '@/utils/programFilters'
 import { accountMenu, type AccountAction, type ProgramAction } from '@/utils/menus/program'
 import { onMenuKey } from '@/utils/menuKey'
 import { fmtRel } from '@/utils/time'
@@ -71,6 +72,16 @@ const query = computed<DirectoryQuery>(() => ({
   limit:  pageSize.value,
   offset: pageIndex.value * pageSize.value,
 }))
+
+/**
+ * Apply a saved view: its filters, sort and search, from the first page.
+ */
+function applyView(saved: DirectoryQuery): void {
+  filters.value = fromQuery(saved)
+  sort.value = saved.sort ?? 'name'
+  order.value = saved.order ?? 'asc'
+  pageIndex.value = 0
+}
 
 const pageCount = computed<number>(() => Math.max(1, Math.ceil(bounty.total / pageSize.value)))
 const firstRow = computed<number>(() => (bounty.total ? pageIndex.value * pageSize.value + 1 : 0))
@@ -269,7 +280,11 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
         </PEmptyTorii>
 
         <template v-else>
-          <PProgramFilters v-model="filters" :summary="summary" :refreshing="bounty.refreshing" />
+          <PProgramFilters v-model="filters" :summary="summary" :refreshing="bounty.refreshing">
+            <template #views>
+              <PProgramSavedViews :current="query" @apply="applyView" />
+            </template>
+          </PProgramFilters>
 
           <PProgramBulk v-if="picked.length" :programs="picked" @clear="selected = new Map()" @done="afterBulk" />
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * One program: its states (submissions, visibility, bounty) as the
- * platform states them, the policy, and the scope snapshots. Refresh
+ * platform states them, your private notes, the policy with its earlier
+ * versions, and the scope snapshots. Refresh
  * fetches the scope again; a change makes a new snapshot with what
  * changed. With a linked vault, a narrowing change was applied at once
  * and a widening one waits here for Adopt. Without one, Create vault
@@ -12,16 +13,15 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
-import PNoteMarkdown from '@/components/notes/PNoteMarkdown.vue'
+import PProgramNotes from '@/components/programs/PProgramNotes.vue'
+import PProgramPolicy from '@/components/programs/PProgramPolicy.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
-import type { NoteLink } from '@/api/notesTypes'
 import { bountyApi } from '@/api/resources'
 import type { BountyProgramDetail, ScopeSnapshot } from '@/api/bountyTypes'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { SUBMISSIONS, VISIBILITY, bountyLabel } from '@/utils/bounty'
-import { parseMarkdown } from '@/utils/notes/markdown'
 import { fmtRel } from '@/utils/time'
 import PScopeSnapshot from './PScopeSnapshot.vue'
 
@@ -34,7 +34,6 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
-const NO_LINKS = new Map<string, NoteLink>()
 
 const bounty = useBountyStore()
 const ui = useUiStore()
@@ -49,7 +48,6 @@ const confirmed = ref<boolean>(false)
 
 const latest = computed<ScopeSnapshot | null>(() => snapshots.value[0] ?? null)
 const current = computed<ScopeSnapshot | null>(() => snapshots.value[shown.value] ?? null)
-const policy = computed(() => parseMarkdown(program.value?.policy ?? ''))
 const pending = computed<boolean>(() => Boolean(program.value?.vault_id && latest.value?.widened && !latest.value.adopted_at))
 
 async function load(): Promise<void> {
@@ -143,6 +141,8 @@ function openVault(): void {
 
       <p v-if="!latest" class="p-program__note">No scope fetched yet. Refresh scope to read it from the platform.</p>
 
+      <PProgramNotes :program-id="program.id" :notes="program.notes" @saved="(notes) => program && (program.notes = notes)" />
+
       <section v-if="current">
         <header class="p-program__head">
           <h3>Scope</h3>
@@ -153,12 +153,7 @@ function openVault(): void {
         <PScopeSnapshot :snapshot="current" />
       </section>
 
-      <section v-if="program.policy">
-        <h3>Policy</h3>
-        <div class="p-program__policy">
-          <PNoteMarkdown :blocks="policy" :reveal="false" :links="NO_LINKS" readonly />
-        </div>
-      </section>
+      <PProgramPolicy :program-id="program.id" :policy="program.policy" />
     </div>
   </PComposer>
 </template>
@@ -265,11 +260,4 @@ function openVault(): void {
   font-weight: 600;
 }
 
-.p-program__policy {
-  max-height: 420px;
-  overflow: auto;
-  padding: 12px 14px;
-  border-radius: var(--r-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
 </style>

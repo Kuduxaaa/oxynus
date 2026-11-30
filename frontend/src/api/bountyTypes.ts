@@ -85,6 +85,9 @@ export interface DirectoryQuery {
   vault?:       boolean
   reported?:    boolean
   flags?:       ProgramFlag[]
+  asset_type?:  string
+  changed_days?: number
+  review?:      boolean
   sort?:        ProgramSort
   order?:       'asc' | 'desc'
   limit?:       number
@@ -94,6 +97,23 @@ export interface DirectoryQuery {
 export interface BountyProgramDetail extends BountyProgram {
   policy: string | null
   raw:    Record<string, unknown>
+  notes?: string | null
+}
+
+export interface PolicyVersion {
+  id:         number
+  program_id: number
+  text:       string
+  checksum:   string
+  fetched_at: string
+}
+
+export interface SavedProgramView {
+  id:         number
+  name:       string
+  query:      DirectoryQuery
+  pinned:     boolean
+  created_at: string
 }
 
 export interface ScopeItem {

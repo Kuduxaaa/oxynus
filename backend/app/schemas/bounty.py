@@ -93,6 +93,8 @@ class ProgramRead(ReadSchema):
     my_reports:       Optional[int] = None
     my_valid_reports: Optional[int] = None
     my_earned:        Optional[float] = None
+    asset_types:      List[str] = Field(default_factory=list)
+    scope_changed_at: Optional[UTCDateTime] = None
 
 
 class ProgramPage(Schema):
@@ -107,10 +109,17 @@ class ProgramPage(Schema):
 class ProgramDetail(ProgramRead):
     policy: Optional[str] = None
     raw:    Dict[str, Any] = Field(default_factory=dict)
+    notes:  Optional[str] = None
 
 
 class ProgramUpdate(Schema):
+    """
+    Watch a program, or keep private notes on it (Markdown, never sent
+    anywhere; an empty string clears them).
+    """
+
     watched: Optional[bool] = None
+    notes:   Optional[Annotated[str, StringConstraints(max_length=50_000)]] = None
 
 
 class SnapshotRead(ReadSchema):

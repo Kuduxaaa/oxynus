@@ -11,7 +11,7 @@ import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, typ
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { LoginRead, LoginRunRead, LoginUpdate, SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
-import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, ProgramPage, ScopeSnapshot, SyncResult } from './bountyTypes'
+import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, PolicyVersion, ProgramPage, SavedProgramView, ScopeSnapshot, SyncResult } from './bountyTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
@@ -624,7 +624,12 @@ export const bountyApi = {
   programs: (query: ProgramQuery = {}) => http.get<BountyProgram[]>('/bounty/programs', { ...query }),
   directory: (query: DirectoryQuery = {}) => http.get<ProgramPage>('/bounty/directory', { ...query }),
   program: (id: number) => http.get<BountyProgramDetail>(`/bounty/programs/${id}`),
-  updateProgram: (id: number, input: { watched?: boolean }) => http.patch<BountyProgram>(`/bounty/programs/${id}`, input),
+  updateProgram: (id: number, input: { watched?: boolean; notes?: string }) => http.patch<BountyProgram>(`/bounty/programs/${id}`, input),
+  policyHistory: (id: number) => http.get<PolicyVersion[]>(`/bounty/programs/${id}/policy-history`),
+  views: () => http.get<SavedProgramView[]>('/bounty/views'),
+  createView: (input: { name: string; query: DirectoryQuery; pinned?: boolean }) => http.post<SavedProgramView>('/bounty/views', input),
+  updateView: (id: number, input: { name?: string; query?: DirectoryQuery; pinned?: boolean }) => http.patch<SavedProgramView>(`/bounty/views/${id}`, input),
+  deleteView: (id: number) => http.delete(`/bounty/views/${id}`),
   snapshots: (id: number) => http.get<ScopeSnapshot[]>(`/bounty/programs/${id}/snapshots`),
   refresh: (id: number) => http.post<ScopeSnapshot>(`/bounty/programs/${id}/refresh`),
   adopt: (id: number, snapshotId: number) => http.post<ScopeSnapshot>(`/bounty/programs/${id}/snapshots/${snapshotId}/adopt`),

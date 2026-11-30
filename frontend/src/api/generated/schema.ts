@@ -2198,6 +2198,14 @@ export interface PlainStep {
 
 export type PlatformType = 'hackerone' | 'bugcrowd' | 'intigriti' | 'yeswehack' | 'custom'
 
+export interface PolicyVersion {
+  id: number
+  program_id: number
+  text: string
+  checksum: string
+  fetched_at: string
+}
+
 export interface PollRead {
   events: app__schemas__bridge__events__EventRead[]
   cursor: number
@@ -2276,8 +2284,11 @@ export interface ProgramDetail {
   my_reports?: number | null
   my_valid_reports?: number | null
   my_earned?: number | null
+  asset_types?: string[]
+  scope_changed_at?: string | null
   policy?: string | null
   raw?: Record<string, unknown>
+  notes?: string | null
 }
 
 export interface ProgramPage {
@@ -2313,6 +2324,8 @@ export interface ProgramRead {
   my_reports?: number | null
   my_valid_reports?: number | null
   my_earned?: number | null
+  asset_types?: string[]
+  scope_changed_at?: string | null
 }
 
 export interface ProgramScopeItem {
@@ -2329,6 +2342,45 @@ export interface ProgramScopeItem {
 
 export interface ProgramUpdate {
   watched?: boolean | null
+  notes?: string | null
+}
+
+export interface ProgramViewCreate {
+  name: string
+  query: ProgramViewQuery
+  pinned?: boolean
+}
+
+export interface ProgramViewQuery {
+  search?: string | null
+  submissions?: 'open' | 'paused' | 'closed' | 'unknown' | null
+  bounties?: boolean | null
+  watched?: boolean | null
+  account_id?: number | null
+  visibility?: 'public' | 'private' | 'invited' | 'unknown' | null
+  listed?: boolean | null
+  vault?: boolean | null
+  reported?: boolean | null
+  flags?: ('triage_active' | 'fast_payments' | 'safe_harbor' | 'open_scope')[] | null
+  asset_type?: string | null
+  changed_days?: number | null
+  review?: boolean | null
+  sort?: 'name' | 'started' | 'reports' | 'earned' | 'scope' | 'synced' | null
+  order?: 'asc' | 'desc' | null
+}
+
+export interface ProgramViewRead {
+  id: number
+  name: string
+  query: ProgramViewQuery
+  pinned: boolean
+  created_at: string
+}
+
+export interface ProgramViewUpdate {
+  name?: string | null
+  query?: ProgramViewQuery | null
+  pinned?: boolean | null
 }
 
 export interface ProviderBrief {

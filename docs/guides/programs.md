@@ -63,8 +63,13 @@ value sort last.
 
 The sidebar has quick views: all programs, watched, with a vault, and
 the ones you reported to. Above the table, chips filter by submissions,
-rewards, visibility and badges (every checked badge must be present);
-**Clear** resets them. Search matches the name
+rewards, visibility, asset type (programs whose latest scope has that
+kind of asset: URL, wildcard domain, CIDR range, mobile app, source
+code…), scope (changed this week or month, or a widened scope awaiting
+review in its vault) and badges (every checked badge must be present);
+**Clear** resets them. **Views** saves the current filters, sort and
+search under a name, applies a saved view, pins it to the top or
+deletes it. Search matches the name
 or handle. A page you have already seen shows at once and is read again
 in the background after a minute. Syncing, watching or making a vault
 reads it fresh.
@@ -89,6 +94,14 @@ Snapshots are never edited.
 Each item keeps the platform's asset type, identifier, whether
 submissions are accepted, whether it is eligible for a bounty (or that
 this is not stated), its maximum severity and instructions.
+
+The policy is kept the same way: each refresh that finds a different
+text keeps it as a new version (up to 50), and the picker above the
+policy shows any earlier one with the date it was replaced.
+
+**Your notes** on a program (where to sign in, what is off limits in
+practice, ideas to try) stay on this workstation and are never sent to
+the platform. They save when the field loses focus or on Ctrl/Cmd+S.
 
 ## Watching
 
@@ -173,8 +186,11 @@ are refused, and there are no MCP tools for this.
 | `POST /bounty/accounts/{id}/sync` | | `{account, added, updated, unlisted}` |
 | `DELETE /bounty/accounts/{id}` | | `204` |
 | `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
-| `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}` |
-| `GET /bounty/programs/{id}` / `PATCH` | `{watched}` | `Program` with `policy` and `raw` |
+| `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `asset_type`, `changed_days` (1 to 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; each program has `asset_types` and `scope_changed_at` |
+| `GET /bounty/programs/{id}` / `PATCH` | `{watched?, notes?}` (an empty `notes` clears them) | `Program` with `policy`, `raw` and `notes` |
+| `GET /bounty/programs/{id}/policy-history` | | `[{id, text, checksum, fetched_at}]` newest first |
+| `GET /bounty/views` / `POST` | `{name, query, pinned?}`; `query` holds the directory parameters above | `[View]` pinned first / `201 View` (`409` for a name in use, at most 50) |
+| `PATCH /bounty/views/{id}` / `DELETE` | `{name?, query?, pinned?}` | `View` / `204` |
 | `GET /bounty/programs/{id}/snapshots` | | `[Snapshot]` newest first |
 | `POST /bounty/programs/{id}/refresh` | | `Snapshot` (the latest, new only when changed) |
 | `POST /bounty/programs/{id}/snapshots/{sid}/adopt` | | `Snapshot` (only the latest; needs a linked vault) |

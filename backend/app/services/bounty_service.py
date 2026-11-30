@@ -20,7 +20,7 @@ configuration key and never returned.
 import hashlib
 import json
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import httpx
@@ -30,13 +30,12 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import defer
 
 from app.config import Settings
-from app.core.agents.context import in_agent_call
 from app.core.bounty.diff import scope_diff
 from app.core.bounty.hackerone import HackerOneProvider
 from app.core.bounty.scope_map import entries_of
 from app.core.bounty.types import FACTS, BountyProvider, ProviderError, ProviderScope
 from app.core.config_key import config_fernet
-from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, PermissionDeniedError
+from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.core.scope_entries import NETWORK_KINDS, entry_from, parse_url
 from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, PlatformType, ScopeEntryRecord, Vault
 from app.repositories.scope_entry import values_of
@@ -44,6 +43,8 @@ from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxI
 from app.schemas.vault import VaultCreate
 from app.services.notifications import notify
 from app.services.base import BaseService
+from app.services.bounty_access import user_only
+from app.services.bounty_research import record_policy, record_scope
 from app.services.scope_service import MAX_ENTRIES, ScopeService
 from app.services.vault_service import VaultService
 
@@ -53,11 +54,6 @@ EVENT = 'bounty.updated'
 PROVIDERS = {'hackerone': HackerOneProvider}
 
 PLATFORMS = {'hackerone': PlatformType.HACKERONE}
-
-
-def user_only(action: str) -> None:
-    if in_agent_call():
-        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
 
 
 def now() -> datetime:
@@ -346,10 +342,12 @@ class BountyService(BaseService):
 
         values = {column: getattr(row, column) for column in READ_COLUMNS}
         values['scope_items'] = row.scope_count or 0
+        values['asset_types'] = [kind for kind in (row.asset_types or '').split(',') if kind]
+        values['scope_changed_at'] = row.scope_changed_at
         values['pending_review'] = bool(snapshot is not None and row.vault_id is not None and snapshot.widened and snapshot.adopted_at is None)
 
         if detail:
-            return ProgramDetail(**values, policy=row.policy, raw=row.raw or {})
+            return ProgramDetail(**values, policy=row.policy, raw=row.raw or {}, notes=row.notes)
 
         return ProgramRead(**values)
 
@@ -369,6 +367,9 @@ class BountyService(BaseService):
         descending:  bool = False,
         limit:       int = 50,
         offset:      int = 0,
+        asset_type:  Optional[str] = None,
+        changed_days: Optional[int] = None,
+        review:      Optional[bool] = None,
     ) -> ProgramPage:
         """
         One page of the directory with its filters and sort, and how many
@@ -411,6 +412,26 @@ class BountyService(BaseService):
         for name in flags:
             if name in FLAGS:
                 conditions.append(getattr(BountyProgram, name).is_(True))
+
+        if asset_type:
+            conditions.append(BountyProgram.asset_types.like(f'%,{asset_type.upper()},%'))
+
+        if changed_days:
+            conditions.append(BountyProgram.scope_changed_at >= now() - timedelta(days=changed_days))
+
+        if review is not None:
+            awaiting = (
+                select(BountyScopeSnapshot.id)
+                .where(
+                    BountyScopeSnapshot.program_id == BountyProgram.id,
+                    BountyScopeSnapshot.widened.is_(True),
+                    BountyScopeSnapshot.adopted_at.is_(None),
+                    BountyScopeSnapshot.id == select(func.max(BountyScopeSnapshot.id)).where(BountyScopeSnapshot.program_id == BountyProgram.id).correlate(BountyProgram).scalar_subquery(),
+                )
+                .correlate(BountyProgram)
+                .exists()
+            )
+            conditions.append(awaiting & BountyProgram.vault_id.is_not(None) if review else ~awaiting | BountyProgram.vault_id.is_(None))
 
         total = (await self.session.execute(select(func.count()).select_from(BountyProgram).where(*conditions))).scalar_one()
         column = SORTS.get(sort, SORTS['name'])()
@@ -470,6 +491,9 @@ class BountyService(BaseService):
         if payload.watched is not None:
             row.watched = payload.watched
 
+        if payload.notes is not None:
+            row.notes = payload.notes or None
+
         await self.commit()
 
         return await self.program_read(row)
@@ -503,15 +527,20 @@ class BountyService(BaseService):
         program.submissions, program.visibility = details.submissions, details.visibility
         program.scope_fetched_at = now()
 
+        await record_policy(self.session, program, details.policy)
+
         records = [item.to_json() for item in items]
         previous = await self.latest(program.id)
 
         program.scope_count = len(records)
 
         if previous is not None and previous.checksum == checksum(records):
+            record_scope(program, records, changed=False)
             await self.commit()
 
             return SnapshotRead.model_validate(previous)
+
+        record_scope(program, records, changed=previous is not None)
 
         diff = scope_diff(previous.items, records) if previous is not None else None
         snapshot = BountyScopeSnapshot(program_id=program.id, items=records, checksum=checksum(records), diff=diff, widened=bool(diff and diff['widened']), fetched_at=now())

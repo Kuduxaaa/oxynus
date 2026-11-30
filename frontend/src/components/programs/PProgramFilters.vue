@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The filter bar above the program table: search, then one chip per
- * filter (submissions, rewards, visibility, badges). A chip shows its
+ * filter (submissions, rewards, visibility, asset type, scope changes,
+ * badges), and the saved views (`views` slot). A chip shows its
  * value when set and opens a small menu to change it; **Clear** resets
  * them. Results and paging stay on the right.
  */
@@ -22,6 +23,8 @@ const CHIPS = [
   { kind: 'submissions', label: 'Submissions' },
   { kind: 'rewards', label: 'Rewards' },
   { kind: 'visibility', label: 'Visibility' },
+  { kind: 'assetType', label: 'Asset type' },
+  { kind: 'scope', label: 'Scope' },
 ] as const
 
 function set<K extends keyof ProgramFilters>(key: K, value: ProgramFilters[K]): void {
@@ -35,7 +38,7 @@ function toggleFlag(flag: ProgramFlag, on: boolean): void {
 }
 
 function clear(): void {
-  emit('update:modelValue', { ...props.modelValue, submissions: 'any', rewards: 'any', visibility: 'any', flags: [] })
+  emit('update:modelValue', { ...props.modelValue, submissions: 'any', rewards: 'any', visibility: 'any', assetType: 'any', scope: 'any', flags: [] })
 }
 </script>
 
@@ -85,6 +88,8 @@ function clear(): void {
     </DropdownMenu>
 
     <button v-if="activeCount(modelValue)" type="button" class="p-pfilters__clear" @click="clear">Clear</button>
+
+    <slot name="views" />
 
     <span class="p-pfilters__summary">
       <span v-if="refreshing" class="p-pfilters__dot" title="Updating" />
