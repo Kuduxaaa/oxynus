@@ -95,6 +95,12 @@ export function useScanView() {
     }
   }
 
+  function rerun(): void {
+    if (scan.value) {
+      void run(() => scans.rerun(scan.value!.id), 'Scan queued again with the same settings')
+    }
+  }
+
   function newScan(): void {
     ui.open(targets.items.length ? 'scan' : 'target')
   }
@@ -115,7 +121,7 @@ export function useScanView() {
 
   return {
     scan, isLive, isFinished, lines, counts, stages, percent, summary, blockedHosts, timing,
-    busy, confirmingDelete, cancel, remove, newScan,
+    busy, confirmingDelete, cancel, remove, rerun, newScan,
   }
 }
 

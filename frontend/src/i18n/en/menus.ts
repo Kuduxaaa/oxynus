@@ -166,6 +166,7 @@ const menus = {
 
   scan: {
     cancel: 'Cancel scan',
+    rerun:  'Re-run with the same settings',
     again:  'Run again…',
     target: 'Show target',
   },

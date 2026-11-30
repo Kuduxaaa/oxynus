@@ -491,3 +491,18 @@ export interface SignatureRevision {
   actor:        string
   created_at:   string | null
 }
+
+export interface ComparedIssue {
+  title:      string | null
+  severity:   string | null
+  url:        string | null
+  finding_id: number | null
+}
+
+export interface ScanComparison {
+  scan_id:    number
+  other_id:   number | null
+  new:        ComparedIssue[]
+  persisting: ComparedIssue[]
+  gone:       ComparedIssue[]
+}

@@ -1,11 +1,16 @@
 <script setup lang="ts">
 /**
  * Top of a scan: engines and target, status, timing and the scanned URL,
- * with cancel, delete (confirmed in place, findings are kept), a link to
- * the findings and a new scan.
+ * with cancel, re-run with the same settings, compare with the previous
+ * scan, diagnostics download, delete (confirmed in place, findings are
+ * kept), a link to the findings and a new scan.
  */
 
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { API_BASE } from '@/api/http'
+import PScanCompare from './PScanCompare.vue'
+import { useVaultsStore } from '@/stores/vaults'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PScanStatusPill from '@/components/molecules/PScanStatusPill.vue'
@@ -20,6 +25,14 @@ interface Props {
 defineProps<Props>()
 
 const router = useRouter()
+const vaults = useVaultsStore()
+const comparing = ref<boolean>(false)
+
+function diagnosticsUrl(scanId: number): string {
+  const path = `${API_BASE}/vaults/${vaults.activeId}/scans/${scanId}/diagnostics`
+
+  return path
+}
 </script>
 
 <template>
@@ -47,6 +60,12 @@ const router = useRouter()
           <template #icon><PIcon name="stop" :size="12" /></template>
           Cancel
         </PButton>
+        <PButton v-if="state.isFinished.value" variant="ghost" :disabled="state.busy.value" @click="state.rerun">
+          <template #icon><PIcon name="play" :size="12" /></template>
+          Re-run
+        </PButton>
+        <PButton v-if="state.isFinished.value" variant="ghost" @click="comparing = true">Compare</PButton>
+        <a v-if="state.isFinished.value" class="p-scan-hero__link" :href="diagnosticsUrl(scan.id)" download>Diagnostics</a>
         <PButton v-if="state.isFinished.value" variant="ghost" @click="state.confirmingDelete.value = true">Delete</PButton>
         <PButton variant="ghost" @click="router.push('/findings')">
           <template #icon><PIcon name="bug" :size="12" /></template>
@@ -58,6 +77,8 @@ const router = useRouter()
         </PButton>
       </div>
     </Transition>
+
+    <PScanCompare v-if="vaults.activeId !== null" v-model:open="comparing" :vault-id="vaults.activeId" :scan-id="scan.id" />
   </header>
 </template>
 
@@ -151,5 +172,22 @@ const router = useRouter()
 .p-scan-hero-swap-leave-to {
   opacity: 0;
   transform: translateX(6px);
+}
+
+.p-scan-hero__link {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-2);
+  font-size: 13px;
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+
+.p-scan-hero__link:hover,
+.p-scan-hero__link:focus-visible {
+  background: var(--hover);
+  color: var(--fg);
 }
 </style>

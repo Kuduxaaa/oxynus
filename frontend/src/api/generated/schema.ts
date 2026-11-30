@@ -600,6 +600,13 @@ export interface CommentUpdate {
   resolved?: boolean | null
 }
 
+export interface ComparedIssue {
+  title?: string | null
+  severity?: string | null
+  url?: string | null
+  finding_id?: number | null
+}
+
 export interface ComparisonCreate {
   title: string
   left_flow_id?: number | null
@@ -2529,6 +2536,14 @@ export interface RunOptionsSpec {
   retries?: number
   follow_redirects?: boolean
   update_content_length?: boolean
+}
+
+export interface ScanComparison {
+  scan_id: number
+  other_id?: number | null
+  new?: ComparedIssue[]
+  persisting?: ComparedIssue[]
+  gone?: ComparedIssue[]
 }
 
 export interface ScanConfig {

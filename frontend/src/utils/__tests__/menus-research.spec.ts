@@ -78,6 +78,7 @@ describe('scan menu', () => {
   it('cancels live scans and deletes only finished ones', () => {
     expect(menuIds(scanMenu(scan({ status: 'RUNNING' })))).toEqual(['open', 'cancel', 'again', 'target', 'link', 'attach'])
     expect(menuIds(scanMenu(scan()))).toContain('delete')
+    expect(menuIds(scanMenu(scan()))).toContain('rerun')
     expect(scanFinished('PAUSED')).toBe(false)
   })
 

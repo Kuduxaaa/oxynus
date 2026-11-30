@@ -9,7 +9,7 @@ import { t } from '@/i18n'
 import type { ScanRecord, ScanStatus } from '@/types'
 import { grouped, type MenuItem } from './types'
 
-export type ScanAction = 'open' | 'cancel' | 'again' | 'target' | 'link' | 'attach' | 'delete'
+export type ScanAction = 'open' | 'cancel' | 'rerun' | 'again' | 'target' | 'link' | 'attach' | 'delete'
 
 const LIVE: ScanStatus[] = ['QUEUED', 'RUNNING']
 
@@ -29,6 +29,7 @@ export function scanMenu(scan: ScanRecord, context: ScanMenuContext = { inTarget
     [
       { id: 'open', label: t('menus.common.open'), icon: 'scan', shortcut: '↵' },
       LIVE.includes(scan.status) && { id: 'cancel', label: t('menus.scan.cancel'), icon: 'stop' },
+      scanFinished(scan.status) && { id: 'rerun', label: t('menus.scan.rerun'), icon: 'play' },
       { id: 'again', label: t('menus.scan.again'), icon: 'refresh', handoff: true },
       !context.inTarget && { id: 'target', label: t('menus.scan.target'), icon: 'target' },
     ],
@@ -38,4 +39,10 @@ export function scanMenu(scan: ScanRecord, context: ScanMenuContext = { inTarget
     ],
     [scanFinished(scan.status) && { id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
+}
+
+export type ComparedAction = 'open'
+
+export function comparedMenu(hasFinding: boolean): MenuItem<ComparedAction>[] {
+  return grouped<ComparedAction>([{ id: 'open', label: t('menus.common.open'), icon: 'bug', shortcut: '↵', disabled: !hasFinding }])
 }

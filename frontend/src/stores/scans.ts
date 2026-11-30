@@ -91,6 +91,22 @@ export const useScansStore = defineStore('scans', () => {
     upsert(toScan(detail))
   }
 
+  /**
+   * Queue the same scan again (scope and rules checked again) and open it.
+   */
+  async function rerun(id: number): Promise<ScanRecord> {
+    const vaultId = requireVault()
+    const scan = toScan(await scansApi.rerun(vaultId, id))
+
+    if (vaultId === vaults.activeId) {
+      upsert(scan)
+      activeId.value = scan.id
+      logs.value[scan.id] ??= []
+    }
+
+    return scan
+  }
+
   async function create(input: ScanInput): Promise<ScanRecord> {
     const vaultId = requireVault()
     const scan = toScan(await scansApi.create(vaultId, input))
@@ -200,5 +216,5 @@ export const useScansStore = defineStore('scans', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, engines, activeId, active, running, loading, logs, progress, load, open, create, cancel, remove }
+  return { items, engines, activeId, active, running, loading, logs, progress, load, open, create, rerun, cancel, remove }
 })

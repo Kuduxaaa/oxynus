@@ -84,6 +84,7 @@ function run(action: ScanAction): void {
   switch (action) {
     case 'open':   emit('open'); break
     case 'cancel': void act(() => scans.cancel(scan.id), 'Cancelling scan'); break
+    case 'rerun':  void act(async () => { await scans.rerun(scan.id) }, 'Scan queued again with the same settings'); break
     case 'again':  menu.ui.open('scan', { targetId: scan.target_id, engines: [...scan.engines] }); break
     case 'target': showTarget(); break
     case 'link':   void menu.copyLink('scan', scan.id); break

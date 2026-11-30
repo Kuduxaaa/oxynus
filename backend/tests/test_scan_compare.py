@@ -1,0 +1,55 @@
+"""
+Scan comparison, re-run and diagnostics: what a scan observed is
+compared with the previous scan of the target (new, persisting, gone,
+each linked to its finding), a re-run queues the same scan through the
+same checks, and the diagnostics document carries the configuration,
+summary and log.
+"""
+
+from fastapi.testclient import TestClient
+
+from app.models import Scan, ScanStatus, ScanType
+from tests.annotations_support import target, vault_url
+
+
+def stored_scan(client: TestClient, target_id: int, observed: list) -> int:
+    async def store() -> int:
+        async with client.app.state.container.session_factory() as session:
+            scan = Scan(target_id=target_id, scan_type=ScanType.VULNERABILITY_SCAN, status=ScanStatus.COMPLETED, config={'engines': ['crawler'], 'url': 'http://127.0.0.1/'}, result_summary={'observed': observed, 'log': [{'level': 'info', 'text': 'done'}]})
+            session.add(scan)
+            await session.commit()
+
+            return scan.id
+
+    return client.portal.call(store)
+
+
+def test_compare_rerun_and_diagnostics(client: TestClient, vault: dict) -> None:
+    host = target(client, vault['id'], '127.0.0.1')
+    base = f'{vault_url(vault["id"])}/scans'
+    finding = client.post(f'{vault_url(vault["id"])}/findings', json={'target_id': host['id'], 'title': 'Old XSS', 'affected_url': 'http://127.0.0.1/a'}).json()
+
+    first = stored_scan(client, host['id'], [{'signature_pk': None, 'title': 'Old XSS', 'severity': 'high', 'url': 'http://127.0.0.1/a'}, {'signature_pk': None, 'title': 'Fixed bug', 'severity': 'low', 'url': 'http://127.0.0.1/b'}])
+    second = stored_scan(client, host['id'], [{'signature_pk': None, 'title': 'old xss', 'severity': 'high', 'url': 'http://127.0.0.1/a'}, {'signature_pk': None, 'title': 'New SQLi', 'severity': 'critical', 'url': 'http://127.0.0.1/c'}])
+
+    compared = client.get(f'{base}/{second}/compare').json()
+
+    assert compared['other_id'] == first
+    assert [item['title'] for item in compared['new']] == ['New SQLi']
+    assert [(item['url'], item['finding_id']) for item in compared['persisting']] == [('http://127.0.0.1/a', finding['id'])]
+    assert [item['title'] for item in compared['gone']] == ['Fixed bug']
+    assert client.get(f'{base}/{first}/compare').json()['other_id'] is None
+
+    diagnostics = client.get(f'{base}/{second}/diagnostics')
+
+    assert diagnostics.status_code == 200 and 'attachment' in diagnostics.headers['content-disposition']
+    assert diagnostics.json()['config']['url'] == 'http://127.0.0.1/' and diagnostics.json()['log'][0]['text'] == 'done'
+
+    rerun = client.post(f'{base}/{second}/rerun')
+
+    assert rerun.status_code == 202, rerun.text
+    assert rerun.json()['id'] not in (first, second) and rerun.json()['config']['url'] == 'http://127.0.0.1/'
+
+    client.patch(vault_url(vault['id']), json={'scope_rules': {'in': ['elsewhere.test'], 'out': []}})
+
+    assert client.post(f'{base}/{second}/rerun').status_code in (403, 409, 422)

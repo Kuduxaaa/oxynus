@@ -56,6 +56,29 @@ history, `source:scan` shows them apart from browser traffic
 attack results (`source:intruder`) and imports. Off by default, since a
 scan can send many requests.
 
+## Compare, re-run and diagnostics
+
+A scan keeps every issue its engines report, whether it is new or
+already known (`result_summary.observed`, at most 2,000). When it has
+finished:
+
+- **Compare** sets it against the previous finished scan of the same
+  target. It lists the issues new in this scan, those still present, and
+  those no longer observed (fixed, or out of the scan's reach this time;
+  retest before closing a finding). Each opens its finding when there is
+  one. Scans from before this was kept compare by the findings they
+  created (`GET /scans/{id}/compare?other_id=`).
+- **Re-run** queues the same scan again with the same start URL and
+  settings. Scope, the engagement rules and the emergency stop are
+  checked again at that moment, so a re-run of a target that left scope
+  is refused (`POST /scans/{id}/rerun`; the row menu has it too).
+  **Run again…** opens the new-scan dialog with the same target and
+  engines, so you can change the settings.
+- **Diagnostics** downloads one JSON document with the configuration,
+  timings, summary (blocked hosts, TLS failures, counts), the observed
+  issues and the stored log, for a bug report or an audit
+  (`GET /scans/{id}/diagnostics`).
+
 ## Engines
 
 - **Crawler.** Same-origin discovery of links, parameters and forms.

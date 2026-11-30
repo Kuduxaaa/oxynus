@@ -4,7 +4,7 @@ Scan schemas.
 
 from typing import Annotated, Any, Dict, List, Optional
 
-from pydantic import Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.models import ScanStatus, ScanType, Severity
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
@@ -141,3 +141,23 @@ class EngineInfo(ReadSchema):
     description: str
     consumes:    List[str]
     produces:    List[str]
+
+
+class ComparedIssue(BaseModel):
+    title:      Optional[str] = None
+    severity:   Optional[str] = None
+    url:        Optional[str] = None
+    finding_id: Optional[int] = None
+
+
+class ScanComparison(BaseModel):
+    """
+    What a scan observed against another scan of the same target: issues
+    new in it, still present, and no longer observed.
+    """
+
+    scan_id:    int
+    other_id:   Optional[int] = None
+    new:        List[ComparedIssue] = Field(default_factory=list)
+    persisting: List[ComparedIssue] = Field(default_factory=list)
+    gone:       List[ComparedIssue] = Field(default_factory=list)

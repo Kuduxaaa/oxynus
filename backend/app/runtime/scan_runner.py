@@ -46,6 +46,8 @@ from app.utils.logger import logger
 
 LOG_LIMIT = 2000
 STORED_LOG_LIMIT = 500
+
+MAX_OBSERVED = 2_000
 PROGRESS_INTERVAL = 0.25
 
 
@@ -64,6 +66,8 @@ class RunState:
         cancel_requested: True when a user asked to cancel.
         last_progress_emit: Monotonic time of the last progress event.
         matched_signatures: Signature primary keys that produced a finding.
+        observed: Every finding an engine reported (new or already known),
+            for comparing scans.
     """
 
     scan_id:            int
@@ -75,6 +79,7 @@ class RunState:
     cancel_requested:   bool = False
     last_progress_emit: float = 0.0
     matched_signatures: Set[int] = field(default_factory=set)
+    observed:           List[Dict[str, Any]] = field(default_factory=list)
 
 
 class ScanRunner:
@@ -417,6 +422,7 @@ class ScanRunner:
                     await self._log(state, 'warn', message)
 
             summary['log'] = list(state.log)[-STORED_LOG_LIMIT:]
+            summary['observed'] = state.observed
             scan.result_summary = summary
             scan.findings_count = state.findings
             target.last_scanned_at = datetime.now(timezone.utc)
@@ -619,6 +625,9 @@ class ScanRunner:
 
         if report.signature_pk is not None:
             state.matched_signatures.add(report.signature_pk)
+
+        if len(state.observed) < MAX_OBSERVED:
+            state.observed.append({'signature_pk': report.signature_pk, 'title': report.title, 'severity': report.severity, 'url': report.affected_url})
 
         if created is not None:
             state.findings += 1
