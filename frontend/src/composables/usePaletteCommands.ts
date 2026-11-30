@@ -93,6 +93,7 @@ export function usePaletteCommands(query: Ref<string>) {
       ...agentCommands.value,
       { id: 'new-vault', group: 'Actions', label: t('palette.actions.newVault'), icon: 'vault', run: () => ui.open('vault') },
       { id: 'new-sig', group: 'Actions', label: t('palette.actions.newSignature'), icon: 'plus', run: () => ui.open('signature') },
+      { id: 'shortcuts', group: 'Actions', label: t('shell.shortcuts.title'), kbd: '?', icon: 'command', run: () => ui.open('shortcuts') },
     ]
 
     if (hasVault) {

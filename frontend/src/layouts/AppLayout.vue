@@ -29,6 +29,7 @@ import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
 import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
 import PNewSignatureModal from '@/components/organisms/PNewSignatureModal.vue'
 import PTagManager from '@/components/annotations/PTagManager.vue'
+import PShortcutsSheet from '@/components/organisms/PShortcutsSheet.vue'
 import PAgentPanel from '@/components/agent/PAgentPanel.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
@@ -85,6 +86,17 @@ useKeybinding(
   },
   { metaOrCtrl: true },
 )
+
+useKeybinding('?', (event) => {
+  const target = event.target as HTMLElement | null
+
+  if (event.ctrlKey || event.metaKey || event.altKey || ui.dialog || target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')) {
+    return
+  }
+
+  event.preventDefault()
+  ui.open('shortcuts')
+})
 
 useKeybinding('Escape', (event) => {
   const target = event.target as HTMLElement | null
@@ -153,6 +165,7 @@ function closeDialog(open: boolean): void {
         <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PNewSignatureModal v-if="ui.dialog?.name === 'signature'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PTagManager v-if="ui.dialog?.name === 'tags'" :open="true" @update:open="closeDialog" />
+        <PShortcutsSheet v-if="ui.dialog?.name === 'shortcuts'" :open="true" @update:open="closeDialog" />
 
         <PToastStack />
       </div>

@@ -41,8 +41,8 @@
 - [x] Require explicit reveal and distinguish display masking from data encryption and actual deletion. — per-view reveal; editors read-only while secrets are hidden; captured bytes never changed (`74d4400`).
 - [x] Isolate untrusted content previews from application privileges, scripts and external resource loading. — HTML preview in a `sandbox=""` iframe (no scripts), images via data URLs (`006ee60`).
 - [ ] Apply bounds to request bodies, decompression, parsing, files, queues and background resources. — *Progress:* body capture limit, 8 MiB decompression cap per coding, bounded capture queue and scan client body cap (`92f8f7b`, `f768853`, `tests/test_proxy_content.py`).
-- [ ] Add dependency scanning, secret scanning, SBOM and release integrity checks.
-- [ ] Define a security disclosure policy and document the supported deployment threat model.
+- [x] Add dependency scanning, secret scanning, SBOM and release integrity checks. — `.github/workflows/security.yml`: pip-audit on the backend requirements, npm audit on the interface's runtime packages (high and critical) and the docs site (critical), gitleaks over each push or pull request (`.gitleaks.toml` allows only the test suites' made-up credentials), CycloneDX SBOMs for the backend and the interface kept as artifacts with their SHA-256; weekly scheduled run; Dependabot for pip, npm and Actions.
+- [x] Define a security disclosure policy and document the supported deployment threat model. — `SECURITY.md` (private reporting through GitHub, supported versions, scope) and `docs/reference/threat-model.md` (supported deployment, assets, actors with their guarantees, what is not protected, where each guarantee is tested), in English and Russian.
 
 ### UX — Phantom design system [P0/P1]
 
@@ -51,7 +51,7 @@
 - [ ] Validate contrast, font rendering, keyboard navigation and accessibility across all states.
 - [ ] Use restrained rounded controls and panels; favor legibility over excessive density or decoration.
 - [x] Implement resizable/collapsible panes, persisted layout preferences and compact workspace tabs. — sidebar, request panel, inspector, comparer and repeater splits; preferences only in localStorage (`006ee60`, `952c330`).
-- [ ] Build a consistent command palette, shortcut registry and contextual actions.
+- [x] Build a consistent command palette, shortcut registry and contextual actions. — command palette (Ctrl/⌘ K) with navigation, actions, vaults and jumps; one shortcut registry (`utils/shortcuts.ts`) read by the rail, the palette and the Keyboard shortcuts sheet (`?`), tested in `shortcuts.spec.ts`; right-click and ⋯ menus on every object row from one item list per kind (`edd6cdd`, `utils/menus/`, `menus*.spec.ts`).
 - [ ] Standardize virtualized tables, filters, sorting, loading, errors, empty states and confirmations.
 - [x] Provide accessible light/dark or additional themes if supported by the design system, without hardcoded colors. — Dark, Light and System in Settings → Appearance, applied before first paint, contrast-checked, about 140 hardcoded colours turned into tokens (`37f3509`).
 - [x] Use motion only when it improves clarity; respect reduced-motion preferences. — global `prefers-reduced-motion` rule plus per-component fallbacks (`006ee60`).

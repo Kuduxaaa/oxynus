@@ -26,6 +26,33 @@ const shell = {
     planned:    '{label} · planned',
   },
 
+  shortcuts: {
+    title:       'Keyboard shortcuts',
+    description: 'Every key the interface answers to. Press ? anywhere outside a text field to open this.',
+    filter:      'Filter shortcuts',
+    none:        'No shortcut matches',
+    goTo:        'Go to {page}',
+    palette:     'Command palette',
+    sidebar:     'Show or hide the sidebar',
+    agent:       'Show or hide the agent panel',
+    sheet:       'Keyboard shortcuts',
+    escape:      'Close the palette, a menu or the inspector',
+    move:        'Move through a list',
+    open:        'Open the focused row',
+    menu:        "Open the focused row's menu (or the Menu key)",
+    rename:      'Rename the focused row',
+    delete:      'Delete the focused row, confirmed in place',
+    save:        'Save a note, report section or file',
+    find:        'Find in a request or response',
+    layout:      'History: detail below or beside the table',
+    groups: {
+      general:  'General',
+      navigate: 'Pages (G, then the key)',
+      lists:    'Lists and rows',
+      editing:  'Editing',
+    },
+  },
+
   rail: {
     settingsAttention: 'Settings · {state}',
     showSidebar: 'Show sidebar',

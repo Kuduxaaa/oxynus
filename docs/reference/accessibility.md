@@ -44,6 +44,10 @@ syntax and tag colours added to the text set. Its weakest pairs, all on
   opened them (`composables/useReturnFocus.ts`), including panels opened
   from shortcuts.
 - Focus rings use `--focus` everywhere (`:focus-visible`, 2px, offset 2px).
+- Every shortcut is declared once in `utils/shortcuts.ts`; the rail
+  tooltips, the palette and the **Keyboard shortcuts** sheet read their
+  keys from it. Press `?` outside a text field, or pick Keyboard shortcuts
+  in the palette, to see them all with a filter.
 
 ### Screen readers
 

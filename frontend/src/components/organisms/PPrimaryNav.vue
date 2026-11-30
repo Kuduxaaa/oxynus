@@ -23,6 +23,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { PLANNED, PRIMARY, SETTINGS, type NavItem } from '@/utils/navItems'
 import { isKey } from '@/utils/keys'
+import { shortcutKeys } from '@/utils/shortcuts'
 
 const CHORD_MS = 900
 
@@ -34,10 +35,9 @@ const sidebar = useSidebarPanel()
 const agentPanel = useAgentPanel()
 const diagnostics = useDiagnosticsStore()
 
-const isMac = /mac/i.test(navigator.platform)
-const paletteKey = isMac ? '⌘ K' : 'Ctrl K'
-const sidebarKey = isMac ? '⌘ B' : 'Ctrl B'
-const agentKey = isMac ? '⌘ .' : 'Ctrl .'
+const paletteKey = shortcutKeys('palette')
+const sidebarKey = shortcutKeys('sidebar')
+const agentKey = shortcutKeys('agent')
 
 const activeId = computed<string>(() => {
   const segment = route.path.split('/')[1] ?? ''
