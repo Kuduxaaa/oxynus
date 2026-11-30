@@ -136,6 +136,7 @@ export interface Finding {
   source?: FindingSource
   confidence?: FindingConfidence
   app_version?: string | null
+  external_report_id?: number | null
   duplicate_of_id?: number | null
   cwe_id: string | null
   cve_id: string | null

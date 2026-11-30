@@ -87,6 +87,7 @@ class Finding(BaseModel):
     source = Column(String(16), nullable=False, default='manual', server_default='manual')
     confidence = Column(String(12), nullable=False, default='firm', server_default='firm')
     app_version = Column(String(16), nullable=True)
+    external_report_id = Column(Integer, ForeignKey('external_reports.id', ondelete='SET NULL'), nullable=True)
     
     affected_url = Column(Text, nullable=True)
     affected_parameter = Column(String(255), nullable=True)

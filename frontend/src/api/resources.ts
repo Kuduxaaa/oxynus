@@ -11,7 +11,7 @@ import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, typ
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserSession, BrowserStatus } from './browserTypes'
-import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, InboxItem, ProgramQuery, ScopeSnapshot, SyncResult } from './bountyTypes'
+import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, ScopeSnapshot, SyncResult } from './bountyTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
@@ -587,6 +587,10 @@ export const bountyApi = {
   sync: (id: number) => http.post<SyncResult>(`/bounty/accounts/${id}/sync`),
   disconnect: (id: number) => http.delete(`/bounty/accounts/${id}`),
   inbox: () => http.get<InboxItem[]>('/bounty/inbox'),
+  syncReports: (id: number) => http.post<{ added: number; state_changes: number; total: number }>(`/bounty/accounts/${id}/reports/sync`),
+  reports: (query: { state?: string; program?: string; account_id?: number } = {}) => http.get<ExternalReport[]>('/bounty/reports', { ...query }),
+  linkReport: (vaultId: number, findingId: number, reportId: number | null) =>
+    http.put<ExternalReport | null>(`/bounty/findings/${vaultId}/${findingId}/report`, { report_id: reportId }),
   markSeen: (snapshotIds: number[]) => http.post<{ seen: number }>('/bounty/inbox/seen', { snapshot_ids: snapshotIds }),
   programs: (query: ProgramQuery = {}) => http.get<BountyProgram[]>('/bounty/programs', { ...query }),
   program: (id: number) => http.get<BountyProgramDetail>(`/bounty/programs/${id}`),

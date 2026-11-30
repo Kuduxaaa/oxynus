@@ -121,10 +121,13 @@ const menus = {
     copy:     'Copy program link',
     review:   'Review the change',
     seen:     'Mark seen',
+    openReport: 'Open on the platform',
+    copyReport: 'Copy report link',
   },
 
   bountyAccount: {
     sync:   'Sync programs',
+    reports: 'Sync my reports',
     check:  'Check access',
     token:  'Replace token…',
     remove: 'Remove account…',

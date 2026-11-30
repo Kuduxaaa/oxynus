@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, Query, Response, status as http
 
 from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, InboxSeen, ProgramDetail, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ReportSyncResult, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.services.bounty_reports import BountyReportService
 from app.services.bounty_service import BountyService
 
 
@@ -22,14 +23,14 @@ def bounty_service(session: SessionDep, container: ContainerDep) -> BountyServic
     network in tests.
     """
 
-    return BountyService(session, container.bus, container.settings, transport=getattr(container, 'bounty_transport', None))
+    return BountyReportService(session, container.bus, container.settings, transport=getattr(container, 'bounty_transport', None))
 
 
 Bounty = Depends(bounty_service)
 
 
 @router.get('/accounts', response_model=List[AccountRead])
-async def list_accounts(bounty: BountyService = Bounty) -> List[AccountRead]:
+async def list_accounts(bounty: BountyReportService = Bounty) -> List[AccountRead]:
     """
     Connected researcher accounts, without tokens.
     """
@@ -38,7 +39,7 @@ async def list_accounts(bounty: BountyService = Bounty) -> List[AccountRead]:
 
 
 @router.post('/accounts', response_model=AccountRead, status_code=http.HTTP_201_CREATED)
-async def connect_account(payload: AccountCreate, bounty: BountyService = Bounty) -> AccountRead:
+async def connect_account(payload: AccountCreate, bounty: BountyReportService = Bounty) -> AccountRead:
     """
     Check the API credentials with the provider and keep them encrypted.
     """
@@ -47,7 +48,7 @@ async def connect_account(payload: AccountCreate, bounty: BountyService = Bounty
 
 
 @router.patch('/accounts/{account_id}', response_model=AccountRead)
-async def update_account(account_id: int, payload: AccountUpdate, bounty: BountyService = Bounty) -> AccountRead:
+async def update_account(account_id: int, payload: AccountUpdate, bounty: BountyReportService = Bounty) -> AccountRead:
     """
     Rename an account or replace its token (checked first).
     """
@@ -56,7 +57,7 @@ async def update_account(account_id: int, payload: AccountUpdate, bounty: Bounty
 
 
 @router.post('/accounts/{account_id}/check', response_model=AccountRead)
-async def check_account(account_id: int, bounty: BountyService = Bounty) -> AccountRead:
+async def check_account(account_id: int, bounty: BountyReportService = Bounty) -> AccountRead:
     """
     Check the stored credentials again.
     """
@@ -65,7 +66,7 @@ async def check_account(account_id: int, bounty: BountyService = Bounty) -> Acco
 
 
 @router.post('/accounts/{account_id}/sync', response_model=SyncResult)
-async def sync_account(account_id: int, bounty: BountyService = Bounty) -> SyncResult:
+async def sync_account(account_id: int, bounty: BountyReportService = Bounty) -> SyncResult:
     """
     Read the programs the account can see (read-only).
     """
@@ -74,7 +75,7 @@ async def sync_account(account_id: int, bounty: BountyService = Bounty) -> SyncR
 
 
 @router.delete('/accounts/{account_id}', status_code=http.HTTP_204_NO_CONTENT)
-async def disconnect_account(account_id: int, bounty: BountyService = Bounty) -> Response:
+async def disconnect_account(account_id: int, bounty: BountyReportService = Bounty) -> Response:
     """
     Forget the account, its token, programs and snapshots; vaults stay.
     """
@@ -85,7 +86,7 @@ async def disconnect_account(account_id: int, bounty: BountyService = Bounty) ->
 
 
 @router.get('/inbox', response_model=List[InboxItem])
-async def scope_inbox(bounty: BountyService = Bounty) -> List[InboxItem]:
+async def scope_inbox(bounty: BountyReportService = Bounty) -> List[InboxItem]:
     """
     Scope changes not marked seen, newest first.
     """
@@ -94,7 +95,7 @@ async def scope_inbox(bounty: BountyService = Bounty) -> List[InboxItem]:
 
 
 @router.post('/inbox/seen')
-async def mark_seen(payload: InboxSeen, bounty: BountyService = Bounty) -> dict:
+async def mark_seen(payload: InboxSeen, bounty: BountyReportService = Bounty) -> dict:
     """
     Mark scope changes seen.
     """
@@ -104,7 +105,7 @@ async def mark_seen(payload: InboxSeen, bounty: BountyService = Bounty) -> dict:
 
 @router.get('/programs', response_model=List[ProgramRead])
 async def list_programs(
-    bounty:      BountyService = Bounty,
+    bounty:      BountyReportService = Bounty,
     search:      Optional[str] = Query(default=None, max_length=120),
     submissions: Optional[str] = Query(default=None, pattern='^(open|paused|closed|unknown)$'),
     bounties:    Optional[bool] = None,
@@ -119,7 +120,7 @@ async def list_programs(
 
 
 @router.get('/programs/{program_id}', response_model=ProgramDetail)
-async def get_program(program_id: int, bounty: BountyService = Bounty) -> ProgramDetail:
+async def get_program(program_id: int, bounty: BountyReportService = Bounty) -> ProgramDetail:
     """
     One program with its policy and the provider's raw fields.
     """
@@ -128,7 +129,7 @@ async def get_program(program_id: int, bounty: BountyService = Bounty) -> Progra
 
 
 @router.patch('/programs/{program_id}', response_model=ProgramRead)
-async def update_program(program_id: int, payload: ProgramUpdate, bounty: BountyService = Bounty) -> ProgramRead:
+async def update_program(program_id: int, payload: ProgramUpdate, bounty: BountyReportService = Bounty) -> ProgramRead:
     """
     Watch or unwatch a program.
     """
@@ -137,7 +138,7 @@ async def update_program(program_id: int, payload: ProgramUpdate, bounty: Bounty
 
 
 @router.get('/programs/{program_id}/snapshots', response_model=List[SnapshotRead])
-async def list_snapshots(program_id: int, bounty: BountyService = Bounty) -> List[SnapshotRead]:
+async def list_snapshots(program_id: int, bounty: BountyReportService = Bounty) -> List[SnapshotRead]:
     """
     Scope snapshots, newest first, each with its difference.
     """
@@ -146,7 +147,7 @@ async def list_snapshots(program_id: int, bounty: BountyService = Bounty) -> Lis
 
 
 @router.post('/programs/{program_id}/refresh', response_model=SnapshotRead)
-async def refresh_program(program_id: int, bounty: BountyService = Bounty) -> SnapshotRead:
+async def refresh_program(program_id: int, bounty: BountyReportService = Bounty) -> SnapshotRead:
     """
     Fetch the program and its scope; a changed scope makes a snapshot.
     """
@@ -155,7 +156,7 @@ async def refresh_program(program_id: int, bounty: BountyService = Bounty) -> Sn
 
 
 @router.post('/programs/{program_id}/snapshots/{snapshot_id}/adopt', response_model=SnapshotRead)
-async def adopt_snapshot(program_id: int, snapshot_id: int, bounty: BountyService = Bounty) -> SnapshotRead:
+async def adopt_snapshot(program_id: int, snapshot_id: int, bounty: BountyReportService = Bounty) -> SnapshotRead:
     """
     Apply the reviewed latest snapshot to the linked vault.
     """
@@ -164,9 +165,41 @@ async def adopt_snapshot(program_id: int, snapshot_id: int, bounty: BountyServic
 
 
 @router.post('/programs/{program_id}/vault', response_model=ProgramRead, status_code=http.HTTP_201_CREATED)
-async def vault_from_program(program_id: int, payload: VaultFromProgram, bounty: BountyService = Bounty) -> ProgramRead:
+async def vault_from_program(program_id: int, payload: VaultFromProgram, bounty: BountyReportService = Bounty) -> ProgramRead:
     """
     Create a vault from the program's latest scope, with confirmation.
     """
 
     return await bounty.create_vault(program_id, payload)
+
+
+@router.post('/accounts/{account_id}/reports/sync', response_model=ReportSyncResult)
+async def sync_reports(account_id: int, bounty: BountyReportService = Bounty) -> ReportSyncResult:
+    """
+    Read the account's own reports (read-only).
+    """
+
+    return await bounty.sync_reports(account_id)
+
+
+@router.get('/reports', response_model=List[ExternalReportRead])
+async def list_reports(
+    bounty:     BountyReportService = Bounty,
+    state:      Optional[str] = Query(default=None, max_length=48),
+    program:    Optional[str] = Query(default=None, max_length=120),
+    account_id: Optional[int] = None,
+) -> List[ExternalReportRead]:
+    """
+    Synced reports, newest first, each with its linked findings.
+    """
+
+    return await bounty.reports(state, program, account_id)
+
+
+@router.put('/findings/{vault_id}/{finding_id}/report', response_model=Optional[ExternalReportRead])
+async def link_report(vault_id: int, finding_id: int, payload: FindingReportLink, bounty: BountyReportService = Bounty) -> Optional[ExternalReportRead]:
+    """
+    Link a finding to a synced report, or unlink it (`report_id: null`).
+    """
+
+    return await bounty.link(vault_id, finding_id, payload.report_id)

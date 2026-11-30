@@ -17,7 +17,7 @@ VISIBILITY = ('public', 'private', 'invited', 'unknown')
 
 SUBMISSIONS = ('open', 'paused', 'closed', 'unknown')
 
-CAPABILITIES = ('account', 'programs', 'program_details', 'scopes')
+CAPABILITIES = ('account', 'programs', 'program_details', 'scopes', 'reports')
 
 
 class ProviderError(Exception):
@@ -96,6 +96,25 @@ class ProviderProgram:
 
 
 @dataclass(frozen=True)
+class ProviderReport:
+    """
+    One of the researcher's reports on the platform. `state` is the
+    platform's own value, kept as given (never mapped onto Phantom's
+    finding states, so nothing unknown is lost).
+    """
+
+    provider_id:    str
+    title:          str
+    state:          str
+    url:            str
+    program_handle: Optional[str] = None
+    severity:       Optional[str] = None
+    created_at:     Optional[str] = None
+    closed_at:      Optional[str] = None
+    raw:            Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class ProgramPage:
     programs: Tuple[ProviderProgram, ...]
     next_page: Optional[str] = None
@@ -116,6 +135,8 @@ class BountyProvider(Protocol):
     async def program(self, handle: str) -> ProviderProgram: ...
 
     async def scopes(self, handle: str) -> List[ProviderScope]: ...
+
+    async def reports(self) -> List['ProviderReport']: ...
 
     async def close(self) -> None: ...
 

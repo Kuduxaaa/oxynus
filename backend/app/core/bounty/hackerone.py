@@ -1,8 +1,8 @@
 """
 HackerOne through its Hacker API (`https://api.hackerone.com/v1/hackers`),
 with the researcher's API username and token (HTTP basic auth). Read
-only: the account, the programs it can see, a program's details and its
-structured scopes.
+only: the account, the programs it can see, a program's details, its
+structured scopes, and the researcher's own reports.
 
 Pages follow `links.next`; a `429` waits for `Retry-After` (at most 30
 seconds) and retries up to three times; `401` is `auth_failed`, `403`
@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
-from app.core.bounty.types import ProgramPage, ProviderError, ProviderIdentity, ProviderProgram, ProviderScope
+from app.core.bounty.types import ProgramPage, ProviderError, ProviderIdentity, ProviderProgram, ProviderReport, ProviderScope
 
 
 BASE = 'https://api.hackerone.com/v1/hackers'
@@ -43,7 +43,7 @@ class HackerOneProvider:
 
     name = 'hackerone'
 
-    capabilities = ('account', 'programs', 'program_details', 'scopes')
+    capabilities = ('account', 'programs', 'program_details', 'scopes', 'reports')
 
     def __init__(self, username: str, token: str, transport: Optional[httpx.AsyncBaseTransport] = None, sleep=asyncio.sleep):
         self._client = httpx.AsyncClient(
@@ -169,6 +169,25 @@ class HackerOneProvider:
 
         return found
 
+    async def reports(self) -> List[ProviderReport]:
+        """
+        The researcher's own reports, following pages.
+        """
+
+        found: List[ProviderReport] = []
+        page: Optional[str] = '/me/reports'
+        params: Optional[Dict[str, Any]] = {'page[size]': 100}
+
+        for _ in range(MAX_PAGES):
+            data = await self.get(page, params)
+            found.extend(report_of(item) for item in data.get('data') or [] if isinstance(item, dict))
+            page, params = relative((data.get('links') or {}).get('next')), None
+
+            if not page:
+                break
+
+        return found
+
 
 def relative(link: Optional[str]) -> Optional[str]:
     """
@@ -220,4 +239,27 @@ def scope_of(item: Dict[str, Any]) -> ProviderScope:
         instruction  = attributes.get('instruction'),
         max_severity = attributes.get('max_severity'),
         updated_at   = attributes.get('updated_at'),
+    )
+
+
+def report_of(item: Dict[str, Any]) -> ProviderReport:
+    attributes = item.get('attributes') or {}
+    relationships = item.get('relationships') or {}
+    program = (((relationships.get('program') or {}).get('data') or {}).get('attributes') or {}).get('handle')
+    severity = (((relationships.get('severity') or {}).get('data') or {}).get('attributes') or {}).get('rating')
+    identifier = str(item.get('id') or '')
+
+    if not identifier:
+        raise ProviderError('bad_response', 'A HackerOne report came without an id')
+
+    return ProviderReport(
+        provider_id    = identifier,
+        title          = str(attributes.get('title') or f'Report {identifier}'),
+        state          = str(attributes.get('state') or 'unknown'),
+        url            = f'https://hackerone.com/reports/{identifier}',
+        program_handle = program,
+        severity       = severity,
+        created_at     = attributes.get('created_at'),
+        closed_at      = attributes.get('closed_at'),
+        raw            = {key: value for key, value in attributes.items() if key not in ('vulnerability_information',)},
     )

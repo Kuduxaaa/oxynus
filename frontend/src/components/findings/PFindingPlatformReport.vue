@@ -1,0 +1,75 @@
+<script setup lang="ts">
+/**
+ * The platform report this finding was submitted as, when your bounty
+ * reports are synced: pick it from your reports (same program first),
+ * see its state as the platform gives it, open it, or unlink. Shown only
+ * when there are synced reports.
+ */
+
+import { computed, onMounted, ref } from 'vue'
+import PSelect from '@/components/atoms/PSelect.vue'
+import { bountyApi } from '@/api/resources'
+import type { ExternalReport } from '@/api/bountyTypes'
+import { useUiStore } from '@/stores/ui'
+import { useVaultsStore } from '@/stores/vaults'
+import type { Finding } from '@/types'
+
+const props = defineProps<{ finding: Finding }>()
+
+const ui = useUiStore()
+const vaults = useVaultsStore()
+
+const reports = ref<ExternalReport[]>([])
+const current = ref<number | null>(props.finding.external_report_id)
+
+const linked = computed<ExternalReport | null>(() => reports.value.find((row) => row.id === current.value) ?? null)
+const options = computed(() => [{ value: '', label: 'Not submitted yet' }, ...reports.value.map((row) => ({ value: String(row.id), label: `#${row.provider_id} · ${row.title.slice(0, 60)} (${row.state.replace(/[-_]/g, ' ')})` }))])
+
+onMounted(async () => {
+  reports.value = await bountyApi.reports().catch(() => [])
+})
+
+async function pick(value: string): Promise<void> {
+  const vaultId = vaults.activeId
+
+  if (vaultId === null) return
+
+  const next = value ? Number(value) : null
+
+  try {
+    await bountyApi.linkReport(vaultId, props.finding.id, next)
+    current.value = next
+    ui.notify(next ? 'Linked to the platform report' : 'Unlinked from the platform report')
+  } catch (failure) {
+    ui.fail(failure)
+  }
+}
+</script>
+
+<template>
+  <section v-if="reports.length" class="p-platform-report">
+    <h3>Platform report</h3>
+    <PSelect :model-value="current === null ? '' : String(current)" :options="options" size="sm" @update:model-value="(value) => pick(String(value))" />
+    <p v-if="linked">
+      State on the platform: <strong>{{ linked.state.replace(/[-_]/g, ' ') }}</strong>
+      · <a :href="linked.url" target="_blank" rel="noopener noreferrer">Open report #{{ linked.provider_id }}</a>
+    </p>
+  </section>
+</template>
+
+<style scoped>
+.p-platform-report p {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.p-platform-report strong {
+  text-transform: capitalize;
+  color: var(--fg);
+}
+
+.p-platform-report a {
+  color: var(--accent);
+}
+</style>

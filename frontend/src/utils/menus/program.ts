@@ -10,7 +10,7 @@ import { grouped, type MenuItem } from './types'
 
 export type ProgramAction = 'open' | 'refresh' | 'watch' | 'unwatch' | 'provider' | 'vault' | 'copy'
 
-export type AccountAction = 'check' | 'sync' | 'token' | 'remove'
+export type AccountAction = 'check' | 'sync' | 'reports' | 'token' | 'remove'
 
 export function programMenu(program: BountyProgram): MenuItem<ProgramAction>[] {
   return grouped<ProgramAction>(
@@ -31,6 +31,7 @@ export function accountMenu(account: BountyAccount): MenuItem<AccountAction>[] {
   return grouped<AccountAction>(
     [
       { id: 'sync', label: t('menus.bountyAccount.sync'), icon: 'refresh', disabled: account.status === 'auth_failed' },
+      { id: 'reports', label: t('menus.bountyAccount.reports'), icon: 'report', disabled: account.status === 'auth_failed' },
       { id: 'check', label: t('menus.bountyAccount.check'), icon: 'check' },
       { id: 'token', label: t('menus.bountyAccount.token'), icon: 'key', handoff: true },
     ],
@@ -44,5 +45,14 @@ export function inboxMenu(): MenuItem<InboxAction>[] {
   return grouped<InboxAction>(
     [{ id: 'review', label: t('menus.program.review'), icon: 'shield', shortcut: '↵' }],
     [{ id: 'seen', label: t('menus.program.seen'), icon: 'check' }],
+  )
+}
+
+export type ExternalReportAction = 'open' | 'copy'
+
+export function reportMenu(): MenuItem<ExternalReportAction>[] {
+  return grouped<ExternalReportAction>(
+    [{ id: 'open', label: t('menus.program.openReport'), icon: 'external', shortcut: '↵' }],
+    [{ id: 'copy', label: t('menus.program.copyReport'), icon: 'copy' }],
   )
 }

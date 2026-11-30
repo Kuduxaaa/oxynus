@@ -106,3 +106,19 @@ export interface InboxItem {
   pending_review: boolean
   snapshot:       ScopeSnapshot
 }
+
+export interface ExternalReport {
+  id:             number
+  account_id:     number
+  provider:       BountyProvider
+  provider_id:    string
+  title:          string
+  state:          string
+  url:            string
+  program_handle: string | null
+  severity:       string | null
+  reported_at:    string | null
+  closed_at:      string | null
+  synced_at:      string | null
+  finding_ids:    number[]
+}

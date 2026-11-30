@@ -14,6 +14,7 @@ import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import PObjectNotes from '@/components/notes/PObjectNotes.vue'
 import PFindingAssignee from './PFindingAssignee.vue'
 import PFindingCvss from './PFindingCvss.vue'
+import PFindingPlatformReport from './PFindingPlatformReport.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useUiStore } from '@/stores/ui'
 import { assigneeNames } from '@/utils/findingAssignees'
@@ -93,6 +94,8 @@ async function split(): Promise<void> {
         :save="(value) => state.patch({ severity_rationale: value }, 'Rationale saved')"
       />
     </section>
+
+    <PFindingPlatformReport :key="finding.id" :finding="finding" />
 
     <PFindingCvss
       :finding="finding"

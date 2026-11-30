@@ -124,6 +124,7 @@ export interface Finding {
   source: 'scan' | 'manual' | 'agent' | 'import'
   confidence: 'tentative' | 'firm' | 'certain'
   app_version: string | null
+  external_report_id: number | null
   duplicate_of_id: number | null
   cve_id?: string | null
   cwe_id?: string | null

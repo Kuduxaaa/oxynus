@@ -34,14 +34,28 @@ def scope(identifier: str, asset_type: str, asset: str, submission: bool = True,
     return {'id': identifier, 'type': 'structured-scope', 'attributes': attributes}
 
 
+def report(identifier: str, title: str, state: str, handle: str = 'acme', rating: Optional[str] = 'high') -> Dict[str, Any]:
+    relationships: Dict[str, Any] = {'program': {'data': {'id': '1', 'type': 'program', 'attributes': {'handle': handle}}}}
+
+    if rating:
+        relationships['severity'] = {'data': {'id': '9', 'type': 'severity', 'attributes': {'rating': rating}}}
+
+    return {
+        'id': identifier, 'type': 'report',
+        'attributes': {'title': title, 'state': state, 'created_at': '2024-05-01T10:00:00.000Z', 'closed_at': None, 'vulnerability_information': 'secret details'},
+        'relationships': relationships,
+    }
+
+
 class HackerOneFixture:
     """
     Serves programs and scopes; counts calls; can refuse, rate limit or
     fail on demand.
     """
 
-    def __init__(self, programs: List[Dict[str, Any]], scopes: Dict[str, List[Dict[str, Any]]], page_size: int = 100):
+    def __init__(self, programs: List[Dict[str, Any]], scopes: Dict[str, List[Dict[str, Any]]], page_size: int = 100, reports: Optional[List[Dict[str, Any]]] = None):
         self.programs = programs
+        self.reports = reports or []
         self.scopes = scopes
         self.page_size = page_size
         self.calls: List[str] = []
@@ -66,6 +80,9 @@ class HackerOneFixture:
 
         path = request.url.path.removeprefix('/v1/hackers')
         number = int(request.url.params.get('page[number]', '1'))
+
+        if path == '/me/reports':
+            return self.page(self.reports, number, '/me/reports')
 
         if path == '/programs':
             return self.page(self.programs, number, '/programs')

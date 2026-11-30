@@ -74,3 +74,31 @@ class BountyScopeSnapshot(Base):
     __table_args__ = (
         Index('ix_bounty_snapshot_program', 'program_id', 'id'),
     )
+
+
+class ExternalReport(Base):
+    """
+    One of the researcher's reports on a platform, as last synced: the
+    platform's id, title, its own state value (kept as given), program,
+    severity, link and raw fields.
+    """
+
+    __tablename__ = 'external_reports'
+
+    id = Column(Integer, primary_key=True)
+    account_id = Column(Integer, ForeignKey('bounty_accounts.id', ondelete='CASCADE'), nullable=False)
+    provider = Column(String(24), nullable=False)
+    provider_id = Column(String(64), nullable=False)
+    title = Column(String(500), nullable=False)
+    state = Column(String(48), nullable=False)
+    url = Column(String(500), nullable=False)
+    program_handle = Column(String(120), nullable=True)
+    severity = Column(String(16), nullable=True)
+    reported_at = Column(DateTime(timezone=True), nullable=True)
+    closed_at = Column(DateTime(timezone=True), nullable=True)
+    raw = Column(JSON, nullable=False, default=dict)
+    synced_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint('account_id', 'provider_id', name='uq_external_report'),
+    )

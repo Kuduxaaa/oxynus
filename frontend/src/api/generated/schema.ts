@@ -910,6 +910,22 @@ export interface ExportRedactionPolicy {
   mode?: 'redact' | 'reveal' | 'ask'
 }
 
+export interface ExternalReportRead {
+  id: number
+  account_id: number
+  provider: string
+  provider_id: string
+  title: string
+  state: string
+  url: string
+  program_handle?: string | null
+  severity?: string | null
+  reported_at?: string | null
+  closed_at?: string | null
+  synced_at?: string | null
+  finding_ids?: number[]
+}
+
 export interface FileBrief {
   id: number
   name: string
@@ -1125,6 +1141,7 @@ export interface FindingRead {
   source?: string
   confidence?: string
   app_version?: string | null
+  external_report_id?: number | null
   is_duplicate?: boolean
   duplicate_of_id?: number | null
   cwe_id?: string | null
@@ -1133,6 +1150,10 @@ export interface FindingRead {
   reported_at?: string | null
   created_at?: string | null
   updated_at?: string | null
+}
+
+export interface FindingReportLink {
+  report_id?: number | null
 }
 
 export interface FindingRequestLink {
@@ -2363,6 +2384,12 @@ export interface ReportSummary {
   created_at?: string | null
   updated_at?: string | null
   finalized_at?: string | null
+}
+
+export interface ReportSyncResult {
+  added: number
+  state_changes: number
+  total: number
 }
 
 export type ReportTemplate = 'bug_bounty' | 'pentest' | 'executive' | 'custom'

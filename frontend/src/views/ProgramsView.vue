@@ -24,6 +24,9 @@ import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PProgramConnect from '@/components/programs/PProgramConnect.vue'
 import PProgramDetail from '@/components/programs/PProgramDetail.vue'
 import PScopeInbox from '@/components/programs/PScopeInbox.vue'
+import PExternalReports from '@/components/programs/PExternalReports.vue'
+import PSegmented from '@/components/atoms/PSegmented.vue'
+import { bountyApi } from '@/api/resources'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { BountyAccount, BountyProgram, ProgramQuery } from '@/api/bountyTypes'
 import { useBountyStore } from '@/stores/bounty'
@@ -51,6 +54,10 @@ const connectOpen = ref<boolean>(false)
 const tokenFor = ref<BountyAccount | null>(null)
 const detailId = ref<number | null>(null)
 const removing = ref<number | null>(null)
+const section = ref<'programs' | 'reports'>('programs')
+const reportsVersion = ref<number>(0)
+
+const SECTIONS = [{ value: 'programs', label: 'Programs' }, { value: 'reports', label: 'My reports' }]
 
 const query = computed<ProgramQuery>(() => ({
   search:      search.value.trim() || undefined,
@@ -69,6 +76,11 @@ async function accountAction(action: AccountAction, account: BountyAccount): Pro
       const result = await bounty.sync(account.id, query.value)
 
       ui.notify(`${account.label}: ${result.added} new, ${result.updated} updated${result.unlisted ? `, ${result.unlisted} no longer listed` : ''}`)
+    } else if (action === 'reports') {
+      const result = await bountyApi.syncReports(account.id)
+
+      reportsVersion.value += 1
+      ui.notify(`${account.label}: ${result.total} reports, ${result.added} new, ${result.state_changes} changed state`)
     } else if (action === 'check') {
       const checked = await bounty.check(account.id)
 
@@ -163,6 +175,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
             <span class="p-programs__eyebrow">Bug bounty</span>
             <h1>Programs</h1>
           </div>
+          <PSegmented v-model="section" :options="SECTIONS" label="Section" />
           <label class="p-programs__search">
             <PIcon name="search" :size="13" />
             <input v-model="search" type="search" placeholder="Search name or handle" aria-label="Search programs" />
@@ -171,6 +184,9 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
       </div>
 
       <div class="p-page__body">
+        <PExternalReports v-if="section === 'reports'" :version="reportsVersion" />
+
+        <template v-else>
         <PScopeInbox v-if="bounty.connected" @review="(id) => (detailId = id)" />
 
         <PEmptyTorii
@@ -206,6 +222,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
             </ContextMenu>
           </li>
         </ul>
+        </template>
       </div>
     </div>
   </PMainPanel>

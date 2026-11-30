@@ -112,6 +112,25 @@ one of two ways:
 Entries that came from elsewhere (yours, or other imports) are never
 touched.
 
+## Your reports
+
+**Sync my reports** in an account's menu reads your own reports from the
+platform. Phantom stores each report's platform id, title, program,
+severity rating, report and close times, and link. It also stores the
+platform's own state exactly as given (`triaged`,
+`pending-program-review`, any state Phantom has never seen) and never
+maps it onto finding states. The body of a report is not stored. A
+later sync updates states and says how many changed.
+
+**My reports** on the Programs page lists them with a filter per state
+and how many findings each is linked to. In a finding's Overview,
+**Platform report** links the finding to the report it was submitted
+as, shows the report's state and opens it. Phantom never submits,
+edits or comments on a report. Submission stays a separate step on the
+platform (`POST /bounty/accounts/{id}/reports/sync`,
+`GET /bounty/reports`,
+`PUT /bounty/findings/{vault_id}/{finding_id}/report` `{report_id}`).
+
 ## REST
 
 User only: agent calls and requests with `Authorization` or MCP headers
@@ -134,7 +153,6 @@ are refused, and there are no MCP tools for this.
 
 ## Not yet
 
-- Syncing your reports and linking findings to them.
 - Bugcrowd and other platforms.
 - Excluded weakness categories.
 - Pausing scans when authorisation is withdrawn.

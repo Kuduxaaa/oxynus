@@ -140,3 +140,35 @@ class InboxItem(BaseModel):
 
 class InboxSeen(Schema):
     snapshot_ids: List[int] = Field(min_length=1, max_length=200)
+
+
+class ExternalReportRead(ReadSchema):
+    """
+    A synced report: the platform's id, title, own state value (as
+    given), program, severity, link, times, and the local findings linked
+    to it.
+    """
+
+    id:             int
+    account_id:     int
+    provider:       str
+    provider_id:    str
+    title:          str
+    state:          str
+    url:            str
+    program_handle: Optional[str] = None
+    severity:       Optional[str] = None
+    reported_at:    Optional[UTCDateTime] = None
+    closed_at:      Optional[UTCDateTime] = None
+    synced_at:      Optional[UTCDateTime] = None
+    finding_ids:    List[int] = Field(default_factory=list)
+
+
+class ReportSyncResult(BaseModel):
+    added:         int
+    state_changes: int
+    total:         int
+
+
+class FindingReportLink(Schema):
+    report_id: Optional[int] = None
