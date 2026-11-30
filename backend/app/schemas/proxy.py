@@ -190,6 +190,9 @@ class ProxyListenSettings(ReadSchema):
         interfaces: Addresses offered for binding.
         advertise_host: Fixed address users configure, if any.
         advertise_port: Fixed port users configure, if any.
+        proxy_user: User other machines authenticate with while the
+            chosen address is exposed.
+        proxy_password: Their password; never shown to agents.
     """
 
     host:           str
@@ -199,6 +202,8 @@ class ProxyListenSettings(ReadSchema):
     interfaces:     List[ProxyInterface]
     advertise_host: Optional[str] = None
     advertise_port: Optional[int] = None
+    proxy_user:     Optional[str] = None
+    proxy_password: Optional[str] = None
 
 
 class ProxyListenUpdate(Schema):

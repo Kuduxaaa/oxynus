@@ -4,8 +4,10 @@
  * bound with `v-model:host` and `v-model:port`.
  *
  * Shows a retry on a load failure and a skeleton while loading. Choosing a
- * non-loopback interface raises a warning; a deployment with a fixed bind
- * address (Docker) renders the controls read-only with a note.
+ * non-loopback interface raises a warning; while the saved address is
+ * exposed, other machines must sign in with the user and password shown
+ * here (the local browser never needs them). A deployment with a fixed
+ * bind address (Docker) renders the controls read-only with a note.
  */
 
 import PButton from '@/components/atoms/PButton.vue'
@@ -14,6 +16,7 @@ import PSettingsCard from './PSettingsCard.vue'
 import PSettingsInterfaces from './PSettingsInterfaces.vue'
 import PSettingsPort from './PSettingsPort.vue'
 import type { ProxySettings } from '@/api/types'
+import { useUiStore } from '@/stores/ui'
 
 interface Props {
   settings:  ProxySettings | null
@@ -22,9 +25,22 @@ interface Props {
   exposed:   boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{ retry: [] }>()
+
+const ui = useUiStore()
+
+/**
+ * Put the proxy password on the clipboard for another machine's browser.
+ */
+async function copyPassword(): Promise<void> {
+  const password = props.settings?.proxy_password
+
+  if (password) {
+    await navigator.clipboard.writeText(password).then(() => ui.notify('Proxy password copied')).catch(ui.fail)
+  }
+}
 
 const host = defineModel<string>('host', { required: true })
 const port = defineModel<number>('port', { required: true })
@@ -60,6 +76,14 @@ const port = defineModel<number>('port', { required: true })
         </p>
       </Transition>
 
+      <div v-if="settings.proxy_password" class="p-settings-listener__credential">
+        <span>Other machines sign in as <code>{{ settings.proxy_user }}</code> with</span>
+        <code class="p-settings-listener__secret">{{ settings.proxy_password }}</code>
+        <button type="button" class="p-settings-listener__copy" aria-label="Copy the proxy password" @click="copyPassword">
+          <PIcon name="copy" :size="12" />
+        </button>
+      </div>
+
       <p v-if="!settings.configurable" class="p-settings-listener__note">
         This deployment fixes the listening address (for example inside Docker). Change it in
         the deployment configuration.
@@ -74,6 +98,42 @@ const port = defineModel<number>('port', { required: true })
   font-size: 12px;
   font-weight: 500;
   color: var(--fg-muted);
+}
+
+.p-settings-listener__credential {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.p-settings-listener__credential code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg);
+}
+
+.p-settings-listener__secret {
+  user-select: all;
+}
+
+.p-settings-listener__copy {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-1);
+  color: var(--fg-faint);
+}
+
+.p-settings-listener__copy:hover {
+  color: var(--fg);
+  background: var(--hover);
 }
 
 .p-settings-listener__warn {

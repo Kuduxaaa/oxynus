@@ -25,13 +25,16 @@ Upstream TLS certificates are checked under the policy returned by `tls`
 (verified by default, see `app.core.tls`).
 
 A request aimed at the proxy itself is answered locally and never
-forwarded (`own_page`), so it cannot loop back into the proxy.
+forwarded (`own_page`), so it cannot loop back into the proxy. While the
+user has chosen an exposed address, other machines must authenticate
+(`access`).
 """
 
 import asyncio
 
 from aiohttp import web, ClientSession, TCPConnector
 
+from app.core.proxy.handler.access import refusal
 from app.core.proxy.handler.connect import ConnectMixin, parse_connect_target
 from app.core.proxy.handler.own_page import is_own_target, own_response, own_url_target
 from app.core.proxy.handler.plain import PlainHTTPMixin, target_url
@@ -91,6 +94,11 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin):
         Returns:
             Response sent to the client.
         """
+
+        refused = refusal(request, self._settings.credential)
+
+        if refused is not None:
+            return refused
 
         if request.method == 'CONNECT':
             host, port = parse_connect_target(request)

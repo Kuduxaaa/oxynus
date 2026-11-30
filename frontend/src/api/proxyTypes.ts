@@ -96,6 +96,8 @@ export interface ProxySettings {
   interfaces: ProxyInterface[]
   advertise_host: string | null
   advertise_port: number | null
+  proxy_user?: string | null
+  proxy_password?: string | null
 }
 
 export interface UpstreamTls {

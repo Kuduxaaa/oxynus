@@ -183,9 +183,15 @@ replay and the scan client use it too.
 - **Loopback by default.** The proxy binds `127.0.0.1` unless you choose
   another address.
 - **Exposure.** Binding to `0.0.0.0`, `::` or a LAN address makes the
-  proxy reachable by other machines. The proxy has no authentication, so
-  anyone who can reach it can relay traffic through it. `exposed` in the
-  listener settings reports this and the interface warns.
+  proxy reachable by other machines, and the interface warns (`exposed`
+  in the listener settings). It never becomes an open proxy: other
+  machines must authenticate with the user `phantom` and a password
+  created the first time you choose such an address and kept after
+  (`proxy_user`, `proxy_password` in the listener settings, shown in the
+  Listener card with a copy button); without it they get `407 Proxy
+  Authentication Required`. Your own browser on this machine never needs
+  it. Agents never see the password. A deployment that fixes the address
+  (Docker) asks for none, since it publishes the port on loopback only.
 - **CA private key.** `ca-key.pem` stays in the CA directory. The API
   serves only `ca.pem` and no endpoint exports the key. On Linux and macOS
   the key is written atomically with mode 0600 in a 0700 directory, and

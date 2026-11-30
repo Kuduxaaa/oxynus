@@ -5,7 +5,15 @@ The address is offered from the local interfaces, can be changed while the
 proxy runs, and is persisted under the `proxy.listen` setting, which
 overrides PROXY_HOST and PROXY_PORT on the next start. `ListenerMixin`
 holds the part of `ProxyRuntime` that manages it.
+
+Choosing an address other machines can reach never makes an open proxy:
+other machines must authenticate with a password generated once and kept
+under `proxy.credential` (user `phantom`); the local browser does not
+need it. A deployment that fixes the address (Docker) controls exposure
+by publishing the port, so no password is asked there.
 """
+
+import secrets
 
 from dataclasses import replace
 from typing import Any, List, Optional, Tuple
@@ -13,6 +21,7 @@ from typing import Any, List, Optional, Tuple
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.agents.context import in_agent_call
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError, InvalidValueError, ServiceUnavailableError
 from app.core.proxy.config import ProxySettings
@@ -24,6 +33,10 @@ from app.utils.logger import logger
 
 
 LISTEN_SETTING = 'proxy.listen'
+
+CREDENTIAL_SETTING = 'proxy.credential'
+
+PROXY_USER = 'phantom'
 
 
 def valid_listen_value(value: Any) -> bool:
@@ -137,6 +150,8 @@ class ListenerMixin:
             interfaces     = [ProxyInterface(address=item.address, label=item.label) for item in self.interfaces()],
             advertise_host = self._advertise_host,
             advertise_port = self._advertise_port,
+            proxy_user     = PROXY_USER if self._settings.credential else None,
+            proxy_password = self._settings.credential if self._settings.credential and not in_agent_call() else None,
         )
 
     async def configure(self, host: str, port: int) -> ProxyListenSettings:
@@ -172,6 +187,7 @@ class ListenerMixin:
         async with self._lock:
             previous = self._settings
             self._settings = replace(previous, host=host, port=port)
+            await self._apply_credential()
 
             if self.running and (host, port) != (previous.host, previous.port):
                 await self._rebind_locked(previous)
@@ -181,6 +197,32 @@ class ListenerMixin:
         await self._announce()
 
         return self.listen_settings()
+
+    async def _apply_credential(self) -> None:
+        """
+        Require a password from other machines while the user has chosen an
+        exposed address; create it once and keep it.
+        """
+
+        if not (self.configurable and is_exposed(self._settings.host)):
+            self._settings = replace(self._settings, credential=None)
+
+            return
+
+        try:
+            async with self._session_factory() as session:
+                service = SettingService(session, self._bus)
+                stored = await service.get(CREDENTIAL_SETTING)
+
+                if not isinstance(stored, str) or len(stored) < 16:
+                    stored = secrets.token_urlsafe(18)
+                    await service.set(CREDENTIAL_SETTING, stored)
+
+        except SQLAlchemyError:
+            logger.warning('Cannot read the proxy password; refusing other machines until it can', exc_info=True)
+            stored = secrets.token_urlsafe(18)
+
+        self._settings = replace(self._settings, credential=stored)
 
     async def _rebind_locked(self, previous: ProxySettings) -> None:
         """
@@ -219,12 +261,16 @@ class ListenerMixin:
         """
 
         if not self.configurable:
+            await self._apply_credential()
+
             return
 
         saved = await load_listen_address(self._session_factory, self._bus)
 
         if saved is not None:
             self._settings = replace(self._settings, host=saved[0], port=saved[1])
+
+        await self._apply_credential()
 
     async def _save_listen_setting(self) -> None:
         """

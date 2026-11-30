@@ -33,6 +33,10 @@ class ProxySettings:
             read for every new exchange, so it can change at runtime.
         budget: Memory budget shared by every captured body in flight;
             None leaves only the per-body limit.
+        credential: Password other machines must give (`Proxy-Authorization:
+            Basic phantom:<credential>`) while the user has chosen an
+            exposed address; None when the listener is loopback or the
+            deployment controls exposure.
     """
 
     host:            str                    = DEFAULT_PROXY_HOST
@@ -42,3 +46,4 @@ class ProxySettings:
     total_timeout:   float                  = TOTAL_TIMEOUT
     body_limit:      int                    = DEFAULT_BODY_LIMIT
     budget:          Optional[MemoryBudget] = None
+    credential:      Optional[str]          = None
