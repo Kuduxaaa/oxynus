@@ -781,6 +781,12 @@ export interface CrawlOptions {
   max_pages?: number
 }
 
+export interface DailyWindow {
+  start: string
+  end: string
+  tz?: string
+}
+
 export interface DecisionRead {
   id: number
   created_at: string
@@ -2282,6 +2288,11 @@ export interface PruneResult {
   remaining_flows: number
   remaining_bytes: number
   limits: RetentionLimits
+}
+
+export interface QuietHours {
+  until?: string | null
+  daily?: DailyWindow | null
 }
 
 export interface QuotaRead {

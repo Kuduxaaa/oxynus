@@ -29,6 +29,15 @@ one and it shows the count (for example, ×3). Once a notification is
 read, the next change starts a new one. Read notifications are kept for
 30 days and unread ones for 90.
 
+## Quiet hours
+
+At the foot of the list you can pause notifications for 1, 8 or 24
+hours, or turn on **Quiet daily** with a start and an end time in your
+time zone (an end before the start runs past midnight). A notification
+raised meanwhile is held: it is recorded, but not shown or counted until
+the quiet period ends. Changing quiet hours is for you only
+(`GET|PUT /notifications/quiet`).
+
 Notifications are for you only. Agents and requests with agent headers
 are refused (`GET /notifications`, `GET /notifications/unread-count`,
 `POST /notifications/read`).

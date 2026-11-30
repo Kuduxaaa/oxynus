@@ -50,7 +50,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, QuietHours, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -617,4 +617,6 @@ export const notificationsApi = {
   list: () => http.get<AppNotification[]>('/notifications'),
   unreadCount: () => http.get<{ unread: number }>('/notifications/unread-count'),
   markRead: (ids?: number[]) => http.post<{ marked: number }>('/notifications/read', ids ? { ids } : {}),
+  quiet: () => http.get<QuietHours>('/notifications/quiet'),
+  setQuiet: (input: QuietHours) => http.put<QuietHours>('/notifications/quiet', input),
 }

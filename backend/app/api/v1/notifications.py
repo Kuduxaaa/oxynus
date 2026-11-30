@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 
 from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.notification import MarkRead, NotificationRead
+from app.schemas.notification import MarkRead, NotificationRead, QuietHours
 from app.services.notifications import NotificationService
 
 
@@ -45,3 +45,21 @@ async def mark_read(payload: MarkRead, session: SessionDep, container: Container
     """
 
     return {'marked': await service(session, container).mark_read(payload.ids)}
+
+
+@router.get('/notifications/quiet', response_model=QuietHours)
+async def get_quiet(session: SessionDep, container: ContainerDep) -> QuietHours:
+    """
+    The pause and the daily maintenance window.
+    """
+
+    return await service(session, container).quiet()
+
+
+@router.put('/notifications/quiet', response_model=QuietHours)
+async def set_quiet(payload: QuietHours, session: SessionDep, container: ContainerDep) -> QuietHours:
+    """
+    Pause notifications until a moment, and set or clear the daily window.
+    """
+
+    return await service(session, container).set_quiet(payload)

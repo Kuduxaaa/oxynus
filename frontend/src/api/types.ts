@@ -536,3 +536,8 @@ export interface AppNotification {
   updated_at: string | null
   read_at:    string | null
 }
+
+export interface QuietHours {
+  until: string | null
+  daily: { start: string; end: string; tz: string } | null
+}

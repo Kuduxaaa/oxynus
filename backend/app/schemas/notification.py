@@ -2,9 +2,9 @@
 In-app notifications (`docs/guides/notifications.md`).
 """
 
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 from app.schemas.common import ReadSchema, Schema, UTCDateTime
 
@@ -33,3 +33,27 @@ class MarkRead(Schema):
     """
 
     ids: Optional[List[int]] = Field(default=None, max_length=500)
+
+
+Clock = Annotated[str, StringConstraints(pattern=r'^([01][0-9]|2[0-3]):[0-5][0-9]$')]
+
+
+class DailyWindow(Schema):
+    """
+    A daily maintenance window, `HH:MM` to `HH:MM` in the time zone `tz`
+    (an end before the start runs past midnight).
+    """
+
+    start: Clock
+    end:   Clock
+    tz:    Annotated[str, StringConstraints(min_length=1, max_length=64)] = 'UTC'
+
+
+class QuietHours(Schema):
+    """
+    Notifications are held while paused (`until`) or inside the daily
+    window, and shown when that ends.
+    """
+
+    until: Optional[UTCDateTime] = None
+    daily: Optional[DailyWindow] = None

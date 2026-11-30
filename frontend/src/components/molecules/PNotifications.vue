@@ -5,12 +5,14 @@
  * regressions after scans, failed scans, scope changes of watched
  * programs, newly observed assets). Opening an item goes to its scan,
  * finding, program or assets in the right vault and marks it read.
- * Repeats within the hour show once with a count.
+ * Repeats within the hour show once with a count. Quiet hours (a pause,
+ * or a daily window) hold new ones until they end.
  */
 
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PNotificationQuiet from './PNotificationQuiet.vue'
 import type { IconName } from '@/components/icons/icon-paths'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { AppNotification } from '@/api/types'
@@ -91,6 +93,7 @@ async function go(item: AppNotification): Promise<void> {
           </button>
         </li>
       </ul>
+      <PNotificationQuiet />
     </PopoverContent>
   </Popover>
 </template>

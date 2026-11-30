@@ -4,7 +4,8 @@ changes found without the user looking (new or returning issues after a
 scan, scope changes of a watched program, newly observed assets, a
 failed scan). The same change repeating within an hour updates one
 notification and counts the repeats instead of adding another. Read
-notifications are kept for 30 days, unread ones for 90.
+notifications are kept for 30 days, unread ones for 90. One raised during
+quiet hours is held (`held_until`) and shown when they end.
 """
 
 from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text, func
@@ -26,6 +27,7 @@ class Notification(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     read_at = Column(DateTime(timezone=True), nullable=True)
+    held_until = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         Index('ix_notification_unread', 'read_at', 'updated_at'),
