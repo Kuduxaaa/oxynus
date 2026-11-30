@@ -13,8 +13,10 @@ import { computed, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import type { HistoryViewQuery } from '@/api/annotationTypes'
 import type { FlowKind } from '@/api/websocketTypes'
+import { useFlowTablePrefs } from '@/composables/useFlowTablePrefs'
 import { useHistoryStore } from '@/stores/history'
 import type { HttpMethod, ProxyEntry } from '@/types'
+import { sortQuery } from '@/utils/historySort'
 import {
   matchesFilters,
   statusFilterIsLocal,
@@ -82,6 +84,7 @@ export function toggled<T>(set: Set<T>, value: T): Set<T> {
  */
 export function useHistoryFilters(options: HistoryFilterOptions) {
   const history = useHistoryStore()
+  const prefs = useFlowTablePrefs()
 
   const search = ref<string>('')
   const typed = ref<string>('')
@@ -103,9 +106,9 @@ export function useHistoryFilters(options: HistoryFilterOptions) {
   watchDebounced(search, (value) => (typed.value = value), { debounce: SEARCH_DEBOUNCE_MS })
 
   watch(
-    [filters, options.viewQuery],
+    [filters, options.viewQuery, () => prefs.sorting.value],
     ([current, view]) => {
-      void history.apply(toFlowQuery(current), (entry) => matchesFilters(entry, current, view))
+      void history.apply({ ...toFlowQuery(current), ...sortQuery(prefs.sorting.value) }, (entry) => matchesFilters(entry, current, view))
     },
     { immediate: true },
   )

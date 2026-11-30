@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse, Response
 
 from app.api.deps import BodyExports, ContainerDep, Intercept, Proxy
+from app.core.exceptions import InvalidValueError
 from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_QUERY_TAGS, MAX_SEARCH_LENGTH
 from app.repositories import FlowFilter
 from app.schemas.intercept import (
@@ -222,6 +223,9 @@ async def list_flows(
     bookmarked:   Optional[bool] = None,
     kind:         Optional[Literal['http', 'websocket']] = None,
     view_id:      Optional[int] = None,
+    sort:         Literal['id', 'method', 'host', 'status', 'size', 'duration'] = 'id',
+    order:        Literal['asc', 'desc'] = 'desc',
+    sort_value:   Optional[str] = Query(default=None, max_length=255),
     limit:        int = Query(default=200, ge=1, le=1000),
 ) -> List[FlowSummary]:
     """
@@ -231,7 +235,18 @@ async def list_flows(
     different filters and the saved view `view_id` must all hold. Each
     summary carries its `bookmarked` flag and `tag_ids`; `kind=websocket`
     keeps WebSocket sessions only, each with its `websocket` summary.
+
+    `sort` orders by a column instead of capture order (`order` asc or
+    desc, ties by id). The next page of a sorted list passes the last
+    row's id as `before_id` and its sort value as `sort_value`; for `id`
+    `before_id` alone is the cursor in either direction.
     """
+
+    if sort != 'id' and before_id is not None and sort_value is None:
+        raise InvalidValueError('A sorted page needs sort_value with before_id', details={'field': 'sort_value'})
+
+    if sort in ('status', 'size', 'duration') and sort_value is not None and not sort_value.lstrip('-').isdigit():
+        raise InvalidValueError(f'sort_value must be a whole number when sorting by {sort}', details={'field': 'sort_value'})
 
     criteria = FlowFilter(
         before_id      = before_id,
@@ -244,6 +259,9 @@ async def list_flows(
         bookmarked     = bookmarked,
         kind           = kind,
         view_id        = view_id,
+        sort           = sort,
+        descending     = order == 'desc',
+        sort_value     = sort_value,
         limit          = limit,
     )
 

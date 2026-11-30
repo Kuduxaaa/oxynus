@@ -119,6 +119,14 @@ bookmarks and saved views; `GET /api/v1/vaults/{vault_id}/flows/hosts`
 lists the hosts seen. Tags, bookmarks, notes and saved views are described
 in [Annotations](../annotations.md).
 
+`sort` orders by `method`, `host`, `status`, `size` or `duration` instead
+of capture order (`id`), with `order=asc|desc`; ties are broken by id,
+and a missing status, size or duration sorts as 0. The next page of a
+sorted list passes the last row's id as `before_id` and its sort value
+as `sort_value`. Clicking those column headers in the table (and #, Time
+or Captured for oldest first) sorts the whole history on the server, so
+paging continues in that order; other columns sort the loaded rows.
+
 The Proxy sidebar lists every host seen, busiest first, with a filter
 field and a switch to group hosts by site (`api.app.example.com` under
 `example.com`, `shop.example.co.uk` under `example.co.uk`; addresses stay

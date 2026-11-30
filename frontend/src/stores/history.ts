@@ -2,7 +2,8 @@
  * The rows the HTTP history table shows.
  *
  * Without filters the table shows the live history kept by the proxy
- * store. With filters the backend evaluates them (`GET /flows` with the
+ * store. A sort the backend can apply (`utils/historySort`) counts as a
+ * filter: rows then come from sorted keyset pages. With filters the backend evaluates them (`GET /flows` with the
  * filter parameters and keyset pages), so every match is found, not only
  * those among loaded rows. New captures join a filtered list when they
  * match it. When a scope change re-flags stored history
@@ -23,6 +24,7 @@ import type { ProxyEntry } from '@/types'
 import { withoutIds } from '@/utils/flowDelete'
 import { prependFlows } from '@/utils/flowMerge'
 import { isFiltered, queryKey } from '@/utils/historyQuery'
+import { nextPage } from '@/utils/historySort'
 import { useProxyStore } from './proxy'
 import { useVaultsStore } from './vaults'
 
@@ -119,7 +121,7 @@ export const useHistoryStore = defineStore('history', () => {
     ownLoading.value = true
 
     try {
-      const page = await proxyApi.flows(vaultId, { ...query.value, limit: PAGE_SIZE, before_id: oldest.id })
+      const page = await proxyApi.flows(vaultId, { ...query.value, limit: PAGE_SIZE, ...nextPage(query.value, oldest) })
 
       if (current === seq) {
         const known = new Set(own.value.map((entry) => entry.id))

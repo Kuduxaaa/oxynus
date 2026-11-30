@@ -20,8 +20,13 @@ export interface SignatureQuery {
   active?: boolean
 }
 
+export type FlowSortKey = 'id' | 'method' | 'host' | 'status' | 'size' | 'duration'
+
 export interface FlowQuery {
   before_id?:    number
+  sort?:         FlowSortKey
+  order?:        'asc' | 'desc'
+  sort_value?:   string
   in_scope?:     boolean
   host?:         string | string[]
   method?:       string | string[]

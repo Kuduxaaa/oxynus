@@ -5,11 +5,44 @@ Proxy flow queries.
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
-from sqlalchemy import ColumnElement, delete, func, insert, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
 
 from app.models import ProxyFlow
 from app.repositories.base import BaseRepository
 from app.repositories.flow_match import FlowMatch, match_conditions
+
+
+SORT_KEYS: Dict[str, Any] = {
+    'method':   ProxyFlow.method,
+    'host':     ProxyFlow.host,
+    'status':   func.coalesce(ProxyFlow.status_code, 0),
+    'size':     func.coalesce(ProxyFlow.response_size, 0),
+    'duration': func.coalesce(ProxyFlow.duration_ms, 0),
+}
+"""
+Columns history can be sorted by besides the id (capture order). Missing
+status codes, sizes and durations sort as 0, as the interface shows them.
+"""
+
+TEXT_KEYS = frozenset({'method', 'host'})
+
+
+def sorted_after(key: str, descending: bool, value: str, before_id: int) -> ColumnElement:
+    """
+    The keyset condition of the page after a row whose sort column holds
+    `value` and whose id is `before_id`.
+
+    Raises:
+        ValueError: `value` is not a number for a numeric column.
+    """
+
+    column = SORT_KEYS[key]
+    typed: Any = value if key in TEXT_KEYS else int(value)
+
+    if descending:
+        return or_(column < typed, and_(column == typed, ProxyFlow.id < before_id))
+
+    return or_(column > typed, and_(column == typed, ProxyFlow.id > before_id))
 
 
 @dataclass
@@ -23,6 +56,11 @@ class FlowFilter(FlowMatch):
         after_id: Return flows newer than this id (cursor of an
             oldest-first walk).
         oldest_first: Order by ascending id instead of newest first.
+        sort: Order by this column instead of the id (`SORT_KEYS`); ties
+            are broken by id in the same direction.
+        descending: Direction of `sort`.
+        sort_value: With `before_id`, the cursor of a sorted page: the
+            sort column's value of the last row already shown.
         view_id: Saved view whose query must also hold.
         limit: Page size.
         ids: Only these flows (an explicit selection, e.g. for export).
@@ -33,6 +71,9 @@ class FlowFilter(FlowMatch):
     before_id:    Optional[int] = None
     after_id:     Optional[int] = None
     oldest_first: bool = False
+    sort:         str = 'id'
+    descending:   bool = True
+    sort_value:   Optional[str] = None
     view_id:      Optional[int] = None
     limit:        int = 200
     ids:          Sequence[int] = ()
@@ -86,15 +127,30 @@ class ProxyFlowRepository(BaseRepository[ProxyFlow]):
             One page of flows.
         """
 
+        if criteria.sort in SORT_KEYS:
+            column = SORT_KEYS[criteria.sort]
+            query = (
+                select(ProxyFlow)
+                .where(*filter_conditions(vault_id, criteria))
+                .order_by(*((column.desc(), ProxyFlow.id.desc()) if criteria.descending else (column.asc(), ProxyFlow.id.asc())))
+                .limit(criteria.limit)
+            )
+
+            if criteria.before_id is not None and criteria.sort_value is not None:
+                query = query.where(sorted_after(criteria.sort, criteria.descending, criteria.sort_value, criteria.before_id))
+
+            return await self.all(query)
+
+        ascending = criteria.oldest_first or not criteria.descending
         query = (
             select(ProxyFlow)
             .where(*filter_conditions(vault_id, criteria))
-            .order_by(ProxyFlow.id.asc() if criteria.oldest_first else ProxyFlow.id.desc())
+            .order_by(ProxyFlow.id.asc() if ascending else ProxyFlow.id.desc())
             .limit(criteria.limit)
         )
 
         if criteria.before_id is not None:
-            query = query.where(ProxyFlow.id < criteria.before_id)
+            query = query.where(ProxyFlow.id > criteria.before_id if ascending else ProxyFlow.id < criteria.before_id)
 
         if criteria.after_id is not None:
             query = query.where(ProxyFlow.id > criteria.after_id)

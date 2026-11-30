@@ -3,7 +3,8 @@
  * HTTP history as a virtualized data table.
  *
  * Only the rows in view are rendered, so tens of thousands of captured
- * requests scroll smoothly. Columns sort on click, resize from their right
+ * requests scroll smoothly. Columns sort on click (on the server for
+ * the columns it can order by, `utils/historySort`), resize from their right
  * edge, reorder by dragging the header, and can be shown or hidden; the
  * layout is remembered. Click selects a row, Ctrl/Cmd+click and
  * Shift+click select several (`selectedIds`); arrow keys move the
