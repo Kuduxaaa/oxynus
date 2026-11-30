@@ -577,3 +577,19 @@ export interface TemplateRepository {
 }
 
 export type RepositoryPending = NonNullable<TemplateRepository['pending']>
+
+export interface CveMetric {
+  score:    number | null
+  vector:   string | null
+  severity: string | null
+  source:   string | null
+}
+
+export interface CveData {
+  cve_id:     string
+  nvd:        { cvss_v40: CveMetric | null; cvss_v31: CveMetric | null; published: string | null; status: string | null; description: string | null } | null
+  epss:       { score: number; percentile: number; date: string | null } | null
+  kev:        { date_added: string | null; due_date: string | null; ransomware: string | null; vendor: string | null; product: string | null } | null
+  errors:     Record<string, string> | null
+  fetched_at: string | null
+}

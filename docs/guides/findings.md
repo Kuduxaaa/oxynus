@@ -74,6 +74,25 @@ REST, send `cvss_vector` (and `cvss_score` for v4.0) in a create or
 `cvss_score` without a vector is still accepted as a plain note, with no
 version.
 
+### CVE enrichment
+
+When a finding names a CVE, its overview shows published data about
+that CVE, beside your own score:
+
+- **CVSS 4.0 and 3.x from NVD**, with their vectors;
+- **EPSS**: the probability that the CVE is exploited in the next 30
+  days, and its percentile among all CVEs;
+- **CISA KEV**: whether CISA lists the CVE as known exploited, since
+  when, and whether ransomware uses it.
+
+This data describes the CVE, not your finding: it never replaces the
+finding's score or severity, and a finding without a CVE gets none. It
+is read once a day and kept per CVE, so findings that name the same CVE
+share it. **Refresh** reads it again. If one source cannot be reached,
+the others are still shown and the missing one is named. Fetching is
+for you only; agents see what was already read
+(`GET /findings/{id}/cve?refresh=`).
+
 ## History
 
 Every change of a finding's status, severity, CVSS or severity rationale

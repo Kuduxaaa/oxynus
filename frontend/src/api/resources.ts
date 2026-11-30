@@ -50,7 +50,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -170,6 +170,7 @@ export const targetsApi = {
 }
 
 export const findingsApi = {
+  cve: (vaultId: number, id: number, refresh = false) => http.get<CveData>(`/vaults/${vaultId}/findings/${id}/cve`, refresh ? { refresh: true } : {}),
   list: (vaultId: number, query: FindingQuery = {}) =>
     http.get<Finding[]>(`/vaults/${vaultId}/findings`, { ...query }),
   create: (vaultId: number, input: FindingInput) => http.post<Finding>(`/vaults/${vaultId}/findings`, input),

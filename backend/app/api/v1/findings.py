@@ -6,7 +6,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.deps import Findings
+from app.api.deps import ContainerDep, Findings, SessionDep
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
 from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingRequestLink, FindingRequestRead, FindingUpdate
@@ -15,6 +15,7 @@ from app.schemas.finding_transfer import ExportFormat, ExportReview, FindingImpo
 from app.services.finding_duplicates import FindingDuplicateService
 from app.services.finding_requests import FindingRequestService
 from app.services.finding_transfer import FindingTransferService
+from app.services.cve_enrichment import CveEnrichmentService
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/findings', tags=['findings'])
@@ -192,6 +193,16 @@ async def unlink_finding_request(vault_id: int, finding_id: int, flow_id: int, f
     """
 
     return await FindingRequestService(findings.session, findings.bus).unlink(vault_id, finding_id, flow_id)
+
+
+@router.get('/{finding_id}/cve')
+async def finding_cve(vault_id: int, finding_id: int, session: SessionDep, container: ContainerDep, refresh: bool = Query(default=False)) -> dict:
+    """
+    NVD CVSS, EPSS and CISA KEV data of the CVE the finding names, cached
+    for a day; shown beside the finding's own score, never replacing it.
+    """
+
+    return await CveEnrichmentService(session, container.bus, getattr(container, 'cve_transport', None)).enrichment(vault_id, finding_id, refresh)
 
 
 @router.get('/{finding_id}/history', response_model=List[FindingEventRead])

@@ -14,6 +14,7 @@ import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import PObjectNotes from '@/components/notes/PObjectNotes.vue'
 import PFindingAssignee from './PFindingAssignee.vue'
 import PFindingCvss from './PFindingCvss.vue'
+import PFindingCve from './PFindingCve.vue'
 import PFindingPlatformReport from './PFindingPlatformReport.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useUiStore } from '@/stores/ui'
@@ -103,6 +104,8 @@ async function split(): Promise<void> {
       @save="(change) => state.patch(change, 'CVSS saved')"
       @severity="state.setSeverity"
     />
+
+    <PFindingCve v-if="finding.cve_id" :finding-id="finding.id" :cve="finding.cve_id" />
 
     <section class="p-finding-overview__annotations" data-region="finding-annotations">
       <PObjectAnnotations kind="finding" :object-id="finding.id" />

@@ -43,6 +43,7 @@ from app.models.scan_schedule import ScanSchedule
 from app.models.notification import Notification
 from app.models.asset_graph_view import AssetGraphView
 from app.models.template_repository import TemplateRepository
+from app.models.cve_record import CveRecord
 
 __all__ = [
     'BaseModel',
@@ -148,4 +149,5 @@ __all__ = [
     'Notification',
     'AssetGraphView',
     'TemplateRepository',
+    'CveRecord',
 ]

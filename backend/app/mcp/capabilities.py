@@ -675,6 +675,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: notifications are for the user'),),
     ),
     Capability(
+        name   = 'CVE enrichment',
+        rest   = ('GET /vaults/{vault_id}/findings/{finding_id}/cve',),
+        gui    = ('findingsApi.cve',),
+        tests  = ('test_cve_enrichment.py',),
+        policy = 'Only for the CVE a finding names; shown beside its own score, never replacing it; fetching is user only, cached a day',
+        notes  = (('mcp', 'not exposed: agents read the finding'),),
+    ),
+    Capability(
         name   = 'Findings and evidence',
         rest   = (
             'GET /vaults/{vault_id}/findings',
