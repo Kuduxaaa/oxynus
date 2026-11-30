@@ -11,6 +11,8 @@ stopping the proxy or the API never waits on a client.
 import asyncio
 import logging
 
+from functools import partial
+
 from typing import Optional
 
 from aiohttp import web
@@ -18,6 +20,7 @@ from aiohttp import web
 from app.core.proxy.capture import FlowSink
 from app.core.proxy.certs import CertManager
 from app.core.proxy.config import ProxySettings
+from app.core.proxy.constants import PLAIN_REQUEST_LIMIT
 from app.core.proxy.handler import ProxyHandler
 from app.core.proxy.handler.base import TLSPolicySource
 from app.core.proxy.intercept import Interceptor
@@ -27,6 +30,15 @@ from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy
 logger = logging.getLogger('ph-proxy.server')
 
 SHUTDOWN_TIMEOUT = 1.0
+
+
+def make_request(server: web.Server, message, payload, protocol, writer, task) -> web.BaseRequest:
+    """
+    A request that may carry a body up to PLAIN_REQUEST_LIMIT; aiohttp's
+    own default (1 MiB) would refuse ordinary uploads with a 413.
+    """
+
+    return web.BaseRequest(message, payload, protocol, writer, task, server._loop, client_max_size=PLAIN_REQUEST_LIMIT)
 
 
 class ProxyServer:
@@ -87,7 +99,9 @@ class ProxyServer:
 
         await self._handler.start()
 
-        runner = web.ServerRunner(web.Server(self._handler.handle), handle_signals=False, shutdown_timeout=SHUTDOWN_TIMEOUT)
+        server = web.Server(self._handler.handle)
+        server.request_factory = partial(make_request, server)
+        runner = web.ServerRunner(server, handle_signals=False, shutdown_timeout=SHUTDOWN_TIMEOUT)
         await runner.setup()
 
         try:

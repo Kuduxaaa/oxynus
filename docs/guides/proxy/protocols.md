@@ -26,6 +26,10 @@ would take.
   streamed back in 64 KiB chunks; `Content-Length` is dropped and aiohttp
   re-frames the response for the client.
 - Connect, read and total timeouts from `ProxySettings` apply.
+- The request body is read before it is relayed (rules and intercept may
+  change it), up to 256 MiB; a larger plain request gets a 413. Tunnelled
+  HTTPS requests are streamed and have no such bound. Only the stored copy
+  is cut to the capture body limit, as a flagged prefix.
 
 ## HTTPS (`CONNECT host:port`)
 
