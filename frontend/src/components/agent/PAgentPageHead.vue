@@ -2,7 +2,8 @@
 /**
  * The Agent page's header: the conversation title on the left (renamed
  * in place from the ⋯ menu), then one faint line of what the agent sees
- * of this window (left out while that is only this page), and on the right only quiet controls: open work when
+ * of this window (left out while that is only this page), and on the right only quiet controls: the token budget of a
+ * provider conversation when one is set, open work when
  * there is some, the skills the agent loaded once it loaded one, the agent as a status chip (dot and name; its protocol
  * limits in the title), the labelled Sharing and Navigate chips the
  * panel uses, and ⋯ with Rename, Pin and Archive.
@@ -17,6 +18,7 @@ import { useAgentConversationsStore } from '@/stores/agentConversations'
 import { t } from '@/i18n'
 import { protocolLimits, statusLabel, useAgentRosterStore } from '@/stores/agentRoster'
 import { conversationMenu, type ConversationAction } from '@/utils/menus/conversation'
+import PAgentBudget from './PAgentBudget.vue'
 import PAgentOpenWork from './PAgentOpenWork.vue'
 import PAgentSkillsUsed from './PAgentSkillsUsed.vue'
 import PAgentSees from './PAgentSees.vue'
@@ -87,6 +89,7 @@ function run(action: ConversationAction): void {
 
     <PAgentSees inline hide-self class="p-agent-head__sees">
       <template #lead>
+        <PAgentBudget />
         <PAgentOpenWork />
         <PAgentSkillsUsed />
         <span v-if="agent" class="p-agent-head__agent" :title="t('agent.head.agentTitle', { name: agent.display_name, status: statusLabel(agent.status), limits: protocolLimits(agent) })">
