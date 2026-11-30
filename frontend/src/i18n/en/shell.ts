@@ -26,6 +26,17 @@ const shell = {
     planned:    '{label} · planned',
   },
 
+  halt: {
+    title:    'Emergency stop is on',
+    since:    'since {time}',
+    hint:     'No scan, attack, Repeater send or replay reaches a target. Capture goes on.',
+    resume:   'Resume active work',
+    resumed:  'Active work allowed again; paused attacks stay paused',
+    stop:     'Stop all active work',
+    stopSub:  'Cancel scans, pause attacks, cancel sends',
+    stopped:  'Everything active was stopped',
+  },
+
   shortcuts: {
     title:       'Keyboard shortcuts',
     description: 'Every key the interface answers to. Press ? anywhere outside a text field to open this.',

@@ -30,6 +30,8 @@ import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
 import PNewSignatureModal from '@/components/organisms/PNewSignatureModal.vue'
 import PTagManager from '@/components/annotations/PTagManager.vue'
 import PShortcutsSheet from '@/components/organisms/PShortcutsSheet.vue'
+import PHaltBanner from '@/components/organisms/PHaltBanner.vue'
+import { useSafetyStore } from '@/stores/safety'
 import PAgentPanel from '@/components/agent/PAgentPanel.vue'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
@@ -47,6 +49,7 @@ const findings = useFindingsStore()
 const proxy = useProxyStore()
 const sidebar = useSidebarPanel()
 const agentPanel = useAgentPanel()
+const safety = useSafetyStore()
 const route = useRoute()
 
 const onAgentPage = computed<boolean>(() => route.path === '/agent')
@@ -119,6 +122,7 @@ useKeybinding('Escape', (event) => {
 onMounted(async () => {
   realtime.connect()
 
+  void safety.load()
   await vaults.load()
   await proxy.loadStatus().catch(() => undefined)
 })
@@ -136,6 +140,7 @@ function closeDialog(open: boolean): void {
   <MotionConfig reduced-motion="user">
     <TooltipProvider :delay-duration="350" :skip-delay-duration="250">
       <div class="p-app">
+        <PHaltBanner />
         <div class="p-app__body">
           <div v-if="vaults.error && !vaults.items.length" class="p-app__offline">
             <PEmptyTorii

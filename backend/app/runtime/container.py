@@ -25,6 +25,7 @@ from app.runtime.intruder import IntruderRuntime
 from app.runtime.providers import ProviderRuntime
 from app.runtime.proxy_runtime import ProxyRuntime
 from app.runtime.repeater import RepeaterRuntime
+from app.runtime.safety import SafetyRuntime
 from app.runtime.scan_runner import ScanRunner
 from app.services.signature_service import SignatureService
 from app.services.notes.backing import backfill_note_files
@@ -50,6 +51,7 @@ class Container:
         bridge: Agent Bridge recovery, sweeps and in-memory state.
         providers: Model provider turns, egress ports, the tool registry.
         files: Vault file storage, limits and housekeeping.
+        safety: The emergency stop of all active work.
     """
 
     settings:        Settings
@@ -64,6 +66,7 @@ class Container:
     bridge:          BridgeRuntime
     providers:       ProviderRuntime
     files:           FilesRuntime
+    safety:          SafetyRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -111,6 +114,13 @@ class Container:
 
         agents = AgentRuntime(settings)
         bridge = BridgeRuntime(session_factory, bus, agents)
+        safety = SafetyRuntime(session_factory, bus)
+        repeater = RepeaterRuntime(settings.API_V1_PREFIX)
+
+        runner.halted = lambda: safety.halted
+        runner.safety = safety
+        intruder.safety = safety
+        repeater.safety = safety
 
         return cls(
             settings        = settings,
@@ -120,11 +130,12 @@ class Container:
             runner          = runner,
             proxy           = proxy,
             intruder        = intruder,
-            repeater        = RepeaterRuntime(settings.API_V1_PREFIX),
+            repeater        = repeater,
             agents          = agents,
             bridge          = bridge,
             providers       = ProviderRuntime(session_factory, bus, agents, bridge, settings),
             files           = FilesRuntime(settings, session_factory, bus),
+            safety          = safety,
         )
 
     async def start(self) -> None:
@@ -141,6 +152,7 @@ class Container:
 
         await sync_builtin_skills(self.session_factory, self.bus)
         await backfill_note_files(self.session_factory)
+        await self.safety.load()
         await self.files.start()
         await self.runner.start()
         await self.proxy.open()

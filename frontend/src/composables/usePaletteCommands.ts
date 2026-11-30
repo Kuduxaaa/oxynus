@@ -16,6 +16,7 @@ import { useAnnotationsStore } from '@/stores/annotations'
 import { useDecoderStore } from '@/stores/decoder'
 import { useFindingsStore } from '@/stores/findings'
 import { useProxyStore } from '@/stores/proxy'
+import { useSafetyStore } from '@/stores/safety'
 import { useTargetsStore } from '@/stores/targets'
 import { useTemplatesStore } from '@/stores/templates'
 import { useUiStore } from '@/stores/ui'
@@ -58,6 +59,7 @@ export function usePaletteCommands(query: Ref<string>) {
   const findings = useFindingsStore()
   const templates = useTemplatesStore()
   const proxy = useProxyStore()
+  const safety = useSafetyStore()
   const annotations = useAnnotationsStore()
   const agentCommands = useAgentCommands()
   const historyLayout = useDetailLayout('history')
@@ -94,6 +96,9 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'new-vault', group: 'Actions', label: t('palette.actions.newVault'), icon: 'vault', run: () => ui.open('vault') },
       { id: 'new-sig', group: 'Actions', label: t('palette.actions.newSignature'), icon: 'plus', run: () => ui.open('signature') },
       { id: 'shortcuts', group: 'Actions', label: t('shell.shortcuts.title'), kbd: '?', icon: 'command', run: () => ui.open('shortcuts') },
+      safety.halted
+        ? { id: 'resume-all', group: 'Actions', label: t('shell.halt.resume'), sub: t('shell.halt.title'), icon: 'play', run: () => safety.resume().then(() => ui.notify(t('shell.halt.resumed'))).catch(ui.fail) }
+        : { id: 'stop-all', group: 'Actions', label: t('shell.halt.stop'), sub: t('shell.halt.stopSub'), icon: 'stop', run: () => safety.stop().then(() => ui.notify(t('shell.halt.stopped'))).catch(ui.fail) },
     ]
 
     if (hasVault) {

@@ -28,7 +28,7 @@
 - [ ] Prevent automatic expansion of active testing permission from discovered assets or imported traffic.
 - [ ] Treat provider scope changes, stale rules and expired authorization as explicit events requiring revalidation.
 - [ ] Provide an immutable-enough audit trail of authorization decisions, actor, policy version and outcome.
-- [ ] Add an emergency stop, revocation propagation and safe cancellation for running jobs.
+- [ ] Add an emergency stop, revocation propagation and safe cancellation for running jobs. — *Progress:* emergency stop (`/system/halt`, `/system/resume`, user only): scans cancelled, attacks paused at their place, Repeater sends cancelled, every active entry point refused with `engagement_halted` while on, kept across restarts, banner and palette in the interface (`test_safety.py`, `docs/design/engagement-safety.md`); revoking a token already withdraws its Bridge work and closes its streams; pausing an agent's own attacks and scans on revocation is slice B.
 - [ ] Ensure capture, read-only inspection and active testing are distinct permissions.
 
 ### SECURITY — Product hardening [P0]

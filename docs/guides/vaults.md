@@ -104,6 +104,22 @@ bookmark and a note like any other research object
 ([Annotations](./annotations.md)), and they feed the vault's
 [assets](./assets.md).
 
+## Emergency stop
+
+**Stop all active work** in the command palette stops everything Phantom
+sends to targets at once: queued and running scans are cancelled,
+running Intruder attacks pause at their place, and Repeater sends in
+flight are cancelled. Until you choose **Resume active work** on the
+banner that appears on every page, any new scan, attack, Repeater send
+or replay is refused with `409 engagement_halted`, whether you or an
+agent asks for it. Proxy capture and Intercept go on, since they carry
+your own browser's traffic. The stop survives a restart. Paused attacks
+stay paused after Resume until you resume them.
+
+`GET /api/v1/system/halt` returns the state; `POST /api/v1/system/halt
+{reason}` and `POST /api/v1/system/resume` are for the user only, and
+agents cannot call them. See `docs/design/engagement-safety.md`.
+
 ## REST and MCP
 
 | Operation | REST | MCP tool |

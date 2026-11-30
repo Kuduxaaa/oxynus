@@ -13,6 +13,7 @@ The Requires column of the entry points table is the grant an agent token needs 
 | System and engine information | Yes | Yes | Yes | Yes | Read-only |
 | First-run setup (onboarding) | Yes (full-screen onboarding at /welcome (language, theme, first vault, agent connection, done); Settings > Appearance > Run setup again) | Yes | No (not exposed: setup is a user interface concern) | Yes | User only; an install that already holds vaults counts as set up; agents refused |
 | Diagnostics | Yes (Settings > Diagnostics: overall state, every component with its facts, Check again, Copy report) | Yes | No (not exposed: diagnostics name local paths; system_info covers what agents need) | Yes | User only: names local paths and the platform; agents refused |
+| Emergency stop | Yes (Stop all active work in the command palette; a banner on every page with Resume while on; Diagnostics shows the state) | Yes | No (not exposed: stopping and lifting are user decisions; agent calls that would send traffic are refused with engagement_halted while it is on) | Yes | User only; while on, scans, attacks, Repeater sends and replays are refused for everyone, agents included; capture goes on; survives a restart |
 | Vault list / details | Yes | Yes | Yes | Yes | Required |
 | Vault lifecycle | Yes | Yes | Yes | Yes | Delete flagged destructive; agents need vault_meta.create / vault_meta.delete |
 | Scope and policy review | Yes | Yes | Yes | Yes | Enforced on backend; agents change scope with vault_meta.update |
@@ -88,13 +89,14 @@ The Requires column of the entry points table is the grant an agent token needs 
 
 ## Entry points
 
-Checked against the code: 339 REST routes, 170 MCP tools and resources, 279 interface calls. Every one is named below or exempted.
+Checked against the code: 342 REST routes, 170 MCP tools and resources, 282 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | Requires (agent grant) | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|---|
 | System and engine information | `GET /system/info` | `system_info` | `vault_meta.read (none)` | `systemApi.info` | `test_api.py`<br>`test_mcp.py` |
 | First-run setup (onboarding) | `GET /system/setup`<br>`POST /system/setup/complete` | - | - | `systemApi.setup`<br>`systemApi.completeSetup` | `test_setup.py`<br>`setupGuard.spec.ts`<br>`onboardingSteps.spec.ts` |
 | Diagnostics | `GET /system/diagnostics` | - | - | `systemApi.diagnostics` | `test_diagnostics.py`<br>`diagnostics.spec.ts` |
+| Emergency stop | `GET /system/halt`<br>`POST /system/halt`<br>`POST /system/resume` | - | - | `systemApi.haltState`<br>`systemApi.halt`<br>`systemApi.resume` | `test_safety.py` |
 | Vault list / details | `GET /vaults`<br>`GET /vaults/{vault_id}` | `vault_list`<br>`vault_get`<br>`phantom://vaults`<br>`phantom://vault/{vault_id}` | `vault_meta.read`<br>`vault_meta.read (none)` | `vaultsApi.list`<br>`vaultsApi.get` | `test_api.py`<br>`test_mcp.py`<br>`test_mcp_resources.py` |
 | Vault lifecycle | `POST /vaults`<br>`DELETE /vaults/{vault_id}` | `vault_create`<br>`vault_delete` | `vault_meta.create (all)`<br>`vault_meta.delete` | `vaultsApi.create`<br>`vaultsApi.remove` | `test_api.py`<br>`test_mcp.py`<br>`test_agent_permissions.py` |
 | Scope and policy review | `PATCH /vaults/{vault_id}` | `vault_update` | `vault_meta.update` | `vaultsApi.update` | `test_scope.py`<br>`test_mcp.py`<br>`test_agent_permissions.py` |

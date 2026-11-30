@@ -20,6 +20,7 @@ from app.core.intruder.limits import MAX_RUNNING_PER_VAULT
 from app.core.redaction import in_agent_call
 from app.models import AttackStatus
 from app.runtime.intruder import IntruderRuntime
+from app.runtime.safety import refuse_if_halted
 from app.schemas.intruder import AttackRead
 from app.services.intruder.attack_service import AttackService
 from app.services.intruder.compiler import config_of
@@ -71,6 +72,8 @@ class AttackControl(AttackService):
         Returns:
             The running attack.
         """
+
+        refuse_if_halted(self.runtime.safety, 'attack')
 
         await self.policy.require_start()
         agent = in_agent_call()

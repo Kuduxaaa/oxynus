@@ -238,9 +238,20 @@ export interface SystemInfo {
   proxy: ProxyStatus
 }
 
+/**
+ * The emergency stop (`GET /system/halt`): while on, nothing Phantom
+ * originates reaches a target.
+ */
+export interface SafetyState {
+  halted:  boolean
+  reason:  string | null
+  since:   string | null
+  stopped: { scans?: number; attacks?: number; repeater?: number }
+}
+
 export type DiagnosticState = 'ok' | 'warn' | 'fail' | 'off'
 
-export type DiagnosticId = 'database' | 'migrations' | 'storage' | 'disk' | 'scans' | 'background' | 'proxy'
+export type DiagnosticId = 'database' | 'migrations' | 'storage' | 'disk' | 'scans' | 'background' | 'proxy' | 'safety'
 
 /**
  * One component of a running workstation (`GET /system/diagnostics`).

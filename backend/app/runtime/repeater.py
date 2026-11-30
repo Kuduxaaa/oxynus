@@ -26,6 +26,7 @@ class RepeaterRuntime:
     def __init__(self, api_prefix: str):
         self.api_prefix = api_prefix
         self._running: Dict[int, asyncio.Task] = {}
+        self.safety: Optional[Any] = None
 
     def sending(self, tab_id: int) -> bool:
         """
@@ -77,6 +78,16 @@ class RepeaterRuntime:
         task.cancel()
 
         return True
+
+    def cancel_all(self) -> int:
+        """
+        Cancel every send in flight (the emergency stop).
+
+        Returns:
+            How many sends were cancelled.
+        """
+
+        return sum(1 for tab_id in list(self._running) if self.cancel(tab_id))
 
     async def close(self) -> None:
         """

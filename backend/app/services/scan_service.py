@@ -17,6 +17,7 @@ from app.core.scope import extract_host
 from app.engines.registry import EngineRegistry
 from app.models import Scan, ScanStatus, ScanType
 from app.repositories import ScanRepository
+from app.runtime.safety import refuse_if_halted
 from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead
 from app.services.base import BaseService
 from app.services.target_service import TargetService
@@ -153,7 +154,10 @@ class ScanService(BaseService):
             InvalidStateError: For wildcard targets.
             ScopeViolationError: If the start URL is out of scope.
             UnknownEngineError: If the pipeline references unknown engines.
+            EngagementHaltedError: The emergency stop is on.
         """
+
+        refuse_if_halted(getattr(self.runner, 'safety', None), 'scan')
 
         target = await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
         vault = await VaultService(self.session, self.bus).get(vault_id)

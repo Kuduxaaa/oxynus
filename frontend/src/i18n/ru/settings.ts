@@ -64,6 +64,7 @@ const settings: SettingsMessages = {
       scans:      'Обработчики сканов',
       background: 'Фоновые задачи',
       proxy:      'Прокси',
+      safety:     'Экстренная остановка',
     },
   },
 

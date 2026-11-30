@@ -53,6 +53,7 @@ class IntruderRuntime:
         self._budget = budget
         self._api_prefix = api_prefix
         self._runs: Dict[int, AttackRun] = {}
+        self.safety: Optional[Any] = None
 
         self.lock = asyncio.Lock()
         self.bucket = TokenBucket(GLOBAL_RATE)

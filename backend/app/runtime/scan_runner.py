@@ -21,7 +21,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Deque, Dict, List, Optional, Set
+from typing import Any, Callable, Deque, Dict, List, Optional, Set
 
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -95,6 +95,8 @@ class ScanRunner:
         self._workers: List[asyncio.Task] = []
         self._states: Dict[int, RunState] = {}
         self._cancelled_queued: Set[int] = set()
+        self.halted: Callable[[], bool] = lambda: False
+        self.safety: Optional[Any] = None
 
     async def start(self) -> None:
         """
@@ -179,6 +181,25 @@ class ScanRunner:
 
         return True
 
+    async def cancel_all(self) -> int:
+        """
+        Cancel every queued and running scan (the emergency stop).
+
+        Returns:
+            How many scans were cancelled.
+        """
+
+        async with self._session_factory() as session:
+            ids = [scan.id for scan in await ScanRepository(session).list_active()]
+
+        cancelled = 0
+
+        for scan_id in ids:
+            if await self.cancel(scan_id):
+                cancelled += 1
+
+        return cancelled
+
     def snapshot(self, scan_id: int) -> Optional[Dict[str, Any]]:
         """
         Live log and progress of an executing scan.
@@ -227,6 +248,11 @@ class ScanRunner:
 
             try:
                 if scan_id in self._cancelled_queued:
+                    self._cancelled_queued.discard(scan_id)
+                    continue
+
+                if self.halted():
+                    await self.cancel(scan_id)
                     self._cancelled_queued.discard(scan_id)
                     continue
 

@@ -34,6 +34,7 @@ from app.repositories import ProxyFlowRepository
 from app.runtime.flows import detail, flow_values, summary
 from app.runtime.intruder.checks import Destinations, normalized
 from app.runtime.replay import ReplayCall, perform, start_exchange
+from app.runtime.safety import refuse_if_halted
 from app.schemas.repeater import CancelResult, SendRequest, SendResult
 from app.services.capture import CaptureService
 from app.services.payloads import current_actor
@@ -115,7 +116,10 @@ class RepeaterSendService(RepeaterAccess):
             ScopeViolationError: The destination is out of scope.
             PermissionDeniedError: An agent targets the workstation.
             NotFoundError: The tab was deleted while sending.
+            EngagementHaltedError: The emergency stop is on.
         """
+
+        refuse_if_halted(self.runtime.safety, 'repeater')
 
         tab = await self.prepare(vault_id, tab_id, payload)
         vault = await self.vaults.get(vault_id)

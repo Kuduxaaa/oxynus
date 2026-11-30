@@ -2,7 +2,7 @@
 HTTP history and replay use cases.
 """
 
-from typing import List
+from typing import List, Optional
 
 import httpx
 
@@ -17,6 +17,7 @@ from app.models import AnnotationKind, FlowKind, FlowSource, ProxyFlow
 from app.repositories import AnnotationMarkRepository, AnnotationRepository, FlowFilter, ProxyFlowRepository, WsSessionRepository
 from app.runtime.flows import BodyContent, body_content, detail, flow_values, summary
 from app.runtime.replay import ReplayCall, perform, start_exchange
+from app.runtime.safety import SafetyRuntime, refuse_if_halted
 from app.schemas.proxy import BodyPart, FlowDetail, FlowSummary, HostSummary, ReplayRequest
 from app.services.annotations import SavedViewService
 from app.services.base import BaseService
@@ -30,10 +31,11 @@ class ProxyService(BaseService):
     Browse, clear and replay a vault's HTTP history.
     """
 
-    def __init__(self, session: AsyncSession, bus: EventBus):
+    def __init__(self, session: AsyncSession, bus: EventBus, safety: Optional[SafetyRuntime] = None):
         super().__init__(session, bus)
 
         self.vaults = VaultService(session, bus)
+        self.safety = safety
 
     @property
     def flows(self) -> ProxyFlowRepository:
@@ -255,7 +257,10 @@ class ProxyService(BaseService):
         Raises:
             ScopeViolationError: If the URL host is out of scope.
             InvalidValueError: If a header name is not ASCII.
+            EngagementHaltedError: The emergency stop is on.
         """
+
+        refuse_if_halted(self.safety, 'replay')
 
         vault = await self.vaults.get(vault_id)
         url = payload.url if '://' in payload.url else f'https://{payload.url}'

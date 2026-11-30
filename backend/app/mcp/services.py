@@ -100,7 +100,7 @@ class Services:
         HTTP history and replay use cases.
         """
 
-        return ProxyService(self.session, self.container.bus)
+        return ProxyService(self.session, self.container.bus, self.container.safety)
 
     @property
     def flow_deletes(self) -> FlowDeleteService:

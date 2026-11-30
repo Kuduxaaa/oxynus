@@ -120,7 +120,7 @@ def proxy_service(session: SessionDep, container: ContainerDep) -> ProxyService:
     Provide a ProxyService.
     """
 
-    return ProxyService(session, container.bus)
+    return ProxyService(session, container.bus, container.safety)
 
 
 def intercept_service(session: SessionDep, container: ContainerDep) -> InterceptService:

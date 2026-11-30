@@ -64,6 +64,7 @@ const settings = {
       scans:      'Scan workers',
       background: 'Background tasks',
       proxy:      'Proxy listener',
+      safety:     'Emergency stop',
     },
   },
 

@@ -40,7 +40,7 @@ class Check:
 
     Attributes:
         id: Stable key (`database`, `migrations`, `storage`, `disk`,
-            `scans`, `background`, `proxy`).
+            `scans`, `background`, `proxy`, `safety`).
         state: `ok`, `warn`, `fail`, or `off` for a component that is
             stopped on purpose.
         detail: What was found, in words.
@@ -202,6 +202,18 @@ class DiagnosticsService:
 
         return Check('proxy', 'ok', f'The proxy listens on {status.bind_host}:{status.bind_port}', facts)
 
+    def safety_check(self) -> Check:
+        """
+        Whether the emergency stop is on.
+        """
+
+        state = self.container.safety.read()
+
+        if state['halted']:
+            return Check('safety', 'warn', 'The emergency stop is on: no active work is sent', {'since': state['since'], 'reason': state['reason']})
+
+        return Check('safety', 'ok', 'Active work is allowed', {})
+
     async def report(self) -> Dict[str, Any]:
         """
         Every check, with the product and runtime it ran on.
@@ -214,7 +226,7 @@ class DiagnosticsService:
         root = Path(self.container.settings.FILES_DIR)
         checks = await self.database_checks()
         checks += await asyncio.to_thread(lambda: [storage_check(root), disk_check(root)])
-        checks += [self.scans_check(), self.background_check(), self.proxy_check()]
+        checks += [self.scans_check(), self.background_check(), self.proxy_check(), self.safety_check()]
         states = {check.state for check in checks}
 
         return {

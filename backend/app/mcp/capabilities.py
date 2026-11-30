@@ -118,6 +118,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Emergency stop',
+        rest   = ('GET /system/halt', 'POST /system/halt', 'POST /system/resume'),
+        gui    = ('systemApi.haltState', 'systemApi.halt', 'systemApi.resume'),
+        tests  = ('test_safety.py',),
+        policy = 'User only; while on, scans, attacks, Repeater sends and replays are refused for everyone, agents included; capture goes on; survives a restart',
+        notes  = (
+            ('mcp', 'not exposed: stopping and lifting are user decisions; agent calls that would send traffic are refused with engagement_halted while it is on'),
+            ('gui', 'Stop all active work in the command palette; a banner on every page with Resume while on; Diagnostics shows the state'),
+        ),
+    ),
+    Capability(
         name   = 'Vault list / details',
         rest   = ('GET /vaults', 'GET /vaults/{vault_id}'),
         mcp    = ('vault_list', 'vault_get', 'phantom://vaults', 'phantom://vault/{vault_id}'),

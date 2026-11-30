@@ -1,0 +1,72 @@
+"""
+The emergency stop, carried out (`docs/design/engagement-safety.md`).
+
+Stopping cancels queued and running scans, pauses every running Intruder
+attack through its own lifecycle (status, place and announcement as for
+a user's Pause), cancels Repeater sends in flight, then records the stop
+so every active entry point refuses until it is lifted.
+"""
+
+from typing import Any, Dict, Optional
+
+from sqlalchemy import select
+
+from app.core.exceptions import InvalidStateError
+from app.models import Attack
+from app.models.attack import AttackStatus
+from app.runtime.container import Container
+from app.services.base import BaseService
+from app.services.intruder import IntruderServices
+
+
+class SafetyService(BaseService):
+    """
+    Stop and resume all active work.
+    """
+
+    def __init__(self, session: Any, container: Container):
+        super().__init__(session, container.bus)
+
+        self.container = container
+
+    async def pause_attacks(self) -> int:
+        """
+        Pause every running attack; one that finished meanwhile is skipped.
+        """
+
+        rows = (await self.session.execute(select(Attack.id, Attack.vault_id).where(Attack.status == AttackStatus.RUNNING.value))).all()
+        control = IntruderServices(self.session, self.bus, self.container.intruder).control
+        paused = 0
+
+        for attack_id, vault_id in rows:
+            try:
+                await control.pause(vault_id, attack_id)
+                paused += 1
+
+            except InvalidStateError:
+                continue
+
+        return paused
+
+    async def halt(self, reason: Optional[str]) -> Dict[str, Any]:
+        """
+        Stop everything now and keep it stopped.
+
+        Returns:
+            The emergency stop state, with what was stopped.
+        """
+
+        stopped = {
+            'scans':    await self.container.runner.cancel_all(),
+            'attacks':  await self.pause_attacks(),
+            'repeater': self.container.repeater.cancel_all(),
+        }
+
+        return await self.container.safety.halt(reason, stopped)
+
+    async def resume(self) -> Dict[str, Any]:
+        """
+        Lift the emergency stop; paused attacks stay paused until resumed.
+        """
+
+        return await self.container.safety.resume()
