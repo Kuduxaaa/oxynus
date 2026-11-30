@@ -90,7 +90,7 @@ Requirement of every capability (generated from the registry):
 | Requirement | Tools and resources |
 |---|---|
 | `vault_meta.read (none)` | `system_info`, `vault_list`, `proxy_status`, `proxy_settings_get`, `proxy_ca_certificate`, `proxy_capture_get`, `proxy_retention_get`, `phantom://vaults`, `phantom://proxy/status` |
-| `vault_meta.read` | `vault_get`, `engagement_get`, `engagement_decisions`, `target_list`, `target_get`, `scan_list`, `scan_get`, `scan_logs`, `phantom://vault/{vault_id}`, `phantom://vault/{vault_id}/scan/{scan_id}` |
+| `vault_meta.read` | `vault_get`, `engagement_get`, `engagement_decisions`, `target_list`, `target_get`, `scan_list`, `scan_get`, `scan_logs`, `phantom://vault/{vault_id}`, `phantom://vault/{vault_id}/scan/{scan_id}`, `phantom://vault/{vault_id}/scope` |
 | `vault_meta.create` / `update` / `delete` | `target_create`; `vault_update` (narrowing the scope only: adding an inclusion or lifting an exclusion is the user's), `target_update`; `vault_delete`, `target_delete`; `vault_create` needs all vaults, and the vault starts with active testing off |
 | `http_evidence.read` | `flow_list`, `flow_hosts`, `flow_get`, `flow_body`, `flow_stats`, `flow_prune` (preview only), `ws_frames_list`, `ws_frame_get`, `repeater_sends_list`, `repeater_send_get`, `phantom://vault/{vault_id}/flows/recent`; proxy vault: `intercept_get`, `intercept_list`, `intercept_get_item`, `phantom://intercept/queue` |
 | `http_evidence.create` / `delete` / `export` | `flow_import_har`; `flow_clear`, `flow_delete`, `flow_prune_apply` (all destructive); `flow_export_har` |

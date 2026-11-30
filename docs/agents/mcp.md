@@ -388,6 +388,9 @@ always redacted by the MCP policy:
 | `phantom://vault/{vault_id}/flows/recent` | The 50 newest flow summaries |
 | `phantom://vault/{vault_id}/findings` | Findings, most severe first |
 | `phantom://vault/{vault_id}/scan/{scan_id}` | Scan status, progress and the last 50 log lines |
+| `phantom://vault/{vault_id}/scope` | Scope entries as the program wrote them, with whether each applies today, and the engagement rules |
+| `phantom://vault/{vault_id}/assets` | The 100 most recently seen accepted and discovered assets, values masked |
+| `phantom://vault/{vault_id}/reports` | Reports and drafts without sections |
 | `phantom://proxy/status` | Proxy status |
 | `phantom://intercept/queue` | Intercept options and held messages |
 | `phantom://bridge/inbox` | The calling agent's Bridge inbox (like `bridge_inbox`; reading delivers the waiting messages). Updated on every Bridge message, task, approval and conversation event |
