@@ -12,6 +12,7 @@ from fastapi import APIRouter
 
 from app.api.deps import ContainerDep, Retention
 from app.schemas.capture import CaptureSettings, CaptureSettingsUpdate
+from app.schemas.proxy import ProxyStatus, SessionLabelUpdate
 from app.schemas.retention import FlowStats, PruneRequest, PruneResult, RetentionPolicy, RetentionSettings
 
 
@@ -38,6 +39,17 @@ async def update_capture_settings(payload: CaptureSettingsUpdate, container: Con
     """
 
     return await container.proxy.capture.configure(payload)
+
+
+@router.put('/proxy/session-label', response_model=ProxyStatus)
+async def set_session_label(payload: SessionLabelUpdate, container: ContainerDep) -> ProxyStatus:
+    """
+    Label every flow captured from now on (`label:` in the history
+    search finds them); a null or blank label stops labelling. The label
+    is not kept across restarts.
+    """
+
+    return await container.proxy.set_session_label(payload.label)
 
 
 @router.get('/proxy/retention', response_model=RetentionSettings)

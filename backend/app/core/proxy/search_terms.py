@@ -14,7 +14,9 @@ A search is words and operators:
   UTC) or a date and time;
 - `source:` keeps traffic of one origin: `browser` (captured by the
   proxy), `repeater` or `replay` (sent from the workstation), `intruder`
-  (attack results saved to history) or `import` (HAR).
+  (attack results saved to history) or `import` (HAR);
+- `label:` keeps traffic captured under one session label (`label:admin`),
+  case-insensitive; `label:none` keeps traffic captured without one.
 
 Quotes keep spaces inside a value. An operator the language does not
 know stays a free word, so nothing a user types is silently dropped.
@@ -46,10 +48,11 @@ class SearchTerms:
     since:  Optional[datetime] = None
     until:  Optional[datetime] = None
     source: Optional[str] = None
+    label:  Optional[str] = None
 
     @property
     def empty(self) -> bool:
-        return not any((self.text, self.mime, self.body, self.since, self.until, self.source))
+        return not any((self.text, self.mime, self.body, self.since, self.until, self.source, self.label))
 
 
 def moment(value: str, end: bool) -> Optional[datetime]:
@@ -83,7 +86,7 @@ def parse_search(search: Optional[str]) -> SearchTerms:
         return SearchTerms()
 
     words: List[str] = []
-    values = {'mime': None, 'body': None, 'since': None, 'until': None, 'source': None}
+    values = {'mime': None, 'body': None, 'since': None, 'until': None, 'source': None, 'label': None}
 
     for match in TOKEN.finditer(search):
         key = (match.group(1) or match.group(3) or '').lower()
@@ -99,6 +102,9 @@ def parse_search(search: Optional[str]) -> SearchTerms:
         elif key == 'source' and value.lower() in SOURCES:
             values['source'] = SOURCES[value.lower()]
 
+        elif key == 'label' and value:
+            values['label'] = value.lower()
+
         elif key in ('since', 'until') and moment(value, key == 'until'):
             values[key] = moment(value, key == 'until')
 
@@ -107,4 +113,4 @@ def parse_search(search: Optional[str]) -> SearchTerms:
 
     text = ' '.join(words).strip() or None
 
-    return SearchTerms(text=text, mime=values['mime'], body=values['body'], since=values['since'], until=values['until'], source=values['source'])
+    return SearchTerms(text=text, mime=values['mime'], body=values['body'], since=values['since'], until=values['until'], source=values['source'], label=values['label'])

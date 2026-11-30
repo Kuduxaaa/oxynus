@@ -98,8 +98,8 @@ function statusClass(entry: ProxyEntry): string {
   <span
     v-else-if="column === 'source'"
     role="gridcell" class="p-flows__td p-flows__faint"
-    :title="entry.import_batch ? `Imported from HAR · batch ${entry.import_batch.slice(0, 8)}` : undefined"
-  >{{ entry.source }}</span>
+    :title="entry.import_batch ? `Imported from HAR · batch ${entry.import_batch.slice(0, 8)}` : entry.label ? `Captured as ${entry.label}` : undefined"
+  >{{ entry.source }}<template v-if="entry.label"> · {{ entry.label }}</template></span>
   <span v-else role="gridcell" class="p-flows__td p-flows__num p-flows__faint">{{ clock(entry.ts) }}</span>
 </template>
 

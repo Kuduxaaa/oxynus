@@ -160,12 +160,26 @@ The search field (and `search` on the route, saved views and the
 | `body:token` or `body:"session expired"` | Request or response body containing the text |
 | `since:2026-11-30`, `until:2026-11-30T18:00` | Captured on or after, or before; a date covers the whole day (UTC) |
 | `source:browser`, `source:repeater`, `source:intruder`, `source:import` | Traffic of one origin: captured by the proxy, sent from the workstation (Repeater, replay), saved attack results, or imported HAR |
+| `label:admin`, `label:none` | Traffic captured under a session label (case-insensitive), or without one |
 
 Operators combine with each other and with words. Quotes keep spaces in
 a value; an operator Phantom does not know stays a word. `body:` looks
 at stored bytes as captured, so a compressed response body is only found
 by what it contains compressed; new requests matching a `body:` search
 appear when the list reloads.
+
+### Session labels
+
+The **Session label** field in the Proxy header names the account or
+role the browser is signed in as (`admin`, `guest`, `tenant-b`). Every
+request captured while it is set stores the label; the Source column
+shows it and `label:` finds it, so traffic of two identities can be told
+apart and compared. An empty field stops labelling. The label applies to
+what the proxy captures, not to Repeater or Intruder sends, and is kept
+in memory only: after a restart capture starts unlabelled, so traffic is
+never labelled with a sign-in that may no longer hold. Through REST:
+`PUT /api/v1/proxy/session-label` with `{"label": "admin"}` or
+`{"label": null}`; the current label is in `GET /api/v1/proxy/status`.
 
 **Presets**, next to the search field, set common filters in one step:
 client and server errors, requests that change state (POST, PUT, PATCH,

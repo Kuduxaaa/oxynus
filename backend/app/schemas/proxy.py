@@ -51,6 +51,7 @@ class FlowSummary(ReadSchema):
     intercepted:   bool = False
     edited:        bool = False
     import_batch:  Optional[str] = None
+    session_label: Optional[str] = None
     kind:          Literal['http', 'websocket'] = 'http'
     websocket:     Optional[WsSessionSummary] = None
     bookmarked:    bool = False
@@ -151,6 +152,8 @@ class ProxyStatus(ReadSchema):
         held: Number of messages waiting for a decision.
         skipped: Exchanges relayed but not recorded by the capture filter
             since the backend started (`docs/guides/proxy/capture.md`).
+        session_label: Label stored on every flow captured now, naming the
+            account or role the browser is signed in as; None for none.
     """
 
     running:      bool
@@ -164,6 +167,16 @@ class ProxyStatus(ReadSchema):
     intercepting: bool = False
     held:         int = 0
     skipped:      int = 0
+    session_label: Optional[str] = None
+
+
+class SessionLabelUpdate(Schema):
+    """
+    The session label for traffic captured from now on; null or blank
+    clears it.
+    """
+
+    label: Optional[Annotated[str, StringConstraints(max_length=64, strip_whitespace=True, pattern=r'^[^\x00-\x1f]*$')]] = None
 
 
 class ProxyInterface(ReadSchema):

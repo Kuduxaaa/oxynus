@@ -28,6 +28,7 @@ export interface FlowSummary {
   bookmarked?: boolean
   tag_ids?: number[]
   import_batch?: string | null
+  session_label?: string | null
   kind?: FlowKind
   websocket?: WsSessionSummary | null
 }
@@ -81,6 +82,7 @@ export interface ProxyStatus {
   vault_id: number | null
   ca_cert_url: string
   error: string | null
+  session_label?: string | null
 }
 
 export interface ProxyInterface {

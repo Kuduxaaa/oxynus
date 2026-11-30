@@ -270,6 +270,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'redacted; flow_clear needs http_evidence.delete'),),
     ),
     Capability(
+        name   = 'Session labels',
+        rest   = ('PUT /proxy/session-label',),
+        gui    = ('proxyApi.sessionLabel',),
+        tests  = ('test_session_label.py', 'historySearch.spec.ts'),
+        policy = 'Labels traffic captured from now on; kept in memory only, so a restart starts unlabelled',
+        notes  = (
+            ('mcp', 'not exposed: which account the browser is signed in as is for the user to state; agents read labels on flows and search with label:'),
+            ('gui', 'Proxy header: session label field; label shown on history rows and searchable with label:'),
+        ),
+    ),
+    Capability(
         name   = 'Capture filters and body limits',
         rest   = ('GET /proxy/capture', 'PUT /proxy/capture'),
         mcp    = ('proxy_capture_get',),

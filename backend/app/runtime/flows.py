@@ -26,6 +26,7 @@ def flow_values(
     vault_id: int,
     policy:   ScopePolicy,
     source:   FlowSource = FlowSource.PROXY,
+    label:    Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Map a captured exchange onto ProxyFlow columns.
@@ -35,6 +36,7 @@ def flow_values(
         vault_id: Vault the flow belongs to.
         policy: Vault scope used to flag the flow.
         source: Proxy capture or replay.
+        label: Session label in effect when the exchange finished.
 
     Returns:
         Column values.
@@ -66,6 +68,7 @@ def flow_values(
         'intercepted':        exchange.intercepted,
         'edited':             exchange.edited,
         'kind':               exchange.kind,
+        'session_label':      label,
     }
 
 

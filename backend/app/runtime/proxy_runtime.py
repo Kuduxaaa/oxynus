@@ -156,7 +156,21 @@ class ProxyRuntime(ListenerMixin):
             intercepting = self.intercept.enabled,
             held         = len(self.intercept.queue),
             skipped      = sum(self.capture.skipped().values()),
+            session_label = self.capture.session_label,
         )
+
+    async def set_session_label(self, label: Optional[str]) -> ProxyStatus:
+        """
+        Label traffic captured from now on (an account or role, such as
+        "admin" or "guest"); None or blank stops labelling. Kept in memory
+        only: a restart starts unlabelled, so traffic is never labelled
+        with a sign-in that may no longer hold.
+        """
+
+        self.capture.session_label = (label or '').strip() or None
+        await self._announce()
+
+        return self.status()
 
     async def open(self) -> None:
         """

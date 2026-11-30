@@ -3,7 +3,8 @@
  * Header of the proxy sheet.
  *
  * Shows the active tool's title and two independent switches: capture
- * (into this vault, or taking over from another vault) and intercept. On
+ * (into this vault, or taking over from another vault) and intercept,
+ * and the session label stored on captured traffic. On
  * History it also offers clearing the history, which asks for a second
  * click that disarms itself after a few seconds. `cleared` is emitted
  * after the history was deleted.
@@ -11,6 +12,7 @@
 
 import { computed, onBeforeUnmount, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PProxySessionLabel from './PProxySessionLabel.vue'
 import PProxySwitch from './PProxySwitch.vue'
 import type { ProxyTool } from '@/composables/useProxyTools'
 import { useInterceptStore } from '@/stores/intercept'
@@ -133,6 +135,8 @@ async function clearHistory(): Promise<void> {
       <span>Intercept {{ intercept.enabled ? 'on' : 'off' }}</span>
       <span v-if="intercept.held.length" class="p-proxy-head__held">{{ intercept.held.length }} held</span>
     </PProxySwitch>
+
+    <PProxySessionLabel />
 
     <span v-if="proxy.status?.error" class="p-proxy-head__error" :title="proxy.status.error">
       {{ proxy.status.error }}

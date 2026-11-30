@@ -100,12 +100,14 @@ class ProxyFlow(BaseModel):
     edited = Column(Boolean, default=False, server_default=false(), nullable=False)
 
     import_batch = Column(String(32), nullable=True)
+    session_label = Column(String(64), nullable=True)
 
     kind = Column(String(16), default=FlowKind.HTTP.value, server_default=FlowKind.HTTP.value, nullable=False)
 
     __table_args__ = (
         Index('ix_flow_vault_id_desc', 'vault_id', 'id'),
         Index('ix_flow_vault_created', 'vault_id', 'created_at'),
+        Index('ix_flow_vault_label', 'vault_id', 'session_label'),
     )
 
     def __repr__(self) -> str:

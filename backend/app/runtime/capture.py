@@ -61,6 +61,7 @@ class CaptureRuntime:
         self.saved = CaptureSettingsUpdate()
         self.dropped = 0
         self.ws_dropped = 0
+        self.session_label: Optional[str] = None
 
         self._skipped: DefaultDict[int, Counter] = defaultdict(Counter)
 

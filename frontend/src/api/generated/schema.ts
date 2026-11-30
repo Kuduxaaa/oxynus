@@ -1065,6 +1065,7 @@ export interface FlowDetail {
   intercepted?: boolean
   edited?: boolean
   import_batch?: string | null
+  session_label?: string | null
   kind?: 'http' | 'websocket'
   websocket?: WsSessionSummary | null
   bookmarked?: boolean
@@ -1116,6 +1117,7 @@ export interface FlowSummary {
   intercepted?: boolean
   edited?: boolean
   import_batch?: string | null
+  session_label?: string | null
   kind?: 'http' | 'websocket'
   websocket?: WsSessionSummary | null
   bookmarked?: boolean
@@ -1981,6 +1983,7 @@ export interface ProxyStatus {
   intercepting?: boolean
   held?: number
   skipped?: number
+  session_label?: string | null
 }
 
 export interface PruneRequest {
@@ -2494,6 +2497,10 @@ export interface SequencerSource {
   search?: string | null
   flow_ids?: number[]
   limit?: number
+}
+
+export interface SessionLabelUpdate {
+  label?: string | null
 }
 
 export interface SetupRead {

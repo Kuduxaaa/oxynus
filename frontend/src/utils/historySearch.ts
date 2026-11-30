@@ -4,8 +4,9 @@
  * a filtered list: words in the host or path, `type:` (content type),
  * `body:` (stored body bytes, which only the backend can test),
  * `since:` and `until:` (a date covers the whole day, UTC), `source:`
- * (`browser`, `repeater`, `intruder`, `import`). Quotes keep spaces; an
- * unknown operator stays a word.
+ * (`browser`, `repeater`, `intruder`, `import`), `label:` (session label,
+ * case-insensitive; `label:none` for unlabelled traffic). Quotes keep
+ * spaces; an unknown operator stays a word.
  */
 
 import type { ProxyEntry } from '@/types'
@@ -17,6 +18,7 @@ export interface SearchTerms {
   since:  number | null
   until:  number | null
   source: string | null
+  label:  string | null
 }
 
 const SOURCES: Record<string, string> = { browser: 'proxy', proxy: 'proxy', repeater: 'replay', replay: 'replay', intruder: 'intruder', import: 'import', har: 'import' }
@@ -50,7 +52,7 @@ export function bound(value: string, end: boolean): number | null {
  */
 export function parseSearch(search: string): SearchTerms {
   const words: string[] = []
-  const terms: SearchTerms = { text: null, mime: null, body: null, since: null, until: null, source: null }
+  const terms: SearchTerms = { text: null, mime: null, body: null, since: null, until: null, source: null, label: null }
 
   for (const match of search.matchAll(TOKEN)) {
     const key = (match[1] ?? match[3] ?? '').toLowerCase()
@@ -62,6 +64,8 @@ export function parseSearch(search: string): SearchTerms {
       terms.body = value
     } else if (key === 'source' && SOURCES[value.toLowerCase()]) {
       terms.source = SOURCES[value.toLowerCase()] ?? null
+    } else if (key === 'label' && value) {
+      terms.label = value.toLowerCase()
     } else if ((key === 'since' || key === 'until') && bound(value, key === 'until') !== null) {
       terms[key] = bound(value, key === 'until')
     } else {
@@ -78,7 +82,7 @@ export function parseSearch(search: string): SearchTerms {
  * Whether a live row passes a search; a `body:` search never does here,
  * since rows carry no body: the row appears once the list reloads.
  */
-export function rowMatchesSearch(row: Pick<ProxyEntry, 'host' | 'path' | 'mime' | 'ts' | 'source'>, search: string | null | undefined): boolean {
+export function rowMatchesSearch(row: Pick<ProxyEntry, 'host' | 'path' | 'mime' | 'ts' | 'source'> & { label?: string | null }, search: string | null | undefined): boolean {
   if (!search?.trim()) {
     return true
   }
@@ -90,6 +94,8 @@ export function rowMatchesSearch(row: Pick<ProxyEntry, 'host' | 'path' | 'mime' 
   if (text && !row.host.toLowerCase().includes(text) && !row.path.toLowerCase().includes(text)) return false
   if (terms.mime && !(row.mime ?? '').toLowerCase().includes(terms.mime)) return false
   if (terms.source && row.source !== terms.source) return false
+  if (terms.label === 'none' && row.label) return false
+  if (terms.label && terms.label !== 'none' && (row.label ?? '').toLowerCase() !== terms.label) return false
   if (terms.since !== null && row.ts < terms.since) return false
   if (terms.until !== null && row.ts >= terms.until) return false
 

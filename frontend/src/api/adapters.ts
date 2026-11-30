@@ -163,6 +163,7 @@ export function toProxyEntry(dto: FlowSummary): ProxyEntry {
     error:       dto.error,
     source:      dto.source,
     import_batch: dto.import_batch ?? null,
+    label:        dto.session_label ?? null,
     intercepted: dto.intercepted,
     edited:      dto.edited,
     bookmarked:  dto.bookmarked ?? false,

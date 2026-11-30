@@ -167,6 +167,7 @@ export interface ProxyEntry {
   error: string | null
   source: 'proxy' | 'replay' | 'import' | 'intruder'
   import_batch: string | null
+  label: string | null
   intercepted: boolean
   edited: boolean
   bookmarked: boolean

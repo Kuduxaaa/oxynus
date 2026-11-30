@@ -124,6 +124,12 @@ def search_conditions(terms: SearchTerms) -> List[ColumnElement]:
     if terms.source:
         conditions.append(ProxyFlow.source == FlowSource(terms.source))
 
+    if terms.label == 'none':
+        conditions.append(ProxyFlow.session_label.is_(None))
+
+    elif terms.label:
+        conditions.append(func.lower(ProxyFlow.session_label) == terms.label)
+
     if terms.since:
         conditions.append(ProxyFlow.created_at >= naive_utc(terms.since))
 

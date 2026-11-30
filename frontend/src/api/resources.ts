@@ -161,6 +161,7 @@ export const proxyApi = {
   start: (vaultId: number) => http.post<ProxyStatus>('/proxy/start', { vault_id: vaultId }),
   stop: () => http.post<ProxyStatus>('/proxy/stop'),
   setVault: (vaultId: number) => http.put<ProxyStatus>('/proxy/vault', { vault_id: vaultId }),
+  sessionLabel: (label: string | null) => http.put<ProxyStatus>('/proxy/session-label', { label }),
   settings: () => http.get<ProxySettings>('/proxy/settings'),
   saveSettings: (input: ProxySettingsInput) => http.put<ProxySettings>('/proxy/settings', input),
   tls: () => http.get<UpstreamTls>('/proxy/tls'),
