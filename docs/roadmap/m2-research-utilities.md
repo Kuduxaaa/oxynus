@@ -13,7 +13,7 @@
 
 ### BROWSER — Botonomus integration [P1]
 
-- [ ] Audit the current Botonomus code and licensing before reusing it.
+- [x] Audit the current Botonomus code and licensing before reusing it. — `docs/design/browser-audit.md`: Botonomus 0.4.1 (`3f0cbe9`) is MIT with permissive runtime dependencies; the CDP client is adopted and the launcher and profile store adapted, while the stealth parts (patched-Chromium personas, human input timing, profile warm-up) and the patched-Chromium installer stay out, with the security conditions for what is reused.
 - [ ] Define a browser adapter with explicit user-granted sessions and permitted origins.
 - [ ] Launch a dedicated research browser profile with the selected Phantom proxy configuration.
 - [ ] Provide optional isolated browser contexts per vault and clear session ownership.

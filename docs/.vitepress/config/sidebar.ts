@@ -139,6 +139,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Skills Engine',         link: '/en/design/skills-engine' },
       { text: 'Intruder',              link: '/en/design/intruder' },
       { text: 'Intruder payloads',     link: '/en/design/intruder-payloads' },
+      { text: 'Browser audit',         link: '/en/design/browser-audit' },
       { text: 'Annotations and views', link: '/en/design/research-annotations' },
       { text: 'Files',                 link: '/en/design/vault-files' },
     ],
