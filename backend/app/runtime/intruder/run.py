@@ -46,6 +46,12 @@ SHUTDOWN_REASON = 'Phantom stopped while the attack was running; resume it to co
 
 ACTIONS = {'pause': 'paused', 'cancel': 'cancelled'}
 
+AUTH_STATUSES = frozenset({401, 407, 419, 440})
+"""
+Answers that say the session is not (or no longer) accepted. 403 is left
+out: a probe is often forbidden on purpose.
+"""
+
 
 class AttackRun:
     """
@@ -56,7 +62,8 @@ class AttackRun:
         meter: Achieved request rate.
         task: The run's main task.
         reason: Why it stops: None (still going or completed), `pause`,
-            `cancel` or `shutdown`.
+            `cancel`, `shutdown`, or `auth` (too many answers in a row
+            refusing the session; it pauses).
     """
 
     def __init__(
@@ -85,6 +92,8 @@ class AttackRun:
         self.meter = RateMeter(RATE_WINDOW)
         self.task: Optional[asyncio.Task] = None
         self.reason: Optional[str] = None
+        self.auth_streak = 0
+        self.auth_status: Optional[int] = None
 
     def start(self, after: Optional[asyncio.Task] = None) -> None:
         """
@@ -106,7 +115,7 @@ class AttackRun:
         if self._issuer is not None:
             self._issuer.cancel()
 
-        if reason != 'pause':
+        if reason not in ('pause', 'auth'):
             for task in list(self._workers.values()):
                 task.cancel()
 
@@ -181,6 +190,7 @@ class AttackRun:
                 row = result_row(setup.attack['id'], index, resolved, attempted, exchange, refusal, setup.plan.matchers, setup.body_limit)
                 writer.add(row, exchange.body if exchange is not None else None)
                 self._workers.pop(index, None)
+                self._watch_auth(options.auth_failures, exchange)
 
                 if writer.gone:
                     self.stop('cancel')
@@ -261,8 +271,32 @@ class AttackRun:
         elif self.reason == 'shutdown':
             await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=SHUTDOWN_REASON, next_index=resume_at)
 
+        elif self.reason == 'auth':
+            message = f'Paused after {self.auth_streak} answers in a row of {self.auth_status}: the session is not accepted. Renew it, then resume.'
+            await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=message, next_index=resume_at)
+
         else:
             await self._record(None, [], ACTIONS[self.reason], next_index=resume_at)
+
+    def _watch_auth(self, threshold: int, exchange: Optional[Any]) -> None:
+        """
+        Count answers in a row that refuse the session; pause the attack
+        when they reach `threshold` instead of sending on blindly.
+        """
+
+        status = getattr(exchange, 'status_code', None)
+
+        if threshold <= 0 or status is None:
+            return
+
+        if status in AUTH_STATUSES:
+            self.auth_streak += 1
+            self.auth_status = status
+
+            if self.auth_streak >= threshold and self.reason is None:
+                self.stop('auth')
+        else:
+            self.auth_streak = 0
 
     async def _record(self, status: Optional[AttackStatus], expected: List[AttackStatus], action: str, **values: Any) -> None:
         """

@@ -10,6 +10,7 @@ Run options of an attack.
 | `retries` | 0-5 extra attempts after a network error | 1 |
 | `follow_redirects` | follow up to 5 redirects, each checked against the scope | off |
 | `update_content_length` | replace Content-Length with the real body length | on |
+| `auth_failures` | 0-1,000 consecutive 401 / 407 / 419 / 440 answers that pause the attack (0: never) | 20 |
 """
 
 from dataclasses import asdict, dataclass
@@ -60,6 +61,7 @@ class RunOptions:
     retries:               int = DEFAULT_RETRIES
     follow_redirects:      bool = False
     update_content_length: bool = True
+    auth_failures:         int = 20
 
     def to_dict(self) -> Dict[str, Any]:
         """
@@ -108,4 +110,5 @@ def build_options(spec: Mapping[str, Any]) -> RunOptions:
         retries               = bounded(spec.get('retries', defaults.retries), 'retries', 0, MAX_RETRIES, int),
         follow_redirects      = bool(spec.get('follow_redirects', False)),
         update_content_length = bool(spec.get('update_content_length', True)),
+        auth_failures         = bounded(spec.get('auth_failures', defaults.auth_failures), 'auth_failures', 0, 1000, int),
     )

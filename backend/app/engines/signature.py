@@ -16,6 +16,7 @@ from urllib.parse import urlsplit, urlunsplit
 from app.core.scanners.injection import expand_injection_paths
 from app.core.scanners.signature_scanner import SignatureScanner
 from app.engines.base import Engine, FindingReport, ScanContext
+from app.engines.http import SessionRejected
 from app.engines.registry import engine_registry
 
 
@@ -86,6 +87,9 @@ class SignatureEngine(Engine):
 
                 try:
                     result = await scanner.scan_with_signature(definition, context.base_url)
+
+                except SessionRejected:
+                    raise
 
                 except Exception as error:
                     result = {'success': False, 'error': str(error)}

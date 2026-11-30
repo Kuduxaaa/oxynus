@@ -237,6 +237,7 @@ class RunOptionsSpec(Exact):
     retries:               int = Field(default=DEFAULT_RETRIES, ge=0, le=MAX_RETRIES)
     follow_redirects:      bool = False
     update_content_length: bool = True
+    auth_failures:         int = Field(default=20, ge=0, le=1000)
 
 
 MAX_SETS = MAX_POSITIONS + 1

@@ -43,6 +43,22 @@ def _header(headers: Dict[str, str], name: str) -> Optional[str]:
     return None
 
 
+AUTH_STATUSES = frozenset({401, 407, 419, 440})
+
+SESSION_LIMIT = 25
+"""
+Answers in a row refusing a session given to the scan (`Authorization` or
+`Cookie` in its headers) before the scan stops instead of going on
+blindly.
+"""
+
+
+class SessionRejected(Exception):
+    """
+    The session the scan was given is no longer accepted.
+    """
+
+
 class ScopedHTTPClient(HTTPClient):
     """
     HTTPClient that blocks out-of-scope hosts, including on redirects.
@@ -56,6 +72,8 @@ class ScopedHTTPClient(HTTPClient):
         refused: Requests the engagement gate refused.
         recorder: Called with every exchange actually sent (each
             redirect hop too), to keep it in the history.
+        auth_streak: Answers in a row refusing the scan's session;
+            reaching `SESSION_LIMIT` stops the scan (`SessionRejected`).
     """
 
     def __init__(
@@ -76,6 +94,8 @@ class ScopedHTTPClient(HTTPClient):
         self.admission = admission
         self.refused = 0
         self.blocked_hosts: Set[str] = set()
+        self.with_session = any(name.lower() in ('authorization', 'cookie') for name in self.default_headers)
+        self.auth_streak = 0
 
     def _refused(self, url: str, reason: str) -> Dict[str, Any]:
         """
@@ -96,7 +116,29 @@ class ScopedHTTPClient(HTTPClient):
         if self.recorder is not None and not response.get('blocked'):
             await self.recorder({'method': method, 'url': url, 'headers': {**self.default_headers, **(headers or {})}, 'body': body, 'response': response})
 
+        self._watch_session(response.get('status_code'))
+
         return response
+
+    def _watch_session(self, status: Optional[int]) -> None:
+        """
+        Stop the scan when the session it was given keeps being refused.
+
+        Raises:
+            SessionRejected: `SESSION_LIMIT` refusing answers in a row.
+        """
+
+        if not self.with_session or not status:
+            return
+
+        if status not in AUTH_STATUSES:
+            self.auth_streak = 0
+            return
+
+        self.auth_streak += 1
+
+        if self.auth_streak >= SESSION_LIMIT:
+            raise SessionRejected(f'Stopped after {self.auth_streak} answers in a row of {status}: the session in the scan\'s headers is not accepted. Renew it, then re-run the scan.')
 
     def _admit(self) -> Optional[str]:
         return self.admission() if self.admission is not None else None

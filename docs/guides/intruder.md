@@ -120,6 +120,14 @@ is matched with content codings removed.
 | `retries` (network errors) | 0-5 | 1 |
 | `follow_redirects` | up to 5 hops, each checked | off |
 | `update_content_length` | | on |
+| `auth_failures` | 0 to 1,000 | 20 |
+
+`auth_failures` pauses the attack when that many answers in a row are
+401, 407, 419 or 440, the answers that say the session is not (or no
+longer) accepted; 403 does not count, since a probe is often forbidden
+on purpose. The attack is paused with the reason, and the requests not
+sent yet wait: renew the session in the template or its account, then
+resume. 0 never pauses.
 
 Quotas (`app/core/intruder/limits.py`): 100,000 requests per attack; 2
 running attacks per vault; 100 requests/s across the workstation; 1,000

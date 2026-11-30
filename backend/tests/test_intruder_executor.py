@@ -276,3 +276,22 @@ def test_events_carry_counts_never_payloads(client: TestClient, vault: dict) -> 
     assert sum(batch['added'] for batch in batches) == 30 and batches[-1]['sent'] == 30 and len(rows) == 30
     assert {event['vault_id'] for event in seen} == {vault['id']} and attack['sent'] == 30
     assert 'zz-payload' not in str(seen)
+
+
+def test_repeated_auth_failures_pause_the_attack(client: TestClient, vault: dict) -> None:
+    """
+    Answers in a row that refuse the session pause the attack with the
+    reason, instead of sending the rest blindly.
+    """
+
+    with target_server() as target:
+        attack, rows = run(
+            client, vault, target=target,
+            template     = template('/status/§x§'),
+            payload_sets = [values(*(['401'] * 8))],
+            options      = {'rate': 50, 'concurrency': 1, 'auth_failures': 3},
+        )
+
+    assert attack['status'] == 'paused', attack
+    assert 'session is not accepted' in (attack['error'] or '')
+    assert 3 <= len(rows) < 8

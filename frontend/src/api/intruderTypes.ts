@@ -42,6 +42,7 @@ export interface AttackOptions {
   retries:               number
   follow_redirects:      boolean
   update_content_length: boolean
+  auth_failures?:        number
 }
 
 export interface AttackPosition {

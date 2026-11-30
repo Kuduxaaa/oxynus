@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * How fast and how carefully requests go out: concurrency, rate, jitter,
- * timeout, retries on network errors, redirects and Content-Length. The
+ * timeout, retries on network errors, how many answers in a row refusing
+ * the session pause the attack (0: never), redirects and Content-Length. The
  * ranges mirror the backend; values outside them are clamped.
  */
 
@@ -16,7 +17,7 @@ interface Props {
 const props = defineProps<Props>()
 
 interface NumberField {
-  key:  'concurrency' | 'rate' | 'jitter_ms' | 'timeout' | 'retries'
+  key:  'concurrency' | 'rate' | 'jitter_ms' | 'timeout' | 'retries' | 'auth_failures'
   label: string
   unit: string
   min:  number
@@ -30,6 +31,7 @@ const FIELDS: NumberField[] = [
   { key: 'jitter_ms',   label: 'Jitter',      unit: 'ms',     min: 0,   max: 10_000, step: 50 },
   { key: 'timeout',     label: 'Timeout',     unit: 's',      min: 1,   max: 120,    step: 1 },
   { key: 'retries',     label: 'Retries',     unit: 'on network errors', min: 0, max: 5, step: 1 },
+  { key: 'auth_failures', label: 'Pause after', unit: '401s in a row (0: never)', min: 0, max: 1000, step: 1 },
 ]
 
 function setNumber(field: NumberField, value: string): void {

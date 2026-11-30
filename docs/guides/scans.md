@@ -42,7 +42,7 @@ under the same policy as the proxy.
 | `http.timeout` | `15` s (1 to 300) | Per request |
 | `http.follow_redirects` | `false` | Follow redirects |
 | `http.record_history` | `false` | Keep the requests the scan sends in the HTTP history, see below |
-| `http.headers` | none | Extra headers on every request, for example an authorization header |
+| `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted |
 
 ### Requests in history
 
