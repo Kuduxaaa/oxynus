@@ -207,15 +207,20 @@ requests:
 The appended paths use the placeholder name `payload`, so name the
 payload list `payload` in signatures meant to fuzz discovered parameters.
 
-## Fields that are read but not applied
+## Redirects
 
-The parser accepts a few fields that the engine does not act on yet. They
-validate, but they change nothing:
+`redirects: true` (or `follow-redirects`) makes this block follow
+redirects, `false` stops it, and leaving it out keeps the scan's setting.
+`max-redirects` limits the hops (at most 5). Every hop is checked against
+the vault's scope, like any other request; a hop out of scope ends the
+chain with the redirect response.
 
-| Field | What happens instead |
+## Fields with limited or no support
+
+| Field | What happens |
 |---|---|
-| `redirects`, `follow-redirects`, `max-redirects` | Redirect following is a scan setting shared by all signatures. |
-| `cookie-reuse` | There is no per-signature cookie handling. |
-| `threads` | Concurrency is the scan's `http.concurrency` setting. |
-| `req-condition` | Does not wait for an earlier block to match. It only skips the block when it is the first one. |
-| `self-contained` | Has no effect. |
+| `req-condition` | Accepted. It does not wait for an earlier block to match; it only skips the block when it is the first one. |
+| `cookie-reuse`, `threads`, `self-contained` | Refused when the signature is saved: concurrency is the scan's `http.concurrency` setting, and every request goes to the scanned target. |
+
+Any other key the engine does not know is refused too, with where it is
+(see [Supported fields](./index.md#supported-fields)).

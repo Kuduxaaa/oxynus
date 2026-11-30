@@ -3,8 +3,8 @@
 ### SCAN — Existing scanner evolution [P1]
 
 - [ ] Preserve the existing DSL, crawler, signature engine, matcher and extractor implementations.
-- [ ] Inventory supported template fields, matcher types, extractors, execution semantics and limits.
-- [ ] Document exactly which signature syntax the engine supports; reject unsupported fields clearly.
+- [x] Inventory supported template fields, matcher types, extractors, execution semantics and limits. — `docs/reference/signatures/` (requests, matchers, extractors, variables, attacks, examples, how a scan runs signatures) with a Supported fields table matching the lists the compiler enforces (`app/core/signatures/fields.py`).
+- [x] Document exactly which signature syntax the engine supports; reject unsupported fields clearly. — Every key outside the supported lists is refused when a signature is saved, with where it is and, for keys known from other engines, why; request-level `redirects` and `max-redirects` are honoured instead of ignored; every built-in signature passes, and one that used an ignored `metadata` block now uses `info` (`test_signature_fields.py`).
 - [ ] Provide template schema validation, versioning, author metadata, tags and provenance.
 - [ ] Implement real scan configuration, scheduling options, resource budgets, progress, cancellation and result persistence.
 - [ ] Add signed or trusted template repository support with pinned versions and change review; never execute arbitrary imported code by default.

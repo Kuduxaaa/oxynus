@@ -176,7 +176,7 @@ class SignatureScanner:
 
         elif raw_requests:
             for raw in raw_requests:
-                response = await self._execute_raw_request(raw, target_url)
+                response = await self._execute_raw_request(raw, target_url, request_config)
                 result = self._process_response(
                     response, 
                     request_config, 
@@ -195,7 +195,9 @@ class SignatureScanner:
                     method=method,
                     url=url,
                     headers=headers,
-                    body=body
+                    body=body,
+                    follow=request_config.get('redirects'),
+                    max_redirects=request_config.get('max_redirects'),
                 )
                 
                 self._update_context(response)
@@ -298,7 +300,9 @@ class SignatureScanner:
                     method=spec['method'],
                     url=spec['url'],
                     headers=spec['headers'],
-                    body=spec['body']
+                    body=spec['body'],
+                    follow=request_config.get('redirects'),
+                    max_redirects=request_config.get('max_redirects'),
                 )
 
         responses = await asyncio.gather(*[_fire(s) for s in specs])
@@ -489,13 +493,15 @@ class SignatureScanner:
 
         return await self._execute_batch(specs, request_config, signature)
     
-    async def _execute_raw_request(self, raw: str, target_url: str) -> Dict[str, Any]:
+    async def _execute_raw_request(self, raw: str, target_url: str, request_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
 		Parses and executes a raw HTTP request string.
 
         Args:
             raw: The raw HTTP request string.
             target_url: The base target URL.
+            request_config: The request block, for its `redirects` and
+                `max_redirects`.
 
         Returns:
             The HTTP response dictionary.
@@ -530,11 +536,15 @@ class SignatureScanner:
         
         url = self._build_url(target_url, path)
         
+        config = request_config or {}
+
         return await self.http_client.request(
             method=method,
             url=url,
             headers=headers,
-            body=body
+            body=body,
+            follow=config.get('redirects'),
+            max_redirects=config.get('max_redirects'),
         )
     
     def _process_response(

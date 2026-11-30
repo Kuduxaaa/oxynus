@@ -113,10 +113,29 @@ requests:
   этому типу (например, `words` для матчера word), известная часть `part`
   и `condition` со значением `and` или `or`.
 - `matchers-condition` равно `and` или `or`, а `variables` — отображение.
+- Каждый ключ поддерживается движком (ниже); любой другой отклоняется с
+  указанием места, поэтому шаблон для другого движка никогда не выглядит
+  корректным, делая меньше, чем ожидает автор.
 
 Валидация не запускает сигнатуру, поэтому корректный файл может так ни
 разу и не сработать. Проверяйте новые сигнатуры на цели, сканировать
 которую вам разрешено.
+
+## Поддерживаемые поля
+
+| Где | Ключи |
+|---|---|
+| Верхний уровень | `id`, `name`, `version`, `author`, `description`, `severity`, `type`, `tags`, `references`, `info`, `cve_id`, `cwe_id`, `cvss_score`, `variables`, `requests`, `matchers`, `matchers-condition`, `extractors`, `stop-at-first-match` |
+| Блок запроса | `id`, `method`, `path`, `raw`, `headers`, `body`, `redirects`, `follow-redirects`, `max-redirects`, `matchers`, `matchers-condition`, `extractors`, `payloads`, `attack`, `req-condition`, `stop-at-first-match` |
+| Матчер | `type`, `condition`, `part`, `negative`, `name`, `internal`, `words`, `case-insensitive`, `regex`, `status`, `size`, `binary`, `dsl` |
+| Экстрактор | `type`, `name`, `part`, `internal`, `regex`, `group`, `kval`, `json`, `xpath`, `dsl` |
+
+Ключи, известные по другим движкам, отклоняются с причиной: `http`
+(блоки запросов задаются в `requests`), `dns`, `network`, `tcp`,
+`headless`, `file` (только HTTP-блоки), `code`, `javascript` (сигнатуры
+никогда не выполняют код), `workflows`, `flow`, `self-contained`,
+`threads`, `cookie-reuse`, `race`, `pipeline`, `unsafe`, `interactsh`.
+Список находится в `backend/app/core/signatures/fields.py`.
 
 ## Встроенные и пользовательские сигнатуры
 

@@ -17,8 +17,8 @@ tags:
   - client-side
   - owasp-top10
 
-metadata:
-  cwe: CWE-79
+info:
+  cwe-id: CWE-79
   owasp: A03:2021
 
 references:

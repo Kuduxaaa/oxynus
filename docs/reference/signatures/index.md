@@ -112,9 +112,28 @@ Validation checks:
   (for example `words` for a word matcher), a known `part` and a
   `condition` of `and` or `or`.
 - `matchers-condition` is `and` or `or`, and `variables` is a mapping.
+- Every key is one the engine supports (below); anything else is
+  refused with where it is, so a template written for another engine
+  never looks valid while doing less than its author expects.
 
 Validation does not run the signature, so a valid file can still never
 match. Test new signatures against a target you are authorised to scan.
+
+## Supported fields
+
+| Where | Keys |
+|---|---|
+| Top level | `id`, `name`, `version`, `author`, `description`, `severity`, `type`, `tags`, `references`, `info`, `cve_id`, `cwe_id`, `cvss_score`, `variables`, `requests`, `matchers`, `matchers-condition`, `extractors`, `stop-at-first-match` |
+| Request block | `id`, `method`, `path`, `raw`, `headers`, `body`, `redirects`, `follow-redirects`, `max-redirects`, `matchers`, `matchers-condition`, `extractors`, `payloads`, `attack`, `req-condition`, `stop-at-first-match` |
+| Matcher | `type`, `condition`, `part`, `negative`, `name`, `internal`, `words`, `case-insensitive`, `regex`, `status`, `size`, `binary`, `dsl` |
+| Extractor | `type`, `name`, `part`, `internal`, `regex`, `group`, `kval`, `json`, `xpath`, `dsl` |
+
+Keys known from other engines are refused with the reason: `http`
+(request blocks go under `requests`), `dns`, `network`, `tcp`,
+`headless`, `file` (only HTTP request blocks), `code`, `javascript`
+(signatures never run code), `workflows`, `flow`, `self-contained`,
+`threads`, `cookie-reuse`, `race`, `pipeline`, `unsafe`, `interactsh`.
+The list lives in `backend/app/core/signatures/fields.py`.
 
 ## Built-in and custom signatures
 

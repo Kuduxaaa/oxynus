@@ -106,10 +106,12 @@ class HTTPClient:
 
     async def request(
         self,
-        method:  str,
-        url:     str,
-        headers: Optional[Dict[str, str]] = None,
-        body:    Optional[str] = None,
+        method:        str,
+        url:           str,
+        headers:       Optional[Dict[str, str]] = None,
+        body:          Optional[str] = None,
+        follow:        Optional[bool] = None,
+        max_redirects: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Execute an HTTP request.
@@ -119,6 +121,11 @@ class HTTPClient:
             url: Absolute URL.
             headers: Extra request headers.
             body: Request body.
+            follow: Follow redirects for this request; None keeps the
+                client's setting. Scans use the scope-checking subclass,
+                which follows each hop itself.
+            max_redirects: Hop limit; this unchecked client keeps httpx's
+                own limit, the scope-checking subclass applies it.
 
         Returns:
             Response dictionary with url, status_code, headers, body, raw,
@@ -128,7 +135,9 @@ class HTTPClient:
         """
 
         try:
-            async with self._client_for(url).stream(method, url, headers=headers, content=body) as response:
+            options = {} if follow is None else {'follow_redirects': follow}
+
+            async with self._client_for(url).stream(method, url, headers=headers, content=body, **options) as response:
                 chunks = []
                 size = 0
                 truncated = False

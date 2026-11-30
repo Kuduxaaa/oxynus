@@ -102,10 +102,12 @@ class ScopedHTTPClient(HTTPClient):
 
     async def request(
         self,
-        method:  str,
-        url:     str,
-        headers: Optional[Dict[str, str]] = None,
-        body:    Optional[str] = None,
+        method:        str,
+        url:           str,
+        headers:       Optional[Dict[str, str]] = None,
+        body:          Optional[str] = None,
+        follow:        Optional[bool] = None,
+        max_redirects: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Send a request if its host is in scope, following redirects safely.
@@ -115,6 +117,10 @@ class ScopedHTTPClient(HTTPClient):
             url: Absolute URL.
             headers: Extra request headers.
             body: Request body.
+            follow: Follow redirects for this request (a signature's
+                `redirects`); None keeps the scan's setting.
+            max_redirects: Most hops for this request, capped at
+                MAX_REDIRECTS; None uses the cap.
 
         Returns:
             Response dictionary. Refused hosts produce an empty response with
@@ -135,8 +141,11 @@ class ScopedHTTPClient(HTTPClient):
 
         response = await super().request(method, url, headers=headers, body=body)
 
-        for _ in range(MAX_REDIRECTS):
-            if not self.follow or response.get('status_code') not in REDIRECT_STATUSES:
+        following = self.follow if follow is None else follow
+        hops = MAX_REDIRECTS if max_redirects is None else max(0, min(max_redirects, MAX_REDIRECTS))
+
+        for _ in range(hops):
+            if not following or response.get('status_code') not in REDIRECT_STATUSES:
                 return response
 
             location = _header(response.get('headers', {}), 'location')
