@@ -44,7 +44,9 @@ Entity CLA; write to imkuduxaaa@gmail.com.
 ## 2. Before you start
 
 - For anything larger than a small fix, open an issue first so the
-  approach can be agreed.
+  approach can be agreed. The issue forms (bug report, feature request)
+  ask for what a maintainer needs; the pull request template carries the
+  checklist of section 6.
 - Security problems in Phantom itself: don't open a public issue. Email
   imkuduxaaa@gmail.com with the details.
 - Never include real target data, credentials, tokens or captured client

@@ -1,0 +1,30 @@
+name: Feature request
+description: A change to how Phantom works, or something new.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the roadmap (docs/roadmap) first; the item may already be planned. For anything large, describe the problem before the solution.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: What you were trying to do in your research, and what got in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Phantom to do?
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Authorisation and safety
+      description: Does this touch scope, credentials, agents or anything that sends traffic? How should it stay inside what the user is authorised to test?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered

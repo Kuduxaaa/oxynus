@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in Phantom does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security problems in Phantom itself must not be reported here; see SECURITY.md.
+        Never paste real target data, credentials, tokens, cookies or captured client traffic. Use synthetic values.
+  - type: input
+    id: version
+    attributes:
+      label: Phantom version
+      description: Shown in Settings, or the `version` of `GET /api/v1/system/info`.
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Proxy and HTTP history
+        - Repeater, Intruder, Sequencer, Comparer, Decoder
+        - Scans and signatures
+        - Findings, assets and reports
+        - Notes and files
+        - Programs (bug bounty)
+        - Agents, MCP and AI
+        - Settings, setup or installation
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence that shows the problem.
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, browser, Python and Node versions, database.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Backend log lines or the browser console, with secrets removed.
+      render: text

@@ -6,9 +6,9 @@
 - [ ] Package dependencies with pinned, documented versions; evaluate desktop packaging after core service contracts stabilize.
 - [x] Provide first-run setup: language, theme, first vault and agent connection at `/welcome`, shown while `GET /system/setup` reports it pending (`POST /system/setup/complete`, user only).
 - [ ] Provide a sample lab workspace and contextual onboarding.
-- [ ] Publish user guides for Proxy, Scanner, Vaults, Programs, Reports, MCP and supported integrations.
+- [x] Publish user guides for Proxy, Scanner, Vaults, Programs, Reports, MCP and supported integrations. — English and Russian guides for the proxy (`docs/guides/proxy/`), scans, vaults, bug bounty programs, Report Studio, MCP and agents (`docs/agents/`), model providers and the research browser, built and checked by the Docs workflow.
 - [ ] Add migration guides, changelogs, release notes, compatibility matrix and known limitations.
-- [ ] Establish contribution guidelines, issue templates, code style and test requirements.
+- [x] Establish contribution guidelines, issue templates, code style and test requirements. — CONTRIBUTING.md (license and CLA, setup, code style, tests, pull requests), issue forms for bugs and features that keep secrets and target data out, a private route for vulnerabilities, and a pull request checklist (`.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`).
 - [ ] Provide signed release artifacts where feasible and a security update process.
 - [ ] Document support channels and optional privacy-respecting, opt-in diagnostics.
 
