@@ -1,0 +1,17 @@
+# Secret scanning for Phantom (.github/workflows/security.yml).
+#
+# The default gitleaks rules apply everywhere except the test suites: the
+# redaction, masking and agent tests carry made-up tokens, JWTs and keys
+# on purpose, so that masking is proven against realistic shapes.
+
+title = "Phantom"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Made-up credentials in test suites and fixtures"
+paths = [
+  '''^backend/tests/''',
+  '''^frontend/src/(.*/)?__tests__/''',
+]

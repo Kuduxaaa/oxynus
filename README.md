@@ -216,6 +216,10 @@ Contributions are welcome! This project is in early development, and we're build
 Contributions require a signed [Contributor License Agreement](CLA.md).
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, code style and tests.
 
+Found a vulnerability? Report it privately as described in
+[SECURITY.md](SECURITY.md); the deployment Phantom supports is described
+in the [threat model](docs/reference/threat-model.md).
+
 ---
 
 ## License

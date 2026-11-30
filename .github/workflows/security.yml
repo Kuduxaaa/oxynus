@@ -1,0 +1,112 @@
+# Phantom supply-chain checks.
+#
+#   dependencies  known vulnerabilities in what Phantom ships: the backend
+#                 requirements (pip-audit) and the interface's runtime
+#                 packages (npm audit, high and critical). The docs site is
+#                 audited for critical issues only: its development server
+#                 never runs in a release.
+#   secrets       gitleaks over the commits of the push or pull request,
+#                 with test fixtures and documented placeholders allowed
+#                 (.gitleaks.toml); history is not rescanned on every run.
+#   sbom          CycloneDX bills of materials for the backend and the
+#                 interface, kept as build artifacts with their SHA-256.
+
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Backend requirements
+        run: |
+          python -m pip install --disable-pip-version-check pip-audit
+          python -m pip_audit --requirement backend/requirements.txt --progress-spinner off
+
+      - name: Interface runtime packages
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Docs site (critical only)
+        working-directory: docs
+        run: npm audit --audit-level=critical
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name != 'schedule'
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  sbom:
+    name: SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Backend
+        run: |
+          python -m pip install --disable-pip-version-check cyclonedx-bom
+          cyclonedx-py requirements backend/requirements.txt --output-file sbom-backend.cdx.json
+
+      - name: Interface
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx --yes @cyclonedx/cyclonedx-npm --omit dev --output-file ../sbom-frontend.cdx.json
+
+      - name: Checksums
+        run: sha256sum sbom-*.cdx.json | tee sbom.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: |
+            sbom-*.cdx.json
+            sbom.sha256

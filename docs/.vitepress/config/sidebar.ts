@@ -118,6 +118,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Accessibility', link: '/en/reference/accessibility' },
       { text: 'Localization',  link: '/en/reference/localization' },
       { text: 'Diagnostics',   link: '/en/reference/diagnostics' },
+      { text: 'Threat model',  link: '/en/reference/threat-model' },
       { text: 'License',       link: '/en/reference/license' },
       { text: 'Third-party attributions', link: '/en/reference/third-party-attributions' },
       { text: 'Support',       link: '/en/support' },
