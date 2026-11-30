@@ -53,6 +53,7 @@ const thread = {
     request:        'Approval request',
     changes:        'What will change',
     touches:        'Touches',
+    scope:          'Scope',
     grant:          'Grant',
     note:           'Note',
     approve:        'Approve',

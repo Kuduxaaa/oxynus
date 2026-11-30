@@ -2,7 +2,8 @@
 /**
  * An approval request, compact: the operation in plain words with its
  * tool name, what it would change (the call's arguments, masked), what
- * it touches and the grant it relies on, with Approve as the primary
+ * it touches, the grant it relies on and the vault scope it would act
+ * in, with Approve as the primary
  * action and Deny beside it while it waits (only the user decides).
  * Decided and expired requests stay as a quiet one-line record.
  */
@@ -11,7 +12,8 @@ import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import type { Approval } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
-import { approvalCard, approvalChange } from '@/utils/agent/approvals'
+import { approvalCard, approvalChange, scopeSummary } from '@/utils/agent/approvals'
+import { useVaultsStore } from '@/stores/vaults'
 import { pretty, toolLabel } from '@/utils/agent/tools'
 import { maskText } from '@/utils/secrets'
 import PAgentRefChip from './PAgentRefChip.vue'
@@ -27,6 +29,9 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ decide: [decision: 'approve' | 'deny'] }>()
 
 const busy = ref<boolean>(false)
+const vaults = useVaultsStore()
+
+const scope = computed<string | null>(() => scopeSummary(vaults.items.find((vault) => vault.id === props.approval?.vault_id)))
 
 const card = computed(() => (props.approval ? approvalCard(props.approval) : null))
 const change = computed(() => approvalChange(card.value?.reason ?? null))
@@ -63,6 +68,10 @@ function decide(decision: 'approve' | 'deny'): void {
         <template v-if="card.grant">
           <dt>{{ t('agent.approval.grant') }}</dt>
           <dd>{{ card.grant }}</dd>
+        </template>
+        <template v-if="scope">
+          <dt>{{ t('agent.approval.scope') }}</dt>
+          <dd>{{ scope }}</dd>
         </template>
         <template v-if="card.note">
           <dt>{{ t('agent.approval.note') }}</dt>

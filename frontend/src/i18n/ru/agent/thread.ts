@@ -53,6 +53,7 @@ const thread: AgentThreadMessages = {
     request:        'Запрос на одобрение',
     changes:        'Что изменится',
     touches:        'Затрагивает',
+    scope:          'Скоуп',
     grant:          'Право',
     note:           'Примечание',
     approve:        'Одобрить',

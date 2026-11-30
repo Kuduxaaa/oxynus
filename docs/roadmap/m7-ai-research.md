@@ -12,14 +12,14 @@
 - [ ] Support bounded, approved assistance in isolated test environments; do not make unrestricted offensive automation a product capability.
 - [ ] Evaluate hallucinations, evidence accuracy, permission compliance and prompt-injection resistance using controlled fixtures.
 - [x] Add model selection, token budgets, usage metrics, per-task cost estimation and opt-out controls. — Per-conversation model, per-conversation and per-day token budgets (`budget_exceeded` before the model is called), usage by provider, day and conversation with estimated cost in Settings, and providers can be disabled or removed (`test_provider_runtime.py`, `test_provider_api.py`).
-- [ ] Make AI optional: the core workspace remains usable without a model connection.
+- [x] Make AI optional: the core workspace remains usable without a model connection. — Every module works with no provider or agent connected; agents and providers are added from AI & Agents only when wanted, and the backend and interface suites run without any model.
 
 ### AGENT-UX — Workspace [P2]
 
-- [ ] Dedicated Agent page using the established Phantom design system.
-- [ ] Research context picker, task history, activity timeline and evidence panel.
-- [ ] Approval inbox with requested action, target, permission basis and scope summary.
-- [ ] Visible budget, model, task status, cancellation and review-required indicators.
-- [ ] Persist reviewed findings and notes through shared services instead of hidden agent-only state.
+- [x] Dedicated Agent page using the established Phantom design system. — The Agent page (`/agent`, G A) with conversations sidebar, thread, composer, tool steps and approvals, built from the shared components and tokens (`components/agent/`).
+- [ ] Research context picker, task history, activity timeline and evidence panel. — *Progress:* attachments chosen in the composer as context, tasks with their history, and tool steps as the activity timeline; a dedicated evidence panel is open.
+- [x] Approval inbox with requested action, target, permission basis and scope summary. — Approval cards show the operation, its masked arguments, the objects it touches, the grant it relies on and the vault's scope in one line (`PAgentApproval.vue`, `approvalScope.spec.ts`), waiting in the conversation and in Open work until the user decides.
+- [ ] Visible budget, model, task status, cancellation and review-required indicators. — *Progress:* model choice, task status with pause, resume and cancel, and pending approvals are visible; budgets show in Settings, not yet on the Agent page.
+- [x] Persist reviewed findings and notes through shared services instead of hidden agent-only state. — Agents create and change findings, notes, reports and files through the same services as the interface (MCP tools and provider functions), stamped `actor: agent` and visible in the same pages and histories (`test_mcp.py`, `test_provider_functions.py`).
 
 **Exit gate:** The copilot can help researchers interpret authorized data and produce reviewable evidence-linked outputs. Tests demonstrate that untrusted content cannot grant permissions, access unrelated workspaces or trigger unauthorized external actions.

@@ -123,3 +123,20 @@ export function approvalChange(reason: string | null): { args: string | null; te
 
   return { args: null, text: match ? null : reason }
 }
+
+/**
+ * The scope an approved call would act in, in one line: the vault's name
+ * and its in-scope and out-of-scope patterns (the first few, then how
+ * many more). Empty scope says so: nothing is authorised.
+ */
+export function scopeSummary(vault: { name: string; scope_rules: { in: string[]; out: string[]; in_urls?: string[]; out_urls?: string[] } } | null | undefined): string | null {
+  if (!vault) return null
+
+  const included = [...vault.scope_rules.in, ...(vault.scope_rules.in_urls ?? [])]
+  const excluded = [...vault.scope_rules.out, ...(vault.scope_rules.out_urls ?? [])]
+  const list = (items: string[]) => (items.length > 3 ? `${items.slice(0, 3).join(', ')} +${items.length - 3}` : items.join(', '))
+
+  if (!included.length) return `${vault.name} · nothing in scope`
+
+  return `${vault.name} · in: ${list(included)}${excluded.length ? ` · out: ${list(excluded)}` : ''}`
+}
