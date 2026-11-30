@@ -2,13 +2,16 @@
 /**
  * Top of the findings page: the vault, a quiet pulse row (total with its
  * severity mix, open, validated, reported), search, export of what is
- * shown, possible duplicates to review, and recording a finding by hand.
+ * shown (JSON, CSV or SARIF, under the export redaction policy), import,
+ * possible duplicates to review, and recording a finding by hand.
  */
 
 import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import type { Finding } from '@/types'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import type { FindingExportFormat } from '@/utils/findingExport'
 import { findingTotals } from '@/utils/findingView'
 
 interface Props {
@@ -17,17 +20,27 @@ interface Props {
   shown:     number
   canRecord: boolean
   duplicates?: number
+  canReveal?:  boolean
+  exporting?:  boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { duplicates: 0 })
+const props = withDefaults(defineProps<Props>(), { duplicates: 0, canReveal: false, exporting: false })
 
 const query = defineModel<string>('query', { required: true })
 
 const emit = defineEmits<{
-  export: []
+  export: [format: FindingExportFormat, reveal: boolean]
+  menu: []
+  import: []
   record: []
   duplicates: []
 }>()
+
+const FORMATS: { format: FindingExportFormat; label: string }[] = [
+  { format: 'json', label: 'JSON' },
+  { format: 'csv', label: 'CSV' },
+  { format: 'sarif', label: 'SARIF 2.1.0' },
+]
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const
 
@@ -53,10 +66,24 @@ const mix = computed(() =>
           <template #icon><PIcon name="layers" :size="12" /></template>
           {{ duplicates }} possible {{ duplicates === 1 ? 'duplicate group' : 'duplicate groups' }}
         </PButton>
-        <PButton variant="ghost" :disabled="!shown" @click="emit('export')">
-          <template #icon><PIcon name="external" :size="12" /></template>
-          Export {{ shown }}
+        <PButton variant="ghost" :disabled="!canRecord" @click="emit('import')">
+          <template #icon><PIcon name="download" :size="12" /></template>
+          Import
         </PButton>
+        <DropdownMenu @update:open="(open: boolean) => open && emit('menu')">
+          <DropdownMenuTrigger as-child>
+            <PButton variant="ghost" :disabled="!shown || exporting">
+              <template #icon><PIcon name="external" :size="12" /></template>
+              Export {{ shown }}
+            </PButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-56">
+            <DropdownMenuItem v-for="item in FORMATS" :key="item.format" @select="emit('export', item.format, false)">{{ item.label }}, secrets masked</DropdownMenuItem>
+            <template v-if="canReveal">
+              <DropdownMenuItem v-for="item in FORMATS" :key="`r-${item.format}`" @select="emit('export', item.format, true)">{{ item.label }} as recorded</DropdownMenuItem>
+            </template>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <PButton variant="primary" :disabled="!canRecord" @click="emit('record')">
           <template #icon><PIcon name="plus" :size="12" /></template>
           Record finding

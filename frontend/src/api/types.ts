@@ -424,3 +424,23 @@ export interface DuplicateGroup {
   primary_id: number
   findings:   Finding[]
 }
+
+export type FindingImportFormat = 'json' | 'csv' | 'sarif'
+
+export interface FindingImportInput {
+  format:     FindingImportFormat
+  content:    string
+  target_id?: number
+  dry_run:    boolean
+}
+
+export interface FindingImportResult {
+  rows:        number
+  valid:       number
+  created:     number
+  existing:    number
+  errors:      { row: number; reason: string }[]
+  error_count: number
+  preview:     { row: number; title: string; severity: string; target: string; existing: boolean }[]
+  dry_run:     boolean
+}

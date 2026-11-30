@@ -79,6 +79,51 @@ Retesting a finding starts a new scan of its target from the row menu or
 the inspector (**Re-test**); if the issue is back after it was resolved,
 set it to `reopened`. Remediation steps are kept in the Fix tab.
 
+## Import and export
+
+**Export** on the Findings page downloads the findings the severity,
+status, assignee and search filters select (the backend search matches
+title and URL) as JSON, CSV or SARIF 2.1.0, under the export redaction
+policy: `redact` masks credentials in every text (title, description,
+PoC, remediation, URL, parameter, evidence), `reveal` keeps them, `ask`
+needs a choice per export. CSV cells a spreadsheet would run as a
+formula start with `'`. `GET /findings/export?format=&severity=&status=
+&assignee=&search=&target_id=&reveal=`; headers `X-Phantom-Redacted`
+and `X-Phantom-Entries`.
+
+**Import** reads the same formats. Paste or open a file, choose a
+default target, preview (nothing is saved), then import. Every row needs
+a title and a target: its `target` column (an identifier of this vault),
+else the host of its URL, else the default target; targets are never
+created. Rows whose duplicate key matches a finding already in the vault
+are counted and not created again, so importing an export changes
+nothing. `POST /findings/import` `{format, content, target_id?,
+dry_run}` (at most 5 MB and 5,000 rows) returns rows, valid, created,
+existing, the skipped rows with reasons and a preview. Import and export
+are user actions.
+
+### Mapping
+
+JSON (`{findings: [...]}` or a list) and CSV (one header row) use the
+same columns: `id`, `target`, `title`, `severity`, `status`,
+`cvss_score`, `cvss_vector`, `cwe_id`, `cve_id`, `affected_url`,
+`affected_parameter`, `description`, `remediation`, `poc`, `assignee`,
+`created_at`. JSON exports also carry `signature` and `evidence`. On
+import, column names ignore case, spaces and dashes; unknown columns are
+ignored; `severity` defaults to `info`, `status` to `new`; `cwe_id`
+accepts `79`, `cwe-79` or `CWE-79`; a CVSS vector is checked as when
+recording by hand.
+
+| Phantom | SARIF 2.1.0 (export) | SARIF (import) |
+|---|---|---|
+| title | `message.text`; the rule's `shortDescription` | `message.text`, else the rule's short description |
+| signature, else title | `ruleId` and a rule in `tool.driver.rules` | `ruleId` named in the description |
+| severity | `level`: critical and high `error`, medium `warning`, low and info `note`; `properties.severity` | `properties.severity`, else `properties.security-severity` (9+ critical, 7+ high, 4+ medium, above 0 low), else `level` (`error` high, `warning` medium, `note` low, `none` info) |
+| affected_url | `locations[0].physicalLocation.artifactLocation.uri` | the same |
+| cwe_id | rule tag `external/cwe/cwe-79`; `properties.cwe_id` | `properties.cwe_id`, else a rule tag with a CWE number |
+| id, target, status, CVSS, CVE, parameter, assignee | `properties` | `properties` (Phantom exports) |
+| description | `message.markdown` | `Imported from TOOL, rule RULE.` |
+
 ## Duplicates
 
 Findings are duplicate candidates when they are on the same target, come

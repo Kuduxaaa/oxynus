@@ -1,0 +1,314 @@
+"""
+Finding import and export (`docs/guides/findings.md`, "Import and
+export"). Both are user actions: agents neither export nor import.
+
+Export writes the filtered findings as JSON, CSV or SARIF under the
+export redaction policy: `redact` masks credentials in every text,
+`reveal` keeps them, `ask` needs an explicit choice.
+
+Import reads the same mappings. A row needs a title and a target: its
+`target` (an identifier of the vault), else the host of its URL, else
+the default target given with the import; targets are never created by
+an import. A row whose duplicate key matches a finding already in the
+vault is counted as existing and not created again. A dry run reports
+the same counts without saving.
+"""
+
+import json
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
+
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from app.core.agents.context import in_agent_call
+from app.core.exceptions import ConflictError, InvalidValueError, PermissionDeniedError
+from app.core.findings.dedupe import duplicate_key
+from app.core.findings.formats import from_csv, from_json, from_sarif, normal_cwe, to_csv, to_json, to_sarif
+from app.core.redaction import redact_data, redact_text
+from app.core.redaction.policy import EXPORT_SETTING, export_decision
+from app.models import Finding, FindingStatus, Severity, Target
+from app.repositories import FindingFilter
+from app.schemas.finding import FindingCreate
+from app.schemas.finding_transfer import MAX_IMPORT_ROWS, FindingImport, FindingImportResult, ImportPreview, ImportRowError
+from app.services.finding_service import FindingService, cvss_columns
+from app.services.setting_service import SettingService
+
+
+TEXTS = ('title', 'description', 'remediation', 'poc', 'affected_url', 'affected_parameter', 'assignee')
+
+MEDIA = {'json': 'application/json', 'csv': 'text/csv; charset=utf-8', 'sarif': 'application/sarif+json'}
+
+
+@dataclass(frozen=True)
+class FindingExport:
+    filename:   str
+    media_type: str
+    data:       bytes
+    count:      int
+    redacted:   bool
+
+
+def user_only(action: str) -> None:
+    """
+    Refuse an action inside an agent call.
+
+    Raises:
+        PermissionDeniedError: The caller is an agent.
+    """
+
+    if in_agent_call():
+        raise PermissionDeniedError(f'{action} is a user action', details={'action': action})
+
+
+def record(finding: Finding) -> Dict[str, Any]:
+    """
+    The flat record of one finding, as every format maps it.
+    """
+
+    return {
+        'id':                 finding.id,
+        'target':             finding.target.identifier if finding.target is not None else None,
+        'title':              finding.title,
+        'severity':           finding.severity.value,
+        'status':             finding.status.value,
+        'cvss_score':         finding.cvss_score,
+        'cvss_vector':        finding.cvss_vector,
+        'cwe_id':             finding.cwe_id,
+        'cve_id':             finding.cve_id,
+        'affected_url':       finding.affected_url,
+        'affected_parameter': finding.affected_parameter,
+        'description':        finding.description,
+        'remediation':        finding.remediation,
+        'poc':                finding.poc,
+        'assignee':           finding.assignee,
+        'created_at':         finding.created_at.isoformat() if finding.created_at else None,
+        'signature':          f'signature-{finding.signature_id}' if finding.signature_id is not None else None,
+        'evidence':           finding.evidence or None,
+    }
+
+
+def masked(row: Dict[str, Any]) -> Dict[str, Any]:
+    row = dict(row)
+
+    for name in TEXTS:
+        if row.get(name):
+            row[name] = redact_text(row[name])
+
+    if row.get('evidence'):
+        row['evidence'] = redact_data(row['evidence'])
+
+    return row
+
+
+def choice(value: Any, allowed: Tuple[str, ...], default: str, name: str) -> str:
+    text = str(value or default).strip().lower().replace(' ', '_').replace('-', '_')
+
+    if text not in allowed:
+        raise ValueError(f'{name} "{value}" is not one of {", ".join(allowed)}')
+
+    return text
+
+
+class FindingTransferService(FindingService):
+    """
+    Export and import findings.
+    """
+
+    async def redacts(self, reveal: Optional[bool]) -> bool:
+        """
+        Whether an export masks credentials, from the export policy.
+
+        Raises:
+            ConflictError: The policy asks and no choice was given.
+            PermissionDeniedError: `reveal=true` while the policy redacts.
+        """
+
+        policy = await SettingService(self.session, self.bus).redaction()
+        decision = export_decision(policy.export.mode, reveal)
+
+        if decision == 'ask':
+            raise ConflictError('Choose whether this export includes secrets', details={'policy': EXPORT_SETTING, 'confirm': 'reveal=true or reveal=false'})
+
+        return decision == 'redact'
+
+    async def export(self, vault_id: int, criteria: FindingFilter, format: str, reveal: Optional[bool], version: str) -> FindingExport:
+        """
+        The filtered findings as a JSON, CSV or SARIF file.
+        """
+
+        user_only('Exporting findings')
+
+        redact = await self.redacts(reveal)
+        rows = [record(finding) for finding in await self.findings.list_for_vault(vault_id, criteria)]
+        rows = [masked(row) for row in rows] if redact else rows
+        stamp = f'{datetime.now(timezone.utc):%Y%m%d-%H%M%S}'
+
+        if format == 'csv':
+            data = to_csv(rows)
+            extension = 'csv'
+        elif format == 'sarif':
+            data = json.dumps(to_sarif(rows, version), ensure_ascii=False, indent=2)
+            extension = 'sarif'
+        else:
+            data = to_json(rows, {'vault_id': vault_id, 'exported_at': datetime.now(timezone.utc).isoformat(), 'redacted': redact})
+            extension = 'json'
+
+        return FindingExport(f'findings-{vault_id}-{stamp}.{extension}', MEDIA[format], data.encode('utf-8'), len(rows), redact)
+
+    def parse(self, payload: FindingImport) -> List[Dict[str, Any]]:
+        """
+        Rows of the import text.
+
+        Raises:
+            InvalidValueError: The text is not the declared format, or
+                holds too many rows.
+        """
+
+        try:
+            if payload.format == 'csv':
+                rows = from_csv(payload.content)
+            elif payload.format == 'sarif':
+                rows = from_sarif(json.loads(payload.content))
+            else:
+                rows = from_json(payload.content)
+        except (ValueError, TypeError) as error:
+            raise InvalidValueError(f'Could not read the {payload.format.upper()} text: {error}', details={'field': 'content'}) from error
+
+        if len(rows) > MAX_IMPORT_ROWS:
+            raise InvalidValueError(f'At most {MAX_IMPORT_ROWS} findings per import', details={'limit': MAX_IMPORT_ROWS})
+
+        return rows
+
+    async def targets(self, vault_id: int) -> Dict[str, Target]:
+        rows = (await self.session.execute(select(Target).where(Target.vault_id == vault_id))).scalars().all()
+
+        return {row.identifier.strip().lower(): row for row in rows}
+
+    def target_of(self, row: Dict[str, Any], targets: Dict[str, Target], default: Optional[Target]) -> Target:
+        named = str(row.get('target') or '').strip().lower()
+
+        if named:
+            if named in targets:
+                return targets[named]
+
+            raise ValueError(f'No target "{row["target"]}" in this vault')
+
+        host = (urlsplit(str(row.get('affected_url') or '')).hostname or '').lower()
+
+        if host and host in targets:
+            return targets[host]
+
+        if default is not None:
+            return default
+
+        raise ValueError('No target: name one in "target", use a URL on a target of this vault, or choose a default target')
+
+    def values(self, row: Dict[str, Any], target: Target) -> Dict[str, Any]:
+        """
+        The columns of a new finding from one row.
+
+        Raises:
+            ValueError, ValidationError, InvalidValueError: The row does
+                not describe a valid finding.
+        """
+
+        severities = tuple(item.value for item in Severity)
+        statuses = tuple(item.value for item in FindingStatus)
+        fields = {name: row.get(name) for name in ('title', 'description', 'affected_url', 'affected_parameter', 'poc', 'remediation', 'cvss_score', 'cvss_vector', 'cve_id')}
+        fields = {name: (str(value) if value is not None else None) for name, value in fields.items()}
+        fields['cwe_id'] = normal_cwe(row['cwe_id']) if row.get('cwe_id') else None
+        fields['severity'] = choice(row.get('severity'), severities, 'info', 'severity')
+
+        if not fields['title'] or not fields['title'].strip():
+            raise ValueError('A title is needed')
+
+        created = FindingCreate(target_id=target.id, **fields)
+        values = created.model_dump()
+
+        if created.cvss_vector is not None:
+            values.update(cvss_columns(created.cvss_vector, created.cvss_score))
+
+        values['status'] = FindingStatus(choice(row.get('status'), statuses, 'new', 'status'))
+        values['assignee'] = str(row['assignee']).strip()[:80] if row.get('assignee') else None
+
+        if values['status'] == FindingStatus.REPORTED:
+            values['reported_at'] = datetime.now(timezone.utc)
+
+        return values
+
+    async def run(self, vault_id: int, payload: FindingImport) -> FindingImportResult:
+        """
+        Import findings, or preview the import (`dry_run`).
+
+        Raises:
+            PermissionDeniedError: Inside an agent call.
+            InvalidValueError: Unreadable text, too many rows, or a
+                default target that is not in the vault.
+        """
+
+        user_only('Importing findings')
+
+        rows = self.parse(payload)
+        targets = await self.targets(vault_id)
+        default = None
+
+        if payload.target_id is not None:
+            default = next((target for target in targets.values() if target.id == payload.target_id), None)
+
+            if default is None:
+                raise InvalidValueError('The default target is not in this vault', details={'field': 'target_id'})
+
+        known = {
+            duplicate_key(item.target_id, item.signature_id, item.title, item.affected_url, item.affected_parameter)
+            for item in await self.findings.list_for_vault(vault_id, FindingFilter())
+        }
+        errors: List[ImportRowError] = []
+        preview: List[ImportPreview] = []
+        fresh: List[Dict[str, Any]] = []
+        existing = 0
+
+        for number, row in enumerate(rows, start=1):
+            try:
+                target = self.target_of(row, targets, default)
+                values = self.values(row, target)
+            except ValidationError as error:
+                first = error.errors()[0]
+                errors.append(ImportRowError(row=number, reason=f'{".".join(str(part) for part in first["loc"])}: {first["msg"]}'))
+                continue
+            except (ValueError, InvalidValueError) as error:
+                errors.append(ImportRowError(row=number, reason=str(error)))
+                continue
+
+            identity = duplicate_key(target.id, None, values['title'], values.get('affected_url'), values.get('affected_parameter'))
+            seen = identity in known
+
+            if seen:
+                existing += 1
+            else:
+                known.add(identity)
+                fresh.append(values)
+
+            if len(preview) < 50:
+                preview.append(ImportPreview(row=number, title=values['title'][:200], severity=values['severity'], target=target.identifier, existing=seen))
+
+        if not payload.dry_run and fresh:
+            for values in fresh:
+                await self.findings.create(values)
+
+            await self.commit()
+            await self.announce('findings.imported', {'vault_id': vault_id, 'created': len(fresh)}, vault_id=vault_id)
+
+        return FindingImportResult(
+            rows        = len(rows),
+            valid       = len(fresh) + existing,
+            created     = 0 if payload.dry_run else len(fresh),
+            existing    = existing,
+            errors      = errors[:100],
+            error_count = len(errors),
+            preview     = preview,
+            dry_run     = payload.dry_run,
+        )

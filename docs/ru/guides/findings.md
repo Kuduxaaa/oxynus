@@ -76,6 +76,52 @@ severity**.
 исправления, переведите находку в `reopened`. Шаги исправления хранятся
 во вкладке Fix.
 
+## Импорт и экспорт
+
+**Export** на странице «Находки» скачивает находки, выбранные фильтрами
+серьёзности, статуса, исполнителя и поиском (поиск на сервере ищет по
+заголовку и URL), в JSON, CSV или SARIF 2.1.0 по политике редактирования
+экспорта: `redact` маскирует учётные данные во всех текстах (заголовок,
+описание, PoC, исправление, URL, параметр, доказательства), `reveal`
+оставляет их, `ask` требует выбора для каждого экспорта. Ячейки CSV,
+которые таблица выполнила бы как формулу, начинаются с `'`.
+`GET /findings/export?format=&severity=&status=&assignee=&search=&target_id=&reveal=`;
+заголовки `X-Phantom-Redacted` и `X-Phantom-Entries`.
+
+**Import** читает те же форматы. Вставьте или откройте файл, выберите
+цель по умолчанию, посмотрите предпросмотр (ничего не сохраняется) и
+импортируйте. Каждой строке нужны заголовок и цель: её столбец `target`
+(идентификатор цели этого хранилища), иначе хост её URL, иначе цель по
+умолчанию; цели при импорте не создаются. Строки, чей ключ дубликата
+совпадает с уже существующей находкой, учитываются, но не создаются
+снова, поэтому импорт экспорта ничего не меняет. `POST /findings/import`
+`{format, content, target_id?, dry_run}` (не больше 5 МБ и 5 000 строк)
+возвращает число строк, корректных, созданных, существующих, пропущенные
+строки с причинами и предпросмотр. Импорт и экспорт — действия
+пользователя.
+
+### Соответствие полей
+
+JSON (`{findings: [...]}` или список) и CSV (одна строка заголовков)
+используют одни столбцы: `id`, `target`, `title`, `severity`, `status`,
+`cvss_score`, `cvss_vector`, `cwe_id`, `cve_id`, `affected_url`,
+`affected_parameter`, `description`, `remediation`, `poc`, `assignee`,
+`created_at`. Экспорт JSON также содержит `signature` и `evidence`. При
+импорте имена столбцов не зависят от регистра, пробелов и дефисов;
+неизвестные столбцы пропускаются; `severity` по умолчанию `info`,
+`status` — `new`; `cwe_id` принимает `79`, `cwe-79` или `CWE-79`; вектор
+CVSS проверяется так же, как при ручной записи.
+
+| Phantom | SARIF 2.1.0 (экспорт) | SARIF (импорт) |
+|---|---|---|
+| title | `message.text`; `shortDescription` правила | `message.text`, иначе краткое описание правила |
+| signature, иначе title | `ruleId` и правило в `tool.driver.rules` | `ruleId` упоминается в описании |
+| severity | `level`: critical и high `error`, medium `warning`, low и info `note`; `properties.severity` | `properties.severity`, иначе `properties.security-severity` (9+ critical, 7+ high, 4+ medium, больше 0 low), иначе `level` (`error` high, `warning` medium, `note` low, `none` info) |
+| affected_url | `locations[0].physicalLocation.artifactLocation.uri` | то же |
+| cwe_id | тег правила `external/cwe/cwe-79`; `properties.cwe_id` | `properties.cwe_id`, иначе тег правила с номером CWE |
+| id, target, status, CVSS, CVE, parameter, assignee | `properties` | `properties` (экспорт Phantom) |
+| description | `message.markdown` | `Imported from TOOL, rule RULE.` |
+
 ## Дубликаты
 
 Находки считаются кандидатами в дубликаты, если они на одной цели,

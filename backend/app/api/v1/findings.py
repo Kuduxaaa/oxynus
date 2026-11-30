@@ -4,13 +4,16 @@ Finding endpoints.
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import Findings
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
 from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingUpdate
+from app.config import settings
+from app.schemas.finding_transfer import ExportFormat, FindingImport, FindingImportResult
 from app.services.finding_duplicates import FindingDuplicateService
+from app.services.finding_transfer import FindingTransferService
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/findings', tags=['findings'])
@@ -58,6 +61,49 @@ async def batch_findings(vault_id: int, payload: FindingBatch, findings: Finding
     """
 
     return FindingBatchResult(updated=await findings.batch(vault_id, payload))
+
+
+@router.get('/export')
+async def export_findings(
+    vault_id:  int,
+    findings:  Findings,
+    format:    ExportFormat = 'json',
+    severity:  List[Severity] = Query(default_factory=list),
+    state:     List[FindingStatus] = Query(default_factory=list, alias='status'),
+    target_id: Optional[int] = None,
+    search:    Optional[str] = Query(default=None, max_length=255),
+    assignee:  Optional[str] = Query(default=None, max_length=80),
+    reveal:    Optional[bool] = None,
+) -> Response:
+    """
+    The filtered findings as JSON, CSV or SARIF 2.1.0 under the export
+    redaction policy (`reveal` answers an `ask` policy).
+    """
+
+    criteria = FindingFilter(severities=severity, statuses=state, target_id=target_id, search=search, assignee=assignee)
+    export = await FindingTransferService(findings.session, findings.bus).export(vault_id, criteria, format, reveal, settings.VERSION)
+
+    return Response(
+        content    = export.data,
+        media_type = export.media_type,
+        headers    = {
+            'Content-Disposition':    f'attachment; filename="{export.filename}"',
+            'X-Content-Type-Options': 'nosniff',
+            'Cache-Control':          'no-store',
+            'X-Phantom-Redacted':     'true' if export.redacted else 'false',
+            'X-Phantom-Entries':      str(export.count),
+        },
+    )
+
+
+@router.post('/import', response_model=FindingImportResult)
+async def import_findings(vault_id: int, payload: FindingImport, findings: Findings) -> FindingImportResult:
+    """
+    Import findings from JSON, CSV or SARIF; `dry_run` (default true)
+    previews without saving. Targets are never created.
+    """
+
+    return await FindingTransferService(findings.session, findings.bus).run(vault_id, payload)
 
 
 @router.get('/duplicates', response_model=List[DuplicateGroup])

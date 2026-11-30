@@ -14,6 +14,8 @@ import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PFindingInspector from '@/components/findings/PFindingInspector.vue'
 import PFindingsBulkBar from '@/components/findings/PFindingsBulkBar.vue'
 import PFindingDuplicates from '@/components/findings/PFindingDuplicates.vue'
+import PFindingImport from '@/components/findings/PFindingImport.vue'
+import { useFindingTransfer } from '@/composables/useFindingTransfer'
 import { findingsApi } from '@/api/resources'
 import type { DuplicateGroup } from '@/api/types'
 import PFindingsHeader from '@/components/findings/PFindingsHeader.vue'
@@ -44,6 +46,8 @@ const ui = useUiStore()
 const picked = ref<SelectionState>(emptySelection())
 const duplicateGroups = ref<DuplicateGroup[]>([])
 const duplicatesOpen = ref<boolean>(false)
+const importOpen = ref<boolean>(false)
+const transfer = useFindingTransfer(() => ({ severity: sev.value, status: status.value, assignee: assignee.value, search: query.value }))
 
 /**
  * Duplicate candidates of the vault, refreshed whenever the findings
@@ -126,22 +130,6 @@ const statusCounts = computed(() => countBy('status', STATUS_OPTIONS))
 function record(): void {
   ui.open(targets.items.length ? 'finding' : 'target')
 }
-
-/**
- * Download the findings currently shown as a JSON file.
- */
-function exportJson(): void {
-  const name = (vaults.active?.name ?? 'phantom').toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  const blob = new Blob([JSON.stringify(filtered.value, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-
-  link.href = url
-  link.download = `${name}-findings.json`
-  link.click()
-
-  URL.revokeObjectURL(url)
-}
 </script>
 
 <template>
@@ -173,7 +161,11 @@ function exportJson(): void {
           :can-record="Boolean(vaults.active)"
           :duplicates="duplicateGroups.length"
           @duplicates="duplicatesOpen = true"
-          @export="exportJson"
+          :can-reveal="transfer.canReveal.value"
+          :exporting="transfer.busy.value"
+          @menu="transfer.loadPolicy()"
+          @export="(format, reveal) => transfer.exportAs(format, reveal)"
+          @import="importOpen = true"
           @record="record"
         />
       </div>
@@ -223,6 +215,7 @@ function exportJson(): void {
   </PMainPanel>
 
   <PFindingInspector />
+  <PFindingImport v-model:open="importOpen" :run="transfer.importText" @done="(created) => { ui.notify(`Imported ${created} ${created === 1 ? 'finding' : 'findings'}`); findings.load() }" />
   <PFindingDuplicates v-model:open="duplicatesOpen" :groups="duplicateGroups" @changed="loadDuplicates" />
 </template>
 

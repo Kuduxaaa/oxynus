@@ -1042,6 +1042,24 @@ export interface FindingEventRead {
   created_at?: string | null
 }
 
+export interface FindingImport {
+  format: 'json' | 'csv' | 'sarif'
+  content: string
+  target_id?: number | null
+  dry_run?: boolean
+}
+
+export interface FindingImportResult {
+  rows: number
+  valid: number
+  created: number
+  existing: number
+  errors?: ImportRowError[]
+  error_count?: number
+  preview?: app__schemas__finding_transfer__ImportPreview[]
+  dry_run: boolean
+}
+
 export interface FindingLive {
   id: number
   exists: boolean
@@ -1349,24 +1367,6 @@ export interface HttpOptions {
   headers?: Record<string, unknown>
 }
 
-export interface ImportPreview {
-  format: 'txt' | 'csv' | 'json'
-  encoding: string
-  bytes: number
-  parsed: number
-  count: number
-  empties: number
-  duplicates: number
-  existing_duplicates: number
-  trimmed: number
-  too_long: number
-  first_too_long?: number | null
-  items: string[]
-  truncated: boolean
-  fits: boolean
-  item_limit: number
-}
-
 export interface ImportPreviewRequest {
   content?: string | null
   content_base64?: string | null
@@ -1399,6 +1399,11 @@ export interface ImportRequest {
   dry_run?: boolean
   review?: string | null
   base_url?: string | null
+}
+
+export interface ImportRowError {
+  row: number
+  reason: string
 }
 
 export interface ImportTarget {
@@ -3550,6 +3555,14 @@ export interface app__schemas__collections__ItemUpdate {
   position?: number | null
 }
 
+export interface app__schemas__finding_transfer__ImportPreview {
+  row: number
+  title: string
+  severity: string
+  target: string
+  existing?: boolean
+}
+
 export interface app__schemas__intruder__attack__PositionRead {
   name: string
   start: number
@@ -3606,6 +3619,24 @@ export interface app__schemas__payloads__collection__CollectionUpdate {
 
 export interface app__schemas__payloads__items__ItemUpdate {
   value: string
+}
+
+export interface app__schemas__payloads__transfer__ImportPreview {
+  format: 'txt' | 'csv' | 'json'
+  encoding: string
+  bytes: number
+  parsed: number
+  count: number
+  empties: number
+  duplicates: number
+  existing_duplicates: number
+  trimmed: number
+  too_long: number
+  first_too_long?: number | null
+  items: string[]
+  truncated: boolean
+  fits: boolean
+  item_limit: number
 }
 
 export interface app__schemas__payloads__transfer__ImportResult {
