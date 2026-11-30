@@ -10,9 +10,16 @@
  * zoom, and for everything when close. With reduced motion the layout
  * is computed at once and drawn still. Colours are theme tokens the
  * caller picks per node, re-read when the theme changes.
+ *
+ * Layouts: `force` (the default), `radial` (rings by `levelOf`, e.g.
+ * distance from a focused node) and `grouped` (nodes pulled towards a
+ * centre per `groupOf`, e.g. their registrable domain). Changing the
+ * layout re-runs the simulation from the current positions.
  */
 
-import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type Simulation } from 'd3-force'
+export type ForceLayout = 'force' | 'radial' | 'grouped'
+
+import { forceCollide, forceLink, forceManyBody, forceRadial, forceSimulation, forceX, forceY, type Simulation } from 'd3-force'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { useTheme } from '@/composables/useTheme'
 
@@ -48,13 +55,32 @@ interface Options<P extends ForcePoint> {
   open:       (point: P, shift: boolean) => void
   colourOf:   (point: P) => string
   earlyLabel: (point: P) => boolean
+  layout?:    Ref<ForceLayout>
+  levelOf?:   (point: P) => number
+  groupOf?:   (point: P) => string | null
+}
+
+const RING = 90
+
+/**
+ * Where each group's centre sits: on a circle, in a stable order.
+ */
+export function groupCentres(groups: string[]): Map<string, { x: number; y: number }> {
+  const sorted = [...new Set(groups)].sort()
+  const radius = Math.max(0, sorted.length - 1) * 60
+
+  return new Map(sorted.map((group, index) => {
+    const angle = (index / Math.max(1, sorted.length)) * Math.PI * 2
+
+    return [group, { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius }]
+  }))
 }
 
 export function endKey<P extends ForcePoint>(end: string | P): string {
   return typeof end === 'string' ? end : end.key
 }
 
-export function useForceGraph<P extends ForcePoint>({ canvas, view, active, open, colourOf, earlyLabel }: Options<P>) {
+export function useForceGraph<P extends ForcePoint>({ canvas, view, active, open, colourOf, earlyLabel, layout, levelOf, groupOf }: Options<P>) {
   const hovered = shallowRef<P | null>(null)
   const zoom = ref<number>(1)
 
@@ -238,9 +264,21 @@ export function useForceGraph<P extends ForcePoint>({ canvas, view, active, open
       .force('link', forceLink<P, ForceLine<P>>(current.lines).id((point) => point.key).distance(54).strength(0.6))
       .force('charge', forceManyBody<P>().strength(-120).distanceMax(420))
       .force('collide', forceCollide<P>((point) => point.radius + 5))
-      .force('x', forceX<P>(0).strength(0.045))
-      .force('y', forceY<P>(0).strength(0.045))
       .on('tick', schedule)
+
+    const mode = layout?.value ?? 'force'
+
+    if (mode === 'radial' && levelOf) {
+      simulation.force('radial', forceRadial<P>((point) => levelOf(point) * RING, 0, 0).strength(0.6))
+    } else if (mode === 'grouped' && groupOf) {
+      const centres = groupCentres(current.points.map((point) => groupOf(point) ?? ''))
+
+      simulation
+        .force('x', forceX<P>((point) => centres.get(groupOf(point) ?? '')?.x ?? 0).strength(0.18))
+        .force('y', forceY<P>((point) => centres.get(groupOf(point) ?? '')?.y ?? 0).strength(0.18))
+    } else {
+      simulation.force('x', forceX<P>(0).strength(0.045)).force('y', forceY<P>(0).strength(0.045))
+    }
 
     if (!first) {
       simulation.alpha(0.35)
@@ -342,6 +380,14 @@ export function useForceGraph<P extends ForcePoint>({ canvas, view, active, open
   })
 
   watch(view, start, { immediate: true })
+
+  if (layout) {
+    watch(layout, () => {
+      start(view.value)
+      simulation?.alpha(0.9)
+      setTimeout(fit, reduced ? 0 : 700)
+    })
+  }
   watch(active, schedule)
   watch(useTheme().resolved, () => (colours.clear(), schedule()))
 

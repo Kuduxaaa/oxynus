@@ -285,14 +285,16 @@ asset's `links.notes`.
   hovering lights a node's neighbours and shows what it is. A click on
   an asset opens it in the inspector; Shift+click focuses the graph on
   it, with depth 1 to 3 around it, and the close button returns to the
-  filtered assets. Highlight marks matching labels. A cut graph says how
+  filtered assets. **Layout** switches between Force, **By domain**
+  (nodes pulled together per registrable domain) and, while focused,
+  **Rings** (one ring per step from the focused asset). Highlight marks
+  matching labels. A cut graph says how
   many nodes it shows and how many relations it left out. The graph
   reads stored relations only; focusing a node never sends anything.
 
 ## Not yet
 
-- Graph: layout choice, grouping by registrable domain, edge details in
-  the canvas, saved views and snapshots.
+- Graph: edge details in the canvas, saved views and snapshots.
 - Passive providers, DNS resolution, certificate collection, monitoring
   (M3 MONITOR), GraphQL schema import, saved graph views.
 - Crawler endpoints are not persisted by the scanner, so scans add only

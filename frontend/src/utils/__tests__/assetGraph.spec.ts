@@ -37,3 +37,14 @@ describe('asset graph', () => {
     expect(legendOf(GRAPH).map((item) => item.label)).toEqual(['subdomain', 'service', 'finding'])
   })
 })
+
+describe('graph layouts', () => {
+  it('places group centres in a stable order on a circle', async () => {
+    const { groupCentres } = await import('@/composables/useForceGraph')
+    const centres = groupCentres(['b.test', 'a.test', 'b.test'])
+
+    expect([...centres.keys()]).toEqual(['a.test', 'b.test'])
+    expect(centres.get('a.test')).toEqual({ x: 60, y: 0 })
+    expect(groupCentres(['only']).get('only')).toEqual({ x: 0, y: 0 })
+  })
+})

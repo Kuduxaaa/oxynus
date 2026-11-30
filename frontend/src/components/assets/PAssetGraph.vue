@@ -7,7 +7,9 @@
  * opens it in the inspector, Shift+click focuses the graph on it (its
  * neighbourhood to the chosen depth). Highlight marks matching labels.
  * The graph reads stored relations only: expanding a node never sends
- * anything. A cut graph says so.
+ * anything. A cut graph says so. Layouts: force, by domain (nodes
+ * pulled together per registrable domain) and, when focused, rings by
+ * distance from the focused asset.
  */
 
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -15,7 +17,7 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import { assetsApi } from '@/api/resources'
 import type { AssetGraph, AssetGraphQuery } from '@/api/assetTypes'
-import { useForceGraph } from '@/composables/useForceGraph'
+import { useForceGraph, type ForceLayout } from '@/composables/useForceGraph'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { buildAssetGraph, colourOfNode, legendOf, type AssetPoint } from '@/utils/assets/graph'
@@ -42,6 +44,17 @@ const findings = ref<boolean>(true)
 const targets = ref<boolean>(false)
 const search = ref<string>('')
 const loading = ref<boolean>(false)
+const layout = ref<ForceLayout>('force')
+
+const LAYOUTS = computed<{ value: ForceLayout; label: string }[]>(() => [
+  { value: 'force', label: 'Force' },
+  { value: 'grouped', label: 'By domain' },
+  ...(focus.value ? [{ value: 'radial' as const, label: 'Rings' }] : []),
+])
+
+watch(focus, (value) => {
+  if (!value && layout.value === 'radial') layout.value = 'force'
+})
 
 const view = computed(() => (graph.value ? buildAssetGraph(graph.value, search.value) : null))
 const activeKey = computed<string | null>(() => (props.active === null ? null : `asset:${props.active}`))
@@ -93,6 +106,9 @@ const { hovered, zoom, fit, zoomBy, onDown, onMove, onUp, onWheel, leave } = use
   open,
   colourOf:   (point) => colourOfNode(point.node),
   earlyLabel: (point) => point.node.kind !== 'asset' || point.node.type === 'domain' || point.node.type === 'subdomain',
+  layout,
+  levelOf:    (point) => point.node.level,
+  groupOf:    (point) => point.node.group,
 })
 
 watch([() => props.filters, focus, depth, findings, targets, () => vaults.activeId], () => void load(), { immediate: true, deep: true })
@@ -124,6 +140,8 @@ watch([() => props.filters, focus, depth, findings, targets, () => vaults.active
         <input v-model="search" type="search" placeholder="Highlight…" aria-label="Highlight nodes by name" />
         <span v-if="search" class="p-graph__found">{{ matches }}</span>
       </label>
+
+      <PSegmented v-model="layout" :options="LAYOUTS" label="Layout" />
 
       <template v-if="focus">
         <PSegmented v-model="depth" :options="DEPTHS" label="Depth around the focused asset" />
