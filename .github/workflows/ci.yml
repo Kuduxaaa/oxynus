@@ -66,6 +66,7 @@ jobs:
       - name: Tests
         shell: bash
         run: |
+          echo "::remove-matcher owner=python::"
           set -o pipefail
           python -m pytest -q -p no:cacheprovider -rfE 2>&1 | tee pytest.log || {
             grep -E '^(FAILED|ERROR) ' pytest.log | head -20 | sed 's/^/::error title=pytest::/'

@@ -60,6 +60,7 @@ class ResultWriter:
         self._wake = asyncio.Event()
         self._task: Optional[asyncio.Task] = None
         self._last_event = 0.0
+        self._closing = False
 
         self.sent = attack['sent']
         self.errors = attack['errors']
@@ -88,11 +89,14 @@ class ResultWriter:
 
     async def close(self) -> None:
         """
-        Stop the loop and write what is waiting.
+        Stop the loop and write what is waiting. The loop is asked to
+        stop rather than cancelled, so a write it is in the middle of
+        completes: cancelling it there would lose the rows it had taken.
         """
 
         if self._task is not None:
-            self._task.cancel()
+            self._closing = True
+            self._wake.set()
 
             await asyncio.gather(self._task, return_exceptions=True)
 
@@ -102,10 +106,10 @@ class ResultWriter:
 
     async def _loop(self) -> None:
         """
-        Write on the interval or when many rows wait.
+        Write on the interval or when many rows wait, until closed.
         """
 
-        while True:
+        while not self._closing:
             try:
                 await asyncio.wait_for(self._wake.wait(), timeout=FLUSH_INTERVAL)
 
@@ -113,6 +117,10 @@ class ResultWriter:
                 pass
 
             self._wake.clear()
+
+            if self._closing:
+                return
+
             await self.flush()
 
     async def flush(self) -> None:
