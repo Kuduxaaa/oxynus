@@ -14,6 +14,26 @@ If Phantom helps your research, any amount is appreciated. Organizations
 that use Phantom commercially need a [commercial license](/en/reference/license)
 instead; a donation does not replace it.
 
+## Getting help
+
+- **Questions, bugs and ideas.** Open an issue in the
+  [issue tracker](https://github.com/Kuduxaaa/phantom-framework/issues).
+  The forms ask for the version, the area and the steps.
+- **A vulnerability in Phantom itself.** Report it privately as described
+  in [SECURITY.md](https://github.com/Kuduxaaa/phantom-framework/blob/main/SECURITY.md).
+  Never open a public issue for one.
+- **Diagnostics.** Settings > Diagnostics shows the state of the
+  database and its migrations, file storage, disk, scan workers,
+  background tasks and the proxy. **Copy report** puts it on your
+  clipboard so you can attach it to an issue. Read it before you share
+  it.
+
+Phantom collects no telemetry. It does not report usage, crashes or
+anything else on its own, and nothing leaves your machine unless you
+send it: a request to a target, a model provider or a bug bounty
+platform you connected (including the scheduled scope refresh of
+programs you watch), or a report you copy into an issue.
+
 ## Crypto
 
 Send only the asset and network named for each address. Funds sent on a

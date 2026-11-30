@@ -10,7 +10,7 @@
 - [ ] Add migration guides, changelogs, release notes, compatibility matrix and known limitations.
 - [x] Establish contribution guidelines, issue templates, code style and test requirements. — CONTRIBUTING.md (license and CLA, setup, code style, tests, pull requests), issue forms for bugs and features that keep secrets and target data out, a private route for vulnerabilities, and a pull request checklist (`.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`).
 - [ ] Provide signed release artifacts where feasible and a security update process.
-- [ ] Document support channels and optional privacy-respecting, opt-in diagnostics.
+- [x] Document support channels and optional privacy-respecting, opt-in diagnostics. — The support page names the issue tracker (with issue forms), the private vulnerability route and Settings > Diagnostics, whose report is only shown and copied by the user; Phantom sends no telemetry (`docs/support.md`, `PSettingsDiagnostics.vue`, `GET /system/diagnostics`, user only).
 
 ### HOSTED — Optional paid services [P3]
 
