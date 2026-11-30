@@ -2,7 +2,7 @@
 /**
  * Top of the findings page: the vault, a quiet pulse row (total with its
  * severity mix, open, validated, reported), search, export of what is
- * shown, and recording a finding by hand.
+ * shown, possible duplicates to review, and recording a finding by hand.
  */
 
 import { computed } from 'vue'
@@ -16,15 +16,17 @@ interface Props {
   all:       Finding[]
   shown:     number
   canRecord: boolean
+  duplicates?: number
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { duplicates: 0 })
 
 const query = defineModel<string>('query', { required: true })
 
 const emit = defineEmits<{
   export: []
   record: []
+  duplicates: []
 }>()
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const
@@ -47,6 +49,10 @@ const mix = computed(() =>
       </div>
 
       <div class="p-findings-head__actions">
+        <PButton v-if="duplicates" variant="ghost" @click="emit('duplicates')">
+          <template #icon><PIcon name="layers" :size="12" /></template>
+          {{ duplicates }} possible {{ duplicates === 1 ? 'duplicate group' : 'duplicate groups' }}
+        </PButton>
         <PButton variant="ghost" :disabled="!shown" @click="emit('export')">
           <template #icon><PIcon name="external" :size="12" /></template>
           Export {{ shown }}

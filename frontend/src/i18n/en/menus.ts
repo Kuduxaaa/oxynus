@@ -112,6 +112,11 @@ const menus = {
     pinTraffic:  'Pin to Traffic',
   },
 
+  duplicate: {
+    keep:  'Keep this one',
+    merge: 'Merge into the kept one',
+  },
+
   revision: {
     view:    'View',
     restore: 'Restore this version',

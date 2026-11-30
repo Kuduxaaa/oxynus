@@ -6,13 +6,16 @@
  * severity changes. Export downloads the findings currently shown as JSON.
  */
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PFindingInspector from '@/components/findings/PFindingInspector.vue'
 import PFindingsBulkBar from '@/components/findings/PFindingsBulkBar.vue'
+import PFindingDuplicates from '@/components/findings/PFindingDuplicates.vue'
+import { findingsApi } from '@/api/resources'
+import type { DuplicateGroup } from '@/api/types'
 import PFindingsHeader from '@/components/findings/PFindingsHeader.vue'
 import PFindingsTable from '@/components/findings/PFindingsTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
@@ -39,6 +42,20 @@ const vaults = useVaultsStore()
 const ui = useUiStore()
 
 const picked = ref<SelectionState>(emptySelection())
+const duplicateGroups = ref<DuplicateGroup[]>([])
+const duplicatesOpen = ref<boolean>(false)
+
+/**
+ * Duplicate candidates of the vault, refreshed whenever the findings
+ * change.
+ */
+async function loadDuplicates(): Promise<void> {
+  const vaultId = vaults.activeId
+
+  duplicateGroups.value = vaultId === null ? [] : await findingsApi.duplicates(vaultId).catch(() => [])
+}
+
+watch(() => findings.items.map((item) => `${item.id}:${item.updated_at?.getTime() ?? 0}:${item.is_duplicate}`).join(','), () => void loadDuplicates(), { immediate: true })
 const bulkBusy = ref<boolean>(false)
 
 /**
@@ -154,6 +171,8 @@ function exportJson(): void {
           :all="findings.items"
           :shown="filtered.length"
           :can-record="Boolean(vaults.active)"
+          :duplicates="duplicateGroups.length"
+          @duplicates="duplicatesOpen = true"
           @export="exportJson"
           @record="record"
         />
@@ -204,6 +223,7 @@ function exportJson(): void {
   </PMainPanel>
 
   <PFindingInspector />
+  <PFindingDuplicates v-model:open="duplicatesOpen" :groups="duplicateGroups" @changed="loadDuplicates" />
 </template>
 
 <style scoped>

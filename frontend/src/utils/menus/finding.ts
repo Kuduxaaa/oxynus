@@ -61,3 +61,18 @@ export function findingMenu(finding: Finding): MenuItem<FindingAction>[] {
     [{ id: 'delete', label: t('menus.common.delete'), icon: 'trash', danger: true, shortcut: 'Del', handoff: true }],
   )
 }
+
+export type DuplicateAction = 'open' | 'keep' | 'merge'
+
+/**
+ * The menu of one finding in a duplicate group.
+ */
+export function duplicateMenu(kept: boolean): MenuItem<DuplicateAction>[] {
+  return grouped<DuplicateAction>(
+    [{ id: 'open', label: t('menus.common.open'), icon: 'finding', shortcut: '↵' }],
+    [
+      !kept && { id: 'keep', label: t('menus.duplicate.keep'), icon: 'check' },
+      !kept && { id: 'merge', label: t('menus.duplicate.merge'), icon: 'layers' },
+    ],
+  )
+}

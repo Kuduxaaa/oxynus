@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ReportSection, ReportSummary } from '@/api/reportTypes'
 import type { Finding, ScanRecord } from '@/types'
-import { enumLabel, findingMenu } from '../menus/finding'
+import { duplicateMenu, enumLabel, findingMenu } from '../menus/finding'
 import { reportMenu, revisionMenu, sectionMenu } from '../menus/report'
 import { scanFinished, scanMenu } from '../menus/scan'
 import { menuIds } from '../menus/types'
@@ -90,5 +90,12 @@ describe('section revision menu', () => {
   it('offers restore only while the report is not final', () => {
     expect(menuIds(revisionMenu(false))).toEqual(['view', 'copy', 'restore'])
     expect(menuIds(revisionMenu(true))).toEqual(['view', 'copy'])
+  })
+})
+
+describe('duplicate group menu', () => {
+  it('keeps or merges any finding but the kept one', () => {
+    expect(menuIds(duplicateMenu(false))).toEqual(['open', 'keep', 'merge'])
+    expect(menuIds(duplicateMenu(true))).toEqual(['open'])
   })
 })

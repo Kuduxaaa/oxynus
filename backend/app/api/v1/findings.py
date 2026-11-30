@@ -9,7 +9,8 @@ from fastapi import APIRouter, Query, status
 from app.api.deps import Findings
 from app.models import FindingStatus, Severity
 from app.repositories import FindingFilter
-from app.schemas.finding import FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingRead, FindingUpdate
+from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingUpdate
+from app.services.finding_duplicates import FindingDuplicateService
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/findings', tags=['findings'])
@@ -59,6 +60,17 @@ async def batch_findings(vault_id: int, payload: FindingBatch, findings: Finding
     return FindingBatchResult(updated=await findings.batch(vault_id, payload))
 
 
+@router.get('/duplicates', response_model=List[DuplicateGroup])
+async def finding_duplicates(vault_id: int, findings: Findings) -> List[DuplicateGroup]:
+    """
+    Groups of findings that look like duplicates (same target, source,
+    URL and parameter) and are not merged yet. Nothing is merged
+    automatically.
+    """
+
+    return await FindingDuplicateService(findings.session, findings.bus).groups(vault_id)
+
+
 @router.get('/{finding_id}', response_model=FindingRead)
 async def get_finding(vault_id: int, finding_id: int, findings: Findings) -> FindingRead:
     """
@@ -66,6 +78,25 @@ async def get_finding(vault_id: int, finding_id: int, findings: Findings) -> Fin
     """
 
     return findings.serialize(await findings.get(vault_id, finding_id))
+
+
+@router.post('/{finding_id}/merge', response_model=FindingRead)
+async def merge_finding(vault_id: int, finding_id: int, payload: FindingMerge, findings: Findings) -> FindingRead:
+    """
+    Mark the finding as a duplicate of `into_id`.
+    """
+
+    return await FindingDuplicateService(findings.session, findings.bus).merge(vault_id, finding_id, payload.into_id)
+
+
+@router.post('/{finding_id}/split', response_model=FindingRead)
+async def split_finding(vault_id: int, finding_id: int, findings: Findings) -> FindingRead:
+    """
+    Take the finding out of its duplicate group, back to its status
+    before the merge.
+    """
+
+    return await FindingDuplicateService(findings.session, findings.bus).split(vault_id, finding_id)
 
 
 @router.get('/{finding_id}/history', response_model=List[FindingEventRead])

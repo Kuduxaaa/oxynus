@@ -15,6 +15,7 @@ from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.params import FindingId, TargetId, VaultId
 from app.repositories import FindingFilter
+from app.services.finding_duplicates import FindingDuplicateService
 from app.schemas.finding import FindingBatch, FindingCreate, FindingUpdate
 
 
@@ -187,6 +188,22 @@ def register(toolkit: Toolkit) -> None:
             rows = await services.findings.history(vault_id, finding_id)
 
         return {'events': [row.model_dump(mode='json') for row in rows]}
+
+    @toolkit.tool('finding_duplicates', requires=(Resource.FINDINGS, Action.READ), read_only=True)
+    async def finding_duplicates(vault_id: VaultId) -> Dict[str, Any]:
+        """
+        Groups of findings that look like duplicates: same target, same signature (or title), same URL ignoring query values, same parameter. Merging is a user decision; suggest it, do not assume it.
+
+        Returns:
+            {groups: [{key, reason, primary_id, findings: [Finding]}]}.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            groups = await FindingDuplicateService(services.findings.session, services.findings.bus).groups(vault_id)
+
+        return {'groups': [{**group.model_dump(mode='json', exclude={'findings'}), 'findings': disclosure.findings(group.findings)} for group in groups]}
 
     @toolkit.tool('finding_batch_update', requires=(Resource.FINDINGS, Action.UPDATE), idempotent=True)
     async def finding_batch_update(

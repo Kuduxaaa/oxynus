@@ -15,6 +15,7 @@ import PObjectNotes from '@/components/notes/PObjectNotes.vue'
 import PFindingAssignee from './PFindingAssignee.vue'
 import PFindingCvss from './PFindingCvss.vue'
 import { useFindingsStore } from '@/stores/findings'
+import { useUiStore } from '@/stores/ui'
 import { assigneeNames } from '@/utils/findingAssignees'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
@@ -26,13 +27,30 @@ interface Props {
   state:   FindingInspectorState
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const findings = useFindingsStore()
+const ui = useUiStore()
+
+async function split(): Promise<void> {
+  try {
+    const finding = await findings.split(props.finding.id)
+
+    ui.notify(`Split out; status back to ${finding.status.toLowerCase().replace(/_/g, ' ')}`)
+  } catch (failure) {
+    ui.fail(failure)
+  }
+}
 </script>
 
 <template>
   <div class="p-finding-overview">
+    <p v-if="finding.is_duplicate" class="p-finding-overview__duplicate" role="note">
+      <PIcon name="layers" :size="13" />
+      <span>Duplicate of finding <button type="button" @click="findings.inspect(finding.duplicate_of_id)">#{{ finding.duplicate_of_id ?? '?' }}</button></span>
+      <button type="button" class="p-finding-overview__split" :disabled="state.busy.value" @click="split">Split out</button>
+    </p>
+
     <section class="p-finding-overview__triage">
       <label>
         <span>Severity</span>
@@ -133,6 +151,38 @@ const findings = useFindingsStore()
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.p-finding-overview__duplicate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.p-finding-overview__duplicate span {
+  flex: 1;
+}
+
+.p-finding-overview__duplicate button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.p-finding-overview__duplicate .p-finding-overview__split {
+  padding: 2px 8px;
+  border-radius: var(--r-1);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .p-finding-overview__assignee {

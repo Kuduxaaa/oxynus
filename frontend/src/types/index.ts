@@ -120,6 +120,8 @@ export interface Finding {
   cvss_source: 'computed' | 'provided' | null
   severity_rationale: string | null
   assignee: string | null
+  is_duplicate: boolean
+  duplicate_of_id: number | null
   cve_id?: string | null
   cwe_id?: string | null
   affected_url: string

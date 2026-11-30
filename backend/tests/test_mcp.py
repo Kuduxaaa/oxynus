@@ -33,7 +33,7 @@ EXPECTED_TOOLS = {
     'engagement_get', 'engagement_decisions', 'scope_entries', 'scope_exclude', 'scope_entry_remove', 'sequencer_analyze', 'collection_list', 'collection_get', 'collection_create', 'collection_add', 'session_profile_list', 'session_profile_check',
     'vault_list', 'vault_get', 'vault_create', 'vault_update', 'vault_delete',
     'target_list', 'target_get', 'target_create', 'target_update', 'target_delete',
-    'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_delete',
+    'finding_list', 'finding_get', 'finding_create', 'finding_update', 'finding_batch_update', 'finding_history', 'finding_duplicates', 'finding_delete',
     'engine_list', 'scan_list', 'scan_start', 'scan_get', 'scan_logs', 'scan_cancel', 'scan_delete',
     'signature_list', 'signature_get', 'signature_validate', 'signature_create',
     'signature_update', 'signature_set_active', 'signature_delete',

@@ -132,6 +132,8 @@ export interface Finding {
   cvss_source?: 'computed' | 'provided' | null
   severity_rationale?: string | null
   assignee?: string | null
+  is_duplicate?: boolean
+  duplicate_of_id?: number | null
   cwe_id: string | null
   cve_id: string | null
   bounty_amount: number | null
@@ -409,9 +411,16 @@ export interface RealtimeMessage<T = unknown> {
 export interface FindingChange {
   id:         number
   finding_id: number
-  field:      'status' | 'severity' | 'cvss' | 'rationale' | 'assignee'
+  field:      'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate'
   before:     string | null
   after:      string | null
   actor:      string
   created_at: string | null
+}
+
+export interface DuplicateGroup {
+  key:        string
+  reason:     string
+  primary_id: number
+  findings:   Finding[]
 }

@@ -157,6 +157,32 @@ export const useFindingsStore = defineStore('findings', () => {
     return result.updated
   }
 
+  /**
+   * Mark a finding as a duplicate of another, or take it out again; the
+   * list reloads, since a merge can re-point other duplicates too.
+   */
+  async function merge(id: number, intoId: number): Promise<Finding> {
+    const vaultId = requireVault()
+    const finding = toFinding(await findingsApi.merge(vaultId, id, intoId))
+
+    if (vaultId === vaults.activeId) {
+      await load()
+    }
+
+    return finding
+  }
+
+  async function split(id: number): Promise<Finding> {
+    const vaultId = requireVault()
+    const finding = toFinding(await findingsApi.split(vaultId, id))
+
+    if (vaultId === vaults.activeId) {
+      upsert(finding)
+    }
+
+    return finding
+  }
+
   async function remove(id: number): Promise<void> {
     const vaultId = requireVault()
 
@@ -206,5 +232,5 @@ export const useFindingsStore = defineStore('findings', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, inspectedId, inspected, loading, load, inspect, byTarget, create, update, batch, remove }
+  return { items, inspectedId, inspected, loading, load, inspect, byTarget, create, update, batch, merge, split, remove }
 })

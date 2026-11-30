@@ -49,7 +49,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, FindingChange, FindingPatch, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, DuplicateGroup, FindingChange, FindingPatch, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -172,6 +172,9 @@ export const findingsApi = {
     http.patch<Finding>(`/vaults/${vaultId}/findings/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/findings/${id}`),
   history: (vaultId: number, id: number) => http.get<FindingChange[]>(`/vaults/${vaultId}/findings/${id}/history`),
+  duplicates: (vaultId: number) => http.get<DuplicateGroup[]>(`/vaults/${vaultId}/findings/duplicates`),
+  merge: (vaultId: number, id: number, intoId: number) => http.post<Finding>(`/vaults/${vaultId}/findings/${id}/merge`, { into_id: intoId }),
+  split: (vaultId: number, id: number) => http.post<Finding>(`/vaults/${vaultId}/findings/${id}/split`),
   batch: (vaultId: number, input: { ids: number[]; status?: FindingPatch['status']; severity?: FindingPatch['severity']; assignee?: string }) =>
     http.post<{ updated: number }>(`/vaults/${vaultId}/findings/batch`, input),
 }

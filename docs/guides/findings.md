@@ -35,6 +35,7 @@ findings are created, triaged and connected to the rest of the research.
 | `cvss_vector`, `cvss_score`, `cvss_version`, `cvss_source` | Severity scoring, see below |
 | `severity_rationale` | Why this severity: the evidence and impact it rests on |
 | `assignee` | Who works on it: a name, up to 80 characters |
+| `is_duplicate`, `duplicate_of_id` | Merged as a duplicate of that finding, see Duplicates |
 | `cwe_id`, `cve_id` | Classification |
 | `evidence` | Signature matches, for engine-produced findings |
 | `bounty_amount` | The reward, once known |
@@ -77,6 +78,31 @@ Overview tab under **Why this severity**.
 Retesting a finding starts a new scan of its target from the row menu or
 the inspector (**Re-test**); if the issue is back after it was resolved,
 set it to `reopened`. Remediation steps are kept in the Fix tab.
+
+## Duplicates
+
+Findings are duplicate candidates when they are on the same target, come
+from the same signature (or, recorded by hand, have the same title once
+case and spacing are ignored), point at the same URL (scheme and host
+case, a default port, a trailing slash, query values and the fragment
+ignored; query parameter names still count) and name the same
+parameter. The key is computed the same way every time
+(`app/core/findings/dedupe.py`); nothing is merged on its basis alone.
+
+When candidates exist, the Findings header shows how many groups there
+are. The panel lists each group with the reason; the oldest finding is
+kept unless you choose another (right click a row: open, keep, merge).
+**Merge** marks a finding as a duplicate of the kept one: it keeps its
+own data, its status becomes `duplicate`, and findings that pointed at
+it point at the kept one, so a group is never more than one level deep.
+A duplicate cannot be merged into. The inspector of a merged finding
+says which finding it duplicates; **Split out** restores the status it
+had before the merge (else `new`). Merges and splits are in the
+history.
+
+REST: `GET /findings/duplicates`, `POST /findings/{id}/merge`
+`{into_id}`, `POST /findings/{id}/split`. Agents read candidates with
+`finding_duplicates`; merging and splitting are user decisions.
 
 ## Assignment
 

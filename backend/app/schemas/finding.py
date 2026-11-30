@@ -100,6 +100,8 @@ class FindingRead(ReadSchema):
     cvss_source:        Optional[Literal['computed', 'provided']] = None
     severity_rationale: Optional[str] = None
     assignee:           Optional[str] = None
+    is_duplicate:       bool = False
+    duplicate_of_id:    Optional[int] = None
     cwe_id:             Optional[str] = None
     cve_id:             Optional[str] = None
     bounty_amount:      Optional[int] = None
@@ -116,8 +118,28 @@ class FindingEventRead(ReadSchema):
 
     id:         int
     finding_id: int
-    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee']
+    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee', 'duplicate']
     before:     Optional[str] = None
     after:      Optional[str] = None
     actor:      str
     created_at: Optional[UTCDateTime] = None
+
+
+class FindingMerge(Schema):
+    """
+    The finding this one duplicates.
+    """
+
+    into_id: int
+
+
+class DuplicateGroup(ReadSchema):
+    """
+    Findings that share a duplicate key and are not merged yet: why, the
+    oldest (the suggested primary) and every member, oldest first.
+    """
+
+    key:        str
+    reason:     str
+    primary_id: int
+    findings:   List[FindingRead]

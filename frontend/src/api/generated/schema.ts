@@ -799,6 +799,13 @@ export interface DraftDiscover {
   provider_id?: number | null
 }
 
+export interface DuplicateGroup {
+  key: string
+  reason: string
+  primary_id: number
+  findings: FindingRead[]
+}
+
 export interface EngagementInput {
   active_testing?: boolean
   windows?: WindowInput[]
@@ -1028,7 +1035,7 @@ export interface FindingCreate {
 export interface FindingEventRead {
   id: number
   finding_id: number
-  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee'
+  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate'
   before?: string | null
   after?: string | null
   actor: string
@@ -1042,6 +1049,10 @@ export interface FindingLive {
   severity?: string
   status?: string
   cvss_score?: string | null
+}
+
+export interface FindingMerge {
+  into_id: number
 }
 
 export interface FindingRead {
@@ -1065,6 +1076,8 @@ export interface FindingRead {
   cvss_source?: 'computed' | 'provided' | null
   severity_rationale?: string | null
   assignee?: string | null
+  is_duplicate?: boolean
+  duplicate_of_id?: number | null
   cwe_id?: string | null
   cve_id?: string | null
   bounty_amount?: number | null
