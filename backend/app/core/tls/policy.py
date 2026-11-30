@@ -30,6 +30,13 @@ logger = logging.getLogger('phantom.tls')
 MAX_INSECURE_HOSTS = 500
 
 
+ALPN = ['http/1.1']
+"""
+Upstream connections speak HTTP/1.1: a server that prefers HTTP/2 is
+asked for HTTP/1.1 by ALPN.
+"""
+
+
 @lru_cache(maxsize=1)
 def insecure_context() -> ssl.SSLContext:
     """
@@ -42,6 +49,7 @@ def insecure_context() -> ssl.SSLContext:
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
+    context.set_alpn_protocols(ALPN)
 
     return context
 
@@ -65,6 +73,7 @@ def _verified_context(ca_bundle: Optional[str], stamp: Optional[int]) -> ssl.SSL
     """
 
     context = ssl.create_default_context()
+    context.set_alpn_protocols(ALPN)
 
     if context.cert_store_stats().get('x509_ca', 0) == 0:
         _load_certifi(context)

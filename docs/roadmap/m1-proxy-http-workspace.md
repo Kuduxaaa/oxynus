@@ -2,7 +2,7 @@
 
 ### PX — Proxy service & capture [P0/P1]
 
-- [ ] Verify HTTP/1.1 and HTTP/2 behavior, connection reuse, streaming and protocol negotiation.
+- [x] Verify HTTP/1.1 and HTTP/2 behavior, connection reuse, streaming and protocol negotiation. — ALPN now offers only `http/1.1` on the intercepting and upstream contexts, so HTTP/2 clients and servers negotiate HTTP/1.1 deterministically; tests cover that negotiation, client keep-alive reuse to the proxy (upstream connections are per request by design) and slow chunked streaming relayed and stored intact (`test_proxy_protocols.py`, `docs/guides/proxy/protocols.md`). HTTP/2 framing itself remains unsupported and documented.
 - [x] Validate HTTP CONNECT, TLS interception, CA installation and certificate errors. — *Progress:* upstream certificate errors are verified and reported (502 + flow error); per-host certificates use an IPAddress SAN for IP targets and pass strict verifiers (`b8933c2`, `tests/test_upstream_tls.py`, `tests/test_proxy_certs.py`); CA installation check: `http://phantom/` fetches `https://phantom/ca-check`, which the proxy terminates itself with a CA-signed certificate for `phantom`, so the page shows whether this browser trusts the CA (`own_tls.py`, `test_proxy_ca_check.py`).
 - [x] Provide configurable listener interface, port, lifecycle and public CA download in Proxy Settings. — persisted, restarts the listener and restores it on bind failure (`f768853`, `952c330`, `tests/test_proxy_settings.py`).
 - [x] Keep proxy start/stop distinct from interception enable/disable. — separate switches in API, UI header and MCP (`f768853`, `952c330`).

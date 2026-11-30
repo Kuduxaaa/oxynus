@@ -60,12 +60,25 @@ would take.
 
 ### ALPN and HTTP/2
 
-- Neither the client-facing MITM context (`CertManager._build_context`) nor
-  the upstream context calls `set_alpn_protocols`, so no ALPN protocol is
-  negotiated on either side.
-- Clients therefore fall back to HTTP/1.1 inside the tunnel, and the
-  upstream connection is HTTP/1.1 too. Services that require HTTP/2 (for
-  example gRPC) do not work through the proxy.
+- The client-facing MITM context (`CertManager._build_context`) and the
+  upstream contexts (`app/core/tls/policy.py`) offer only `http/1.1` by
+  ALPN. A client that offers `h2` first negotiates HTTP/1.1 inside the
+  tunnel, and a server that prefers HTTP/2 is asked for HTTP/1.1.
+  Services that require HTTP/2 (for example gRPC) do not work through the
+  proxy.
+
+### Verified behaviour
+
+Tested in `test_proxy_protocols.py` against local servers:
+
+- A client offering `h2` and `http/1.1` negotiates `http/1.1` with the
+  intercepting certificate, and the upstream contexts ask a server that
+  prefers HTTP/2 for `http/1.1`.
+- A client keeps one keep-alive connection to the proxy for several
+  requests in a row. Upstream connections are opened per request
+  (`force_close`), as described under Plain HTTP.
+- A chunked response that arrives in slow parts is relayed whole and
+  stored exactly as sent.
 - Needed for HTTP/2: offer `h2` and `http/1.1` via ALPN on the MITM
   context, negotiate ALPN upstream, and add an HTTP/2 frame codec (such as
   the `h2` package) on both sides that maps each stream to a captured

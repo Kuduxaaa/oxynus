@@ -127,6 +127,7 @@ class CertManager:
 
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        ctx.set_alpn_protocols(['http/1.1'])
 
         cert_file = tempfile.NamedTemporaryFile(delete=False, suffix='.pem')
         key_file  = tempfile.NamedTemporaryFile(delete=False, suffix='.pem')
