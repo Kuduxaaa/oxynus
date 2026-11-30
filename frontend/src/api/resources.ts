@@ -10,7 +10,7 @@ import type {
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
-import type { BrowserSession, BrowserStatus } from './browserTypes'
+import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
 import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, ProgramPage, ScopeSnapshot, SyncResult } from './bountyTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
@@ -147,6 +147,8 @@ export const browserApi = {
   launch: (vaultId: number) => http.post<BrowserSession>(`/vaults/${vaultId}/browser`),
   stop: (vaultId: number) => http.delete(`/vaults/${vaultId}/browser`),
   deleteProfile: (vaultId: number) => http.delete(`/vaults/${vaultId}/browser/profile`),
+  pages: (vaultId: number) => http.get<BrowserPage[]>(`/vaults/${vaultId}/browser/pages`),
+  screenshot: (vaultId: number, capture: BrowserCapture) => http.post<BrowserCaptureRead>(`/vaults/${vaultId}/browser/screenshots`, capture),
 }
 
 export const scopeApi = {

@@ -1,16 +1,21 @@
 """
 The research browser of each vault (`docs/guides/research-browser.md`).
 Launching a browser on the workstation is the user's action: agent
-tokens are refused.
+tokens are refused. Its open tabs, linked to the vault's captured
+traffic, and screenshots of them kept as evidence are the user's too.
 """
 
-from fastapi import APIRouter, Response
+from typing import List
 
-from app.api.deps import ContainerDep
+from fastapi import APIRouter, Request, Response
+
+from app.api.deps import ContainerDep, Files, SessionDep
+from app.api.v1.settings import refuse_agent_transport
 from app.core.agents.context import in_agent_call
 from app.core.exceptions import PermissionDeniedError
 from app.runtime.browser import BrowserRuntime, BrowserSession
-from app.schemas.browser import BrowserSessionRead, BrowserStatus
+from app.schemas.browser import BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSessionRead, BrowserStatus
+from app.services.browser_evidence import BrowserEvidenceService
 
 
 router = APIRouter(tags=['browser'])
@@ -76,3 +81,29 @@ async def delete_browser_profile(vault_id: int, container: ContainerDep) -> Resp
     container.browser.delete_profile(vault_id)
 
     return Response(status_code=204)
+
+
+@router.get('/vaults/{vault_id}/browser/pages', response_model=List[BrowserPage])
+async def browser_pages(vault_id: int, request: Request, session: SessionDep, container: ContainerDep, files: Files) -> List[BrowserPage]:
+    """
+    The open tabs of the vault's research browser, each with its latest
+    captured GET and its host's exchange count in the vault.
+    """
+
+    refuse_agents()
+    refuse_agent_transport(request, 'browser', 'The research browser')
+
+    return await BrowserEvidenceService(session, container.bus, container.browser, files).pages(vault_id)
+
+
+@router.post('/vaults/{vault_id}/browser/screenshots', response_model=BrowserCaptureRead, status_code=201)
+async def browser_screenshot(vault_id: int, payload: BrowserCapture, request: Request, session: SessionDep, container: ContainerDep, files: Files) -> BrowserCaptureRead:
+    """
+    Screenshot a tab into the vault's files; with `finding_id`, attach it
+    to the finding and link the tab's captured request.
+    """
+
+    refuse_agents()
+    refuse_agent_transport(request, 'browser', 'The research browser')
+
+    return await BrowserEvidenceService(session, container.bus, container.browser, files).capture(vault_id, payload)

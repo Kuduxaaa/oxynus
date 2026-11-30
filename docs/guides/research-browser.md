@@ -42,6 +42,33 @@ that Playwright downloaded. On Linux a desktop display is needed
 (`DISPLAY` or `WAYLAND_DISPLAY`); `BROWSER_HEADLESS=true` runs without a
 window, for servers and tests.
 
+## Tabs, screenshots and evidence
+
+While the browser is open, the **Browser** menu in the Proxy header lists
+its tabs: each with its title, its host and how many exchanges of that
+host the vault captured. A tab whose page the proxy captured opens that
+request in History. Its submenu also takes a screenshot of what the tab
+shows now:
+
+- **Screenshot to Files** stores a PNG named
+  `browser-<host>-<time>.png` in the vault's files.
+- **Screenshot as evidence of…** stores it the same way, attaches it to
+  the finding you pick, and links the page's captured request to that
+  finding too, so the picture and the exchange behind it stay together.
+
+The page's request is the latest captured `GET` of exactly the tab's
+address; a page not captured yet (opened before capture started, or
+served from the browser's cache) is attached without a request.
+
+## Blocking other destinations
+
+Turn on **Block out of scope** in the Intercept toolbar and the proxy
+refuses every request to a host outside the vault's scope, so the
+browser cannot reach them at all (see
+[Intercept](./proxy/protocols.md#intercept)). To review a request with
+an external effect before it leaves, add an intercept rule that holds
+it.
+
 ## REST
 
 | Route | Does |
@@ -50,11 +77,7 @@ window, for servers and tests.
 | `POST /api/v1/vaults/{id}/browser` | Open the vault's browser (409 unless the proxy captures into this vault) |
 | `DELETE /api/v1/vaults/{id}/browser` | Close it |
 | `DELETE /api/v1/vaults/{id}/browser/profile` | Delete its profile (409 while it runs) |
+| `GET /api/v1/vaults/{id}/browser/pages` | Its open tabs, each with `flow_id` (the latest captured GET of its address) and `host_flows` (409 while it is closed) |
+| `POST /api/v1/vaults/{id}/browser/screenshots` | `{page_id, finding_id?, note?}`: screenshot a tab into the vault's files; with `finding_id`, attach it and link the tab's request (404 for a closed tab) |
 
-Opening, closing and deleting are the user's: agent tokens are refused.
-
-## Not yet
-
-Linking navigation and screenshots to research records, and blocking
-out-of-scope destinations in the browser itself (today the proxy
-captures them and the scope filter decides what is recorded).
+All of these are the user's: agent tokens are refused.

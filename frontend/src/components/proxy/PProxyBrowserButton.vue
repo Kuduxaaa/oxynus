@@ -4,13 +4,16 @@
  * vault's dedicated browser (its own profile, traffic through Phantom's
  * proxy, Phantom's certificates accepted without installing the CA), or
  * close it; the menu also deletes the profile (cookies, history, cache)
- * once the browser is closed. Opening needs the proxy to be capturing
+ * once the browser is closed. While it is open the menu lists its tabs
+ * (`PProxyBrowserTabs`) to open their captured request or keep a
+ * screenshot as evidence. Opening needs the proxy to be capturing
  * into this vault, and the button says so instead of failing.
  */
 
 import { computed, onMounted, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PProxyBrowserTabs from '@/components/proxy/PProxyBrowserTabs.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,6 +76,10 @@ onMounted(refresh)
     </DropdownMenuTrigger>
 
     <DropdownMenuContent align="end" class="w-64">
+      <template v-if="open && vaults.activeId !== null">
+        <PProxyBrowserTabs :vault-id="vaults.activeId" />
+        <DropdownMenuSeparator class="bg-hair" />
+      </template>
       <DropdownMenuItem v-if="!open" :disabled="busy || !proxy.capturingHere || !status?.executable" @select="act(() => browserApi.launch(vaults.activeId!), 'Research browser opened')">
         Open research browser
       </DropdownMenuItem>

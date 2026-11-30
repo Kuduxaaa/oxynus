@@ -410,6 +410,27 @@ export interface Branding {
   footer?: string | null
 }
 
+export interface BrowserCapture {
+  page_id: string
+  finding_id?: number | null
+  note?: string | null
+}
+
+export interface BrowserCaptureRead {
+  file: FileRead
+  page: BrowserPage
+  attachment_id?: number | null
+  linked_flow_id?: number | null
+}
+
+export interface BrowserPage {
+  id: string
+  url: string
+  title: string
+  flow_id?: number | null
+  host_flows?: number
+}
+
 export interface BrowserSessionRead {
   vault_id: number
   pid: number
