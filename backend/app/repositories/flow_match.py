@@ -8,10 +8,13 @@ of the methods, hosts, status classes or tags).
 """
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import List, Optional, Sequence
 
 from sqlalchemy import ColumnElement, and_, exists, func, or_, select
 
+from app.core.proxy.search_terms import SearchTerms, parse_search
+from app.repositories.bytes_match import contains_bytes
 from app.models import Annotation, AnnotationKind, ProxyFlow, annotation_tags
 
 
@@ -25,7 +28,9 @@ class FlowMatch:
         hosts: Any of these exact hosts.
         methods: Any of these HTTP methods.
         status_classes: Any of these status families, e.g. 4 for 4xx.
-        search: Case-insensitive substring of host or path.
+        search: A history search: words in the host or path, and the
+            `type:`, `body:`, `since:` and `until:` operators
+            (`app.core.proxy.search_terms`).
         tag_ids: Flows carrying any of these tags.
         bookmarked: Only bookmarked (True) or not bookmarked (False) flows.
         kind: Only flows of this kind ('http' or 'websocket').
@@ -84,6 +89,46 @@ def bookmark_condition(bookmarked: bool) -> ColumnElement:
     return starred if bookmarked else ~starred
 
 
+def naive_utc(moment: datetime) -> datetime:
+    """
+    A bound as the naive UTC time the database stores.
+    """
+
+    return moment.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def search_conditions(terms: SearchTerms) -> List[ColumnElement]:
+    """
+    Conditions of a parsed history search (`app.core.proxy.search_terms`).
+    """
+
+    conditions: List[ColumnElement] = []
+
+    if terms.text:
+        pattern = f'%{terms.text.lower()}%'
+
+        conditions.append(or_(
+            func.lower(ProxyFlow.host).like(pattern),
+            func.lower(ProxyFlow.path).like(pattern),
+        ))
+
+    if terms.mime:
+        conditions.append(func.lower(ProxyFlow.mime_type).like(f'%{terms.mime}%'))
+
+    if terms.body:
+        needle = terms.body.encode('utf-8')
+
+        conditions.append(or_(contains_bytes(ProxyFlow.request_body, needle), contains_bytes(ProxyFlow.response_body, needle)))
+
+    if terms.since:
+        conditions.append(ProxyFlow.created_at >= naive_utc(terms.since))
+
+    if terms.until:
+        conditions.append(ProxyFlow.created_at < naive_utc(terms.until))
+
+    return conditions
+
+
 def match_conditions(match: FlowMatch) -> List[ColumnElement]:
     """
     SQL conditions of one set of criteria, combined with AND by the caller.
@@ -110,12 +155,7 @@ def match_conditions(match: FlowMatch) -> List[ColumnElement]:
         conditions.append(status_condition(match.status_classes))
 
     if match.search:
-        pattern = f'%{match.search.lower()}%'
-
-        conditions.append(or_(
-            func.lower(ProxyFlow.host).like(pattern),
-            func.lower(ProxyFlow.path).like(pattern),
-        ))
+        conditions += search_conditions(parse_search(match.search))
 
     if match.tag_ids:
         conditions.append(tag_condition(match.tag_ids))

@@ -49,7 +49,7 @@
 - [x] Preserve the current black/neutral Phantom visual identity and vermillion Torii mark. — Kuro theme (`006ee60`).
 - [x] Consolidate theme tokens, spacing, typography, focus styles, semantic colors and iconography. — `styles/tokens.css` mapped into Tailwind/shadcn-vue in `styles/app.css`; self-hosted fonts (`006ee60`).
 - [ ] Validate contrast, font rendering, keyboard navigation and accessibility across all states.
-- [ ] Use restrained rounded controls and panels; favor legibility over excessive density or decoration.
+- [x] Use restrained rounded controls and panels; favor legibility over excessive density or decoration. — one radius scale (`--r-1` 6px to `--r-4` 14px, wider only for the palette and chat bubbles), borders-and-tonal-surface depth, Instrument Sans and Plex Mono with contrast checked in both themes (`37f3509`, `docs/reference/accessibility.md`).
 - [x] Implement resizable/collapsible panes, persisted layout preferences and compact workspace tabs. — sidebar, request panel, inspector, comparer and repeater splits; preferences only in localStorage (`006ee60`, `952c330`).
 - [x] Build a consistent command palette, shortcut registry and contextual actions. — command palette (Ctrl/⌘ K) with navigation, actions, vaults and jumps; one shortcut registry (`utils/shortcuts.ts`) read by the rail, the palette and the Keyboard shortcuts sheet (`?`), tested in `shortcuts.spec.ts`; right-click and ⋯ menus on every object row from one item list per kind (`edd6cdd`, `utils/menus/`, `menus*.spec.ts`).
 - [ ] Standardize virtualized tables, filters, sorting, loading, errors, empty states and confirmations.

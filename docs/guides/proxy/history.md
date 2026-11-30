@@ -125,6 +125,24 @@ it to, remove it from or exclude it from scope, or copy it. A saved view's
 menu opens, renames (F2), pins and deletes it (Delete, confirmed in the
 row).
 
+### Search
+
+The search field (and `search` on the route, saved views and the
+`flow_list` tool) takes words and operators:
+
+| Write | Finds |
+|---|---|
+| `login` | Host or path containing the words |
+| `type:json` | Response content type containing `json` |
+| `body:token` or `body:"session expired"` | Request or response body containing the text |
+| `since:2026-11-30`, `until:2026-11-30T18:00` | Captured on or after, or before; a date covers the whole day (UTC) |
+
+Operators combine with each other and with words. Quotes keep spaces in
+a value; an operator Phantom does not know stays a word. `body:` looks
+at stored bytes as captured, so a compressed response body is only found
+by what it contains compressed; new requests matching a `body:` search
+appear when the list reloads.
+
 ## Body download
 
 `GET /api/v1/vaults/{vault_id}/flows/{flow_id}/body/{request|response}`

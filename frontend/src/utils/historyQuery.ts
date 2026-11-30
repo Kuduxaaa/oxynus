@@ -12,6 +12,7 @@ import type { HistoryViewQuery } from '@/api/annotationTypes'
 import type { FlowQuery } from '@/api/resources'
 import type { FlowKind } from '@/api/websocketTypes'
 import type { ProxyEntry } from '@/types'
+import { rowMatchesSearch } from '@/utils/historySearch'
 
 export type StatusClass = '2' | '3' | '4' | '5' | 'error'
 
@@ -94,8 +95,6 @@ export function statusMatches(row: ProxyEntry, statuses: Set<StatusClass>): bool
  * Whether a row passes a saved view query, as the backend evaluates it.
  */
 export function matchesView(row: ProxyEntry, view: HistoryViewQuery): boolean {
-  const search = view.search?.trim().toLowerCase()
-
   if (view.in_scope !== undefined && view.in_scope !== null && row.in_scope !== view.in_scope) return false
   if (view.bookmarked !== undefined && view.bookmarked !== null && row.bookmarked !== view.bookmarked) return false
   if (view.hosts?.length && !view.hosts.includes(row.host.toLowerCase())) return false
@@ -103,7 +102,7 @@ export function matchesView(row: ProxyEntry, view: HistoryViewQuery): boolean {
   if (view.status_classes?.length && !view.status_classes.includes(Math.floor(row.status / 100))) return false
   if (view.tag_ids?.length && !view.tag_ids.some((id) => row.tag_ids.includes(id))) return false
 
-  return !search || `${row.host}`.toLowerCase().includes(search) || row.path.toLowerCase().includes(search)
+  return rowMatchesSearch(row, view.search)
 }
 
 /**

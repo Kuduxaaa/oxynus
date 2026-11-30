@@ -1,0 +1,61 @@
+"""
+The history search language: words in the host or path, `type:`,
+`body:`, `since:` and `until:`, in lists and in saved views, and unknown
+operators kept as words.
+"""
+
+from datetime import datetime, timedelta, timezone
+
+from fastapi.testclient import TestClient
+
+from app.core.proxy.search_terms import parse_search
+from tests.annotations_support import seed_flows
+
+
+def test_parsing_words_operators_and_quotes() -> None:
+    terms = parse_search('login type:JSON body:"session expired" since:2026-11-30 until:2026-11-30T18:00 color:red')
+
+    assert terms.text == 'login color:red'
+    assert terms.mime == 'json' and terms.body == 'session expired'
+    assert terms.since == datetime(2026, 11, 30, tzinfo=timezone.utc)
+    assert terms.until == datetime(2026, 11, 30, 18, tzinfo=timezone.utc)
+    assert parse_search('until:2026-11-30').until == datetime(2026, 12, 1, tzinfo=timezone.utc)
+    assert parse_search('since:yesterday').text == 'since:yesterday'
+    assert parse_search('   ').empty
+
+
+def test_operators_filter_history(client: TestClient, vault: dict) -> None:
+    old = datetime.now(timezone.utc) - timedelta(days=3)
+    ids = seed_flows(client, vault['id'], [
+        {'path': '/api/login', 'mime_type': 'application/json', 'response_body': b'{"error": "session expired"}'},
+        {'path': '/login', 'mime_type': 'text/html', 'request_body': b'user=admin'},
+        {'path': '/old', 'mime_type': 'application/json', 'created_at': old.replace(tzinfo=None)},
+    ])
+
+    def found(search: str) -> list:
+        return sorted(flow['id'] for flow in client.get(f'/api/v1/vaults/{vault["id"]}/flows', params={'search': search}).json())
+
+    since = (datetime.now(timezone.utc) - timedelta(days=1)).date().isoformat()
+
+    assert found('login') == ids[:2]
+    assert found('type:json') == [ids[0], ids[2]]
+    assert found('body:"session expired"') == [ids[0]]
+    assert found('body:user=admin') == [ids[1]]
+    assert found(f'type:json since:{since}') == [ids[0]]
+    assert found(f'until:{since}') == [ids[2]]
+    assert found('login type:html') == [ids[1]]
+
+
+def test_saved_views_use_the_same_language(client: TestClient, vault: dict) -> None:
+    ids = seed_flows(client, vault['id'], [
+        {'path': '/a', 'mime_type': 'application/json'},
+        {'path': '/b', 'mime_type': 'text/html'},
+    ])
+
+    view = client.post(f'/api/v1/vaults/{vault["id"]}/views', json={'name': 'JSON', 'query': {'v': 1, 'search': 'type:json'}})
+
+    assert view.status_code == 201, view.text
+
+    listed = client.get(f'/api/v1/vaults/{vault["id"]}/flows', params={'view_id': view.json()['id']}).json()
+
+    assert [flow['id'] for flow in listed] == [ids[0]]
