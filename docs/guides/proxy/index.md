@@ -43,6 +43,12 @@ on its own.
      ```
 4. Set the browser's HTTP and HTTPS proxy to the address shown in the
    proxy status, `127.0.0.1:8080` by default.
+5. Check the CA: open `http://phantom/` in that browser. The page fetches
+   `https://phantom/ca-check`, which the proxy answers itself with a
+   certificate for `phantom` signed by its CA: the line turns green when
+   the browser trusts the CA, and says so when it does not yet (reload
+   after trusting it). Nothing is forwarded or captured. Outside the
+   proxy, the page only explains how to run the check.
 
 We recommend a dedicated browser profile used only for testing: it is the
 safest place to trust the CA.

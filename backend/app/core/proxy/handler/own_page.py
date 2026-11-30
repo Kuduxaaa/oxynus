@@ -7,7 +7,9 @@ proxy would send it to itself again and again until every connection
 times out. This happens when a browser opens `http://127.0.0.1:8080/`
 directly, through the proxy or not, for example to fetch the CA
 certificate. Such requests are answered here instead, like a built-in
-page: `/` explains what the address is, `/ca.pem` downloads the CA
+page: `/` explains what the address is and, opened as `http://phantom/`
+through the proxy, checks whether the browser trusts the CA (by fetching
+`https://phantom/ca-check`, `own_tls`); `/ca.pem` downloads the CA
 certificate to trust, anything else is a short 404. Nothing is captured.
 """
 
@@ -36,11 +38,25 @@ body {{ font: 15px/1.6 system-ui, sans-serif; background: #111; color: #ddd; max
 h1 {{ font-size: 20px; color: #fff; margin: 0 0 8px; }}
 a {{ color: #e5533d; }}
 code {{ background: #222; padding: 1px 6px; border-radius: 5px; }}
+.check {{ padding: 10px 14px; border-radius: 8px; background: #1a1a1a; }}
+.ok {{ color: #7fd48a; }}
+.no {{ color: #f0a35e; }}
 </style></head>
 <body>
 <h1>This is Phantom's proxy</h1>
 <p>It listens on <code>{address}</code> and forwards your browser's traffic; it does not serve pages of its own.</p>
 <p><a href="/ca.pem">Download the CA certificate</a> and trust it in your browser or system to read HTTPS traffic.</p>
+<p id="ca" class="check">Open <code>http://phantom/</code> with this browser's proxy set to Phantom to check whether it trusts the CA.</p>
+<script>
+if (location.hostname === 'phantom') {{
+  var line = document.getElementById('ca');
+  line.textContent = 'Checking whether this browser trusts the CA…';
+  fetch('https://phantom/ca-check', {{ cache: 'no-store' }})
+    .then(function (answer) {{ return answer.json(); }})
+    .then(function () {{ line.textContent = 'This browser trusts Phantom’s CA: HTTPS traffic can be read.'; line.className = 'check ok'; }})
+    .catch(function () {{ line.textContent = 'This browser does not trust Phantom’s CA yet. Download it above, trust it, then reload this page.'; line.className = 'check no'; }});
+}}
+</script>
 </body>
 </html>
 """

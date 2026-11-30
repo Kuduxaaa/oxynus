@@ -36,14 +36,15 @@ from aiohttp import web, ClientSession, TCPConnector
 
 from app.core.proxy.handler.access import refusal
 from app.core.proxy.handler.connect import ConnectMixin, parse_connect_target
-from app.core.proxy.handler.own_page import is_own_target, own_response, own_url_target
+from app.core.proxy.handler.own_page import OWN_NAME, is_own_target, own_response, own_url_target
 from app.core.proxy.handler.plain import PlainHTTPMixin, target_url
+from app.core.proxy.handler.own_tls import OwnTLSMixin
 from app.core.proxy.handler.tunnel import TunnelMixin
 from app.core.proxy.handler.websocket import WebSocketMixin
 from app.core.proxy.transport import is_websocket_upgrade
 
 
-class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin):
+class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin, OwnTLSMixin):
     """
     Forward intercepting proxy with MITM TLS support.
 
@@ -102,6 +103,9 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin):
 
         if request.method == 'CONNECT':
             host, port = parse_connect_target(request)
+
+            if host.strip('[]').lower() == OWN_NAME and port == 443:
+                return await self._serve_own_tls(request)
 
             if is_own_target(host, port, self._settings):
                 return web.Response(status=400, text='Phantom\'s proxy does not tunnel to itself. Open http://phantom/ for the CA certificate.\n')
