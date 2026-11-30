@@ -31,7 +31,7 @@
 - [x] Show typed edges, provenance, confidence, timestamps and relationship direction. — *Progress (backend, `c58c34e`):* edges carry relation, direction, origin, per-source counts, confidence, first / last seen and details. Interface: hovering a node lists its relations with direction, peer, confidence, the sources that saw them and when last, strongest first (`edgesOf`, `assetGraph.spec.ts`).
 - [x] Add pan/zoom, layout selection, grouping, filtering and graph search. — Pan, zoom and fit; Force, By domain (clustered by registrable domain) and Rings (by distance from a focused asset) layouts; the page filters plus findings and targets toggles; highlight search (`useForceGraph.ts`, `assetGraph.spec.ts`).
 - [x] Expand from existing authorized research data; never start active testing merely by expanding a node. — *Progress (backend, `c58c34e`):* graph reads stored relations only; a test asserts no outbound connection. Interface: Shift+click focuses the graph on an asset with depth 1 to 3, reading stored relations only.
-- [ ] Support saved graph views and exportable investigation snapshots.
+- [x] Support saved graph views and exportable investigation snapshots. — Named views per vault keep the graph state (filters, focus and depth, findings and targets, layout, highlight); Snapshot downloads the graph with its parameters and time as JSON, masked under the export redaction policy (`app/services/assets/graph_views.py`, `test_asset_graph_views.py`).
 - [ ] Add large-graph virtualization or clustering and reproducible layout tests. — *Progress (backend, `c58c34e`):* server bounds (500 nodes, 2,000 edges, `truncated`) and `groups` cluster hints; virtualization and layout open.
 
 ### MONITOR — Continuous authorized monitoring [P2]

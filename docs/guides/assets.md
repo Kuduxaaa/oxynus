@@ -241,6 +241,23 @@ source, target, relation, origin, sources, confidence,
 observation_count, first_seen_at, last_seen_at, details}`. At most 2,000
 edges. Expanding a node is another read; no request is ever sent.
 
+## Saved views and snapshots
+
+**Views** in the graph's bar keeps what the graph shows under a name:
+the page filters, the focused asset and depth, whether findings and
+targets are drawn, the layout and the highlight. Pick a view to show it
+again, **Update** it from what the graph shows now, or delete it with
+its trash button. Views belong to the vault (at most 50, names unique)
+and hold no graph data, so a view always reads the graph as it is now
+(`GET|POST /vaults/{id}/assets/graph/views`, `PATCH|DELETE
+/assets/graph/views/{view_id}`).
+
+**Snapshot** downloads the graph as it is, with what was asked and when,
+as one JSON document for an investigation record. Labels and relation
+details are masked the way an asset export masks credentials
+(`GET /vaults/{id}/assets/graph/snapshot`, the graph's parameters plus
+`view` and `reveal`).
+
 ## MCP
 
 | Tool | Does |

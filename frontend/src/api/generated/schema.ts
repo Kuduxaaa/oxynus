@@ -1371,6 +1371,39 @@ export interface GraphRead {
   node_limit: number
 }
 
+export interface GraphViewCreate {
+  name: string
+  state: GraphViewState
+}
+
+export interface GraphViewRead {
+  id: number
+  vault_id: number
+  name: string
+  state: GraphViewState
+  created_at?: string | null
+  updated_at?: string | null
+}
+
+export interface GraphViewState {
+  type?: string[] | null
+  review?: string[] | null
+  scope?: string[] | null
+  search?: string | null
+  focus?: number | null
+  focus_label?: string | null
+  depth?: number
+  include_findings?: boolean
+  include_targets?: boolean
+  layout?: 'force' | 'grouped' | 'radial'
+  highlight?: string | null
+}
+
+export interface GraphViewUpdate {
+  name?: string | null
+  state?: GraphViewState | null
+}
+
 export interface HTTPValidationError {
   detail?: ValidationError[]
 }

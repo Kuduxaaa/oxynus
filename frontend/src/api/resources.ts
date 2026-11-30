@@ -12,7 +12,7 @@ import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserSession, BrowserStatus } from './browserTypes'
 import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, ProgramPage, ScopeSnapshot, SyncResult } from './bountyTypes'
-import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview } from './assetTypes'
+import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
@@ -129,6 +129,10 @@ export const assetsApi = {
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/${id}`),
   sync: (vaultId: number) => http.post<{ created: number; pending_flows: number }>(`/vaults/${vaultId}/assets/sync`),
   graph: (vaultId: number, query: AssetGraphQuery = {}) => http.get<AssetGraph>(`/vaults/${vaultId}/assets/graph`, { ...query }),
+  graphViews: (vaultId: number) => http.get<GraphView[]>(`/vaults/${vaultId}/assets/graph/views`),
+  saveGraphView: (vaultId: number, input: { name: string; state: GraphViewState }) => http.post<GraphView>(`/vaults/${vaultId}/assets/graph/views`, input),
+  updateGraphView: (vaultId: number, id: number, input: { name?: string; state?: GraphViewState }) => http.patch<GraphView>(`/vaults/${vaultId}/assets/graph/views/${id}`, input),
+  deleteGraphView: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/graph/views/${id}`),
   importInventory: (vaultId: number, input: AssetImportInput) => http.post<AssetImportResult>(`/vaults/${vaultId}/assets/import`, input),
 }
 

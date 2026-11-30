@@ -41,6 +41,7 @@ from app.models.bounty import BountyAccount, BountyProgram, BountyScopeSnapshot,
 from app.models.signature_revision import SignatureRevision
 from app.models.scan_schedule import ScanSchedule
 from app.models.notification import Notification
+from app.models.asset_graph_view import AssetGraphView
 
 __all__ = [
     'BaseModel',
@@ -144,4 +145,5 @@ __all__ = [
     'SignatureRevision',
     'ScanSchedule',
     'Notification',
+    'AssetGraphView',
 ]

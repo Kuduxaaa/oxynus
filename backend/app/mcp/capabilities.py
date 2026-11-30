@@ -1007,14 +1007,21 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'Attack surface graph',
-        rest   = ('GET /vaults/{vault_id}/assets/graph',),
+        rest   = (
+            'GET /vaults/{vault_id}/assets/graph',
+            'GET /vaults/{vault_id}/assets/graph/views',
+            'POST /vaults/{vault_id}/assets/graph/views',
+            'PATCH /vaults/{vault_id}/assets/graph/views/{view_id}',
+            'DELETE /vaults/{vault_id}/assets/graph/views/{view_id}',
+            'GET /vaults/{vault_id}/assets/graph/snapshot',
+        ),
         mcp    = ('asset_graph',),
-        gui    = ('assetsApi.graph',),
-        tests  = ('test_assets_graph.py', 'test_mcp_assets.py', 'assetGraph.spec.ts'),
+        gui    = ('assetsApi.graph', 'assetsApi.graphViews', 'assetsApi.saveGraphView', 'assetsApi.updateGraphView', 'assetsApi.deleteGraphView', 'link:PAssetGraph:/vaults/{}/assets/graph/snapshot'),
+        tests  = ('test_assets_graph.py', 'test_mcp_assets.py', 'assetGraph.spec.ts', 'test_asset_graph_views.py'),
         policy = 'Read-only and bounded (500 nodes, 2,000 edges, depth 3); expanding never sends traffic',
         notes  = (
             ('mcp', 'labels and edge details redacted'),
-            ('gui', 'Assets page Graph view: force layout, pan, zoom, highlight, findings and targets toggles, Shift+click focus with depth'),
+            ('gui', 'Assets page Graph view: force layout, pan, zoom, highlight, findings and targets toggles, Shift+click focus with depth, saved views and a redacted JSON snapshot'),
         ),
     ),
     Capability(

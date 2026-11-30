@@ -9,14 +9,18 @@
  * The graph reads stored relations only: expanding a node never sends
  * anything. A cut graph says so. Layouts: force, by domain (nodes
  * pulled together per registrable domain) and, when focused, rings by
- * distance from the focused asset.
+ * distance from the focused asset. Saved views keep all of that under a
+ * name in the vault, and Snapshot downloads the graph as it is, with
+ * what was asked, as JSON with credentials masked.
  */
 
 import { computed, ref, shallowRef, watch } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
+import { API_BASE } from '@/api/http'
 import { assetsApi } from '@/api/resources'
-import type { AssetGraph, AssetGraphQuery } from '@/api/assetTypes'
+import PAssetGraphViews from './PAssetGraphViews.vue'
+import type { AssetGraph, AssetGraphQuery, GraphView, GraphViewState } from '@/api/assetTypes'
 import { useForceGraph, type ForceLayout } from '@/composables/useForceGraph'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
@@ -30,7 +34,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const emit = defineEmits<{ open: [assetId: number] }>()
+const emit = defineEmits<{ open: [assetId: number]; filters: [state: GraphViewState] }>()
 
 const DEPTHS: { value: '1' | '2' | '3'; label: string }[] = [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }]
 
@@ -46,6 +50,71 @@ const targets = ref<boolean>(false)
 const search = ref<string>('')
 const loading = ref<boolean>(false)
 const layout = ref<ForceLayout>('force')
+const current = ref<GraphView | null>(null)
+
+/**
+ * What the graph shows now, as a view state.
+ */
+const viewState = computed<GraphViewState>(() => ({
+  type:             (props.filters.type as string[] | undefined) ?? null,
+  review:           (props.filters.review as string[] | undefined) ?? null,
+  scope:            (props.filters.scope as string[] | undefined) ?? null,
+  search:           props.filters.search ?? null,
+  focus:            focus.value?.id ?? null,
+  focus_label:      focus.value?.label ?? null,
+  depth:            Number(depth.value),
+  include_findings: findings.value,
+  include_targets:  targets.value,
+  layout:           layout.value,
+  highlight:        search.value || null,
+}))
+
+/**
+ * Show a saved view: the page takes its filters, the graph the rest.
+ */
+function apply(view: GraphView | null): void {
+  current.value = view
+
+  if (!view) return
+
+  const state = view.state
+
+  emit('filters', state)
+  focus.value = state.focus ? { id: state.focus, label: state.focus_label ?? `asset ${state.focus}` } : null
+  depth.value = String(state.depth ?? 1) as '1' | '2' | '3'
+  findings.value = state.include_findings ?? true
+  targets.value = state.include_targets ?? false
+  search.value = state.highlight ?? ''
+  layout.value = state.layout === 'radial' && !state.focus ? 'force' : (state.layout ?? 'force')
+}
+
+/**
+ * Where the snapshot of what the graph shows downloads from.
+ */
+const snapshotUrl = computed<string>(() => {
+  const path = `${API_BASE}/vaults/${vaults.activeId}/assets/graph/snapshot`
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries({ ...(focus.value ? {} : props.filters) })) {
+    if (Array.isArray(value)) value.forEach((item) => params.append(key, String(item)))
+    else if (value !== undefined && value !== null && value !== '') params.append(key, String(value))
+  }
+
+  if (focus.value) {
+    params.set('focus', String(focus.value.id))
+    params.set('depth', depth.value)
+  }
+
+  params.set('include_findings', String(findings.value))
+  params.set('include_targets', String(targets.value))
+  params.set('reveal', 'false')
+
+  if (current.value) params.set('view', current.value.name)
+
+  const query = params.toString()
+
+  return `${path}?${query}`
+})
 
 const LAYOUTS = computed<{ value: ForceLayout; label: string }[]>(() => [
   { value: 'force', label: 'Force' },
@@ -144,6 +213,13 @@ watch([() => props.filters, focus, depth, findings, targets, () => vaults.active
 
       <PSegmented v-model="layout" :options="LAYOUTS" label="Layout" />
 
+      <PAssetGraphViews :state="viewState" :current="current" @apply="apply" />
+
+      <a class="p-graph__snapshot" :href="snapshotUrl" download title="Download the graph as JSON, credentials masked">
+        <PIcon name="download" :size="12" />
+        Snapshot
+      </a>
+
       <template v-if="focus">
         <PSegmented v-model="depth" :options="DEPTHS" label="Depth around the focused asset" />
         <button type="button" class="p-graph__close" title="Show the filtered assets again" aria-label="Clear focus" @click="focus = null">
@@ -197,6 +273,27 @@ watch([() => props.filters, focus, depth, findings, targets, () => vaults.active
 </template>
 
 <style scoped src="../notes/note-graph.css"></style>
+
+<style scoped>
+.p-graph__snapshot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+
+.p-graph__snapshot:hover {
+  color: var(--fg);
+}
+</style>
+
 
 <style scoped>
 .p-asset-graph {

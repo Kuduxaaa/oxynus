@@ -27,7 +27,7 @@ import PAssetTable from '@/components/assets/PAssetTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
-import type { AssetQuery, AssetReview, AssetScope, AssetSort, AssetSummary, AssetType } from '@/api/assetTypes'
+import type { AssetQuery, AssetReview, AssetScope, AssetSort, AssetSummary, AssetType, GraphViewState } from '@/api/assetTypes'
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useAssetsStore } from '@/stores/assets'
 import { useUiStore } from '@/stores/ui'
@@ -91,6 +91,17 @@ watch([query, () => vaults.activeId], () => {
 const typeCounts = computed(() => assets.counts?.by_type ?? {})
 const reviewCounts = computed(() => assets.counts?.by_review ?? {})
 const scopeCounts = computed(() => assets.counts?.by_scope ?? {})
+
+/**
+ * Take the page filters of a saved graph view.
+ */
+function applyView(state: GraphViewState): void {
+  type.value = state.type?.[0] ?? 'all'
+  review.value = state.review?.[0] ?? 'all'
+  scope.value = state.scope?.[0] ?? 'all'
+  search.value = state.search ?? ''
+  typed.value = search.value
+}
 
 async function attempt(action: () => Promise<unknown>): Promise<void> {
   try {
@@ -178,7 +189,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
           @cancel="importing = false"
         />
 
-        <PAssetGraph v-if="mode === 'graph'" :filters="graphFilters" :active="assets.openId" @open="(id) => attempt(() => assets.open(id))" />
+        <PAssetGraph v-if="mode === 'graph'" :filters="graphFilters" :active="assets.openId" @open="(id) => attempt(() => assets.open(id))" @filters="applyView" />
 
 
         <div v-if="mode === 'list'" class="p-assets__toolbar">
