@@ -25,6 +25,7 @@ const HOLD_OPTIONS: { key: Exclude<InterceptOptionKey, 'enabled'>; label: string
   { key: 'requests',      label: 'Requests' },
   { key: 'responses',     label: 'Responses' },
   { key: 'in_scope_only', label: 'In scope only' },
+  { key: 'block_out_of_scope', label: 'Block out of scope' },
 ]
 
 const activeRules = computed<number>(() => intercept.options?.rules?.filter((rule) => rule.enabled).length ?? 0)

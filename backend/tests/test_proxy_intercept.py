@@ -309,6 +309,7 @@ def test_state_defaults_validation_and_persistence(settings: Settings) -> None:
             'requests':      True,
             'responses':     False,
             'in_scope_only': True,
+            'block_out_of_scope': False,
             'timeout':       300.0,
             'rules':         [],
             'held':          [],

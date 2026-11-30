@@ -1,0 +1,45 @@
+"""
+Strict scope: with `block_out_of_scope` on, the proxy refuses requests
+(plain and CONNECT) to hosts outside the capture vault's scope, sends
+nothing upstream and records nothing; in-scope requests pass; turned off,
+everything passes again.
+"""
+
+import httpx
+
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from tests.capture_support import start_proxy, stored_flows
+from tests.test_proxy_protocols import stream_server
+
+
+def browse(settings: Settings, url: str) -> httpx.Response:
+    with httpx.Client(proxy=f'http://127.0.0.1:{settings.PROXY_PORT}', timeout=10, trust_env=False, verify=False) as browser:
+        return browser.get(url)
+
+
+def test_strict_scope_blocks_out_of_scope_hosts(client: TestClient, vault: dict, settings: Settings) -> None:
+    with stream_server() as base:
+        start_proxy(client, vault['id'])
+
+        assert client.put('/api/v1/proxy/intercept', json={'block_out_of_scope': True}).json()['block_out_of_scope'] is True
+
+        inside = browse(settings, f'{base}/page')
+        outside = browse(settings, base.replace('127.0.0.1', 'localhost') + '/page')
+
+        assert inside.status_code == 200
+        assert outside.status_code == 403 and outside.headers['x-phantom-blocked'] == 'scope'
+
+        try:
+            browse(settings, 'https://outside.example.test/')
+            tunnelled = None
+        except httpx.ProxyError as error:
+            tunnelled = str(error)
+
+        assert tunnelled is not None and '403' in tunnelled
+        assert not any(flow.host in ('localhost', 'outside.example.test') for flow in stored_flows(client, vault['id']))
+
+        client.put('/api/v1/proxy/intercept', json={'block_out_of_scope': False})
+
+        assert browse(settings, base.replace('127.0.0.1', 'localhost') + '/page').status_code == 200

@@ -32,6 +32,8 @@ user has chosen an exposed address, other machines must authenticate
 
 import asyncio
 
+from urllib.parse import urlsplit
+
 from aiohttp import web, ClientSession, TCPConnector
 
 from app.core.proxy.handler.access import refusal
@@ -43,6 +45,20 @@ from app.core.proxy.handler.tunnel import TunnelMixin
 from app.core.proxy.handler.websocket import WebSocketMixin
 from app.core.proxy.transport import is_websocket_upgrade
 
+
+
+def scope_refusal(host: str) -> web.Response:
+    """
+    The answer to a request strict scope refuses; nothing is sent upstream
+    or recorded.
+    """
+
+    return web.Response(
+        status       = 403,
+        content_type = 'text/plain',
+        text         = f'Blocked by Phantom: {host} is outside the capture vault\'s scope (strict scope is on). Add it to the scope or turn strict scope off.\n',
+        headers      = {'X-Phantom-Blocked': 'scope'},
+    )
 
 class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin, OwnTLSMixin):
     """
@@ -110,6 +126,9 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin, Ow
             if is_own_target(host, port, self._settings):
                 return web.Response(status=400, text='Phantom\'s proxy does not tunnel to itself. Open http://phantom/ for the CA certificate.\n')
 
+            if await self._refused_by_scope(host):
+                return scope_refusal(host)
+
             return await self._handle_connect(request)
 
         own = own_url_target(target_url(request), self._settings)
@@ -117,7 +136,21 @@ class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin, Ow
         if own is not None:
             return own_response(own, self._settings, self._certs)
 
+        target = urlsplit(target_url(request) or '').hostname
+
+        if target and await self._refused_by_scope(target):
+            return scope_refusal(target)
+
         if is_websocket_upgrade(request):
             return await self._handle_websocket(request)
 
         return await self._handle_http(request)
+
+    async def _refused_by_scope(self, host: str) -> bool:
+        """
+        Whether strict scope refuses this host.
+        """
+
+        refuses = getattr(self._interceptor, 'refuses', None)
+
+        return bool(refuses is not None and await refuses(host.strip('[]')))

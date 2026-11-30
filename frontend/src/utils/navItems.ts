@@ -1,6 +1,6 @@
 /**
- * Items of the primary navigation rail: the modules, the planned ones,
- * and Settings, each with its icon, route and "G then key" shortcut.
+ * Items of the primary navigation rail: the modules of the active vault,
+ * those shared across vaults, the planned ones, and Settings, each with its icon, route and "G then key" shortcut.
  * Labels are read in the interface language when shown.
  */
 
@@ -23,22 +23,35 @@ function item(id: ViewKey, icon: IconName, key: MessageKey, path: string, shortc
   return { id, icon, get label() { return t(key) }, path, shortcut }
 }
 
-export const PRIMARY: NavItem[] = [
+/**
+ * Work inside the active vault: everything here reads and writes that
+ * vault's research.
+ */
+export const WORKSPACE: NavItem[] = [
   item('vaults',     'vault',     'shell.nav.vaults',     '/',           'G V'),
   item('proxy',      'proxy',     'shell.nav.proxy',      '/proxy',      'G P'),
   item('targets',    'target',    'shell.nav.targets',    '/targets',    'G T'),
   item('scans',      'scan',      'shell.nav.scans',      '/scans',      'G S'),
   item('findings',   'bug',       'shell.nav.findings',   '/findings',   'G F'),
   item('assets',     'globe',     'shell.nav.assets',     '/assets',     'G D'),
+  item('notes',      'note',      'shell.nav.notes',      '/notes',      'G N'),
+  item('files',      'folder',    'shell.nav.files',      '/files',      'G E'),
+  item('reports',    'report',    'shell.nav.reports',    '/reports',    'G R'),
+]
+
+/**
+ * Shared across vaults: bug bounty programs, the signature, skill and
+ * payload libraries, and the agent.
+ */
+export const LIBRARY: NavItem[] = [
   item('programs',   'shield',    'shell.nav.programs',   '/programs',   'G B'),
   item('signatures', 'signature', 'shell.nav.signatures', '/signatures', 'G I'),
   item('skills',     'skill',     'shell.nav.skills',     '/skills',     'G K'),
   item('payloads',   'payload',   'shell.nav.payloads',   '/payloads',   'G L'),
-  item('notes',      'note',      'shell.nav.notes',      '/notes',      'G N'),
-  item('files',      'folder',    'shell.nav.files',      '/files',      'G E'),
-  item('reports',    'report',    'shell.nav.reports',    '/reports',    'G R'),
   item('agent',      'agent',     'shell.nav.agent',      '/agent',      'G A'),
 ]
+
+export const PRIMARY: NavItem[] = [...WORKSPACE, ...LIBRARY]
 
 export const PLANNED: NavItem[] = [
   item('workflows', 'workflow', 'shell.nav.workflows', '/workflows', 'G W'),

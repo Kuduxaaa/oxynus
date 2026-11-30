@@ -67,6 +67,8 @@ const shell = {
   },
 
   rail: {
+    workspace: 'In this vault',
+    library:   'Shared across vaults',
     settingsAttention: 'Settings · {state}',
     showSidebar: 'Show sidebar',
     hideSidebar: 'Hide sidebar',

@@ -212,6 +212,16 @@ The options are persisted under the `proxy.intercept` setting:
 - `responses` (default off): hold a response before it reaches the client;
 - `in_scope_only` (default on): hold only hosts in the capture vault's
   scope. The scope is read for every exchange while the switch is on.
+- `block_out_of_scope` (default off), **Block out of scope** in the
+  Intercept toolbar: strict scope. While it is on, every request to a
+  host outside the capture vault's scope is refused with `403` and an
+  `X-Phantom-Blocked: scope` header, whether the intercept switch is on
+  or not: plain requests, WebSocket upgrades and CONNECT tunnels alike.
+  Nothing is sent upstream and nothing is recorded. This is how the
+  research browser (or any client) is kept to the permitted origins. To
+  review requests with external effects before they leave, add an
+  intercept rule that holds them (for example every `POST`, `PUT` or
+  `DELETE`).
 
 What is held:
 

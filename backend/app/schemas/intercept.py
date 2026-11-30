@@ -68,12 +68,15 @@ class InterceptUpdate(Schema):
         responses: Hold responses before they are returned to the client.
         in_scope_only: Hold only traffic to hosts in the capture vault's
             scope.
+        block_out_of_scope: Strict scope: refuse requests to hosts outside
+            the capture vault's scope.
     """
 
-    enabled:       Optional[bool] = None
-    requests:      Optional[bool] = None
-    responses:     Optional[bool] = None
-    in_scope_only: Optional[bool] = None
+    enabled:            Optional[bool] = None
+    requests:           Optional[bool] = None
+    responses:          Optional[bool] = None
+    in_scope_only:      Optional[bool] = None
+    block_out_of_scope: Optional[bool] = None
 
 
 class InterceptItemSummary(ReadSchema):
@@ -352,11 +355,12 @@ class InterceptState(ReadSchema):
         held: Messages waiting for a decision, oldest first.
     """
 
-    enabled:       bool
-    requests:      bool
-    responses:     bool
-    in_scope_only: bool
-    timeout:       float
+    enabled:            bool
+    requests:           bool
+    responses:          bool
+    in_scope_only:      bool
+    block_out_of_scope: bool = False
+    timeout:            float
     rules:         List[InterceptRuleRead] = Field(default_factory=list)
     held:          List[InterceptItemSummary] = Field(default_factory=list)
 

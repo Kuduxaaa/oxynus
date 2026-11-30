@@ -45,6 +45,7 @@ export interface InterceptOptions {
   requests: boolean
   responses: boolean
   in_scope_only: boolean
+  block_out_of_scope?: boolean
   timeout: number
   rules?: InterceptRule[]
 }

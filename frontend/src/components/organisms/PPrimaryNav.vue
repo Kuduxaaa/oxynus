@@ -22,7 +22,7 @@ import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
 import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
-import { PLANNED, PRIMARY, SETTINGS, type NavItem } from '@/utils/navItems'
+import { LIBRARY, PLANNED, PRIMARY, SETTINGS, WORKSPACE, type NavItem } from '@/utils/navItems'
 import { isKey } from '@/utils/keys'
 import { shortcutKeys } from '@/utils/shortcuts'
 
@@ -137,16 +137,33 @@ useArrowNavigation(railRoot, 'a, button')
       <PToriiMark :size="24" />
     </RouterLink>
 
-    <PRailButton
-      v-for="item in PRIMARY"
-      :key="item.id"
-      :label="item.label"
-      :shortcut="item.shortcut"
-      :active="activeId === item.id"
-      @click="go(item)"
-    >
-      <PIcon :name="item.icon" :size="18" />
-    </PRailButton>
+    <div class="p-rail__group" role="group" :aria-label="t('shell.rail.workspace')">
+      <PRailButton
+        v-for="item in WORKSPACE"
+        :key="item.id"
+        :label="item.label"
+        :shortcut="item.shortcut"
+        :active="activeId === item.id"
+        @click="go(item)"
+      >
+        <PIcon :name="item.icon" :size="18" />
+      </PRailButton>
+    </div>
+
+    <span class="p-rail__sep is-group" :title="t('shell.rail.library')" />
+
+    <div class="p-rail__group" role="group" :aria-label="t('shell.rail.library')">
+      <PRailButton
+        v-for="item in LIBRARY"
+        :key="item.id"
+        :label="item.label"
+        :shortcut="item.shortcut"
+        :active="activeId === item.id"
+        @click="go(item)"
+      >
+        <PIcon :name="item.icon" :size="18" />
+      </PRailButton>
+    </div>
 
     <span class="p-rail__sep" />
 
@@ -216,6 +233,21 @@ useArrowNavigation(railRoot, 'a, button')
 
 .p-rail__logo:hover {
   transform: translateY(-1px);
+}
+
+.p-rail__group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: inherit;
+}
+
+.p-rail__sep.is-group {
+  width: 24px;
+  height: 2px;
+  border-radius: 1px;
+  margin: 10px 0;
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
 }
 
 .p-rail__sep {

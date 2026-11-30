@@ -245,6 +245,11 @@ class Interceptor(Protocol):
     What the proxy handler asks before relaying a message.
     """
 
+    async def refuses(self, host: str) -> bool:
+        """
+        Whether strict scope refuses a request to the host.
+        """
+
     async def plan(self, scheme: str, host: str, port: int, tunnel: bool) -> Optional[InterceptPlan]:
         """
         Decide which sides of a new exchange are held.

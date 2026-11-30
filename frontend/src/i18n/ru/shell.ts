@@ -66,6 +66,8 @@ const shell: ShellMessages = {
   },
 
   rail: {
+    workspace: 'В этом хранилище',
+    library:   'Общее для хранилищ',
     settingsAttention: 'Настройки · {state}',
     showSidebar: 'Показать боковую панель',
     hideSidebar: 'Скрыть боковую панель',

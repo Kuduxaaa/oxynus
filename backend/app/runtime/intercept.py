@@ -79,11 +79,15 @@ class InterceptOptions:
         requests: Hold requests.
         responses: Hold responses.
         in_scope_only: Hold only hosts in the capture vault's scope.
+        block_out_of_scope: Refuse every request to a host outside the
+            capture vault's scope (strict scope), whether intercept is on
+            or not.
     """
 
-    requests:      bool = True
-    responses:     bool = False
-    in_scope_only: bool = True
+    requests:           bool = True
+    responses:          bool = False
+    in_scope_only:      bool = True
+    block_out_of_scope: bool = False
 
 
 class InterceptRuntime:
@@ -129,6 +133,7 @@ class InterceptRuntime:
             requests      = self.options.requests,
             responses     = self.options.responses,
             in_scope_only = self.options.in_scope_only,
+            block_out_of_scope = self.options.block_out_of_scope,
             timeout       = self.queue.timeout,
             rules         = [rule_read(rule) for rule in self.rules.rules],
             held          = [item_summary(item) for item in self.queue.items()],
@@ -339,6 +344,20 @@ class InterceptRuntime:
         )
 
         return InterceptPlan(requests=requests, responses=responses, context=context)
+
+    async def refuses(self, host: str) -> bool:
+        """
+        Interceptor contract: whether strict scope refuses a request to
+        `host` (outside the capture vault's scope while the option is on).
+        Without a capture vault nothing is refused.
+        """
+
+        if not self.options.block_out_of_scope:
+            return False
+
+        vault_id = self._vault_id()
+
+        return vault_id is not None and not await self._in_scope(vault_id, host)
 
     async def _in_scope(self, vault_id: Optional[int], host: str) -> bool:
         """

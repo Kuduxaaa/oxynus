@@ -25,7 +25,7 @@ import { buildEdit, itemRaw } from '@/utils/interceptEdit'
 
 export { bodyInEditor, buildEdit, itemRaw } from '@/utils/interceptEdit'
 
-type OptionPatch = Partial<Pick<InterceptOptions, 'enabled' | 'requests' | 'responses' | 'in_scope_only'>>
+type OptionPatch = Partial<Pick<InterceptOptions, 'enabled' | 'requests' | 'responses' | 'in_scope_only' | 'block_out_of_scope'>>
 
 export const useInterceptStore = defineStore('intercept', () => {
   const options = ref<InterceptOptions | null>(null)

@@ -12,7 +12,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { buildEdit, useInterceptStore } from '@/stores/intercept'
 import { useUiStore } from '@/stores/ui'
 
-export type InterceptOptionKey = 'enabled' | 'requests' | 'responses' | 'in_scope_only'
+export type InterceptOptionKey = 'enabled' | 'requests' | 'responses' | 'in_scope_only' | 'block_out_of_scope'
 
 /**
  * Create the queue actions and bind the keyboard shortcuts.

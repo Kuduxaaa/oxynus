@@ -1724,6 +1724,7 @@ export interface InterceptState {
   requests: boolean
   responses: boolean
   in_scope_only: boolean
+  block_out_of_scope?: boolean
   timeout: number
   rules?: InterceptRuleRead[]
   held?: InterceptItemSummary[]
@@ -1734,6 +1735,7 @@ export interface InterceptUpdate {
   requests?: boolean | null
   responses?: boolean | null
   in_scope_only?: boolean | null
+  block_out_of_scope?: boolean | null
 }
 
 export interface IntruderSettings {
