@@ -909,6 +909,7 @@ export interface EngagementRead {
   starts_on?: string | null
   ends_on?: string | null
   daily_budget?: number | null
+  paused_reason?: string | null
   policy_version: number
   today: EngagementToday
   refused_now?: EngagementRefusalRead | null
