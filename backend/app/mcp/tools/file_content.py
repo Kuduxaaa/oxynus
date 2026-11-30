@@ -14,6 +14,7 @@ from pydantic import Field
 
 from app.core.agents.permissions import Action, Resource
 from app.core.files.limits import MAX_AGENT_READ_CHARS
+from app.core.redaction import redact_text
 from app.mcp.disclosure import RevealSecrets
 from app.mcp.toolkit import Toolkit
 from app.mcp.tools.file_params import FileId, FileTextArg, MessageText
@@ -49,7 +50,7 @@ def register(toolkit: Toolkit) -> None:
         disclosure = await toolkit.disclosure(reveal_secrets)
 
         async with toolkit.services() as services:
-            read = await services.files.content.read_text(vault_id, file_id, offset, length)
+            read = await services.files.content.read_text(vault_id, file_id, offset, length, None if disclosure.reveal else redact_text)
 
         return {**disclosure.files(read), **disclosure.marker}
 

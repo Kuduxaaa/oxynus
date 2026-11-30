@@ -173,7 +173,7 @@ Agents cannot delete chosen flows: flows do not record who created them,
 so an agent cannot be limited to its own replays or imports. The MCP tool
 `flow_delete` is listed (destructive) but always fails with
 `permission_denied`, and replay, Intercept edits and agent attacks cannot
-reach `/flows/delete` on the workstation's loopback address.
+reach `/flows/delete` or any other path of the workstation's own API.
 
 In the interface, History deletes from the row menu ("Delete", or "Delete
 N selected" on a multi-selection), the bulk bar, the Delete or Backspace

@@ -146,7 +146,7 @@ def test_agent_requests_never_reach_the_workstation_controls(client: TestClient,
 
     assert paths == ['/fine']
     assert [item['sent'] for item in page['items']] == [True, False, False, False, False]
-    assert all("workstation's settings" in item['error'] for item in page['items'][1:])
+    assert all("workstation's own API" in item['error'] for item in page['items'][1:])
 
 
 def test_masked_placeholders_and_captured_payloads(client: TestClient, vault: dict) -> None:

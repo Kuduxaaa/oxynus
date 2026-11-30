@@ -13,7 +13,7 @@ import base64
 import codecs
 import hashlib
 
-from typing import AsyncIterator, Optional
+from typing import AsyncIterator, Callable, Optional
 
 from app.core.exceptions import InvalidStateError, InvalidValueError
 from app.core.files import INLINE_MIMES, TEXT_KINDS, classify
@@ -56,13 +56,23 @@ class FileContentService(FileRevisionService):
 
         return data.decode('utf-8', errors='replace')
 
-    async def read_text(self, vault_id: int, file_id: int, offset: int, length: int) -> FileTextRead:
+    async def read_text(self, vault_id: int, file_id: int, offset: int, length: int, transform: Optional[Callable[[str], str]] = None) -> FileTextRead:
         """
         A slice of a text file, in characters.
+
+        Args:
+            transform: Applied to the whole text before slicing (redaction
+                for agents, so a secret cannot be read past its masking by
+                starting inside it); offsets then count the transformed
+                text.
         """
 
         file = await self.owned(vault_id, file_id)
         text = await self.whole_text(file)
+
+        if transform is not None:
+            text = transform(text)
+
         part = text[offset:offset + length]
 
         return FileTextRead(

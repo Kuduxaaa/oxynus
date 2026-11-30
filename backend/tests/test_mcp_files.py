@@ -184,19 +184,22 @@ def test_agents_trash_but_never_purge(client: TestClient, vault: dict) -> None:
 
 def test_agents_attach_files_with_the_object_grant(client: TestClient, vault: dict) -> None:
     """
-    Attaching needs the object's update grant on top of files; the
-    attachment records the agent, and listing needs the object's read.
+    Attaching and detaching need `files.update` and the object's update
+    grant; the attachment records the agent, and listing needs
+    `files.read` and the object's read.
     """
 
     issue = finding(client, vault['id'], target(client, vault['id'], '127.0.0.1')['id'])
     file = create(client, vault['id'], name='proof.txt', text='200 OK')
 
-    files_only, _token = issue_token(client, grants={'files': ['read']}, all_vaults=False, vault_ids=[vault['id']])
-    reviewer, _token = issue_token(client, grants={'files': ['read'], 'findings': ['read']})
-    writer, _token = issue_token(client, grants={'files': ['read'], 'findings': ['read', 'update']})
+    files_only, _token = issue_token(client, grants={'files': ['read', 'update']}, all_vaults=False, vault_ids=[vault['id']])
+    reviewer, _token = issue_token(client, grants={'files': ['read'], 'findings': ['read', 'update']})
+    triager, _token = issue_token(client, grants={'files': ['read', 'update'], 'findings': ['read']})
+    writer, _token = issue_token(client, grants={'files': ['read', 'update'], 'findings': ['read', 'update']})
 
     assert denied(call(client, files_only, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id']))['resource'] == 'findings'
-    assert denied(call(client, reviewer, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id']))['action'] == 'update'
+    assert denied(call(client, reviewer, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id']))['resource'] == 'files'
+    assert denied(call(client, triager, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id']))['action'] == 'update'
 
     made = call(client, writer, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id'], note='proof')
     listed = call(client, reviewer, 'file_attachments', vault_id=vault['id'], kind='finding', object_id=issue['id'])
@@ -206,5 +209,36 @@ def test_agents_attach_files_with_the_object_grant(client: TestClient, vault: di
     assert made['created'] is True and made['attachment']['actor'] == 'agent' and made['attachment']['revision'] == 1
     assert [item['id'] for item in listed['attachments']] == [made['attachment']['id']] == [item['id'] for item in where['attachments']]
     assert hidden['attachments'] == []
-    assert denied(call(client, reviewer, 'file_detach', vault_id=vault['id'], attachment_id=made['attachment']['id']))['action'] == 'update'
+    assert denied(call(client, triager, 'file_detach', vault_id=vault['id'], attachment_id=made['attachment']['id']))['action'] == 'update'
     assert call(client, writer, 'file_detach', vault_id=vault['id'], attachment_id=made['attachment']['id']) == {'detached': made['attachment']['id']}
+
+
+def test_a_slice_cannot_start_inside_a_secret(client: TestClient, vault: dict) -> None:
+    """
+    Redaction runs over the whole text before slicing: a read that starts
+    after a private key's header still gets the key masked.
+    """
+
+    body = 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7' * 4
+    pem = f'-----BEGIN PRIVATE KEY-----\n{body}\n-----END PRIVATE KEY-----\n'
+    file = create(client, vault['id'], name='key.txt', text=f'config\n{pem}')
+    start = len('config\n-----BEGIN PRIVATE KEY-----\n')
+
+    for offset in (0, start, start + 5):
+        read = tool(client, 'file_read', vault_id=vault['id'], file_id=file['id'], offset=offset, length=400)
+
+        assert body[:40] not in read['text'] and body[10:50] not in read['text']
+
+
+def test_attachment_records_are_redacted(client: TestClient, vault: dict) -> None:
+    """
+    Attachment names, notes and labels reach agents masked.
+    """
+
+    issue = finding(client, vault['id'], target(client, vault['id'], '127.0.0.1')['id'], title=f'Leak {JWT}')
+    file = create(client, vault['id'], name='proof.txt', text='200 OK')
+    made = tool(client, 'file_attach', vault_id=vault['id'], file_id=file['id'], kind='finding', object_id=issue['id'], note=f'token {JWT}')
+    listed = tool(client, 'file_attachments', vault_id=vault['id'], kind='finding', object_id=issue['id'])
+
+    assert JWT not in str(made) and JWT not in str(listed)
+    assert listed['attachments'][0]['note'].startswith('token ')

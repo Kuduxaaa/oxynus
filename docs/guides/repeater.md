@@ -71,8 +71,8 @@ Differences from `/replay`:
 
 Before anything is sent, the destination host and the Host header host
 must be in the vault scope (422 `out_of_scope`), and an agent may not
-target the workstation's settings, retention, flow delete or MCP
-endpoints on loopback (403 `permission_denied`). A refused or malformed
+target the workstation's own API or MCP endpoint on this machine
+(403 `permission_denied`). A refused or malformed
 send (422 `invalid_value`) records nothing.
 
 Network, TLS and timeout errors are results: the send is `failed` with
@@ -154,8 +154,8 @@ the draft as returned by `repeater_tab_get`: head lines and a body it
 left in their masked form are restored to the stored originals before
 saving (with `flow_id`, against the flow's request), and a draft that
 would still carry a placeholder is refused (`invalid_value`). Sends by
-agents are refused for the workstation's own control endpoints, also
-after resolving dot segments. Reorder, duplicate, delete, cancel, send
+agents are refused for the workstation's own API and MCP endpoint, also
+after resolving dot segments, percent-encoding and host names. Reorder, duplicate, delete, cancel, send
 notes and restore are left to the user's interface.
 
 ## Interface

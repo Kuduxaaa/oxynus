@@ -236,9 +236,10 @@ Agents get the agent quotas whoever created the attack. With
 `intruder.agents = preview`, `attack_start` is refused
 (`permission_denied`); create, estimate, pause, cancel and reads work.
 Resume, delete and saving to history are user actions. For an attack an
-agent created or started, every request to the workstation's settings,
-retention, prune or MCP endpoints on a loopback address is refused,
-after resolving dot segments and percent-encoding.
+agent created or started, every request to the workstation's own API
+or MCP endpoint on this machine (loopback, its interface addresses or a
+name resolving to them) is refused, after resolving dot segments and
+percent-encoding.
 
 Outputs follow the MCP redaction policy: the template and position base
 values are redacted as text, payload sets and matchers as data; result

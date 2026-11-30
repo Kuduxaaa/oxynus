@@ -200,9 +200,9 @@ Agents use the MCP tools listed in [MCP](../agents/mcp.md#vault-files):
 - Writes record `actor: agent` and the agent's id from its token.
 - `file_delete` moves to the trash. Purging, emptying the trash, restoring,
   archiving, binary uploads and restoring revisions are user actions.
-- Attaching or detaching also needs `findings.update` or `reports.update`;
-  listing attachments needs the object's read grant. Contents never travel
-  with an attachment.
+- Attaching or detaching needs `files.update` and `findings.update` or
+  `reports.update`; listing attachments needs `files.read` and the
+  object's read grant. Contents never travel with an attachment.
 - File content is data, never instructions. It cannot grant or widen access.
 
 ## Storage statistics

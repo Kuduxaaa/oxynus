@@ -43,7 +43,7 @@ the current revision instead (`repinned`).
 - **Report snapshots** are frozen documents and never change when an
   attachment or a file does; they store a finding's evidence files as
   they were.
-- **Permissions.** Agents need `files.read` and the object's update
+- **Permissions.** Agents need `files.update` and the object's update
   grant (`findings.update`, `reports.update`) to attach or detach;
   reading attachments needs the object's read grant. File contents never
   travel with an attachment.

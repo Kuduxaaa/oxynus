@@ -124,7 +124,7 @@ Results are compact JSON and use the REST API's schemas. A failed call returns
 `conflict`, `invalid_state`, `invalid_value`, `out_of_scope`,
 `signature_invalid`, `unavailable` and `permission_denied` (the user's
 redaction policy does not allow the call, or the request targets the
-workstation's own settings or MCP endpoints). Every tool also carries hints:
+workstation's own API or MCP endpoint). Every tool also carries hints:
 read-only, destructive, idempotent, and open-world (sends traffic to targets).
 
 ### System
@@ -305,13 +305,15 @@ record `actor: agent` with its agent id.
   of at most 1 MiB is a research note), `file_update` (rename, move with
   `folder_id: 0` for the top level, tags, bookmark), `file_folder_create`.
 - `file_read` (text from `offset`, at most 100,000 characters per call,
-  continue while `truncated`), `file_write` (new text as a new revision;
+  continue while `truncated`; the whole text is redacted before the slice
+  is taken, so offsets count the redacted text and a read cannot start
+  inside a secret to get past its masking), `file_write` (new text as a new revision;
   `expected_version` refuses a save based on an older version with
   `conflict`), `file_revisions`.
 - `file_attachments` (by `kind` and `object_id`, or where a `file_id` is
   attached), `file_attach` (pins the current revision; attaching again
-  re-pins), `file_detach`. Attaching and detaching also need
-  `findings.update` or `reports.update`.
+  re-pins), `file_detach`. Attaching and detaching need `files.update`
+  and `findings.update` or `reports.update`.
 - `file_delete` moves a file to the trash. Restoring, purging, emptying
   the trash, archiving, uploading binary content and restoring revisions
   are user actions.
@@ -440,8 +442,13 @@ service refuses policy writes made during an MCP call. The REST route
 refuses requests that carry MCP transport headers (`MCP-Protocol-Version`,
 `Mcp-Session-Id`) or an `Authorization` header. Revealing also needs the
 token's `sensitive.read` grant: without it `reveal_secrets` is refused and
-the `reveal` mode still returns redacted results. `flow_replay`, `repeater_send` and `intercept_forward` refuse URLs on
-the workstation's own `/api/v1/settings` and MCP endpoints on loopback.
+the `reveal` mode still returns redacted results. `flow_replay`, `repeater_send`, `intercept_forward` and agent attacks
+refuse every path of the workstation's own API (`/api/v1/...`) and of
+`/mcp` when the destination is this machine: a loopback or unspecified
+address, one of its interface addresses, or a name that resolves to
+either (resolved names are cached for a minute). Paths are compared
+after percent-decoding and resolving dot segments. A lab application on
+this machine under the same paths can only be driven by the user.
 Limits: the API itself is unauthenticated on loopback, so a local process
 with shell access can still call it. History search and intercept rules
 match on stored values, so an agent can test guesses against them.

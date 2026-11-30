@@ -121,7 +121,7 @@ FILES = (
         tests  = ('test_files_attachments.py', 'test_mcp_files.py'),
         policy = 'Same vault for file and object; the pinned revision is kept by retention; evidence outlives a purged file; the object grant is checked on top of files',
         notes  = (
-            ('mcp', 'files grant plus findings or reports read (list) or update (attach, detach); contents never travel with an attachment'),
+            ('mcp', 'files.read plus findings or reports read to list; files.update plus findings or reports update to attach and detach; contents never travel with an attachment'),
             ('gui', 'Evidence files on the finding Evidence tab and the Report Studio Files tab (attach by search, re-pin, note, detach, right-click menu); Attached to in the file inspector, which attaches to a finding or report by search; Attach as evidence in the file menu'),
         ),
         gui    = ('attachmentsApi.list', 'attachmentsApi.create', 'attachmentsApi.update', 'attachmentsApi.remove', 'attachmentsApi.ofFile'),

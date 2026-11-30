@@ -2,9 +2,9 @@
 Credentials masked in file records before an agent reads them.
 
 Files are untrusted research data: a saved response, a configuration
-dump or pasted notes can carry tokens. Text content, names and revision
-messages go through the text redactor under the MCP policy; ids, sizes,
-checksums, flags and times are kept.
+dump or pasted notes can carry tokens. Text content, names, revision
+messages, and attachment notes and labels go through the text redactor
+under the MCP policy; ids, sizes, checksums, flags and times are kept.
 """
 
 from typing import Any, Dict, FrozenSet
@@ -13,9 +13,9 @@ from app.core.redaction import redact_text
 from app.core.redaction.structures import as_record
 
 
-TEXT_FIELDS: FrozenSet[str] = frozenset({'text', 'name', 'origin', 'message', 'title'})
+TEXT_FIELDS: FrozenSet[str] = frozenset({'text', 'name', 'origin', 'message', 'title', 'note', 'file_name', 'object_label'})
 
-NESTED_FIELDS: FrozenSet[str] = frozenset({'items', 'file', 'revisions', 'largest', 'folders'})
+NESTED_FIELDS: FrozenSet[str] = frozenset({'items', 'file', 'revisions', 'largest', 'folders', 'attachments', 'attachment'})
 
 
 def redact_file_record(record: Any) -> Any:

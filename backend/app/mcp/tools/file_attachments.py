@@ -65,7 +65,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.files({'attachments': rows}), **disclosure.marker}
 
-    @toolkit.tool('file_attach', requires=(Resource.FILES, Action.READ), idempotent=True)
+    @toolkit.tool('file_attach', requires=(Resource.FILES, Action.UPDATE), idempotent=True)
     async def file_attach(
         vault_id:  VaultId,
         file_id:   FileId,
@@ -90,7 +90,7 @@ def register(toolkit: Toolkit) -> None:
 
         return {**disclosure.files({'attachment': attachment, 'created': created}), **disclosure.marker}
 
-    @toolkit.tool('file_detach', requires=(Resource.FILES, Action.READ), destructive=True)
+    @toolkit.tool('file_detach', requires=(Resource.FILES, Action.UPDATE), destructive=True)
     async def file_detach(vault_id: VaultId, attachment_id: AttachmentId) -> Dict[str, Any]:
         """
         Detach a file from its finding or report (needs findings.update or reports.update). The file itself stays.

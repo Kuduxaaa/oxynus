@@ -11,6 +11,8 @@ referenced by the finding's own text or by notes that reference it.
 
 from typing import Dict, Iterable, List, Optional, Sequence
 
+from app.core.agents.context import current_principal, require
+from app.core.agents.permissions import Action, Resource
 from app.core.exceptions import InvalidValueError
 from app.core.notes.links import LinkKind, distinct_links
 from app.core.reports.kinds import SectionKind
@@ -52,11 +54,16 @@ class ReportBuilder(ReportResolver):
 
     async def chosen_findings(self, vault_id: int, ids: Sequence[int]) -> Dict[int, Finding]:
         """
-        Findings of the vault by id.
+        Findings of the vault by id; an agent needs `findings.read` to
+        put one in a report.
 
         Raises:
             InvalidValueError: An id is not a finding of the vault.
+            PermissionDeniedError: An agent without `findings.read`.
         """
+
+        if ids:
+            require(Resource.FINDINGS, Action.READ, vault_id)
 
         found = await self.sources.findings(vault_id, ids)
         missing = [finding_id for finding_id in ids if finding_id not in found]
@@ -68,13 +75,19 @@ class ReportBuilder(ReportResolver):
 
     async def check_flows(self, vault_id: int, ids: Iterable[int]) -> None:
         """
-        Require requests of the vault's history.
+        Require requests of the vault's history; an agent needs
+        `http_evidence.read` to cite one.
 
         Raises:
             InvalidValueError: An id is not a request of the vault.
+            PermissionDeniedError: An agent without `http_evidence.read`.
         """
 
         wanted = list(dict.fromkeys(ids))
+
+        if wanted:
+            require(Resource.HTTP_EVIDENCE, Action.READ, vault_id)
+
         found = await self.sources.flows(vault_id, wanted)
         missing = [flow_id for flow_id in wanted if flow_id not in found]
 
@@ -83,13 +96,19 @@ class ReportBuilder(ReportResolver):
 
     async def check_notes(self, vault_id: int, ids: Iterable[int]) -> Dict[int, str]:
         """
-        Titles of notes of the vault by id.
+        Titles of notes of the vault by id; an agent needs `notes.read` to
+        embed one.
 
         Raises:
             InvalidValueError: An id is not a note of the vault.
+            PermissionDeniedError: An agent without `notes.read`.
         """
 
         wanted = list(dict.fromkeys(ids))
+
+        if wanted:
+            require(Resource.NOTES, Action.READ, vault_id)
+
         found = await self.sources.notes(vault_id, wanted)
         missing = [note_id for note_id in wanted if note_id not in found]
 
@@ -102,8 +121,14 @@ class ReportBuilder(ReportResolver):
         """
         Evidence of a finding: the chosen requests, then those its own
         text and the notes about it reference, existing ones only, at
-        most 20.
+        most 20. An agent without `http_evidence.read` gets only what it
+        chose, which was checked already.
         """
+
+        principal = current_principal()
+
+        if principal is not None and not principal.allows(Resource.HTTP_EVIDENCE, Action.READ):
+            return list(chosen)[:MAX_EVIDENCE_PER_FINDING]
 
         texts = [finding.description or '', finding.poc or '', finding.remediation or '']
         linked = [object_id for text in texts for kind, object_id in distinct_links(text) if kind == LinkKind.FLOW]

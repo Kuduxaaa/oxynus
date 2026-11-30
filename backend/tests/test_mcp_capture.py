@@ -111,7 +111,8 @@ def test_agents_cannot_change_the_policy(client: TestClient) -> None:
 def test_replay_cannot_reach_retention_or_prune_endpoints() -> None:
     """
     An agent cannot drive the retention policy or a prune through the
-    replay tool on a loopback address; other paths stay allowed.
+    replay tool on a loopback address, nor any other path of the API;
+    the same paths on another host stay allowed.
     """
 
     for url in (
@@ -122,5 +123,43 @@ def test_replay_cannot_reach_retention_or_prune_endpoints() -> None:
         with pytest.raises(PermissionDeniedError):
             refuse_workstation_control(url, '/api/v1')
 
-    refuse_workstation_control('http://127.0.0.1:8000/api/v1/vaults/1/flows/stats', '/api/v1')
+    with pytest.raises(PermissionDeniedError):
+        refuse_workstation_control('http://127.0.0.1:8000/api/v1/vaults/1/flows/stats', '/api/v1')
+
+    refuse_workstation_control('http://127.0.0.1:8000/app/vaults/1', '/api/v1')
     refuse_workstation_control('https://target.test/api/v1/vaults/1/flows/prune', '/api/v1')
+
+
+def test_agents_cannot_reach_the_api_by_any_spelling_of_this_machine() -> None:
+    """
+    Token minting, other vaults and purges stay out of reach: encoded or
+    dotted paths, mapped and unspecified addresses, names that resolve
+    here and this machine's own interface addresses are all refused.
+    """
+
+    import socket
+
+    from app.mcp.guards import interface_addresses
+
+    urls = [
+        'http://127.0.0.1:8000/api/v1/connections/tokens',
+        'http://127.0.0.2:8000/api/v1/vaults/2/files',
+        'http://0.0.0.0:8000/api/v1/vaults/1/files/3/purge',
+        'http://[::ffff:127.0.0.1]:8000/api/v1/connections/tokens',
+        'http://127.0.0.1:8000/api%2Fv1/connections/tokens',
+        'http://127.0.0.1:8000/static/../api/v1/connections/tokens',
+        'http://127.0.0.1:8000//api//v1/connections/tokens',
+        'http://127.0.0.1:8000/mcp',
+        'http://localhost.:8000/api/v1/settings/redaction',
+    ]
+
+    if socket.gethostname():
+        urls.append(f'http://{socket.gethostname()}:8000/api/v1/connections/tokens')
+
+    urls += [f'http://[{address}]:8000/api/v1/connections/tokens' if ':' in address else f'http://{address}:8000/api/v1/connections/tokens' for address in interface_addresses()]
+
+    for url in urls:
+        with pytest.raises(PermissionDeniedError):
+            refuse_workstation_control(url, '/api/v1')
+
+    refuse_workstation_control('https://target.test/api/v1/connections/tokens', '/api/v1')

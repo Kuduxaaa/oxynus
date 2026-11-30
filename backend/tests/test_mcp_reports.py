@@ -146,3 +146,22 @@ def test_agents_without_grants_cannot_finalise_reopen_or_export(client: TestClie
 
     assert locked['code'] == 'invalid_state' and comment['author'] == 'agent'
     assert get_report(client, vault['id'], report['id'])['status'] == 'final'
+
+
+def test_reports_cannot_embed_what_the_agent_cannot_read(client: TestClient, vault: dict) -> None:
+    """
+    A token with report grants but no notes, findings or HTTP evidence
+    grant cannot pull those objects into a report it then renders.
+    """
+
+    from tests.agent_support import issue_token
+    from tests.test_agent_permissions import call, denied
+
+    data = engagement(client, vault)
+    writer, _token = issue_token(client, grants={'reports': ['read', 'create', 'update']}, all_vaults=False, vault_ids=[vault['id']])
+    report = call(client, writer, 'report_create', vault_id=vault['id'], template='custom', finding_ids=[])
+
+    assert denied(call(client, writer, 'report_section_add', vault_id=vault['id'], report_id=report['id'], kind='custom', note_id=data['note']['id']))['resource'] == 'notes'
+    assert denied(call(client, writer, 'report_section_add', vault_id=vault['id'], report_id=report['id'], kind='finding', finding_id=data['high']['id']))['resource'] == 'findings'
+    assert denied(call(client, writer, 'report_section_add', vault_id=vault['id'], report_id=report['id'], kind='evidence', evidence_flow_ids=data['flows'][:1]))['resource'] == 'http_evidence'
+    assert denied(call(client, writer, 'report_create', vault_id=vault['id'], template='custom', finding_ids=[], note_ids=[data['note']['id']]))['resource'] == 'notes'
