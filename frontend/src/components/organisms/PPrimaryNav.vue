@@ -10,6 +10,7 @@
  * reachable with "G then letter" chords, shown in each tooltip.
  */
 
+import PNotifications from '@/components/molecules/PNotifications.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PIcon from '../atoms/PIcon.vue'
@@ -161,6 +162,8 @@ useArrowNavigation(railRoot, 'a, button')
     </PRailButton>
 
     <span class="p-rail__spacer" />
+
+    <PNotifications />
 
     <PRailButton :label="settingsLabel" :shortcut="SETTINGS.shortcut" :active="activeId === SETTINGS.id" @click="openSettings">
       <span class="p-rail__badged">

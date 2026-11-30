@@ -26,6 +26,7 @@ from typing import Any, Callable, Deque, Dict, List, Optional, Set
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.services.scan_notices import notice_scan
 from app.runtime.scan_history import ScanHistoryRecorder
 from app.core.engagement import rules_from
 from app.core.events import EventBus
@@ -433,6 +434,7 @@ class ScanRunner:
             await session.commit()
             await self._announce_scan(scan)
             await self._announce_target(session, target)
+            await notice_scan(session, self._bus, state.vault_id, scan, target.identifier, state.observed, state.findings)
 
         if interrupted and not state.cancel_requested:
             raise asyncio.CancelledError

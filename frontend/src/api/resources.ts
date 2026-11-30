@@ -50,7 +50,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -611,4 +611,10 @@ export const bountyApi = {
   refresh: (id: number) => http.post<ScopeSnapshot>(`/bounty/programs/${id}/refresh`),
   adopt: (id: number, snapshotId: number) => http.post<ScopeSnapshot>(`/bounty/programs/${id}/snapshots/${snapshotId}/adopt`),
   createVault: (id: number, input: { confirm: boolean; name?: string }) => http.post<BountyProgram>(`/bounty/programs/${id}/vault`, input),
+}
+
+export const notificationsApi = {
+  list: () => http.get<AppNotification[]>('/notifications'),
+  unreadCount: () => http.get<{ unread: number }>('/notifications/unread-count'),
+  markRead: (ids?: number[]) => http.post<{ marked: number }>('/notifications/read', ids ? { ids } : {}),
 }

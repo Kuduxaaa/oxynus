@@ -523,3 +523,16 @@ export interface ScanSchedule {
   last_message: string | null
   created_at:   string | null
 }
+
+export interface AppNotification {
+  id:         number
+  vault_id:   number | null
+  kind:       'new_findings' | 'regression' | 'scope_widened' | 'scope_narrowed' | 'new_assets' | 'scan_failed' | string
+  title:      string
+  body:       string | null
+  link:       string | null
+  count:      number
+  created_at: string | null
+  updated_at: string | null
+  read_at:    string | null
+}

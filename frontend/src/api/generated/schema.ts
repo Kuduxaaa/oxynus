@@ -1790,6 +1790,10 @@ export interface ListSourceSpec {
   values: string[]
 }
 
+export interface MarkRead {
+  ids?: number[] | null
+}
+
 export interface McpRedactionPolicy {
   mode?: 'redact' | 'reveal'
   allow_reveal_argument?: boolean
@@ -1968,6 +1972,19 @@ export interface NoteUpdate {
   pinned?: boolean | null
   template?: NoteTemplate | null
   tag_ids?: number[] | null
+}
+
+export interface NotificationRead {
+  id: number
+  vault_id?: number | null
+  kind: string
+  title: string
+  body?: string | null
+  link?: string | null
+  count?: number
+  created_at?: string | null
+  updated_at?: string | null
+  read_at?: string | null
 }
 
 export interface NullSourceSpec {

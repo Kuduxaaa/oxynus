@@ -4,7 +4,8 @@ sync"): every `ASSET_SYNC_MINUTES` (0 turns it off) each vault's
 inventory reads what is new in its recorded research, exactly as Sync
 does. It is passive: it reads the vault's own history, scans and
 findings and sends nothing to any target. A vault whose sync fails is
-logged and tried again next time.
+logged and tried again next time. Newly observed assets raise one
+notification per vault (`docs/guides/notifications.md`).
 """
 
 import asyncio
@@ -15,6 +16,7 @@ from sqlalchemy import select
 
 from app.models import Vault
 from app.services.assets.sync_service import AssetSyncService
+from app.services.notifications import notify
 from app.utils.logger import logger
 
 
@@ -31,7 +33,10 @@ async def sync_all(session_factory: Any, bus: Any) -> int:
     for vault_id in ids:
         try:
             async with session_factory() as session:
-                await AssetSyncService(session, bus).sync(vault_id)
+                result = await AssetSyncService(session, bus).sync(vault_id)
+
+                if result.created:
+                    await notify(session, bus, vault_id, 'new_assets', f'{result.created} new asset{"s" if result.created != 1 else ""} observed', 'Found by the scheduled sync of recorded research; review them in Assets.', '/assets?review=discovered', f'assets:{vault_id}')
 
             synced += 1
         except Exception:

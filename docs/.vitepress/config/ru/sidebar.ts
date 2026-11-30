@@ -53,6 +53,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Тестовые учётные записи',     link: '/ru/guides/session-profiles' },
       { text: 'Исследовательский браузер',   link: '/ru/guides/research-browser' },
       { text: 'Сканирования',                link: '/ru/guides/scans' },
+      { text: 'Уведомления',               link: '/ru/guides/notifications' },
     ],
   },
   {

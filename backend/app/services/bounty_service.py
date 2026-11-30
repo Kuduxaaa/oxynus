@@ -41,6 +41,7 @@ from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, Platfo
 from app.repositories.scope_entry import values_of
 from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
 from app.schemas.vault import VaultCreate
+from app.services.notifications import notify
 from app.services.base import BaseService
 from app.services.scope_service import MAX_ENTRIES, ScopeService
 from app.services.vault_service import VaultService
@@ -410,7 +411,23 @@ class BountyService(BaseService):
         await self.commit()
         await self.announce(EVENT, {'action': 'scope_refreshed', 'program_id': program.id, 'widened': snapshot.widened})
 
+        if diff:
+            await self.notice_scope(program, snapshot, diff)
+
         return SnapshotRead.model_validate(snapshot)
+
+    async def notice_scope(self, program: BountyProgram, snapshot: BountyScopeSnapshot, diff: Dict[str, Any]) -> None:
+        """
+        Tell the user a watched program's scope changed: widened scope
+        waits for adoption, narrowed or changed scope was applied.
+        """
+
+        counts = f"{len(diff.get('added') or [])} added, {len(diff.get('removed') or [])} removed, {len(diff.get('changed') or [])} changed"
+
+        if snapshot.widened:
+            await notify(self.session, self.bus, program.vault_id, 'scope_widened', f'{program.name}: scope widened', f'{counts}. Review and adopt it before testing the new assets.', f'/programs?program={program.id}', f'scope:{program.id}')
+        else:
+            await notify(self.session, self.bus, program.vault_id, 'scope_narrowed', f'{program.name}: scope changed', f'{counts}.' + (' Applied to the vault.' if program.vault_id is not None else ''), f'/programs?program={program.id}', f'scope:{program.id}')
 
     async def apply_to_vault(self, program: BountyProgram, snapshot: BountyScopeSnapshot) -> None:
         """

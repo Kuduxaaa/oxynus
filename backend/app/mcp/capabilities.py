@@ -643,6 +643,18 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'headers and logs redacted; comparing, re-running, diagnostics and schedules are in the interface (scan_start re-runs through the same checks; agents never set up repeated testing)'),),
     ),
     Capability(
+        name   = 'Notifications',
+        rest   = (
+            'GET /notifications',
+            'GET /notifications/unread-count',
+            'POST /notifications/read',
+        ),
+        gui    = ('notificationsApi.list', 'notificationsApi.unreadCount', 'notificationsApi.markRead'),
+        tests  = ('test_notifications.py',),
+        policy = 'User only; agents refused; repeats within an hour fold into one; read kept 30 days, unread 90',
+        notes  = (('mcp', 'not exposed: notifications are for the user'),),
+    ),
+    Capability(
         name   = 'Findings and evidence',
         rest   = (
             'GET /vaults/{vault_id}/findings',
