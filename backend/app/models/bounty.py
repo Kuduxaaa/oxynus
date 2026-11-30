@@ -68,6 +68,7 @@ class BountyScopeSnapshot(Base):
     diff = Column(JSON, nullable=True)
     widened = Column(Boolean, nullable=False, default=False, server_default=false())
     adopted_at = Column(DateTime(timezone=True), nullable=True)
+    seen_at = Column(DateTime(timezone=True), nullable=True)
     fetched_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     __table_args__ = (

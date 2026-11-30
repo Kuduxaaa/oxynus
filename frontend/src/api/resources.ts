@@ -11,7 +11,7 @@ import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, typ
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserSession, BrowserStatus } from './browserTypes'
-import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ProgramQuery, ScopeSnapshot, SyncResult } from './bountyTypes'
+import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, InboxItem, ProgramQuery, ScopeSnapshot, SyncResult } from './bountyTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
@@ -586,6 +586,8 @@ export const bountyApi = {
   check: (id: number) => http.post<BountyAccount>(`/bounty/accounts/${id}/check`),
   sync: (id: number) => http.post<SyncResult>(`/bounty/accounts/${id}/sync`),
   disconnect: (id: number) => http.delete(`/bounty/accounts/${id}`),
+  inbox: () => http.get<InboxItem[]>('/bounty/inbox'),
+  markSeen: (snapshotIds: number[]) => http.post<{ seen: number }>('/bounty/inbox/seen', { snapshot_ids: snapshotIds }),
   programs: (query: ProgramQuery = {}) => http.get<BountyProgram[]>('/bounty/programs', { ...query }),
   program: (id: number) => http.get<BountyProgramDetail>(`/bounty/programs/${id}`),
   updateProgram: (id: number, input: { watched?: boolean }) => http.patch<BountyProgram>(`/bounty/programs/${id}`, input),

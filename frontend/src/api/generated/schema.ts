@@ -1475,6 +1475,19 @@ export interface ImportTarget {
   mode?: 'append' | 'replace'
 }
 
+export interface InboxItem {
+  program_id: number
+  program_name: string
+  handle: string
+  vault_id?: number | null
+  pending_review?: boolean
+  snapshot: app__schemas__bounty__SnapshotRead
+}
+
+export interface InboxSeen {
+  snapshot_ids: number[]
+}
+
 export interface IndexRange {
   start: number
   end: number
@@ -3629,6 +3642,7 @@ export interface app__schemas__bounty__SnapshotRead {
   diff?: Record<string, unknown> | null
   widened?: boolean
   adopted_at?: string | null
+  seen_at?: string | null
   fetched_at?: string | null
 }
 

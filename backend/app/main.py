@@ -32,6 +32,7 @@ from app.database import SessionFactory
 from app.mcp.server import build_server as build_mcp_server, mount as mount_mcp
 from app.runtime.container import Container
 from app.services.revocation_service import follow_revocations
+from app.services.bounty_schedule import follow_bounty_refresh
 from app.services.scope_service import apply_scope_dates, follow_scope_dates
 from app.utils.logger import logger
 
@@ -68,7 +69,7 @@ def create_app(
         """
         Start and stop the runtime container, the MCP session manager, the
         follower that stops a revoked token's work, and the one that applies
-        dated scope entries.
+        dated scope entries, and the scheduled refresh of watched programs.
         """
 
         logger.info('Starting %s %s', settings.PROJECT_NAME, settings.VERSION)
@@ -77,6 +78,7 @@ def create_app(
 
         revocations = asyncio.get_running_loop().create_task(follow_revocations(container))
         scope_dates = asyncio.get_running_loop().create_task(follow_scope_dates(container.session_factory, container.bus))
+        bounty_refresh = asyncio.get_running_loop().create_task(follow_bounty_refresh(container.session_factory, container.bus, container.settings, lambda: getattr(container, 'bounty_transport', None)))
 
         try:
             async with mcp_server.session_manager.run():
@@ -85,7 +87,8 @@ def create_app(
         finally:
             revocations.cancel()
             scope_dates.cancel()
-            await asyncio.gather(revocations, scope_dates, return_exceptions=True)
+            bounty_refresh.cancel()
+            await asyncio.gather(revocations, scope_dates, bounty_refresh, return_exceptions=True)
 
             try:
                 await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)

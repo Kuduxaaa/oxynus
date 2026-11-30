@@ -62,6 +62,23 @@ Each item keeps the platform's asset type, identifier, whether
 submissions are accepted, whether it is eligible for a bounty (or that
 this is not stated), its maximum severity and instructions.
 
+## Watching
+
+Watch a program from its row menu. Every ten minutes, Phantom refreshes
+the scope of each watched program that is still listed and was last read
+more than 12 hours ago. Set the interval with
+`PHANTOM_BOUNTY_REFRESH_HOURS`; 0 turns scheduled refresh off. Scheduled
+refreshes go through the same path as **Refresh scope**, one program at
+a time, and skip accounts whose token is refused or denied.
+
+Every scope change that has not been seen is listed under **Scope
+changes** above the directory, from both manual and scheduled
+refreshes. Each item shows the program, how many items were added,
+removed and changed, and whether a widening change waits for adoption.
+**Review** opens the program. **Mark seen** (or **Mark all seen**)
+clears the item, but a widening change still waits until you adopt it
+(`GET /bounty/inbox`, `POST /bounty/inbox/seen` `{snapshot_ids}`).
+
 ## Vaults from programs
 
 **Create vault from this scope** needs you to confirm that you read the
@@ -120,6 +137,5 @@ are refused, and there are no MCP tools for this.
 - Syncing your reports and linking findings to them.
 - Bugcrowd and other platforms.
 - Excluded weakness categories.
-- Scheduled refresh.
 - Pausing scans when authorisation is withdrawn.
 - A documented smoke test against a real account.

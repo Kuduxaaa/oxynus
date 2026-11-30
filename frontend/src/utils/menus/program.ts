@@ -37,3 +37,12 @@ export function accountMenu(account: BountyAccount): MenuItem<AccountAction>[] {
     [{ id: 'remove', label: t('menus.bountyAccount.remove'), icon: 'trash', danger: true, handoff: true }],
   )
 }
+
+export type InboxAction = 'review' | 'seen'
+
+export function inboxMenu(): MenuItem<InboxAction>[] {
+  return grouped<InboxAction>(
+    [{ id: 'review', label: t('menus.program.review'), icon: 'shield', shortcut: '↵' }],
+    [{ id: 'seen', label: t('menus.program.seen'), icon: 'check' }],
+  )
+}

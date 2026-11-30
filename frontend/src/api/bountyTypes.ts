@@ -86,6 +86,7 @@ export interface ScopeSnapshot {
   diff:       { added: ScopeItem[]; removed: ScopeItem[]; changed: ScopeChange[]; widened: boolean } | null
   widened:    boolean
   adopted_at: string | null
+  seen_at?:   string | null
   fetched_at: string | null
 }
 
@@ -95,4 +96,13 @@ export interface ProgramQuery {
   bounties?:    boolean
   watched?:     boolean
   account_id?:  number
+}
+
+export interface InboxItem {
+  program_id:     number
+  program_name:   string
+  handle:         string
+  vault_id:       number | null
+  pending_review: boolean
+  snapshot:       ScopeSnapshot
 }

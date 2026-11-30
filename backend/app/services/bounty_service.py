@@ -39,7 +39,7 @@ from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError,
 from app.core.scope_entries import NETWORK_KINDS, entry_from, parse_url
 from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, PlatformType, ScopeEntryRecord, Vault
 from app.repositories.scope_entry import values_of
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ProgramDetail, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
 from app.schemas.vault import VaultCreate
 from app.services.base import BaseService
 from app.services.scope_service import MAX_ENTRIES, ScopeService
@@ -438,6 +438,52 @@ class BountyService(BaseService):
         await ScopeService(self.session, self.bus).apply(vault, [*kept, *fresh])
 
         snapshot.adopted_at = now()
+
+    async def inbox(self) -> List[InboxItem]:
+        """
+        Scope changes (snapshots with a difference) not marked seen,
+        newest first.
+        """
+
+        user_only('Reading the scope inbox')
+
+        rows = (await self.session.execute(
+            select(BountyScopeSnapshot, BountyProgram)
+            .join(BountyProgram, BountyProgram.id == BountyScopeSnapshot.program_id)
+            .where(BountyScopeSnapshot.seen_at.is_(None))
+            .order_by(BountyScopeSnapshot.id.desc())
+            .limit(200)
+        )).all()
+        items = []
+
+        for snapshot, program in rows:
+            if not snapshot.diff:
+                continue
+
+            latest = await self.latest(program.id)
+            pending = program.vault_id is not None and snapshot.widened and snapshot.adopted_at is None and latest is not None and latest.id == snapshot.id
+
+            items.append(InboxItem(program_id=program.id, program_name=program.name, handle=program.handle, vault_id=program.vault_id, pending_review=pending, snapshot=SnapshotRead.model_validate(snapshot)))
+
+        return items
+
+    async def mark_seen(self, snapshot_ids: List[int]) -> int:
+        """
+        Mark scope changes seen; a widening change still waits for
+        adoption.
+        """
+
+        user_only('Changing the scope inbox')
+
+        rows = (await self.session.execute(select(BountyScopeSnapshot).where(BountyScopeSnapshot.id.in_(snapshot_ids), BountyScopeSnapshot.seen_at.is_(None)))).scalars().all()
+
+        for row in rows:
+            row.seen_at = now()
+
+        await self.commit()
+        await self.announce(EVENT, {'action': 'inbox_seen', 'count': len(rows)})
+
+        return len(rows)
 
     async def adopt(self, program_id: int, snapshot_id: int) -> SnapshotRead:
         """

@@ -119,6 +119,8 @@ const menus = {
     vault:    'Open its vault',
     provider: 'Open on the platform',
     copy:     'Copy program link',
+    review:   'Review the change',
+    seen:     'Mark seen',
   },
 
   bountyAccount: {

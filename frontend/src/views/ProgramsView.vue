@@ -4,7 +4,9 @@
  * they can see. Accounts in the sidebar with their status (right click:
  * sync, check, replace token, remove); filters for submissions, rewards
  * and watched programs. The directory lists each program's states as
- * the platform states them; open one for its policy, scope snapshots and
+ * the platform states them, with scope changes not yet seen above it
+ * (watched programs are refreshed on a schedule); open one for its
+ * policy, scope snapshots and
  * differences, and to make a vault from its scope. A program listing is
  * not permission to test: the vault's scope and the program's rules are.
  */
@@ -21,6 +23,7 @@ import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PProgramConnect from '@/components/programs/PProgramConnect.vue'
 import PProgramDetail from '@/components/programs/PProgramDetail.vue'
+import PScopeInbox from '@/components/programs/PScopeInbox.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { BountyAccount, BountyProgram, ProgramQuery } from '@/api/bountyTypes'
 import { useBountyStore } from '@/stores/bounty'
@@ -168,6 +171,8 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
       </div>
 
       <div class="p-page__body">
+        <PScopeInbox v-if="bounty.connected" @review="(id) => (detailId = id)" />
+
         <PEmptyTorii
           v-if="!bounty.loading && !bounty.connected"
           title="No platform account connected"

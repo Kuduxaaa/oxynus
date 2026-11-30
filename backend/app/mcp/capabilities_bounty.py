@@ -15,6 +15,8 @@ BOUNTY = (
             'POST /bounty/accounts/{account_id}/check',
             'POST /bounty/accounts/{account_id}/sync',
             'DELETE /bounty/accounts/{account_id}',
+            'GET /bounty/inbox',
+            'POST /bounty/inbox/seen',
             'GET /bounty/programs',
             'GET /bounty/programs/{program_id}',
             'PATCH /bounty/programs/{program_id}',
@@ -25,9 +27,9 @@ BOUNTY = (
         ),
         gui    = (
             'bountyApi.accounts', 'bountyApi.connect', 'bountyApi.updateAccount', 'bountyApi.check', 'bountyApi.sync', 'bountyApi.disconnect',
-            'bountyApi.programs', 'bountyApi.program', 'bountyApi.updateProgram', 'bountyApi.snapshots', 'bountyApi.refresh', 'bountyApi.adopt', 'bountyApi.createVault',
+            'bountyApi.programs', 'bountyApi.program', 'bountyApi.updateProgram', 'bountyApi.snapshots', 'bountyApi.refresh', 'bountyApi.adopt', 'bountyApi.createVault', 'bountyApi.inbox', 'bountyApi.markSeen',
         ),
-        tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py'),
+        tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py'),
         policy = 'User only; refused for agents and MCP; read-only provider calls; tokens encrypted and never returned',
         notes  = (
             ('mcp', 'deliberately absent: account credentials, scope adoption and vault creation are decisions for the user'),

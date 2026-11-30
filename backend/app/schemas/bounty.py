@@ -109,6 +109,7 @@ class SnapshotRead(ReadSchema):
     diff:       Optional[Dict[str, Any]] = None
     widened:    bool = False
     adopted_at: Optional[UTCDateTime] = None
+    seen_at:    Optional[UTCDateTime] = None
     fetched_at: Optional[UTCDateTime] = None
 
 
@@ -121,3 +122,21 @@ class VaultFromProgram(Schema):
 
     confirm: bool = False
     name:    Optional[Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]] = None
+
+
+class InboxItem(BaseModel):
+    """
+    A scope change not marked seen: the program, the snapshot with its
+    difference, and whether it waits for adoption into a vault.
+    """
+
+    program_id:     int
+    program_name:   str
+    handle:         str
+    vault_id:       Optional[int] = None
+    pending_review: bool = False
+    snapshot:       SnapshotRead
+
+
+class InboxSeen(Schema):
+    snapshot_ids: List[int] = Field(min_length=1, max_length=200)

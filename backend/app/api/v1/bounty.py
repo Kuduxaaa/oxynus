@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query, Response, status as http
 
 from app.api.deps import ContainerDep, SessionDep
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ProgramDetail, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, InboxSeen, ProgramDetail, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
 from app.services.bounty_service import BountyService
 
 
@@ -82,6 +82,24 @@ async def disconnect_account(account_id: int, bounty: BountyService = Bounty) ->
     await bounty.disconnect(account_id)
 
     return Response(status_code=http.HTTP_204_NO_CONTENT)
+
+
+@router.get('/inbox', response_model=List[InboxItem])
+async def scope_inbox(bounty: BountyService = Bounty) -> List[InboxItem]:
+    """
+    Scope changes not marked seen, newest first.
+    """
+
+    return await bounty.inbox()
+
+
+@router.post('/inbox/seen')
+async def mark_seen(payload: InboxSeen, bounty: BountyService = Bounty) -> dict:
+    """
+    Mark scope changes seen.
+    """
+
+    return {'seen': await bounty.mark_seen(payload.snapshot_ids)}
 
 
 @router.get('/programs', response_model=List[ProgramRead])
