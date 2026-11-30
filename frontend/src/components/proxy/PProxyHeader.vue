@@ -12,6 +12,7 @@
 
 import { computed, onBeforeUnmount, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
+import PProxyBrowserButton from './PProxyBrowserButton.vue'
 import PProxySessionLabel from './PProxySessionLabel.vue'
 import PProxySwitch from './PProxySwitch.vue'
 import type { ProxyTool } from '@/composables/useProxyTools'
@@ -137,6 +138,8 @@ async function clearHistory(): Promise<void> {
     </PProxySwitch>
 
     <PProxySessionLabel />
+
+    <PProxyBrowserButton />
 
     <span v-if="proxy.status?.error" class="p-proxy-head__error" :title="proxy.status.error">
       {{ proxy.status.error }}

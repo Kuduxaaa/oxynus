@@ -50,6 +50,12 @@ class Settings(BaseSettings):
             at rest. Takes precedence over CONFIG_KEY_FILE.
         CONFIG_KEY_FILE: Persisted Fernet key, created once (mode 0600)
             when PHANTOM_CONFIG_KEY is not set; never regenerated.
+        BROWSER_DIR: Profiles of the research browsers, one directory per
+            vault (env PHANTOM_BROWSER_DIR).
+        BROWSER_EXECUTABLE: Chrome, Chromium or Edge to launch (env
+            PHANTOM_BROWSER); found on the system when unset.
+        BROWSER_HEADLESS: Launch research browsers without a window
+            (servers and tests).
         ACCESS_TOKEN: Shared secret (env PHANTOM_ACCESS_TOKEN) every API
             request must prove when set: a session cookie from sign-in or
             a bearer token (`docs/reference/access.md`). Unset: no
@@ -137,6 +143,9 @@ class Settings(BaseSettings):
     BRIDGE_EVENT_RETENTION: int = Field(default=50_000, ge=100, le=5_000_000)
     BRIDGE_EVENT_MAX_DAYS: int = Field(default=30, ge=1, le=3650)
 
+    BROWSER_DIR: Path = Field(default=Path.home() / '.phantom' / 'browser', validation_alias=AliasChoices('PHANTOM_BROWSER_DIR', 'BROWSER_DIR'))
+    BROWSER_EXECUTABLE: Optional[str] = Field(default=None, validation_alias=AliasChoices('PHANTOM_BROWSER', 'BROWSER_EXECUTABLE'))
+    BROWSER_HEADLESS: bool = False
     FILES_DIR: Path = Field(default=Path.home() / '.phantom' / 'files', validation_alias=AliasChoices('PHANTOM_FILES_DIR', 'FILES_DIR'))
     FILES_MAX_BYTES: int = Field(default=100 * 1_048_576, ge=1)
     API_MAX_BODY_BYTES: int = Field(default=32 * 1_048_576, ge=1024)

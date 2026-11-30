@@ -10,6 +10,7 @@ import type {
 import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, type SignatureQuery } from './queries'
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
+import type { BrowserSession, BrowserStatus } from './browserTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
@@ -128,6 +129,17 @@ export const assetsApi = {
   sync: (vaultId: number) => http.post<{ created: number; pending_flows: number }>(`/vaults/${vaultId}/assets/sync`),
   graph: (vaultId: number, query: AssetGraphQuery = {}) => http.get<AssetGraph>(`/vaults/${vaultId}/assets/graph`, { ...query }),
   importInventory: (vaultId: number, input: AssetImportInput) => http.post<AssetImportResult>(`/vaults/${vaultId}/assets/import`, input),
+}
+
+/**
+ * The research browser of a vault: a dedicated, proxied browser
+ * (`docs/guides/research-browser.md`).
+ */
+export const browserApi = {
+  status: () => http.get<BrowserStatus>('/browser'),
+  launch: (vaultId: number) => http.post<BrowserSession>(`/vaults/${vaultId}/browser`),
+  stop: (vaultId: number) => http.delete(`/vaults/${vaultId}/browser`),
+  deleteProfile: (vaultId: number) => http.delete(`/vaults/${vaultId}/browser/profile`),
 }
 
 export const scopeApi = {

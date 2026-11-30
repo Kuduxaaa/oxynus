@@ -20,6 +20,7 @@ from app.engines import engine_registry
 from app.engines.registry import EngineRegistry
 from app.runtime.agents import AgentRuntime
 from app.runtime.bridge import BridgeRuntime
+from app.runtime.browser import BrowserRuntime
 from app.runtime.files import FilesRuntime
 from app.runtime.intruder import IntruderRuntime
 from app.runtime.providers import ProviderRuntime
@@ -54,6 +55,7 @@ class Container:
         files: Vault file storage, limits and housekeeping.
         safety: The emergency stop of all active work.
         engagement: Engagement rules, daily request counts and decisions.
+        browser: The research browsers, one per vault.
     """
 
     settings:        Settings
@@ -70,6 +72,7 @@ class Container:
     files:           FilesRuntime
     safety:          SafetyRuntime
     engagement:      EngagementRuntime
+    browser:         BrowserRuntime
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -145,6 +148,7 @@ class Container:
             files           = FilesRuntime(settings, session_factory, bus),
             safety          = safety,
             engagement      = engagement,
+            browser         = BrowserRuntime(settings.BROWSER_DIR, settings.BROWSER_EXECUTABLE, settings.BROWSER_HEADLESS, proxy),
         )
 
     async def start(self) -> None:
@@ -175,6 +179,7 @@ class Container:
         Stop background components.
         """
 
+        await self.browser.close()
         await self.providers.stop()
         await self.bridge.stop()
         await self.repeater.close()

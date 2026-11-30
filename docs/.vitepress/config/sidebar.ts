@@ -41,6 +41,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Sequencer',           link: '/en/guides/sequencer' },
       { text: 'Collections',         link: '/en/guides/collections' },
       { text: 'Test accounts',       link: '/en/guides/session-profiles' },
+      { text: 'Research browser',    link: '/en/guides/research-browser' },
       { text: 'Scans',               link: '/en/guides/scans' },
     ],
   },

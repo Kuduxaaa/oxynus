@@ -105,16 +105,17 @@ def test_client_verifies_phantom_cert_for_ip_target(client: TestClient, vault: d
 @POSIX_ONLY
 def test_ca_key_is_private(tmp_path: Path) -> None:
     """
-    The CA key is written with mode 0600 in a 0700 directory, without
-    leftover temporary files.
+    The CA key and the per-host certificates' key are written with mode
+    0600 in a 0700 directory, without leftover temporary files.
     """
 
     ca_dir = tmp_path / 'ca'
     CertManager(str(ca_dir))
 
     assert stat.S_IMODE(os.stat(ca_dir / CA_KEY_FILE).st_mode) == 0o600
+    assert stat.S_IMODE(os.stat(ca_dir / 'leaf-key.pem').st_mode) == 0o600
     assert stat.S_IMODE(os.stat(ca_dir).st_mode) == 0o700
-    assert sorted(path.name for path in ca_dir.iterdir()) == ['ca-key.pem', 'ca.pem']
+    assert sorted(path.name for path in ca_dir.iterdir()) == ['ca-key.pem', 'ca.pem', 'leaf-key.pem']
 
 
 @POSIX_ONLY
@@ -173,3 +174,23 @@ def test_private_key_is_never_served(client: TestClient, settings: Settings) -> 
         assert leaked.status_code == 404
         assert key_pem not in leaked.content
         assert b'PRIVATE KEY' not in leaked.content
+
+
+def test_host_certificates_share_one_pinned_key(tmp_path: Path) -> None:
+    """
+    Every per-host certificate carries the same public key, kept across
+    restarts, so the research browser can accept them by one pin.
+    """
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import serialization
+
+    first = CertManager(str(tmp_path / 'ca'))
+    pin = first.leaf_pin
+    keys = {
+        x509.load_pem_x509_certificate(first.generate_cert(host)[0]).public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        for host in ('a.test', 'b.test', '127.0.0.1')
+    }
+
+    assert len(keys) == 1 and len(pin) == 44
+    assert CertManager(str(tmp_path / 'ca')).leaf_pin == pin

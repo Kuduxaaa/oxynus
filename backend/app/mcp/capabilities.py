@@ -270,6 +270,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'redacted; flow_clear needs http_evidence.delete'),),
     ),
     Capability(
+        name   = 'Research browser',
+        rest   = ('GET /browser', 'POST /vaults/{vault_id}/browser', 'DELETE /vaults/{vault_id}/browser', 'DELETE /vaults/{vault_id}/browser/profile'),
+        gui    = ('browserApi.status', 'browserApi.launch', 'browserApi.stop', 'browserApi.deleteProfile'),
+        tests  = ('test_research_browser.py',),
+        policy = 'User-only; launched only while the proxy captures into the vault; dedicated profile per vault; certificates accepted by pin; DevTools on loopback and never reported',
+        notes  = (
+            ('mcp', 'not exposed: a browser on the workstation is opened by the user'),
+            ('gui', 'Proxy header: Browser menu to open, close and delete the profile'),
+        ),
+    ),
+    Capability(
         name   = 'Session profiles (test accounts)',
         rest   = (
             'GET /vaults/{vault_id}/session-profiles', 'POST /vaults/{vault_id}/session-profiles',

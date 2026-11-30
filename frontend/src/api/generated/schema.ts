@@ -371,6 +371,21 @@ export interface Branding {
   footer?: string | null
 }
 
+export interface BrowserSessionRead {
+  vault_id: number
+  pid: number
+  profile: string
+  executable: string
+  started_at: string
+}
+
+export interface BrowserStatus {
+  executable?: string | null
+  headless?: boolean
+  sessions: BrowserSessionRead[]
+  profiles: number[]
+}
+
 export interface BulkResult {
   updated: number
   ids?: number[]

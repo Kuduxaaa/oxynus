@@ -15,7 +15,9 @@ therefore relies on file permissions; see `app.core.secure_files` for the
 Windows behaviour.
 """
 
+import base64
 import datetime
+import hashlib
 import logging
 import os
 
@@ -127,3 +129,51 @@ def generate_ca() -> Tuple[rsa.RSAPrivateKey, x509.Certificate]:
     )
 
     return key, cert
+
+
+LEAF_KEY_FILE = 'leaf-key.pem'
+
+
+def load_or_create_leaf_key(ca_dir: str) -> rsa.RSAPrivateKey:
+    """
+    The one private key of every per-host certificate, created once and
+    kept next to the CA (owner-only). One key makes the certificates
+    cheap to issue and gives them a single public key fingerprint, which
+    Phantom's research browser accepts by pin (`spki_pin`) instead of a
+    CA installed in the system.
+
+    Args:
+        ca_dir: The CA directory.
+
+    Returns:
+        The leaf key.
+    """
+
+    path = os.path.join(ca_dir, LEAF_KEY_FILE)
+
+    if os.path.exists(path):
+        tighten(path, PRIVATE_FILE_MODE)
+
+        with open(path, 'rb') as handle:
+            return serialization.load_pem_private_key(handle.read(), password=None)
+
+    ensure_private_dir(ca_dir)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    write_private_file(path, key.private_bytes(
+        encoding             = serialization.Encoding.PEM,
+        format               = serialization.PrivateFormat.TraditionalOpenSSL,
+        encryption_algorithm = serialization.NoEncryption(),
+    ))
+
+    return key
+
+
+def spki_pin(key: rsa.RSAPrivateKey) -> str:
+    """
+    Base64 SHA-256 of a key's SubjectPublicKeyInfo, as Chrome's
+    `--ignore-certificate-errors-spki-list` takes it.
+    """
+
+    info = key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+
+    return base64.b64encode(hashlib.sha256(info).digest()).decode('ascii')

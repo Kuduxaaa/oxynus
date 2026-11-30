@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from app.core.proxy.ca_store import CA_CERT_FILE, CA_DIR, CA_KEY_FILE, load_or_create_ca
+from app.core.proxy.ca_store import CA_CERT_FILE, CA_DIR, CA_KEY_FILE, load_or_create_ca, load_or_create_leaf_key, spki_pin
 
 
 logger = logging.getLogger('ph-proxy.certs')
@@ -72,6 +72,15 @@ class CertManager:
         self._ctx_cache: Dict[str, ssl.SSLContext] = {}
 
         self._ca_key, self._ca_cert = load_or_create_ca(ca_dir)
+        self._leaf_key = load_or_create_leaf_key(ca_dir)
+
+    @property
+    def leaf_pin(self) -> str:
+        """
+        SPKI pin of the key every per-host certificate uses.
+        """
+
+        return spki_pin(self._leaf_key)
 
     @property
     def ca_cert_path(self) -> str:
@@ -146,7 +155,7 @@ class CertManager:
             PEM certificate and PEM private key.
         """
 
-        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        key = self._leaf_key
 
         now = datetime.datetime.now(datetime.timezone.utc)
         common_name = hostname.strip('[]')

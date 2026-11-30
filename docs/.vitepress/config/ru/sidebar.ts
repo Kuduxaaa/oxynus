@@ -51,6 +51,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Sequencer',                   link: '/ru/guides/sequencer' },
       { text: 'Коллекции',                   link: '/ru/guides/collections' },
       { text: 'Тестовые учётные записи',     link: '/ru/guides/session-profiles' },
+      { text: 'Исследовательский браузер',   link: '/ru/guides/research-browser' },
       { text: 'Сканирования',                link: '/ru/guides/scans' },
     ],
   },

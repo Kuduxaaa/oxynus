@@ -14,12 +14,12 @@
 ### BROWSER — Botonomus integration [P1]
 
 - [x] Audit the current Botonomus code and licensing before reusing it. — `docs/design/browser-audit.md`: Botonomus 0.4.1 (`3f0cbe9`) is MIT with permissive runtime dependencies; the CDP client is adopted and the launcher and profile store adapted, while the stealth parts (patched-Chromium personas, human input timing, profile warm-up) and the patched-Chromium installer stay out, with the security conditions for what is reused.
-- [ ] Define a browser adapter with explicit user-granted sessions and permitted origins.
-- [ ] Launch a dedicated research browser profile with the selected Phantom proxy configuration.
-- [ ] Provide optional isolated browser contexts per vault and clear session ownership.
+- [ ] Define a browser adapter with explicit user-granted sessions and permitted origins. — *Progress:* the research browser is opened, closed and deleted by the user only (agent tokens refused) and only while the proxy captures into its vault, so the vault's scope rules decide what is recorded (`app/runtime/browser.py`, `test_research_browser.py`); per-origin permissions in the browser itself are open.
+- [x] Launch a dedicated research browser profile with the selected Phantom proxy configuration. — A system Chrome, Chromium or Edge with a profile of its own, `--proxy-server` at Phantom's listener (loopback included), Phantom's certificates accepted by their key pin, DevTools on loopback and Chrome's background traffic off; a real launch is tested to land its page load in the vault's history (`app/core/browser/launch.py`, `test_research_browser.py`, `docs/guides/research-browser.md`).
+- [x] Provide optional isolated browser contexts per vault and clear session ownership. — One browser and one profile directory per vault, never shared and never the user's everyday profile; the status lists which vault owns each running browser.
 - [ ] Link observed navigation, network activity, screenshots and user-selected evidence to research records.
-- [ ] Handle disconnect/reconnect, cleanup, profile deletion and certificate lifecycle.
-- [ ] Support manual user interaction and review of browser activity; do not access unrelated profiles by default.
+- [x] Handle disconnect/reconnect, cleanup, profile deletion and certificate lifecycle. — A closed or crashed browser is dropped from the running list and can be opened again; Phantom closes the browsers it opened when it stops; the profile is deleted on request while closed; per-host certificates share one persisted key whose pin the browser trusts, so no CA is installed or left behind (`test_proxy_certs.py`).
+- [x] Support manual user interaction and review of browser activity; do not access unrelated profiles by default. — The researcher drives the visible browser; its traffic is reviewed in History like any capture; only the vault's dedicated profile directory is used, and Botonomus's profile warm-up is deliberately not carried over (`docs/design/browser-audit.md`).
 - [ ] Block unauthorized destinations and require review for actions with external effects.
 
 ### SESSION — Authenticated research [P1]
