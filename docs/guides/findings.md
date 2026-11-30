@@ -62,14 +62,19 @@ score came from:
   interface as you pick and again on the backend when saved
   (`cvss_source: computed`). A score sent with a v3.1 vector must match
   the computed one, or the change is refused.
-- **v4.0**: the vector is validated (every base metric once, valid
-  values), and the score comes from your v4.0 calculator, recorded as
-  `cvss_source: provided`. Phantom does not compute v4.0 scores.
+- **v4.0**: pick the eleven base metrics and the score is computed with
+  the specification's macro-vector method, in the interface and again
+  on the backend (`cvss_source: computed`). Threat (`E`) and
+  environmental metrics (`CR`, `IR`, `AR`, `MAV` to `MSA`) can follow
+  the base ones and take part in the score; unset ones count as the
+  worst case, as the specification says. Supplemental metrics are kept
+  in the vector and never change the score. A score sent with a v4.0
+  vector must match the computed one.
 
 When the score's rating (low below 4, medium below 7, high below 9,
 critical from 9) differs from the finding's severity, **Set severity**
 applies it in one click; severity is never changed on its own. Through
-REST, send `cvss_vector` (and `cvss_score` for v4.0) in a create or
+REST, send `cvss_vector` in a create or
 `PATCH`; `cvss_vector: null` removes the vector and score. A
 `cvss_score` without a vector is still accepted as a plain note, with no
 version.

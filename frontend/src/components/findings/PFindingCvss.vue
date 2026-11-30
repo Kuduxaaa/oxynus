@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * A finding's CVSS: the vector, its score, version and whether the score
- * was computed or provided. Editing picks v3.1 base metrics with the
- * score computed as you choose (`utils/cvss`), or takes a v4.0 vector
- * with its score as provided. When the score's rating differs from the
+ * was computed or provided. Editing picks v3.1 or v4.0 base metrics with
+ * the score computed as you choose (`utils/cvss`, `utils/cvss4`); for
+ * v4.0, threat and environmental metrics can be added after the base
+ * ones (`E:P/CR:H`) and take part in the score. When the score's rating
+ * differs from the
  * finding's severity, one click applies it; severity is never changed
  * on its own.
  */
@@ -12,7 +14,8 @@ import { computed, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import type { Finding, Severity } from '@/types'
-import { baseScore31, parseVector, severityOf, V31_METRICS, vectorOf, type CvssVersion } from '@/utils/cvss'
+import { baseScore31, parseVector, severityOf, V31_METRICS, V40_METRICS, vectorOf, type CvssVersion } from '@/utils/cvss'
+import { score40 } from '@/utils/cvss4'
 
 interface Props {
   finding: Finding
@@ -31,23 +34,30 @@ const LABELS: Record<string, string> = {
   S: 'Scope', C: 'Confidentiality', I: 'Integrity', A: 'Availability',
 }
 
+const LABELS_40: Record<string, string> = {
+  AV: 'Attack vector', AC: 'Attack complexity', AT: 'Attack requirements', PR: 'Privileges required', UI: 'User interaction',
+  VC: 'Confidentiality (vulnerable system)', VI: 'Integrity (vulnerable system)', VA: 'Availability (vulnerable system)',
+  SC: 'Confidentiality (subsequent systems)', SI: 'Integrity (subsequent systems)', SA: 'Availability (subsequent systems)',
+}
+
 const VERSIONS: { value: CvssVersion; label: string }[] = [{ value: '3.1', label: 'v3.1' }, { value: '4.0', label: 'v4.0' }]
 
 const editing = ref<boolean>(false)
 const version = ref<CvssVersion>('3.1')
 const metrics = ref<Record<string, string>>({})
-const vector40 = ref<string>('')
-const score40 = ref<string>('')
+const extras = ref<string>('')
 
-const draftVector = computed<string>(() => (version.value === '3.1' ? vectorOf('3.1', metrics.value) : vector40.value.trim()))
+const draftVector = computed<string>(() => {
+  const base = vectorOf(version.value, metrics.value)
+  const more = version.value === '4.0' ? extras.value.trim().replace(/^\/+|\/+$/g, '') : ''
+
+  return more ? `${base}/${more}` : base
+})
 const parsed = computed(() => parseVector(draftVector.value))
 const draftScore = computed<number | null>(() => {
   if (!parsed.value.value) return null
-  if (parsed.value.value.version === '3.1') return baseScore31(parsed.value.value.metrics)
 
-  const value = Number(score40.value)
-
-  return score40.value.trim() && value >= 0 && value <= 10 ? Math.round(value * 10) / 10 : null
+  return parsed.value.value.version === '3.1' ? baseScore31(parsed.value.value.metrics) : score40(parsed.value.value.metrics)
 })
 
 const suggested = computed<Severity | null>(() => {
@@ -64,17 +74,18 @@ const suggested = computed<Severity | null>(() => {
 function start(): void {
   const current = props.finding.cvss_vector ? parseVector(props.finding.cvss_vector).value : null
 
+  const base = current?.version === '4.0' ? V40_METRICS : V31_METRICS
+
   version.value = current?.version ?? '3.1'
-  metrics.value = current?.version === '3.1' ? { ...current.metrics } : {}
-  vector40.value = current?.version === '4.0' ? props.finding.cvss_vector ?? '' : ''
-  score40.value = current?.version === '4.0' ? props.finding.cvss_score ?? '' : ''
+  metrics.value = current ? Object.fromEntries(Object.entries(current.metrics).filter(([key]) => key in base)) : {}
+  extras.value = current?.version === '4.0' ? Object.entries(current.metrics).filter(([key]) => !(key in base)).map(([key, value]) => `${key}:${value}`).join('/') : ''
   editing.value = true
 }
 
 function save(): void {
   if (draftScore.value === null) return
 
-  emit('save', { cvss_vector: draftVector.value, cvss_score: version.value === '4.0' ? draftScore.value.toFixed(1) : null })
+  emit('save', { cvss_vector: draftVector.value, cvss_score: null })
   editing.value = false
 }
 
@@ -100,7 +111,7 @@ function clear(): void {
     </div>
 
     <form v-else class="p-cvss__editor" @submit.prevent="save" @keydown.esc.stop="editing = false">
-      <PSegmented v-model="version" :options="VERSIONS" label="CVSS version" />
+      <PSegmented v-model="version" :options="VERSIONS" label="CVSS version" @update:model-value="metrics = {}" />
 
       <template v-if="version === '3.1'">
         <div v-for="(values, key) in V31_METRICS" :key="key" class="p-cvss__metric">
@@ -110,20 +121,20 @@ function clear(): void {
       </template>
 
       <template v-else>
+        <div v-for="(values, key) in V40_METRICS" :key="key" class="p-cvss__metric">
+          <span>{{ LABELS_40[key] }}</span>
+          <PSegmented :model-value="metrics[key] ?? ''" :options="values.map((value) => ({ value, label: value }))" :label="LABELS_40[key] ?? key" @update:model-value="(value: string) => (metrics = { ...metrics, [key]: value })" />
+        </div>
         <label class="p-cvss__field">
-          <span>Vector</span>
-          <input v-model="vector40" spellcheck="false" placeholder="CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N" />
-        </label>
-        <label class="p-cvss__field is-score">
-          <span>Score (from a v4.0 calculator)</span>
-          <input v-model="score40" inputmode="decimal" maxlength="4" />
+          <span>Threat and environmental (optional)</span>
+          <input v-model="extras" spellcheck="false" placeholder="E:P/CR:H/MAV:L" />
         </label>
       </template>
 
       <footer>
         <span class="p-cvss__draft">
           <template v-if="draftScore !== null"><strong>{{ draftScore.toFixed(1) }}</strong> {{ severityOf(draftScore) }}</template>
-          <template v-else>{{ parsed.error ?? 'Enter the score' }}</template>
+          <template v-else>{{ parsed.error ?? 'Pick every metric' }}</template>
         </span>
         <PButton v-if="finding.cvss_vector" variant="ghost" size="sm" type="button" @click="clear">Remove</PButton>
         <PButton variant="ghost" size="sm" type="button" @click="editing = false">Cancel</PButton>

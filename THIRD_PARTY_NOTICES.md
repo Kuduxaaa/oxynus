@@ -18,7 +18,7 @@ commit `c1138dd`. Regenerate them at every release.
 1. How to read this file
 2. Fonts (SIL Open Font License 1.1)
 3. Icons (ISC, MIT)
-4. Material with separate provenance (shadcn-vue, Nuclei, FuzzDB, MIT detection templates)
+4. Material with separate provenance (shadcn-vue, Nuclei, FuzzDB, MIT detection templates, CVSS v4.0 calculator)
 5. Backend (Python) packages
 6. Frontend (npm) packages
 7. Documentation site
@@ -124,6 +124,18 @@ FuzzDB is Copyright (c) 2010-2019, Adam Muntner, and is licensed under a
 BSD-style 3-clause license (text in §9.3, with "fuzzdb" as the project
 name in clause 3) and under Creative Commons Attribution 3.0
 (http://creativecommons.org/licenses/by/3.0/legalcode).
+
+### 4.5 CVSS v4.0 calculator data and scoring method
+
+`backend/app/core/findings/cvss4.py`, `backend/app/core/findings/cvss4_table.py`,
+`frontend/src/utils/cvss4.ts` and `frontend/src/utils/cvss4Table.ts` port
+the scoring method and contain the macro-vector table, maximal vectors
+and severity depths of FIRST's CVSS v4.0 reference calculator
+(`cvss_lookup.js`, `max_composed.js`, `max_severity.js`, `cvss_score.js`).
+https://github.com/FIRSTdotorg/cvss-v4-calculator
+
+Copyright FIRST, Red Hat, and contributors. BSD 2-Clause License (text
+in §9.4).
 
 ### 4.4 Detection templates by other authors (MIT License)
 

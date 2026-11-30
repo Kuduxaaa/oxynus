@@ -3,9 +3,10 @@ CVSS vectors of findings (`docs/guides/findings.md`, "Severity scoring").
 
 - v3.1: the base score is computed from the vector with the
   specification's weights, formulas and integer round-up.
-- v4.0: the vector is parsed and validated; its score is not computed
-  here (that needs the specification's macro-vector table) and is
-  recorded as provided by whoever set it.
+- v4.0: the score is computed from the vector with the specification's
+  macro-vector method (`cvss4.py`); threat (`E`), environmental and
+  supplemental metrics may follow the base metrics, and the first two
+  take part in the score.
 
 The interface mirrors this module (`frontend/src/utils/cvss.ts`).
 """
@@ -14,6 +15,8 @@ import math
 
 from dataclasses import dataclass
 from typing import Dict, List, Optional
+
+from app.core.findings.cvss4 import score_40
 
 
 V31_METRICS: Dict[str, List[str]] = {
@@ -25,6 +28,30 @@ V31_METRICS: Dict[str, List[str]] = {
     'C':  ['H', 'L', 'N'],
     'I':  ['H', 'L', 'N'],
     'A':  ['H', 'L', 'N'],
+}
+
+V40_OPTIONAL: Dict[str, List[str]] = {
+    'E':   ['X', 'A', 'P', 'U'],
+    'CR':  ['X', 'H', 'M', 'L'],
+    'IR':  ['X', 'H', 'M', 'L'],
+    'AR':  ['X', 'H', 'M', 'L'],
+    'MAV': ['X', 'N', 'A', 'L', 'P'],
+    'MAC': ['X', 'L', 'H'],
+    'MAT': ['X', 'N', 'P'],
+    'MPR': ['X', 'N', 'L', 'H'],
+    'MUI': ['X', 'N', 'P', 'A'],
+    'MVC': ['X', 'H', 'L', 'N'],
+    'MVI': ['X', 'H', 'L', 'N'],
+    'MVA': ['X', 'H', 'L', 'N'],
+    'MSC': ['X', 'H', 'L', 'N'],
+    'MSI': ['X', 'S', 'H', 'L', 'N'],
+    'MSA': ['X', 'S', 'H', 'L', 'N'],
+    'S':   ['X', 'N', 'P'],
+    'AU':  ['X', 'N', 'Y'],
+    'R':   ['X', 'A', 'U', 'I'],
+    'V':   ['X', 'D', 'C'],
+    'RE':  ['X', 'L', 'M', 'H'],
+    'U':   ['X', 'Clear', 'Green', 'Amber', 'Red'],
 }
 
 V40_METRICS: Dict[str, List[str]] = {
@@ -61,7 +88,8 @@ class Vector:
 
 def parse_vector(text: str) -> Vector:
     """
-    Parse `CVSS:3.1/...` or `CVSS:4.0/...`; every base metric once.
+    Parse `CVSS:3.1/...` or `CVSS:4.0/...`; every base metric once, and
+    for v4.0 any threat, environmental or supplemental metric at most once.
 
     Raises:
         VectorError: Why the vector is not valid.
@@ -74,7 +102,8 @@ def parse_vector(text: str) -> Vector:
     if version is None:
         raise VectorError('A vector starts with CVSS:3.1/ or CVSS:4.0/')
 
-    allowed = V31_METRICS if version == '3.1' else V40_METRICS
+    required = V31_METRICS if version == '3.1' else V40_METRICS
+    allowed = required if version == '3.1' else {**V40_METRICS, **V40_OPTIONAL}
     metrics: Dict[str, str] = {}
 
     for part in parts:
@@ -91,7 +120,7 @@ def parse_vector(text: str) -> Vector:
 
         metrics[key] = value
 
-    missing = [key for key in allowed if key not in metrics]
+    missing = [key for key in required if key not in metrics]
 
     if missing:
         raise VectorError(f'Missing {", ".join(missing)}')
@@ -148,8 +177,8 @@ def severity_of(score: float) -> str:
 
 def score_vector(text: str, provided: Optional[float]) -> tuple:
     """
-    (version, score, source) for a vector: v3.1 is computed (a provided
-    score that disagrees is refused), v4.0 needs a provided score.
+    (version, score, source) for a vector, computed for both versions; a
+    provided score that disagrees is refused.
 
     Raises:
         VectorError: Invalid vector, missing or contradicting score.
@@ -165,10 +194,9 @@ def score_vector(text: str, provided: Optional[float]) -> tuple:
 
         return '3.1', computed, 'computed'
 
-    if provided is None:
-        raise VectorError('Give the score of a v4.0 vector: it is recorded as provided')
+    computed = score_40(vector.metrics)
 
-    if not 0 <= provided <= 10:
-        raise VectorError('A CVSS score is between 0 and 10')
+    if provided is not None and abs(provided - computed) > 1e-9:
+        raise VectorError(f'This v4.0 vector scores {computed}, not {provided}')
 
-    return '4.0', round(provided, 1), 'provided'
+    return '4.0', computed, 'computed'

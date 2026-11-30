@@ -34,12 +34,12 @@ def test_vectors_are_validated() -> None:
             parse_vector(bad)
 
 
-def test_v31_is_computed_and_v40_is_provided() -> None:
+def test_both_versions_are_computed() -> None:
     assert score_vector('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', None) == ('3.1', 9.8, 'computed')
-    assert score_vector('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', 9.3) == ('4.0', 9.3, 'provided')
+    assert score_vector('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', 9.3) == ('4.0', 9.3, 'computed')
 
     with pytest.raises(VectorError, match='scores 9.8'):
         score_vector('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', 5.0)
 
-    with pytest.raises(VectorError, match='Give the score'):
-        score_vector('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', None)
+    with pytest.raises(VectorError, match='scores 9.3'):
+        score_vector('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', 8.0)

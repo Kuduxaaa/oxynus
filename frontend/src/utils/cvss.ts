@@ -5,9 +5,9 @@
  *
  * - v3.1: the base score is computed from the vector with the
  *   specification's weights, formulas and round-up.
- * - v4.0: the vector is parsed and validated, but the score is not
- *   computed here (it needs the specification's macro-vector table); a
- *   v4.0 score is entered with the vector and recorded as provided.
+ * - v4.0: the score is computed with the specification's macro-vector
+ *   method (`cvss4.ts`); threat, environmental and supplemental metrics
+ *   may follow the base metrics.
  *
  * Pure functions.
  */
@@ -25,6 +25,30 @@ export const V31_METRICS: Record<string, string[]> = {
   C:  ['H', 'L', 'N'],
   I:  ['H', 'L', 'N'],
   A:  ['H', 'L', 'N'],
+}
+
+export const V40_OPTIONAL: Record<string, string[]> = {
+  E: ['X', 'A', 'P', 'U'],
+  CR: ['X', 'H', 'M', 'L'],
+  IR: ['X', 'H', 'M', 'L'],
+  AR: ['X', 'H', 'M', 'L'],
+  MAV: ['X', 'N', 'A', 'L', 'P'],
+  MAC: ['X', 'L', 'H'],
+  MAT: ['X', 'N', 'P'],
+  MPR: ['X', 'N', 'L', 'H'],
+  MUI: ['X', 'N', 'P', 'A'],
+  MVC: ['X', 'H', 'L', 'N'],
+  MVI: ['X', 'H', 'L', 'N'],
+  MVA: ['X', 'H', 'L', 'N'],
+  MSC: ['X', 'H', 'L', 'N'],
+  MSI: ['X', 'S', 'H', 'L', 'N'],
+  MSA: ['X', 'S', 'H', 'L', 'N'],
+  S: ['X', 'N', 'P'],
+  AU: ['X', 'N', 'Y'],
+  R: ['X', 'A', 'U', 'I'],
+  V: ['X', 'D', 'C'],
+  RE: ['X', 'L', 'M', 'H'],
+  U: ['X', 'Clear', 'Green', 'Amber', 'Red'],
 }
 
 export const V40_METRICS: Record<string, string[]> = {
@@ -65,7 +89,8 @@ export function parseVector(vector: string): VectorResult {
     return { value: null, error: 'A vector starts with CVSS:3.1/ or CVSS:4.0/' }
   }
 
-  const allowed = version === '3.1' ? V31_METRICS : V40_METRICS
+  const required = version === '3.1' ? V31_METRICS : V40_METRICS
+  const allowed = version === '3.1' ? required : { ...V40_METRICS, ...V40_OPTIONAL }
   const metrics: Record<string, string> = {}
 
   for (const part of parts) {
@@ -86,7 +111,7 @@ export function parseVector(vector: string): VectorResult {
     metrics[key] = value
   }
 
-  const missing = Object.keys(allowed).filter((key) => !(key in metrics))
+  const missing = Object.keys(required).filter((key) => !(key in metrics))
 
   return missing.length ? { value: null, error: `Missing ${missing.join(', ')}` } : { value: { version, metrics }, error: null }
 }

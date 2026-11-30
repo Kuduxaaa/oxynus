@@ -30,10 +30,11 @@ def test_vectors_are_scored_or_recorded_as_provided(client: TestClient, vault: d
     item = finding(client, vault['id'], host['id'])
     provided = patch(client, vault['id'], item['id'], cvss_vector=V40, cvss_score='9.3').json()
 
-    assert (provided['cvss_score'], provided['cvss_version'], provided['cvss_source']) == ('9.3', '4.0', 'provided')
+    assert (provided['cvss_score'], provided['cvss_version'], provided['cvss_source']) == ('9.3', '4.0', 'computed')
 
     assert patch(client, vault['id'], item['id'], cvss_vector=XSS, cvss_score='9.0').json()['error']['details']['field'] == 'cvss_vector'
-    assert patch(client, vault['id'], item['id'], cvss_vector=V40).status_code == 422
+    assert patch(client, vault['id'], item['id'], cvss_vector=V40).json()['cvss_score'] == '9.3'
+    assert patch(client, vault['id'], item['id'], cvss_vector=V40, cvss_score='5.0').status_code == 422
     assert patch(client, vault['id'], item['id'], cvss_vector='CVSS:3.1/AV:N').status_code == 422
 
     cleared = patch(client, vault['id'], item['id'], cvss_vector=None).json()
