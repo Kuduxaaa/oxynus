@@ -213,7 +213,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
         </template>
       </section>
 
-      <PAssetInspector v-if="assets.detail" :asset="assets.detail" @review="(value) => attempt(() => assets.review([assets.detail!.id], value))" @close="assets.open(null)" />
+      <PAssetInspector v-if="assets.detail" :asset="assets.detail" @review="(value) => attempt(() => assets.review([assets.detail!.id], value))" @fields="(value) => attempt(() => assets.setFields(assets.detail!.id, value))" @close="assets.open(null)" />
     </div>
   </PMainPanel>
 </template>

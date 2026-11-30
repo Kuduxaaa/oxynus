@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * One asset in detail: its value and type, the review decision (accept,
- * ignore, back to discovered), its bookmark, tags and note, scope,
+ * ignore, back to discovered), its bookmark, tags and note, its custom
+ * fields, scope,
  * confidence and when it was first
  * and last seen; which sources saw it and how often; its attributes;
  * its relations to other assets, findings and targets; its latest
@@ -12,6 +13,7 @@
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
+import PAssetFields from './PAssetFields.vue'
 import type { AssetDetail, AssetReview } from '@/api/assetTypes'
 import { fmtRel } from '@/utils/time'
 
@@ -23,6 +25,7 @@ defineProps<Props>()
 
 const emit = defineEmits<{
   review: [value: AssetReview]
+  fields: [value: Record<string, string>]
   close:  []
 }>()
 
@@ -57,6 +60,8 @@ function detailText(details: Record<string, unknown>): string {
       <div><dt>Observations</dt><dd>{{ asset.observation_count }}</dd></div>
       <div><dt>Findings</dt><dd>{{ asset.finding_count }}</dd></div>
     </dl>
+
+    <PAssetFields :fields="asset.custom_fields" @save="(value) => emit('fields', value)" />
 
     <section v-if="Object.keys(asset.sources).length">
       <h3>Seen by</h3>

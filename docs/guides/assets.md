@@ -274,7 +274,8 @@ asset's `links.notes`.
   assets are accepted. **Export** downloads the filtered inventory as
   JSON or CSV, secrets masked, or as recorded when the export policy
   allows it.
-- **Inspector**: review buttons, bookmark, tags and note, scope, confidence, first and last seen,
+- **Inspector**: review buttons, bookmark, tags and note, custom fields
+  (your own key/value notes, saved together, up to 32), scope, confidence, first and last seen,
   observations and findings counts, sources with counts and confidence,
   attributes, relations with their peers, the latest observations
   (deleted sources marked) and history. Scope is shown, never changed
