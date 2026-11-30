@@ -6,7 +6,8 @@
  * confidence and when it was first
  * and last seen; which sources saw it and how often; its attributes;
  * its relations to other assets, findings and targets; its latest
- * observations; and its history. Discovery never grants testing
+ * observations; its history; and the scope items of the vault's bug bounty
+ * program that name its host. Discovery never grants testing
  * permission: scope is shown, not changed, here. Drag its left edge to
  * resize it; the width is remembered as an interface preference. An
  * observation opens the record that made it (the request in Proxy
@@ -147,6 +148,17 @@ function detailText(details: Record<string, unknown>): string {
         <li v-for="relation in asset.relations" :key="relation.id">
           <span>{{ relation.relation.replace('_', ' ') }} {{ relation.direction === 'in' ? '←' : '→' }} <strong :class="{ 'is-missing': relation.peer.missing }">{{ relation.peer.label }}</strong></span>
           <small>{{ relation.peer.type ?? relation.peer.kind }} · {{ Math.round(relation.confidence * 100) }}%</small>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="asset.program_scope?.length">
+      <h3>Program scope</h3>
+      <ul class="p-asset-inspector__list">
+        <li v-for="item in asset.program_scope" :key="`${item.program_id}:${item.identifier}`">
+          <span><code>{{ item.identifier }}</code> <em :class="item.in_scope ? 'is-in' : 'is-out'">{{ item.in_scope ? 'in scope' : 'out of scope' }}</em></span>
+          <small>{{ item.program }} · {{ item.asset_type.toLowerCase() }}{{ item.bounty === null ? '' : item.bounty ? ' · bounty' : ' · no bounty' }}{{ item.max_severity ? ` · up to ${item.max_severity}` : '' }}</small>
+          <small v-if="item.instruction">{{ item.instruction }}</small>
         </li>
       </ul>
     </section>

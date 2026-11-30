@@ -103,6 +103,19 @@ export interface AssetDetail extends AssetSummary {
   relations:         AssetRelation[]
   history:           AssetEvent[]
   links?:            { findings: number; flows: number; scans: number; targets: number; notes: number }
+  program_scope?:    ProgramScopeItem[]
+}
+
+export interface ProgramScopeItem {
+  program_id:   number
+  program:      string
+  snapshot_id:  number
+  identifier:   string
+  asset_type:   string
+  in_scope:     boolean
+  bounty:       boolean | null
+  max_severity: string | null
+  instruction:  string | null
 }
 
 export interface AssetQuery {

@@ -94,6 +94,18 @@ and targets and sends nothing to any target. A vault whose sync fails is
 logged and tried again at the next interval. **Sync** and **Rebuild**
 still run on demand.
 
+## Program scope
+
+When the vault was made from a bug bounty program, an asset's details
+list the scope items of that program's latest snapshot that name the
+asset's host. A URL or domain item names its host, a wildcard
+`*.example.com` names the domain and everything below it, and an IP or
+CIDR item names the addresses in it. Out-of-scope items are listed too,
+so an exclusion is never hidden. Items of other kinds (mobile apps,
+source code) never match a host. The list is read live from the
+snapshot; nothing is copied onto the asset (`program_scope` in
+`GET /assets/{id}`).
+
 ## Canonical keys
 
 | Type | Key | Example |

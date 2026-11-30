@@ -174,9 +174,27 @@ class AssetLinks(BaseModel):
     notes:    int = 0
 
 
+class ProgramScopeItem(BaseModel):
+    """
+    A scope item of the vault's bug bounty program that names the
+    asset's host, as the latest snapshot states it.
+    """
+
+    program_id:   int
+    program:      str
+    snapshot_id:  int
+    identifier:   str
+    asset_type:   str
+    in_scope:     bool
+    bounty:       Optional[bool] = None
+    max_severity: Optional[str] = None
+    instruction:  Optional[str] = None
+
+
 class AssetDetail(AssetSummary):
     """
-    One asset with its evidence, edges, history and references.
+    One asset with its evidence, edges, history and references, and the
+    program scope items that name it.
     """
 
     note:              Optional[str] = None
@@ -185,6 +203,7 @@ class AssetDetail(AssetSummary):
     relations:         List[RelationRead] = []
     history:           List[EventRead] = []
     links:             AssetLinks = AssetLinks()
+    program_scope:     List[ProgramScopeItem] = []
 
 
 class AssetCreate(Schema):

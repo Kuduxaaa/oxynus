@@ -188,3 +188,13 @@
 .p-asset-inspector__source:focus-visible :deep(svg) {
   opacity: 1;
 }
+
+.p-asset-inspector__list em.is-in {
+  font-style: normal;
+  color: var(--ok);
+}
+
+.p-asset-inspector__list em.is-out {
+  font-style: normal;
+  color: var(--err);
+}

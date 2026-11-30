@@ -196,6 +196,7 @@ export interface AssetDetail {
   relations?: RelationRead[]
   history?: app__schemas__assets__asset__EventRead[]
   links?: AssetLinks
+  program_scope?: ProgramScopeItem[]
 }
 
 export interface AssetLinks {
@@ -2207,6 +2208,18 @@ export interface ProgramRead {
   my_reports?: number | null
   my_valid_reports?: number | null
   my_earned?: number | null
+}
+
+export interface ProgramScopeItem {
+  program_id: number
+  program: string
+  snapshot_id: number
+  identifier: string
+  asset_type: string
+  in_scope: boolean
+  bounty?: boolean | null
+  max_severity?: string | null
+  instruction?: string | null
 }
 
 export interface ProgramUpdate {

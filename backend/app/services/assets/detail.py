@@ -8,11 +8,16 @@ that are gone read as missing, never as errors.
 
 from typing import Dict, List, Optional, Tuple
 
+from sqlalchemy import select
+
+from app.core.bounty.match import matching_items
+from app.models import BountyProgram, BountyScopeSnapshot
 from app.core.assets.limits import MAX_RELATIONS_READ
 from app.core.notes.links import LinkKind
 from app.models import AnnotationKind, AssetObservation, AssetRelation, ResearchAsset
 from app.repositories import AnnotationRepository, NoteLinkRepository
 from app.schemas.assets import AssetDetail, AssetLinks, ObservationPage, RelationRead
+from app.schemas.assets.asset import ProgramScopeItem
 from app.services.assets.access import AssetAccess, decode_cursor, encode_cursor
 from app.services.assets.views import asset_peer, event_read, object_peer, observation_read, relation_read, summary
 
@@ -125,4 +130,31 @@ class AssetDetailReader(AssetAccess):
             relations         = await self.relation_reads(asset),
             history           = [event_read(row) for row in history],
             links             = links,
+            program_scope     = await self.program_scope(asset),
         )
+
+    async def program_scope(self, asset: ResearchAsset) -> List[ProgramScopeItem]:
+        """
+        The scope items of the programs linked to the vault that name the
+        asset's host, from each program's latest snapshot.
+        """
+
+        programs = (await self.session.execute(select(BountyProgram).where(BountyProgram.vault_id == asset.vault_id))).scalars().all()
+        found: List[ProgramScopeItem] = []
+
+        for program in programs:
+            snapshot = (await self.session.execute(
+                select(BountyScopeSnapshot).where(BountyScopeSnapshot.program_id == program.id).order_by(BountyScopeSnapshot.id.desc()).limit(1)
+            )).scalar_one_or_none()
+
+            if snapshot is None:
+                continue
+
+            for item in matching_items(list(snapshot.items or []), asset.host):
+                found.append(ProgramScopeItem(
+                    program_id=program.id, program=program.name, snapshot_id=snapshot.id, identifier=str(item.get('identifier') or ''),
+                    asset_type=str(item.get('asset_type') or ''), in_scope=bool(item.get('in_scope')), bounty=item.get('bounty'),
+                    max_severity=item.get('max_severity'), instruction=(item.get('instruction') or None),
+                ))
+
+        return found
