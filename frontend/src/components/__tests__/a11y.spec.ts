@@ -23,6 +23,9 @@ import type { AssetDetail } from '@/api/assetTypes'
 import type { Finding } from '@/types'
 import PSequencerReport from '@/components/proxy/sequencer/PSequencerReport.vue'
 import type { SequencerReport } from '@/api/types'
+import PScopeSnapshot from '@/components/programs/PScopeSnapshot.vue'
+import PFindingAssignee from '@/components/findings/PFindingAssignee.vue'
+import type { ScopeSnapshot } from '@/api/bountyTypes'
 
 const mounted: VueWrapper[] = []
 
@@ -108,5 +111,19 @@ describe('accessibility (axe)', () => {
     })
 
     expect(await violations(Host)).toEqual([])
+  })
+
+  it('a scope snapshot with its differences reads as lists', async () => {
+    const snapshot = {
+      id: 2, program_id: 1, checksum: 'a'.repeat(64), widened: true, adopted_at: null, fetched_at: '2026-12-01T10:00:00Z',
+      items: [{ provider_id: '1', asset_type: 'URL', identifier: 'api.acme.test', in_scope: true, bounty: null, instruction: 'Own account only', max_severity: 'high', updated_at: null }],
+      diff: { added: [{ provider_id: '1', asset_type: 'URL', identifier: 'api.acme.test', in_scope: true, bounty: null, instruction: null, max_severity: null, updated_at: null }], removed: [], changed: [], widened: true },
+    } as ScopeSnapshot
+
+    expect(await violations(PScopeSnapshot, { snapshot })).toEqual([])
+  })
+
+  it('the assignee field is labelled', async () => {
+    expect(await violations(PFindingAssignee, { value: 'Nino', names: ['Nino', 'Giorgi'] })).toEqual([])
   })
 })
