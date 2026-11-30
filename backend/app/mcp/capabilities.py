@@ -80,6 +80,7 @@ def payload_routes(*routes: str) -> Tuple[str, ...]:
     return tuple(found)
 
 
+from app.mcp.capabilities_bounty import BOUNTY
 from app.mcp.capabilities_bridge import BRIDGE
 from app.mcp.capabilities_files import FILES
 from app.mcp.capabilities_providers import PROVIDERS
@@ -726,6 +727,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     *BRIDGE,
     *PROVIDERS,
+    *BOUNTY,
     *FILES,
     *SKILLS,
     Capability(

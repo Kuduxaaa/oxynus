@@ -1,0 +1,125 @@
+# Bug bounty programs
+
+The Programs page (**G B**) connects your researcher account on a bug
+bounty platform and lists the programs that account can see. You can
+read a program's rules and scope, follow how the scope changes, and
+create a vault from it. Phantom only reads through the platform's
+official researcher API. It never writes to the platform and never
+submits a report.
+
+A program listing is not permission to test. What you may test is set
+by the program's rules and by the vault's scope, and you confirm that
+you read the rules before a vault is created.
+
+## Accounts
+
+**Connect HackerOne** asks for a label, your API username and an API
+token (HackerOne settings, API Token). Phantom checks the credentials
+with HackerOne first and does not keep a token that is refused. A token
+that is kept is encrypted with the configuration key and is never
+returned by the API or shown again. Each account shows its status:
+**Connected**, **Token refused**, **Access denied**, **Unreachable** or
+**Not checked**. When a call is refused, the account's status changes to
+match.
+
+Right click an account (or press Shift+F10) to sync its programs, check
+its access, replace its token (the new token is checked first), or
+remove it. Removing an account removes its token, programs and
+snapshots. Vaults created from its programs stay. You can connect
+several accounts, and each keeps its own programs and snapshots.
+
+## Directory
+
+**Sync** reads the programs the account can see, following pages. A
+page that is rate limited is retried after the platform's `Retry-After`
+(up to three times). A program the account no longer lists is kept and
+marked **no longer listed**, because closed or lost access must not look
+like an empty scope.
+
+Each program keeps its platform identifier, handle, link, raw fields and
+fetch time. Its states are kept separate and never folded into one yes
+or no:
+
+| State | Values |
+|---|---|
+| Submissions | open, paused, closed, unknown |
+| Visibility | public, private, invited, unknown |
+| Rewards | bounty, no bounty, unknown |
+
+Filter by submissions, rewards and watched programs, or search by name
+or handle. Watch a program from its row menu.
+
+## Scope snapshots
+
+Open a program for its policy, which is the platform's text shown as
+data, and its scope. **Refresh scope** fetches the program again. When
+the items changed, a new snapshot is stored with its checksum and what
+changed since the last one: items added, items removed, and changed
+fields (scope, bounty eligibility, instructions, maximum severity).
+Snapshots are never edited.
+
+Each item keeps the platform's asset type, identifier, whether
+submissions are accepted, whether it is eligible for a bounty (or that
+this is not stated), its maximum severity and instructions.
+
+## Vaults from programs
+
+**Create vault from this scope** needs you to confirm that you read the
+program's rules and may test what its scope lists. The vault takes the
+program's name, platform and link, and a primary domain from the first
+included web destination. If the scope lists no web destination, create
+the vault by hand. Each scope item becomes one scope entry with source
+`import:hackerone`, as follows:
+
+- Web assets (hosts, wildcards, URLs, CIDR ranges, IP addresses) become
+  network entries.
+- Apps and anything else become `app` or `other` entries, which
+  authorise no traffic.
+- Items that are not accepted for submissions become exclusions.
+- Bounty eligibility is copied as stated. When the platform does not
+  state it, it stays `unknown`.
+- The note keeps the platform's item id, maximum severity and
+  instructions.
+
+Missing information is never read as permission.
+
+When a linked program's scope changes, the change reaches the vault in
+one of two ways:
+
+- **Narrowing changes** (items removed, items no longer accepted) apply
+  to the vault right away.
+- **Widening changes** (items added, items newly accepted) wait. The
+  program shows **Review scope**, and the vault keeps its current scope
+  until you read the snapshot and choose **Adopt into the vault**.
+
+Entries that came from elsewhere (yours, or other imports) are never
+touched.
+
+## REST
+
+User only: agent calls and requests with `Authorization` or MCP headers
+are refused, and there are no MCP tools for this.
+
+| Route | Body / query | Response |
+|---|---|---|
+| `GET /bounty/accounts` | | `[Account]` without tokens |
+| `POST /bounty/accounts` | `{provider, label, username, token}` | `201 Account`, or `422` with `details.code` (`auth_failed`, `forbidden`, `unavailable`) |
+| `PATCH /bounty/accounts/{id}` | `{label?, token?}` | `Account` |
+| `POST /bounty/accounts/{id}/check` | | `Account` |
+| `POST /bounty/accounts/{id}/sync` | | `{account, added, updated, unlisted}` |
+| `DELETE /bounty/accounts/{id}` | | `204` |
+| `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
+| `GET /bounty/programs/{id}` / `PATCH` | `{watched}` | `Program` with `policy` and `raw` |
+| `GET /bounty/programs/{id}/snapshots` | | `[Snapshot]` newest first |
+| `POST /bounty/programs/{id}/refresh` | | `Snapshot` (the latest, new only when changed) |
+| `POST /bounty/programs/{id}/snapshots/{sid}/adopt` | | `Snapshot` (only the latest; needs a linked vault) |
+| `POST /bounty/programs/{id}/vault` | `{confirm: true, name?}` | `201 Program` with `vault_id` |
+
+## Not yet
+
+- Syncing your reports and linking findings to them.
+- Bugcrowd and other platforms.
+- Excluded weakness categories.
+- Scheduled refresh.
+- Pausing scans when authorisation is withdrawn.
+- A documented smoke test against a real account.

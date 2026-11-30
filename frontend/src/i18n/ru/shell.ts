@@ -14,6 +14,7 @@ const shell: ShellMessages = {
     scans:      'Сканирования',
     findings:   'Находки',
     assets:     'Активы',
+    programs:   'Программы',
     signatures: 'Сигнатуры',
     skills:     'Навыки',
     files:      'Файлы',

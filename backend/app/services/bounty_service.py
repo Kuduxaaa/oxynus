@@ -1,0 +1,534 @@
+"""
+Bug bounty accounts, programs and scopes (`docs/guides/programs.md`).
+
+Every operation is the user's: agents neither connect accounts nor read
+tokens, nor turn a program into a vault. Tokens are encrypted with the
+configuration key and never returned.
+
+- Connecting an account checks the credentials first; a refused token
+  is not kept.
+- Syncing is read-only: the programs the account can see are added or
+  updated; one no longer listed is kept with `listed = false`.
+- Refreshing a scope stores a new snapshot only when the items changed,
+  with the difference from the one before. A vault linked to the program
+  takes a narrowing change at once (removed items, items no longer
+  accepted); a widening one waits until the user adopts it.
+- A vault is created from a program only with an explicit confirmation,
+  from its latest snapshot.
+"""
+
+import hashlib
+import json
+
+from datetime import datetime, timezone
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+import httpx
+
+from cryptography.fernet import Fernet, InvalidToken
+from sqlalchemy import delete, func, select
+
+from app.config import Settings
+from app.core.agents.context import in_agent_call
+from app.core.bounty.diff import scope_diff
+from app.core.bounty.hackerone import HackerOneProvider
+from app.core.bounty.scope_map import entries_of
+from app.core.bounty.types import BountyProvider, ProviderError, ProviderScope
+from app.core.config_key import config_fernet
+from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError, PermissionDeniedError
+from app.core.scope_entries import NETWORK_KINDS, entry_from, parse_url
+from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, PlatformType, ScopeEntryRecord, Vault
+from app.repositories.scope_entry import values_of
+from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ProgramDetail, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
+from app.schemas.vault import VaultCreate
+from app.services.base import BaseService
+from app.services.scope_service import MAX_ENTRIES, ScopeService
+from app.services.vault_service import VaultService
+
+
+EVENT = 'bounty.updated'
+
+PROVIDERS = {'hackerone': HackerOneProvider}
+
+PLATFORMS = {'hackerone': PlatformType.HACKERONE}
+
+
+def user_only(action: str) -> None:
+    if in_agent_call():
+        raise PermissionDeniedError(f'{action} is a decision for the user', details={'action': action})
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def checksum(items: List[Dict[str, Any]]) -> str:
+    return hashlib.sha256(json.dumps(items, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
+class BountyService(BaseService):
+    """
+    Accounts, program directory, scope snapshots and vaults from
+    programs.
+
+    Args:
+        transport: Replaces the network for every provider call (tests).
+    """
+
+    def __init__(self, session, bus, settings: Settings, transport: Optional[httpx.AsyncBaseTransport] = None):
+        super().__init__(session, bus)
+
+        self.settings = settings
+        self.transport = transport
+
+    def fernet(self) -> Fernet:
+        secret = self.settings.PHANTOM_CONFIG_KEY
+
+        return config_fernet(secret.get_secret_value() if secret else None, self.settings.CONFIG_KEY_FILE)
+
+    def token(self, account: BountyAccount) -> str:
+        try:
+            return self.fernet().decrypt(account.secret.encode()).decode()
+        except (InvalidToken, ValueError) as error:
+            raise InvalidValueError('This account was saved with another configuration key; enter its token again', details={'account_id': account.id}) from error
+
+    def provider(self, name: str, username: str, token: str) -> BountyProvider:
+        return PROVIDERS[name](username, token, transport=self.transport)
+
+    async def account(self, account_id: int) -> BountyAccount:
+        row = await self.session.get(BountyAccount, account_id)
+
+        if row is None:
+            raise NotFoundError('Bounty account', account_id)
+
+        return row
+
+    async def read(self, row: BountyAccount) -> AccountRead:
+        count = (await self.session.execute(select(func.count()).select_from(BountyProgram).where(BountyProgram.account_id == row.id, BountyProgram.listed.is_(True)))).scalar_one()
+
+        return AccountRead(
+            id             = row.id,
+            provider       = row.provider,
+            label          = row.label,
+            username       = row.username,
+            status         = row.status,
+            status_message = row.status_message,
+            capabilities   = list(PROVIDERS[row.provider].capabilities),
+            checked_at     = row.checked_at,
+            synced_at      = row.synced_at,
+            created_at     = row.created_at,
+            program_count  = count,
+        )
+
+    async def accounts(self) -> List[AccountRead]:
+        user_only('Reading bounty accounts')
+
+        rows = (await self.session.execute(select(BountyAccount).order_by(BountyAccount.id))).scalars().all()
+
+        return [await self.read(row) for row in rows]
+
+    async def call(self, account: BountyAccount, action: Callable[[BountyProvider], Any]) -> Any:
+        """
+        Run one provider action with the account's token, recording a
+        refusal on the account.
+        """
+
+        provider = self.provider(account.provider, account.username, self.token(account))
+
+        try:
+            result = await action(provider)
+        except ProviderError as error:
+            if error.code in ('auth_failed', 'forbidden'):
+                account.status, account.status_message, account.checked_at = error.code, str(error)[:300], now()
+                await self.commit()
+
+            raise InvalidValueError(str(error), details={'code': error.code, 'provider': account.provider}) from error
+        finally:
+            await provider.close()
+
+        return result
+
+    async def connect(self, payload: AccountCreate) -> AccountRead:
+        """
+        Check and keep an account; refused credentials are not kept.
+
+        Raises:
+            InvalidValueError: The provider refused or could not be reached.
+        """
+
+        user_only('Connecting a bounty account')
+
+        provider = self.provider(payload.provider, payload.username, payload.token)
+
+        try:
+            identity = await provider.identity()
+        except ProviderError as error:
+            raise InvalidValueError(str(error), details={'code': error.code, 'provider': payload.provider}) from error
+        finally:
+            await provider.close()
+
+        row = BountyAccount(
+            provider   = payload.provider,
+            label      = payload.label,
+            username   = identity.username,
+            secret     = self.fernet().encrypt(payload.token.encode()).decode(),
+            status     = 'connected',
+            checked_at = now(),
+        )
+        self.session.add(row)
+        await self.commit()
+        await self.announce(EVENT, {'action': 'account_created', 'account_id': row.id})
+
+        return await self.read(row)
+
+    async def update_account(self, account_id: int, payload: AccountUpdate) -> AccountRead:
+        user_only('Changing a bounty account')
+
+        row = await self.account(account_id)
+
+        if payload.label is not None:
+            row.label = payload.label
+
+        if payload.token is not None:
+            provider = self.provider(row.provider, row.username, payload.token)
+
+            try:
+                await provider.identity()
+            except ProviderError as error:
+                raise InvalidValueError(str(error), details={'code': error.code, 'provider': row.provider}) from error
+            finally:
+                await provider.close()
+
+            row.secret = self.fernet().encrypt(payload.token.encode()).decode()
+            row.status, row.status_message, row.checked_at = 'connected', None, now()
+
+        await self.commit()
+
+        return await self.read(row)
+
+    async def check(self, account_id: int) -> AccountRead:
+        """
+        Check the stored credentials again.
+        """
+
+        user_only('Checking a bounty account')
+
+        row = await self.account(account_id)
+
+        try:
+            await self.call(row, lambda provider: provider.identity())
+            row.status, row.status_message = 'connected', None
+        except InvalidValueError as error:
+            row.status = error.details.get('code', 'unavailable') if error.details.get('code') in ('auth_failed', 'forbidden') else 'unavailable'
+            row.status_message = str(error)[:300]
+
+        row.checked_at = now()
+        await self.commit()
+
+        return await self.read(row)
+
+    async def disconnect(self, account_id: int) -> None:
+        """
+        Forget an account, its token and its programs and snapshots;
+        vaults created from them stay.
+        """
+
+        user_only('Removing a bounty account')
+
+        row = await self.account(account_id)
+        await self.session.delete(row)
+        await self.commit()
+        await self.announce(EVENT, {'action': 'account_deleted', 'account_id': account_id})
+
+    async def sync(self, account_id: int) -> SyncResult:
+        """
+        Read the programs the account can see (read-only).
+        """
+
+        user_only('Syncing bounty programs')
+
+        account = await self.account(account_id)
+        programs = await self.call(account, lambda provider: provider.all_programs())
+        existing = {row.handle: row for row in (await self.session.execute(select(BountyProgram).where(BountyProgram.account_id == account.id))).scalars().all()}
+        added = updated = 0
+        seen = set()
+
+        for program in programs:
+            seen.add(program.handle)
+            values = {
+                'provider_id': program.provider_id, 'name': program.name[:200], 'url': program.url[:500], 'visibility': program.visibility,
+                'submissions': program.submissions, 'offers_bounties': program.offers_bounties, 'currency': program.currency,
+                'raw': program.raw, 'listed': True, 'fetched_at': now(),
+            }
+
+            if program.policy is not None:
+                values['policy'] = program.policy
+
+            row = existing.get(program.handle)
+
+            if row is None:
+                self.session.add(BountyProgram(account_id=account.id, provider=account.provider, handle=program.handle, **values))
+                added += 1
+            else:
+                for key, value in values.items():
+                    setattr(row, key, value)
+
+                updated += 1
+
+        unlisted = 0
+
+        for handle, row in existing.items():
+            if handle not in seen and row.listed:
+                row.listed = False
+                unlisted += 1
+
+        account.synced_at = now()
+        account.status, account.status_message = 'connected', None
+        await self.commit()
+        await self.announce(EVENT, {'action': 'synced', 'account_id': account.id})
+
+        return SyncResult(account=await self.read(account), added=added, updated=updated, unlisted=unlisted)
+
+    async def program(self, program_id: int) -> BountyProgram:
+        row = await self.session.get(BountyProgram, program_id)
+
+        if row is None:
+            raise NotFoundError('Program', program_id)
+
+        return row
+
+    async def latest(self, program_id: int) -> Optional[BountyScopeSnapshot]:
+        return (await self.session.execute(select(BountyScopeSnapshot).where(BountyScopeSnapshot.program_id == program_id).order_by(BountyScopeSnapshot.id.desc()).limit(1))).scalar_one_or_none()
+
+    async def program_read(self, row: BountyProgram, detail: bool = False) -> ProgramRead:
+        snapshot = await self.latest(row.id)
+        values = {
+            column: getattr(row, column) for column in (
+                'id', 'account_id', 'provider', 'provider_id', 'handle', 'name', 'url', 'visibility', 'submissions', 'offers_bounties',
+                'currency', 'listed', 'watched', 'vault_id', 'fetched_at', 'scope_fetched_at',
+            )
+        }
+        values['scope_items'] = len(snapshot.items) if snapshot is not None else 0
+        values['pending_review'] = bool(snapshot is not None and row.vault_id is not None and snapshot.widened and snapshot.adopted_at is None)
+
+        if detail:
+            return ProgramDetail(**values, policy=row.policy, raw=row.raw or {})
+
+        return ProgramRead(**values)
+
+    async def programs(self, search: Optional[str] = None, submissions: Optional[str] = None, bounties: Optional[bool] = None, watched: Optional[bool] = None, account_id: Optional[int] = None) -> List[ProgramRead]:
+        """
+        The program directory, listed ones first, then by name.
+        """
+
+        user_only('Reading the program directory')
+
+        query = select(BountyProgram)
+
+        if search:
+            pattern = f'%{search.strip().lower()}%'
+            query = query.where(func.lower(BountyProgram.name).like(pattern) | func.lower(BountyProgram.handle).like(pattern))
+
+        if submissions:
+            query = query.where(BountyProgram.submissions == submissions)
+
+        if bounties is not None:
+            query = query.where(BountyProgram.offers_bounties.is_(bounties))
+
+        if watched is not None:
+            query = query.where(BountyProgram.watched.is_(watched))
+
+        if account_id is not None:
+            query = query.where(BountyProgram.account_id == account_id)
+
+        rows = (await self.session.execute(query.order_by(BountyProgram.listed.desc(), func.lower(BountyProgram.name)))).scalars().all()
+
+        return [await self.program_read(row) for row in rows]
+
+    async def program_detail(self, program_id: int) -> ProgramDetail:
+        user_only('Reading a program')
+
+        return await self.program_read(await self.program(program_id), detail=True)
+
+    async def update_program(self, program_id: int, payload: ProgramUpdate) -> ProgramRead:
+        user_only('Changing a program')
+
+        row = await self.program(program_id)
+
+        if payload.watched is not None:
+            row.watched = payload.watched
+
+        await self.commit()
+
+        return await self.program_read(row)
+
+    async def snapshots(self, program_id: int) -> List[SnapshotRead]:
+        user_only('Reading scope snapshots')
+
+        await self.program(program_id)
+        rows = (await self.session.execute(select(BountyScopeSnapshot).where(BountyScopeSnapshot.program_id == program_id).order_by(BountyScopeSnapshot.id.desc()))).scalars().all()
+
+        return [SnapshotRead.model_validate(row) for row in rows]
+
+    async def refresh_scope(self, program_id: int) -> SnapshotRead:
+        """
+        Fetch the program's details and structured scope; keep a new
+        snapshot when the items changed. A linked vault takes a narrowing
+        change at once; a widening one waits for adoption.
+        """
+
+        user_only('Refreshing a program scope')
+
+        program = await self.program(program_id)
+        account = await self.account(program.account_id)
+
+        async def fetch(provider: BountyProvider) -> Tuple[Any, List[ProviderScope]]:
+            return await provider.program(program.handle), await provider.scopes(program.handle)
+
+        details, items = await self.call(account, fetch)
+
+        program.policy = details.policy
+        program.submissions, program.visibility = details.submissions, details.visibility
+        program.scope_fetched_at = now()
+
+        records = [item.to_json() for item in items]
+        previous = await self.latest(program.id)
+
+        if previous is not None and previous.checksum == checksum(records):
+            await self.commit()
+
+            return SnapshotRead.model_validate(previous)
+
+        diff = scope_diff(previous.items, records) if previous is not None else None
+        snapshot = BountyScopeSnapshot(program_id=program.id, items=records, checksum=checksum(records), diff=diff, widened=bool(diff and diff['widened']), fetched_at=now())
+        self.session.add(snapshot)
+        await self.session.flush()
+
+        if program.vault_id is not None and previous is not None and not snapshot.widened:
+            await self.apply_to_vault(program, snapshot)
+
+        await self.commit()
+        await self.announce(EVENT, {'action': 'scope_refreshed', 'program_id': program.id, 'widened': snapshot.widened})
+
+        return SnapshotRead.model_validate(snapshot)
+
+    async def apply_to_vault(self, program: BountyProgram, snapshot: BountyScopeSnapshot) -> None:
+        """
+        Replace the vault's entries imported from this provider with the
+        snapshot's, keeping entries from anywhere else.
+        """
+
+        vault = await self.session.get(Vault, program.vault_id)
+
+        if vault is None:
+            return
+
+        source = f'import:{program.provider}'
+        items = [ProviderScope(**{key: value for key, value in item.items() if key in ProviderScope.__dataclass_fields__}) for item in snapshot.items]
+        entries = [entry_from(values) for values in entries_of(items, program.provider)]
+        kept = (await self.session.execute(select(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id, ScopeEntryRecord.source != source))).scalars().all()
+
+        if len(kept) + len(entries) > MAX_ENTRIES:
+            raise InvalidValueError(f'A vault holds at most {MAX_ENTRIES} scope entries', details={'limit': MAX_ENTRIES})
+
+        await self.session.execute(delete(ScopeEntryRecord).where(ScopeEntryRecord.vault_id == vault.id, ScopeEntryRecord.source == source))
+        fresh = [ScopeEntryRecord(vault_id=vault.id, actor='user', **values_of(entry)) for entry in entries]
+        self.session.add_all(fresh)
+        await self.session.flush()
+        await ScopeService(self.session, self.bus).apply(vault, [*kept, *fresh])
+
+        snapshot.adopted_at = now()
+
+    async def adopt(self, program_id: int, snapshot_id: int) -> SnapshotRead:
+        """
+        Apply a snapshot (widening ones included) to the linked vault,
+        after the user reviewed it.
+
+        Raises:
+            ConflictError: The program has no linked vault, or the
+                snapshot is not its latest.
+        """
+
+        user_only('Adopting a scope change')
+
+        program = await self.program(program_id)
+        snapshot = await self.latest(program.id)
+
+        if program.vault_id is None:
+            raise ConflictError('This program has no vault; create one from it first', details={'program_id': program.id})
+
+        if snapshot is None or snapshot.id != snapshot_id:
+            raise ConflictError('Only the latest snapshot can be adopted; refresh and review it', details={'latest': snapshot.id if snapshot else None})
+
+        await self.apply_to_vault(program, snapshot)
+        await self.commit()
+        await self.announce(EVENT, {'action': 'scope_adopted', 'program_id': program.id})
+
+        return SnapshotRead.model_validate(snapshot)
+
+    async def create_vault(self, program_id: int, payload: VaultFromProgram) -> ProgramRead:
+        """
+        Create a vault from the program's latest snapshot.
+
+        Raises:
+            ConflictError: Not confirmed, no snapshot, or already linked.
+            InvalidValueError: The scope lists no web destination to name
+                the vault's primary domain.
+        """
+
+        user_only('Creating a vault from a program')
+
+        program = await self.program(program_id)
+        snapshot = await self.latest(program.id)
+
+        if not payload.confirm:
+            raise ConflictError('Confirm that you have read the program rules and may test its scope', details={'confirm': True})
+
+        if snapshot is None:
+            raise ConflictError('Refresh the program scope first', details={'program_id': program.id})
+
+        if program.vault_id is not None:
+            raise ConflictError('This program already has a vault', details={'vault_id': program.vault_id})
+
+        items = [ProviderScope(**{key: value for key, value in item.items() if key in ProviderScope.__dataclass_fields__}) for item in snapshot.items]
+        entries = [entry_from(values) for values in entries_of(items, program.provider)]
+        domain = primary_domain(entries)
+
+        if domain is None:
+            raise InvalidValueError('The scope lists no web destination; create the vault by hand', details={'program_id': program.id})
+
+        vault = await VaultService(self.session, self.bus).create(VaultCreate(
+            name          = payload.name or program.name[:200],
+            platform      = PLATFORMS.get(program.provider, PlatformType.CUSTOM),
+            target_domain = domain,
+            program_url   = program.url,
+        ))
+        program.vault_id = vault.id
+        await self.session.flush()
+        await self.apply_to_vault(program, snapshot)
+        await self.commit()
+        await self.announce(EVENT, {'action': 'vault_created', 'program_id': program.id, 'vault_id': vault.id})
+
+        return await self.program_read(program)
+
+
+def primary_domain(entries: List[Any]) -> Optional[str]:
+    """
+    The first included web destination's host, as the vault's primary
+    domain.
+    """
+
+    for entry in entries:
+        if entry.effect != 'include':
+            continue
+
+        if entry.kind in NETWORK_KINDS and entry.kind != 'cidr':
+            return entry.value.removeprefix('*.')
+
+        if entry.kind == 'url':
+            prefix = parse_url(entry.value)
+
+            if prefix is not None:
+                return prefix.host
+
+    return None

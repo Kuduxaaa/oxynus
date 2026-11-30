@@ -49,6 +49,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/AssetsView.vue'),
   },
   {
+    path: '/programs',
+    name: 'programs',
+    meta: { title: 'Programs' },
+    component: () => import('@/views/ProgramsView.vue'),
+  },
+  {
     path: '/scans',
     name: 'scans',
     meta: { title: 'Scans' },

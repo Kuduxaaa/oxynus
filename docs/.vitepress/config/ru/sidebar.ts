@@ -63,6 +63,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Аннотации и теги',          link: '/ru/guides/annotations' },
       { text: 'Находки',                   link: '/ru/guides/findings' },
       { text: 'Asset Intelligence',        link: '/ru/guides/assets' },
+      { text: 'Программы баг-баунти',      link: '/ru/guides/programs' },
       { text: 'Report Studio',             link: '/ru/guides/reports' },
     ],
   },

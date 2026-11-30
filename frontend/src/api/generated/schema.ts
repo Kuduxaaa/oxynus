@@ -11,6 +11,32 @@ export interface AccessSession {
   signed_in: boolean
 }
 
+export interface AccountCreate {
+  provider?: 'hackerone'
+  label: string
+  username: string
+  token: string
+}
+
+export interface AccountRead {
+  id: number
+  provider: string
+  label: string
+  username: string
+  status: string
+  status_message?: string | null
+  capabilities?: string[]
+  checked_at?: string | null
+  synced_at?: string | null
+  created_at?: string | null
+  program_count?: number
+}
+
+export interface AccountUpdate {
+  label?: string | null
+  token?: string | null
+}
+
 export interface AffixStep {
   op: 'prefix' | 'suffix'
   value: string
@@ -1998,6 +2024,54 @@ export interface ProfileCheck {
   expect_text?: string | null
 }
 
+export interface ProgramDetail {
+  id: number
+  account_id: number
+  provider: string
+  provider_id: string
+  handle: string
+  name: string
+  url: string
+  visibility: string
+  submissions: string
+  offers_bounties?: boolean | null
+  currency?: string | null
+  listed?: boolean
+  watched?: boolean
+  vault_id?: number | null
+  fetched_at?: string | null
+  scope_fetched_at?: string | null
+  scope_items?: number
+  pending_review?: boolean
+  policy?: string | null
+  raw?: Record<string, unknown>
+}
+
+export interface ProgramRead {
+  id: number
+  account_id: number
+  provider: string
+  provider_id: string
+  handle: string
+  name: string
+  url: string
+  visibility: string
+  submissions: string
+  offers_bounties?: boolean | null
+  currency?: string | null
+  listed?: boolean
+  watched?: boolean
+  vault_id?: number | null
+  fetched_at?: string | null
+  scope_fetched_at?: string | null
+  scope_items?: number
+  pending_review?: boolean
+}
+
+export interface ProgramUpdate {
+  watched?: boolean | null
+}
+
 export interface ProviderBrief {
   id: number
   kind: string
@@ -2843,22 +2917,6 @@ export interface SnapshotCreate {
   label?: string | null
 }
 
-export interface SnapshotRead {
-  id: number
-  report_id: number
-  number: number
-  reason: string
-  label?: string | null
-  status: ReportStatus
-  title: string
-  checksum: string
-  size: number
-  finding_ids?: number[]
-  actor: string
-  created_at?: string | null
-  markdown: string
-}
-
 export interface SnapshotSummary {
   id: number
   report_id: number
@@ -2970,25 +3028,6 @@ export interface SuggestionRead {
   preselect: boolean
   missing_context: string[]
   missing_grants: string[]
-}
-
-export interface SyncResult {
-  rebuild?: boolean
-  flows_read?: number
-  flow_watermark?: number
-  pending_flows?: number
-  records_read?: Record<string, number>
-  created?: number
-  created_by_type?: Record<string, number>
-  observed?: number
-  relations_created?: number
-  removed?: number
-  restored?: number
-  skipped_limit?: number
-  pruned_relations?: number
-  rescoped?: number
-  duration_ms?: number
-  synced_at?: string | null
 }
 
 export interface TabCreate {
@@ -3350,6 +3389,11 @@ export interface VaultCreate {
   scope_rules?: ScopeRules | null
 }
 
+export interface VaultFromProgram {
+  confirm?: boolean
+  name?: string | null
+}
+
 export interface VaultRead {
   id: number
   name: string
@@ -3558,6 +3602,43 @@ export interface app__schemas__assets__transfer__ImportResult {
   batch?: string | null
 }
 
+export interface app__schemas__assets__transfer__SyncResult {
+  rebuild?: boolean
+  flows_read?: number
+  flow_watermark?: number
+  pending_flows?: number
+  records_read?: Record<string, number>
+  created?: number
+  created_by_type?: Record<string, number>
+  observed?: number
+  relations_created?: number
+  removed?: number
+  restored?: number
+  skipped_limit?: number
+  pruned_relations?: number
+  rescoped?: number
+  duration_ms?: number
+  synced_at?: string | null
+}
+
+export interface app__schemas__bounty__SnapshotRead {
+  id: number
+  program_id: number
+  items: (Record<string, unknown>)[]
+  checksum: string
+  diff?: Record<string, unknown> | null
+  widened?: boolean
+  adopted_at?: string | null
+  fetched_at?: string | null
+}
+
+export interface app__schemas__bounty__SyncResult {
+  account: AccountRead
+  added: number
+  updated: number
+  unlisted: number
+}
+
 export interface app__schemas__bridge__events__EventRead {
   id: number
   type: string
@@ -3697,6 +3778,22 @@ export interface app__schemas__reports__review__IssueRead {
   message: string
   section_id?: number | null
   details?: Record<string, unknown>
+}
+
+export interface app__schemas__reports__review__SnapshotRead {
+  id: number
+  report_id: number
+  number: number
+  reason: string
+  label?: string | null
+  status: ReportStatus
+  title: string
+  checksum: string
+  size: number
+  finding_ids?: number[]
+  actor: string
+  created_at?: string | null
+  markdown: string
 }
 
 export interface app__schemas__reports__review__ValidationRead {

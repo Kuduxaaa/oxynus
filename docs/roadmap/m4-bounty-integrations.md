@@ -4,37 +4,37 @@
 
 ### BOUNTY — Provider-agnostic integration layer [P1]
 
-- [ ] Define a `BountyProvider` adapter with capability discovery, account connection, program listing, program details, scope retrieval and report synchronization.
-- [ ] Maintain a normalized `Program`, `ScopeEntry`, `ScopeSnapshot`, `ProgramPolicy`, `ExternalReport`, `ReportDraft`, `SyncRun` and `ProviderAccount` model.
-- [ ] Preserve original provider identifiers, source links, raw policy snapshots, fetch timestamps and provider-specific metadata.
-- [ ] Distinguish public, private, invited, unavailable and closed engagements when the provider exposes them.
-- [ ] Distinguish in-scope assets, exclusions, bounty eligibility, excluded weaknesses and specific restrictions; do not merge them into a single boolean.
-- [ ] Implement credential connection checks, least-privilege tokens, secret storage, revocation and account switching.
-- [ ] Handle pagination, rate limits, retry/backoff, API version changes, access errors and partial sync failures.
-- [ ] Implement read-only initial synchronization, on-demand refresh and optional scheduled refresh.
-- [ ] Show scope diffs with additions, removals, changed restrictions and effective timestamps.
-- [ ] Require manual review before adopting widened permissions; suspend affected jobs when authorization is withdrawn or stale.
-- [ ] Keep separate snapshots for each account and program; never publish or cross-share private engagement information.
+- [ ] Define a `BountyProvider` adapter with capability discovery, account connection, program listing, program details, scope retrieval and report synchronization. — *Progress:* the `BountyProvider` contract with declared capabilities, account connection, program listing, details and scope retrieval, implemented for HackerOne; report synchronization is open.
+- [ ] Maintain a normalized `Program`, `ScopeEntry`, `ScopeSnapshot`, `ProgramPolicy`, `ExternalReport`, `ReportDraft`, `SyncRun` and `ProviderAccount` model. — *Progress:* accounts, programs (with policy), scope snapshots and vault scope entries; external reports, drafts and sync runs are open.
+- [ ] Preserve original provider identifiers, source links, raw policy snapshots, fetch timestamps and provider-specific metadata. — *Progress:* provider ids, links, raw fields and fetch times are kept and scope is snapshotted; policy text is kept as last fetched, not yet snapshotted.
+- [x] Distinguish public, private, invited, unavailable and closed engagements when the provider exposes them. — Programs keep visibility (public, private, invited, unknown), submissions (open, paused, closed, unknown) and listing (no longer listed) apart (`app/core/bounty/`, migration `e8b3c1d6f5a7`, `test_bounty_hackerone.py`, `test_bounty_programs.py`; docs/guides/programs.md).
+- [ ] Distinguish in-scope assets, exclusions, bounty eligibility, excluded weaknesses and specific restrictions; do not merge them into a single boolean. — *Progress:* in scope, exclusions, bounty eligibility (with unknown), max severity and instructions are kept apart; excluded weaknesses are open.
+- [x] Implement credential connection checks, least-privilege tokens, secret storage, revocation and account switching. — Credentials are checked before they are kept, tokens are read-only researcher API tokens stored encrypted and never returned, refusals update the account status, accounts can be checked, given a new token, removed, and several kept side by side (`app/core/bounty/`, migration `e8b3c1d6f5a7`, `test_bounty_hackerone.py`, `test_bounty_programs.py`; docs/guides/programs.md).
+- [ ] Handle pagination, rate limits, retry/backoff, API version changes, access errors and partial sync failures. — *Progress:* pages followed (never off the API), 429 retried after Retry-After, refusals mapped to stable codes; API version changes are open.
+- [ ] Implement read-only initial synchronization, on-demand refresh and optional scheduled refresh. — *Progress:* read-only sync and on-demand scope refresh; scheduled refresh is open.
+- [x] Show scope diffs with additions, removals, changed restrictions and effective timestamps. — Each changed refresh stores a snapshot with its fetch time, checksum and the items added, removed and changed (scope, bounty, instructions, max severity), shown in the program panel (`app/core/bounty/`, migration `e8b3c1d6f5a7`, `test_bounty_hackerone.py`, `test_bounty_programs.py`; docs/guides/programs.md).
+- [ ] Require manual review before adopting widened permissions; suspend affected jobs when authorization is withdrawn or stale. — *Progress:* narrowing changes apply to the linked vault at once, widening ones wait for Adopt; suspending jobs is open.
+- [x] Keep separate snapshots for each account and program; never publish or cross-share private engagement information. — Programs and snapshots belong to one account; nothing is written to a platform or shared; the endpoints are user-only (`app/core/bounty/`, migration `e8b3c1d6f5a7`, `test_bounty_hackerone.py`, `test_bounty_programs.py`; docs/guides/programs.md).
 - [ ] Provide manual import and source-link fallback for fields or actions not available via official APIs.
 - [ ] Build a searchable Programs directory: provider, status, asset type, eligibility, scope change and saved program filters.
-- [ ] Create a local Vault from a selected program with explicit confirmation, scope snapshot and authorization review.
+- [x] Create a local Vault from a selected program with explicit confirmation, scope snapshot and authorization review. — Create vault needs an explicit confirmation of the rules and authorisation and uses the latest snapshot; items become scope entries with eligibility and exclusions kept, missing information never read as permission (`app/core/bounty/`, migration `e8b3c1d6f5a7`, `test_bounty_hackerone.py`, `test_bounty_programs.py`; docs/guides/programs.md).
 - [ ] Offer watchlists, scope-change inbox, research notes and saved program views.
 
 ### H1 — HackerOne integration [P1]
 
 Official researcher API: <https://api.hackerone.com/getting-started-hacker-api/> and <https://api.hackerone.com/hacker-resources/>.
 
-- [ ] Connect a researcher account using supported Hacker API credentials.
-- [ ] Import accessible programs and program details from the Hacker API.
-- [ ] Import structured scopes, excluded weakness/reward categories and supported weakness metadata.
-- [ ] Preserve platform scope identifiers, eligibility and source program references.
+- [x] Connect a researcher account using supported Hacker API credentials. — API username and token through basic auth, checked first (`app/core/bounty/`, migration `e8b3c1d6f5a7`, `test_bounty_hackerone.py`, `test_bounty_programs.py`; docs/guides/programs.md).
+- [x] Import accessible programs and program details from the Hacker API. — Programs followed across pages, details with policy on refresh (`app/core/bounty/`, migration `e8b3c1d6f5a7`, `test_bounty_hackerone.py`, `test_bounty_programs.py`; docs/guides/programs.md).
+- [ ] Import structured scopes, excluded weakness/reward categories and supported weakness metadata. — *Progress:* structured scopes are imported; weakness and reward categories are open.
+- [x] Preserve platform scope identifiers, eligibility and source program references. — Snapshots keep each item's platform id, type, identifier, submission and bounty eligibility; vault entries carry `import:hackerone` and the item id in their note; programs keep their id, handle and link (`app/core/bounty/`, migration `e8b3c1d6f5a7`, `test_bounty_hackerone.py`, `test_bounty_programs.py`; docs/guides/programs.md).
 - [ ] Synchronize the researcher's reports and report details where accessible.
 - [ ] Link a local finding to its external report ID and platform state; preserve unknown states without lossy mapping.
 - [ ] Provide local report preparation and a preview with scope, evidence, impact and redaction checks.
 - [ ] Evaluate documented report intents and attachment operations; expose only supported actions for the current credentials.
 - [ ] Keep final report submission a deliberate, separately confirmed human action. Never submit automatically from a scan or agent.
 - [ ] Optional: import accessible Hacktivity metadata and personal earnings/payout history; enforce disclosure and access restrictions.
-- [ ] Add fixture-based contract tests and a documented opt-in real-account smoke test that avoids creating external reports.
+- [ ] Add fixture-based contract tests and a documented opt-in real-account smoke test that avoids creating external reports. — *Progress:* fixture-based tests of the adapter and the whole flow (`test_bounty_hackerone.py`, `test_bounty_programs.py`); the real-account smoke test is open.
 
 ### BC — Bugcrowd integration [P1]
 

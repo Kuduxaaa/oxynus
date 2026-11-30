@@ -1,0 +1,123 @@
+"""
+Bug bounty accounts, programs and scope snapshots
+(`docs/guides/programs.md`).
+"""
+
+from typing import Annotated, Any, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from app.schemas.common import ReadSchema, Schema, UTCDateTime
+
+
+Provider = Literal['hackerone']
+
+Secret = Annotated[str, StringConstraints(min_length=1, max_length=500, strip_whitespace=True)]
+
+
+class AccountCreate(Schema):
+    """
+    A researcher account: the provider, a label, the API username and
+    token. The token is checked before it is kept, and never returned.
+    """
+
+    provider: Provider = 'hackerone'
+    label:    Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
+    username: Annotated[str, StringConstraints(min_length=1, max_length=120, strip_whitespace=True)]
+    token:    Secret
+
+
+class AccountUpdate(Schema):
+    label: Optional[Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]] = None
+    token: Optional[Secret] = None
+
+
+class AccountRead(ReadSchema):
+    """
+    An account without its token: status of the last check
+    (`connected`, `auth_failed`, `forbidden`, `unavailable`, `unknown`),
+    what the provider offers, and when it was checked and synced.
+    """
+
+    id:             int
+    provider:       str
+    label:          str
+    username:       str
+    status:         str
+    status_message: Optional[str] = None
+    capabilities:   List[str] = Field(default_factory=list)
+    checked_at:     Optional[UTCDateTime] = None
+    synced_at:      Optional[UTCDateTime] = None
+    created_at:     Optional[UTCDateTime] = None
+    program_count:  int = 0
+
+
+class SyncResult(BaseModel):
+    account:   AccountRead
+    added:     int
+    updated:   int
+    unlisted:  int
+
+
+class ProgramRead(ReadSchema):
+    """
+    A program as the provider lists it, with the provider's id and link,
+    its states kept apart, whether it is watched, the linked vault and the
+    latest scope snapshot's summary.
+    """
+
+    id:               int
+    account_id:       int
+    provider:         str
+    provider_id:      str
+    handle:           str
+    name:             str
+    url:              str
+    visibility:       str
+    submissions:      str
+    offers_bounties:  Optional[bool] = None
+    currency:         Optional[str] = None
+    listed:           bool = True
+    watched:          bool = False
+    vault_id:         Optional[int] = None
+    fetched_at:       Optional[UTCDateTime] = None
+    scope_fetched_at: Optional[UTCDateTime] = None
+    scope_items:      int = 0
+    pending_review:   bool = False
+
+
+class ProgramDetail(ProgramRead):
+    policy: Optional[str] = None
+    raw:    Dict[str, Any] = Field(default_factory=dict)
+
+
+class ProgramUpdate(Schema):
+    watched: Optional[bool] = None
+
+
+class SnapshotRead(ReadSchema):
+    """
+    One scope snapshot: the items, the checksum, the difference from the
+    snapshot before, whether it widened scope, and when it was adopted
+    into the linked vault.
+    """
+
+    id:         int
+    program_id: int
+    items:      List[Dict[str, Any]]
+    checksum:   str
+    diff:       Optional[Dict[str, Any]] = None
+    widened:    bool = False
+    adopted_at: Optional[UTCDateTime] = None
+    fetched_at: Optional[UTCDateTime] = None
+
+
+class VaultFromProgram(Schema):
+    """
+    Create a vault from a program's latest scope snapshot. `confirm` must
+    be true: the user has read the program's rules and is authorised to
+    test what the scope lists.
+    """
+
+    confirm: bool = False
+    name:    Optional[Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=True)]] = None

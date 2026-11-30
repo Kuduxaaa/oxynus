@@ -112,6 +112,22 @@ const menus = {
     pinTraffic:  'Pin to Traffic',
   },
 
+  program: {
+    refresh:  'Refresh scope',
+    watch:    'Watch',
+    unwatch:  'Stop watching',
+    vault:    'Open its vault',
+    provider: 'Open on the platform',
+    copy:     'Copy program link',
+  },
+
+  bountyAccount: {
+    sync:   'Sync programs',
+    check:  'Check access',
+    token:  'Replace token…',
+    remove: 'Remove account…',
+  },
+
   linkedRequest: {
     copy:   'Copy URL',
     unlink: 'Unlink from the finding',

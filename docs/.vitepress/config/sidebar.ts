@@ -53,6 +53,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Annotations and tags', link: '/en/guides/annotations' },
       { text: 'Findings',             link: '/en/guides/findings' },
       { text: 'Asset Intelligence',   link: '/en/guides/assets' },
+      { text: 'Bug bounty programs',  link: '/en/guides/programs' },
       { text: 'Report Studio',        link: '/en/guides/reports' },
     ],
   },

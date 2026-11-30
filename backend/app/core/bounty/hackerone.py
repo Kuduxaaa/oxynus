@@ -1,0 +1,223 @@
+"""
+HackerOne through its Hacker API (`https://api.hackerone.com/v1/hackers`),
+with the researcher's API username and token (HTTP basic auth). Read
+only: the account, the programs it can see, a program's details and its
+structured scopes.
+
+Pages follow `links.next`; a `429` waits for `Retry-After` (at most 30
+seconds) and retries up to three times; `401` is `auth_failed`, `403`
+`forbidden`, `404` `not_found`, anything else that fails `unavailable`.
+"""
+
+import asyncio
+
+from typing import Any, Dict, List, Optional
+
+import httpx
+
+from app.core.bounty.types import ProgramPage, ProviderError, ProviderIdentity, ProviderProgram, ProviderScope
+
+
+BASE = 'https://api.hackerone.com/v1/hackers'
+
+RETRIES = 3
+
+MAX_WAIT = 30.0
+
+MAX_PAGES = 50
+
+STATE = {'public_mode': 'public', 'soft_launched': 'private'}
+
+SUBMISSION = {'open': 'open', 'paused': 'paused', 'disabled': 'closed'}
+
+
+class HackerOneProvider:
+    """
+    The HackerOne adapter.
+
+    Args:
+        username: API identifier of the researcher.
+        token: API token.
+        transport: Replaces the network, for fixture tests.
+    """
+
+    name = 'hackerone'
+
+    capabilities = ('account', 'programs', 'program_details', 'scopes')
+
+    def __init__(self, username: str, token: str, transport: Optional[httpx.AsyncBaseTransport] = None, sleep=asyncio.sleep):
+        self._client = httpx.AsyncClient(
+            base_url  = BASE,
+            auth      = (username, token),
+            headers   = {'Accept': 'application/json', 'User-Agent': 'Phantom research workstation'},
+            timeout   = 20.0,
+            transport = transport,
+            trust_env = False,
+        )
+        self._username = username
+        self._sleep = sleep
+
+    async def close(self) -> None:
+        await self._client.aclose()
+
+    async def get(self, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """
+        One GET with retries on rate limits, as JSON.
+
+        Raises:
+            ProviderError: The call failed.
+        """
+
+        for attempt in range(RETRIES + 1):
+            try:
+                response = await self._client.get(path, params=params)
+            except httpx.HTTPError as error:
+                raise ProviderError('unavailable', f'HackerOne could not be reached: {error.__class__.__name__}') from error
+
+            if response.status_code == 429 and attempt < RETRIES:
+                try:
+                    wait = min(float(response.headers.get('Retry-After', '2')), MAX_WAIT)
+                except ValueError:
+                    wait = 2.0
+
+                await self._sleep(wait)
+                continue
+
+            if response.status_code == 401:
+                raise ProviderError('auth_failed', 'HackerOne refused the API username or token', 401)
+
+            if response.status_code == 403:
+                raise ProviderError('forbidden', 'This HackerOne account may not read that', 403)
+
+            if response.status_code == 404:
+                raise ProviderError('not_found', 'HackerOne has no such program for this account', 404)
+
+            if response.status_code == 429:
+                raise ProviderError('rate_limited', 'HackerOne is rate limiting this account; try again later', 429)
+
+            if response.status_code >= 400:
+                raise ProviderError('unavailable', f'HackerOne answered {response.status_code}', response.status_code)
+
+            try:
+                return response.json()
+            except ValueError as error:
+                raise ProviderError('bad_response', 'HackerOne answered with something that is not JSON') from error
+
+        raise ProviderError('rate_limited', 'HackerOne is rate limiting this account; try again later', 429)
+
+    async def identity(self) -> ProviderIdentity:
+        """
+        Check the credentials by listing one program (the Hacker API has
+        no profile call for every account) and return the username.
+        """
+
+        await self.get('/programs', {'page[size]': 1})
+
+        return ProviderIdentity(username=self._username)
+
+    async def programs(self, page: Optional[str] = None) -> ProgramPage:
+        """
+        One page of the programs the account can see; `page` is the
+        `links.next` of the previous one.
+        """
+
+        data = await self.get(page or '/programs', None if page else {'page[size]': 100})
+        programs = tuple(program_of(item) for item in data.get('data') or [] if isinstance(item, dict))
+        following = (data.get('links') or {}).get('next')
+
+        return ProgramPage(programs=programs, next_page=relative(following))
+
+    async def all_programs(self) -> List[ProviderProgram]:
+        """
+        Every program, following pages (at most 50).
+        """
+
+        found: List[ProviderProgram] = []
+        page: Optional[str] = None
+
+        for _ in range(MAX_PAGES):
+            result = await self.programs(page)
+            found.extend(result.programs)
+            page = result.next_page
+
+            if not page:
+                break
+
+        return found
+
+    async def program(self, handle: str) -> ProviderProgram:
+        data = await self.get(f'/programs/{handle}')
+
+        return program_of(data)
+
+    async def scopes(self, handle: str) -> List[ProviderScope]:
+        """
+        Every structured scope item of a program, following pages.
+        """
+
+        found: List[ProviderScope] = []
+        page: Optional[str] = f'/programs/{handle}/structured_scopes'
+        params: Optional[Dict[str, Any]] = {'page[size]': 100}
+
+        for _ in range(MAX_PAGES):
+            data = await self.get(page, params)
+            found.extend(scope_of(item) for item in data.get('data') or [] if isinstance(item, dict))
+            page, params = relative((data.get('links') or {}).get('next')), None
+
+            if not page:
+                break
+
+        return found
+
+
+def relative(link: Optional[str]) -> Optional[str]:
+    """
+    A `links.next` URL relative to the API base, or None when it points
+    elsewhere (never follow a link off the API).
+    """
+
+    if not link:
+        return None
+
+    if link.startswith(BASE):
+        return link[len(BASE):] or '/'
+
+    return link if link.startswith('/') and not link.startswith('//') else None
+
+
+def program_of(item: Dict[str, Any]) -> ProviderProgram:
+    attributes = item.get('attributes') or {}
+    handle = str(attributes.get('handle') or '')
+
+    if not handle:
+        raise ProviderError('bad_response', 'A HackerOne program came without a handle')
+
+    return ProviderProgram(
+        provider_id     = str(item.get('id') or handle),
+        handle          = handle,
+        name            = str(attributes.get('name') or handle),
+        url             = f'https://hackerone.com/{handle}',
+        visibility      = STATE.get(str(attributes.get('state')), 'unknown'),
+        submissions     = SUBMISSION.get(str(attributes.get('submission_state')), 'unknown'),
+        offers_bounties = attributes.get('offers_bounties') if isinstance(attributes.get('offers_bounties'), bool) else None,
+        currency        = attributes.get('currency'),
+        policy          = attributes.get('policy'),
+        started_at      = attributes.get('started_accepting_at'),
+        raw             = {key: value for key, value in attributes.items() if key != 'policy'},
+    )
+
+
+def scope_of(item: Dict[str, Any]) -> ProviderScope:
+    attributes = item.get('attributes') or {}
+    bounty = attributes.get('eligible_for_bounty')
+
+    return ProviderScope(
+        provider_id  = str(item.get('id') or attributes.get('asset_identifier')),
+        asset_type   = str(attributes.get('asset_type') or 'OTHER'),
+        identifier   = str(attributes.get('asset_identifier') or '').strip(),
+        in_scope     = bool(attributes.get('eligible_for_submission', True)),
+        bounty       = bounty if isinstance(bounty, bool) else None,
+        instruction  = attributes.get('instruction'),
+        max_severity = attributes.get('max_severity'),
+        updated_at   = attributes.get('updated_at'),
+    )

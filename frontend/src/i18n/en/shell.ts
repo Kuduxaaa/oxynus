@@ -15,6 +15,7 @@ const shell = {
     scans:      'Scans',
     findings:   'Findings',
     assets:     'Assets',
+    programs:   'Programs',
     signatures: 'Signatures',
     skills:     'Skills',
     files:      'Files',
