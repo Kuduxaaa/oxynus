@@ -11,6 +11,7 @@
  * permission to test: the vault's scope and the program's rules are.
  */
 
+import PTableStatus from '@/components/table/PTableStatus.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { useRouter } from 'vue-router'
@@ -274,9 +275,15 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
 
           <PEmptyTorii v-if="!bounty.programs.length && syncingAny" title="Syncing programs…" hint="Reading the programs your account can see. A few hundred take a little while; they appear here when it finishes." />
 
-          <PEmptyTorii v-else-if="!bounty.loading && !bounty.programs.length" title="No programs match" hint="Sync an account, clear the search, or widen the filters." />
-
-          <template v-else>
+          <PTableStatus
+            v-else
+            :loading="bounty.loading"
+            :count="bounty.programs.length"
+            :error="bounty.error"
+            empty-title="No programs match"
+            empty-hint="Sync an account, clear the search, or widen the filters."
+            @retry="bounty.loadDirectory(query, true).catch(ui.fail)"
+          >
             <PProgramTable
               :programs="bounty.programs"
               :sort="sort"
@@ -299,7 +306,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
               <PButton variant="ghost" size="sm" :disabled="pageIndex + 1 >= pageCount" @click="pageIndex += 1">Next</PButton>
               <PButton variant="ghost" size="sm" :disabled="pageIndex + 1 >= pageCount" aria-label="Last page" @click="pageIndex = pageCount - 1">»</PButton>
             </nav>
-          </template>
+          </PTableStatus>
         </template>
       </template>
     </div>

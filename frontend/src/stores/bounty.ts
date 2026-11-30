@@ -22,11 +22,19 @@ interface CachedPage {
   page: ProgramPage
 }
 
+/**
+ * The message of a failed load, shown in place of the list.
+ */
+function reason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
 export const useBountyStore = defineStore('bounty', () => {
   const accounts = ref<BountyAccount[]>([])
   const programs = ref<BountyProgram[]>([])
   const total = ref<number>(0)
   const loading = ref<boolean>(false)
+  const error = ref<string | null>(null)
   const refreshing = ref<boolean>(false)
   const version = ref<number>(0)
   const busy = ref<Set<string>>(new Set())
@@ -70,7 +78,14 @@ export const useBountyStore = defineStore('bounty', () => {
       if (current === key) {
         programs.value = page.items
         total.value = page.total
+        error.value = null
       }
+    } catch (failure) {
+      if (current === key) {
+        error.value = reason(failure)
+      }
+
+      throw failure
     } finally {
       if (current === key) {
         loading.value = false
@@ -162,6 +177,7 @@ export const useBountyStore = defineStore('bounty', () => {
   }
 
   return {
+    error,
     accounts, programs, total, loading, refreshing, version, busy, connected,
     load, loadAccounts, loadDirectory, invalidate, connect, check, sync, replaceToken, disconnect, watch, upsertProgram,
   }

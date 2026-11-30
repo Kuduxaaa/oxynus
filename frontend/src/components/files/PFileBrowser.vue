@@ -10,7 +10,9 @@
 
 import { computed, nextTick, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
-import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
+import PSortHeader from '@/components/table/PSortHeader.vue'
+import PTableStatus from '@/components/table/PTableStatus.vue'
+import { nextSort } from '@/utils/tableSort'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import type { FileSort, VaultFile } from '@/api/fileTypes'
@@ -57,12 +59,10 @@ const viewOptions = computed(() => [
 ])
 
 function sortBy(id: FileSort): void {
-  if (files.sort === id) {
-    files.order = files.order === 'asc' ? 'desc' : 'asc'
-  } else {
-    files.sort = id
-    files.order = id === 'name' || id === 'kind' ? 'asc' : 'desc'
-  }
+  const next = nextSort({ key: files.sort, order: files.order }, id, id === 'name' || id === 'kind' ? 'asc' : 'desc')
+
+  files.sort = id
+  files.order = next.order
 }
 
 function pick(file: VaultFile, mode: 'one' | 'add' | 'range'): void {
@@ -204,18 +204,18 @@ function ids(): number[] {
     </div>
 
     <div v-if="files.view === 'list' && files.items.length" class="p-file-browser__columns" role="row">
-      <span />
-      <button
+      <span role="columnheader"><span class="sr-only">{{ t('files.browser.kindColumn') }}</span></span>
+      <PSortHeader
         v-for="column in COLUMNS"
         :key="column.id"
-        type="button"
+        as="div"
+        :column="column.id"
+        :label="t(column.key)"
+        :state="{ key: files.sort, order: files.order }"
+        :numeric="column.id === 'size'"
         :class="{ 'is-on': files.sort === column.id, 'is-end': column.id === 'size' }"
-        :aria-sort="files.sort === column.id ? (files.order === 'asc' ? 'ascending' : 'descending') : 'none'"
-        @click="sortBy(column.id)"
-      >
-        {{ t(column.key) }}
-        <PIcon v-if="files.sort === column.id" name="chevron-down" :size="11" :class="{ 'is-up': files.order === 'asc' }" />
-      </button>
+        @sort="sortBy"
+      />
     </div>
 
     <div
@@ -238,14 +238,14 @@ function ids(): number[] {
       />
     </div>
 
-    <div v-else-if="files.loading && !files.loaded" class="p-file-browser__loading" role="status" aria-busy="true">
-      <span v-for="index in 6" :key="index" class="phantom-skeleton" aria-hidden="true" />
-    </div>
-
-    <PEmptyTorii
+    <PTableStatus
       v-else
-      :title="files.search ? t('files.empty.noMatch') : t(`files.empty.${trash ? 'trash' : archived ? 'archived' : 'title'}`)"
-      :hint="files.search || trash || archived ? '' : t('files.empty.hint')"
+      :loading="files.loading && !files.loaded"
+      :count="0"
+      :error="files.error"
+      :empty-title="files.search ? t('files.empty.noMatch') : t(`files.empty.${trash ? 'trash' : archived ? 'archived' : 'title'}`)"
+      :empty-hint="files.search || trash || archived ? '' : t('files.empty.hint')"
+      @retry="files.load()"
     >
       <template v-if="canAdd && !files.search" #action>
         <PButton variant="secondary" @click="emit('upload')">
@@ -253,7 +253,7 @@ function ids(): number[] {
           {{ t('files.side.upload') }}
         </PButton>
       </template>
-    </PEmptyTorii>
+    </PTableStatus>
 
     <p v-if="files.uploading" class="p-file-browser__uploading" role="status">{{ tn('files.browser.uploading', files.uploading) }}</p>
     <div v-if="over" class="p-file-browser__drop" aria-hidden="true">{{ t('files.browser.dropHere', { where }) }}</div>

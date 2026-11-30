@@ -11,6 +11,8 @@
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import PSortHeader from '@/components/table/PSortHeader.vue'
+import type { SortState } from '@/utils/tableSort'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { BountyProgram, ProgramSort } from '@/api/bountyTypes'
 import { FLAGS, SUBMISSIONS, VISIBILITY, money, startedLabel } from '@/utils/bounty'
@@ -38,9 +40,7 @@ const emit = defineEmits<{
 const allPicked = computed<boolean>(() => props.programs.length > 0 && props.programs.every((program) => props.selected.has(program.id)))
 const somePicked = computed<boolean>(() => !allPicked.value && props.programs.some((program) => props.selected.has(program.id)))
 
-function ariaSort(column: ProgramSort): 'ascending' | 'descending' | 'none' {
-  return props.sort === column ? (props.order === 'asc' ? 'ascending' : 'descending') : 'none'
-}
+const state = computed<SortState<ProgramSort>>(() => ({ key: props.sort, order: props.order }))
 
 function reports(program: BountyProgram): string {
   if (program.my_reports === null) return '—'
@@ -73,13 +73,13 @@ function rewards(program: BountyProgram): string {
           <th class="p-ptable__pick">
             <input type="checkbox" :checked="allPicked" :indeterminate="somePicked" aria-label="Select programs on this page" @change="emit('all', ($event.target as HTMLInputElement).checked)" />
           </th>
-          <th :aria-sort="ariaSort('name')"><button type="button" @click="emit('sort', 'name')">Program<PIcon v-if="sort === 'name'" :name="order === 'asc' ? 'chevron-up' : 'chevron-down'" :size="11" /></button></th>
+          <PSortHeader column="name" label="Program" :state="state" @sort="(column) => emit('sort', column)" />
           <th>Submissions</th>
           <th>Rewards</th>
-          <th :aria-sort="ariaSort('started')" class="is-num"><button type="button" @click="emit('sort', 'started')">Since<PIcon v-if="sort === 'started'" :name="order === 'asc' ? 'chevron-up' : 'chevron-down'" :size="11" /></button></th>
-          <th :aria-sort="ariaSort('reports')" class="is-num"><button type="button" title="Valid of all your reports" @click="emit('sort', 'reports')">Reports<PIcon v-if="sort === 'reports'" :name="order === 'asc' ? 'chevron-up' : 'chevron-down'" :size="11" /></button></th>
-          <th :aria-sort="ariaSort('earned')" class="is-num"><button type="button" @click="emit('sort', 'earned')">Earned<PIcon v-if="sort === 'earned'" :name="order === 'asc' ? 'chevron-up' : 'chevron-down'" :size="11" /></button></th>
-          <th :aria-sort="ariaSort('scope')" class="is-num"><button type="button" title="Items in the latest scope snapshot" @click="emit('sort', 'scope')">Scope<PIcon v-if="sort === 'scope'" :name="order === 'asc' ? 'chevron-up' : 'chevron-down'" :size="11" /></button></th>
+          <PSortHeader column="started" label="Since" :state="state" numeric @sort="(column) => emit('sort', column)" />
+          <PSortHeader column="reports" label="Reports" title="Valid of all your reports" :state="state" numeric @sort="(column) => emit('sort', column)" />
+          <PSortHeader column="earned" label="Earned" :state="state" numeric @sort="(column) => emit('sort', column)" />
+          <PSortHeader column="scope" label="Scope" title="Items in the latest scope snapshot" :state="state" numeric @sort="(column) => emit('sort', column)" />
           <th>Badges</th>
           <th><span class="sr-only">Vault</span></th>
         </tr>

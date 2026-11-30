@@ -11,11 +11,11 @@
  * the vault's scope puts it.
  */
 
+import PTableStatus from '@/components/table/PTableStatus.vue'
 import { computed, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
-import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PAssetProviders from '@/components/assets/PAssetProviders.vue'
@@ -208,25 +208,27 @@ function run(asset: AssetSummary, action: AssetAction): void {
           </template>
         </div>
 
-        <template v-if="mode === 'list'">
-        <PEmptyTorii
-          v-if="!assets.loading && !assets.items.length"
-          :title="assets.counts?.total ? 'Nothing matches' : 'No assets yet'"
-          :hint="assets.counts?.total ? 'Widen the review, scope or type filters, or clear the search.' : 'Capture traffic, run a scan or add targets, then Sync to build the inventory.'"
-        />
-
-        <div v-else class="p-assets__card">
-          <PAssetTable
-            :assets="assets.items"
-            :open-id="assets.openId"
-            :selected="picked.ids"
-            @open="(asset) => attempt(() => assets.open(asset.id))"
-            @pick="(asset, order, shift) => (picked = clicked(picked, asset.id, order, shift))"
-            @action="run"
-          />
-          <button v-if="assets.next" type="button" class="p-assets__more" :disabled="assets.loading" @click="attempt(assets.loadMore)">Load more</button>
-        </div>
-        </template>
+        <PTableStatus
+          v-if="mode === 'list'"
+          :loading="assets.loading"
+          :count="assets.items.length"
+          :error="assets.error"
+          :empty-title="assets.counts?.total ? 'Nothing matches' : 'No assets yet'"
+          :empty-hint="assets.counts?.total ? 'Widen the review, scope or type filters, or clear the search.' : 'Capture traffic, run a scan or add targets, then Sync to build the inventory.'"
+          @retry="attempt(assets.load)"
+        >
+          <div class="p-assets__card">
+            <PAssetTable
+              :assets="assets.items"
+              :open-id="assets.openId"
+              :selected="picked.ids"
+              @open="(asset) => attempt(() => assets.open(asset.id))"
+              @pick="(asset, order, shift) => (picked = clicked(picked, asset.id, order, shift))"
+              @action="run"
+            />
+            <button v-if="assets.next" type="button" class="p-assets__more" :disabled="assets.loading" @click="attempt(assets.loadMore)">Load more</button>
+          </div>
+        </PTableStatus>
       </section>
 
       <PAssetInspector v-if="assets.detail" :asset="assets.detail" @review="(value) => attempt(() => assets.review([assets.detail!.id], value))" @fields="(value) => attempt(() => assets.setFields(assets.detail!.id, value))" @ownership="(value) => attempt(() => assets.setOwnership(assets.detail!.id, value))" @close="assets.open(null)" />

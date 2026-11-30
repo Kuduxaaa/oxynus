@@ -82,7 +82,15 @@ const shell = {
     proxyOther:  'Capturing into another vault · click to capture here',
   },
 
+  table: {
+    loading: 'Loading',
+    failed:  "Couldn't load this list",
+  },
+
   channels: {
+    actionStart: 'click to start capture into this vault',
+    actionStop: 'click to stop capture',
+    actionMove: 'click to capture into this vault instead',
     overview: 'Overview',
     home: 'Home',
     homeSub: 'Shared across vaults',

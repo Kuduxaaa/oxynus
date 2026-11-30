@@ -37,12 +37,20 @@ export interface FindingInput {
   poc?: string | null
 }
 
+/**
+ * The message of a failed load, shown in place of the list.
+ */
+function reason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
 export const useFindingsStore = defineStore('findings', () => {
   const vaults = useVaultsStore()
 
   const items = ref<Finding[]>([])
   const inspectedId = ref<number | null>(null)
   const loading = ref(false)
+  const error = ref<string | null>(null)
 
   const inspected = computed<Finding | null>(() => items.value.find((finding) => finding.id === inspectedId.value) ?? null)
 
@@ -73,11 +81,16 @@ export const useFindingsStore = defineStore('findings', () => {
 
       if (vaultId === vaults.activeId) {
         items.value = list
+        error.value = null
 
         if (inspectedId.value !== null && !list.some((finding) => finding.id === inspectedId.value)) {
           inspectedId.value = null
         }
       }
+    } catch (failure) {
+      error.value = reason(failure)
+
+      throw failure
     } finally {
       loading.value = false
     }
@@ -234,5 +247,5 @@ export const useFindingsStore = defineStore('findings', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, inspectedId, inspected, loading, load, inspect, byTarget, create, update, batch, merge, split, remove }
+  return { items, inspectedId, inspected, loading, error, load, inspect, byTarget, create, update, batch, merge, split, remove }
 })

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * What the HTTP history shows before any traffic is loaded: skeleton rows
- * while the first page loads, otherwise how to point a browser at the
- * proxy (and to start capture first when this vault is not capturing),
- * or import a HAR file instead.
+ * shaped like its columns while the first page loads, the reason and a
+ * Retry button when loading failed, otherwise how to point a browser at
+ * the proxy (and to start capture first when this vault is not
+ * capturing), or import a HAR file instead. The same states as every
+ * data table (`PTableStatus`), with a skeleton that matches History.
  */
 
 import { computed, ref } from 'vue'
@@ -11,6 +13,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PHarImport from '@/components/proxy/har/PHarImport.vue'
+import PTableStatus from '@/components/table/PTableStatus.vue'
 import { useProxyStore } from '@/stores/proxy'
 
 const proxy = useProxyStore()
@@ -36,6 +39,15 @@ const setupHint = computed<string>(() => {
         <span class="phantom-skeleton" :style="{ width: `${220 + ((line * 53) % 200)}px` }" aria-hidden="true" />
       </div>
     </div>
+
+    <PTableStatus
+      v-else-if="proxy.loadError"
+      :loading="false"
+      :count="0"
+      :error="proxy.loadError"
+      empty-title=""
+      @retry="proxy.load().catch(() => undefined)"
+    />
 
     <PEmptyTorii v-else title="No traffic yet" :hint="setupHint">
       <template #action>

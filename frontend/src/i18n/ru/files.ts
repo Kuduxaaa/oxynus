@@ -69,6 +69,7 @@ const files: FilesMessages = {
   },
 
   browser: {
+    kindColumn: 'Тип',
     count:        '{count} файл | {count} файла | {count} файлов',
     empty:        'Очистить корзину',
     emptyAsk:     'Удалить всё из корзины навсегда?',

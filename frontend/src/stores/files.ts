@@ -35,6 +35,7 @@ export const useFilesStore = defineStore('files', () => {
   const items = ref<VaultFile[]>([])
   const total = ref<number>(0)
   const loading = ref<boolean>(false)
+  const error = ref<string | null>(null)
   const loaded = ref<boolean>(false)
   const selected = ref<Set<number>>(new Set())
   const activeId = ref<number | null>(null)
@@ -77,9 +78,14 @@ export const useFilesStore = defineStore('files', () => {
         items.value = page.items
         total.value = page.total
         selected.value = new Set([...selected.value].filter((id) => page.items.some((item) => item.id === id)))
+        error.value = null
       }
-    } catch (error) {
-      ui.fail(error)
+    } catch (failure) {
+      if (mine === ticket) {
+        error.value = failure instanceof Error ? failure.message : String(failure)
+      }
+
+      ui.fail(failure)
     } finally {
       if (mine === ticket) {
         loading.value = false
@@ -324,6 +330,7 @@ export const useFilesStore = defineStore('files', () => {
   watch(search, later)
 
   return {
+    error,
     place, search, sort, order, view, items, total, loading, loaded, selected, activeId, active, uploading, evidencePick,
     selection, folderId,
     load, open, show, toggle, selectAll, upload, create, update, move, duplicate, redactedCopy, archive, trash, restore, purge, emptyTrash, replace,

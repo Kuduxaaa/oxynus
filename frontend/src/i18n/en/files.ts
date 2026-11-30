@@ -69,6 +69,7 @@ const files = {
   },
 
   browser: {
+    kindColumn: 'Kind',
     count:        '{count} file | {count} files',
     empty:        'Empty trash',
     emptyAsk:     'Delete everything in the trash for good?',

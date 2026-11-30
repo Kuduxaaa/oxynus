@@ -123,6 +123,7 @@ export const sidebar: DefaultTheme.Sidebar = [
         ],
       },
       { text: 'Accessibility', link: '/en/reference/accessibility' },
+      { text: 'Data tables',   link: '/en/reference/tables' },
       { text: 'Localization',  link: '/en/reference/localization' },
       { text: 'Diagnostics',   link: '/en/reference/diagnostics' },
       { text: 'Threat model',  link: '/en/reference/threat-model' },

@@ -64,6 +64,12 @@ const proxyTitle = computed<string>(() => ({
   other: t('shell.channels.proxyElsewhere'),
 }[proxyState.value]))
 
+const proxyAction = computed<string>(() => ({
+  off:   t('shell.channels.actionStart'),
+  here:  t('shell.channels.actionStop'),
+  other: t('shell.channels.actionMove'),
+}[proxyState.value]))
+
 const proxyHint = computed<string>(() => {
   const status = proxy.status
 
@@ -180,7 +186,7 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
             <span class="p-channels__proxy-text">
               <span class="p-channels__proxy-title">{{ proxyTitle }}</span>
               <span v-if="proxy.status?.running" class="p-channels__proxy-sub">{{ proxy.status.host }}:{{ proxy.status.port }}</span>
-              <span class="sr-only">, {{ proxyHint }}</span>
+              <span class="sr-only">, {{ proxyAction }}</span>
             </span>
           </button>
         </TooltipTrigger>

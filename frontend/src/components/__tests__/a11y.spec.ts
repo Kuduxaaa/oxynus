@@ -33,6 +33,8 @@ import PSelect from '@/components/atoms/PSelect.vue'
 import PChannelList from '@/components/shell/PChannelList.vue'
 import PVaultRail from '@/components/shell/PVaultRail.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import PSortHeader from '@/components/table/PSortHeader.vue'
+import PTableStatus from '@/components/table/PTableStatus.vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useVaultsStore } from '@/stores/vaults'
 import type { Vault } from '@/types'
@@ -169,5 +171,30 @@ describe('accessibility (axe)', () => {
 
     expect(result.violations.map((item) => item.id)).toEqual([])
     expect(wrapper.find('[aria-current="true"]').attributes('aria-label')).toBe('AC, Acme Corp')
+  })
+
+  it('a data table has sortable headers and named states', async () => {
+    const state = { key: 'name', order: 'asc' as const }
+    const Table = defineComponent(() => () => h('div', [
+      h('table', [h('thead', [h('tr', [h(PSortHeader, { column: 'name', label: 'Name', state }), h(PSortHeader, { column: 'size', label: 'Size', state, numeric: true })])]), h('tbody', [h('tr', [h('td', 'a'), h('td', '1')])])]),
+      h('div', { role: 'grid' }, [h('div', { role: 'row' }, [h(PSortHeader, { column: 'name', label: 'Name', state, as: 'div' })])]),
+      h(PTableStatus, { loading: true, count: 0, emptyTitle: 'Nothing' }),
+      h(PTableStatus, { loading: false, count: 0, error: 'Backend down', emptyTitle: 'Nothing' }),
+      h(PTableStatus, { loading: false, count: 0, emptyTitle: 'Nothing yet' }),
+    ]))
+
+    const wrapper = mount(Table, { attachTo: document.body })
+
+    mounted.push(wrapper)
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('th[aria-sort="ascending"]').exists()).toBe(true)
+    expect(wrapper.find('[role="columnheader"][aria-sort="ascending"]').exists()).toBe(true)
+    expect(wrapper.find('[role="status"][aria-busy="true"]').exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').text()).toContain('Backend down')
+
+    const result = await axe.run(wrapper.element as Element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })
+
+    expect(result.violations.map((item) => `${item.id}: ${item.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([])
   })
 })

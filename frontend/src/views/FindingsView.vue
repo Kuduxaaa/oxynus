@@ -6,6 +6,7 @@
  * severity changes. Export downloads the findings currently shown as JSON.
  */
 
+import PTableStatus from '@/components/table/PTableStatus.vue'
 import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
@@ -180,16 +181,17 @@ function record(): void {
       </div>
 
       <div class="p-page__body">
-        <div v-if="findings.loading && !findings.items.length" class="p-findings__loading" role="status" aria-busy="true" aria-label="Loading">
-          <span v-for="index in 5" :key="index" class="phantom-skeleton" aria-hidden="true" />
-        </div>
-
-        <PEmptyTorii
-          v-else-if="!findings.items.length"
-          title="No findings yet"
-          :hint="targets.items.length
+        <PTableStatus
+          :loading="findings.loading"
+          :count="findings.items.length"
+          :error="findings.error"
+          :rows="5"
+          heading="h1"
+          empty-title="No findings yet"
+          :empty-hint="targets.items.length
             ? 'Findings appear here as scans match signatures, or record one by hand.'
             : 'Add a target to this vault, then scan it or record a finding by hand.'"
+          @retry="findings.load().catch(() => undefined)"
         >
           <template #action>
             <PButton v-if="targets.items.length" variant="accent" @click="ui.open('scan')">
@@ -201,24 +203,24 @@ function record(): void {
               Add a target first
             </PButton>
           </template>
-        </PEmptyTorii>
 
-        <PEmptyTorii
-          v-else-if="!filtered.length"
-          title="Nothing matches"
-          hint="Clear the search or widen the severity, status and assignee filters."
-        />
-
-        <div v-else class="p-findings__card">
-          <PFindingsBulkBar v-if="picked.ids.size" :count="picked.ids.size" :busy="bulkBusy" :names="names" @assign="(name) => bulk({ assignee: name })" @status="(value) => bulk({ status: value })" @severity="(value) => bulk({ severity: value })" @clear="picked = emptySelection()" />
-          <PFindingsTable
-            :findings="filtered"
-            :active-id="findings.inspectedId"
-            :selected="picked.ids"
-            @select="(finding) => findings.inspect(finding.id)"
-            @pick="(finding, order, shift) => (picked = clicked(picked, finding.id, order, shift))"
+          <PEmptyTorii
+            v-if="!filtered.length"
+            title="Nothing matches"
+            hint="Clear the search or widen the severity, status and assignee filters."
           />
-        </div>
+
+          <div v-else class="p-findings__card">
+            <PFindingsBulkBar v-if="picked.ids.size" :count="picked.ids.size" :busy="bulkBusy" :names="names" @assign="(name) => bulk({ assignee: name })" @status="(value) => bulk({ status: value })" @severity="(value) => bulk({ severity: value })" @clear="picked = emptySelection()" />
+            <PFindingsTable
+              :findings="filtered"
+              :active-id="findings.inspectedId"
+              :selected="picked.ids"
+              @select="(finding) => findings.inspect(finding.id)"
+              @pick="(finding, order, shift) => (picked = clicked(picked, finding.id, order, shift))"
+            />
+          </div>
+        </PTableStatus>
       </div>
     </div>
   </PMainPanel>
@@ -243,13 +245,4 @@ function record(): void {
   overflow: clip;
 }
 
-.p-findings__loading {
-  display: grid;
-  gap: 8px;
-}
-
-.p-findings__loading span {
-  height: 54px;
-  border-radius: var(--r-3);
-}
 </style>

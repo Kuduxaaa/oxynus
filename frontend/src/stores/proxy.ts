@@ -32,6 +32,7 @@ export const useProxyStore = defineStore('proxy', () => {
   const detail = ref<FlowDetail | null>(null)
   const status = ref<ProxyStatus | null>(null)
   const loading = ref(false)
+  const loadError = ref<string | null>(null)
   const exhausted = ref(false)
 
   const selected = computed<ProxyEntry | undefined>(() => items.value.find((entry) => entry.id === selectedId.value))
@@ -81,7 +82,14 @@ export const useProxyStore = defineStore('proxy', () => {
         items.value = page.map(toProxyEntry)
         hosts.value = seen
         exhausted.value = page.length < PAGE_SIZE
+        loadError.value = null
       }
+    } catch (failure) {
+      if (seq === requestSeq) {
+        loadError.value = failure instanceof Error ? failure.message : String(failure)
+      }
+
+      throw failure
     } finally {
       if (seq === requestSeq) {
         loading.value = false
@@ -214,6 +222,7 @@ export const useProxyStore = defineStore('proxy', () => {
 
   return {
     items,
+    loadError,
     hosts,
     selectedId,
     selected,

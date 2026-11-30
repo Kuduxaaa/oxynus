@@ -133,6 +133,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
         ],
       },
       { text: 'Доступность',          link: '/ru/reference/accessibility' },
+      { text: 'Таблицы данных',       link: '/ru/reference/tables' },
       { text: 'Локализация',          link: '/ru/reference/localization' },
       { text: 'Диагностика',          link: '/ru/reference/diagnostics' },
       { text: 'Модель угроз',         link: '/ru/reference/threat-model' },

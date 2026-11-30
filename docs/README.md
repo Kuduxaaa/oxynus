@@ -77,6 +77,7 @@ Vault files are in design. These pages describe the planned model.
 | [Data models](reference/models/index.md) | Every database model with fields, relationships and enums |
 | [Signature authoring](reference/signatures/index.md) | Writing YAML signatures: requests, matchers, extractors, variables, attacks, examples |
 | [Accessibility](reference/accessibility.md) | Keyboard, screen reader, contrast and motion support, how we test it, known gaps |
+| [Data tables](reference/tables.md) | How every list behaves: virtualization, sorting, filters, loading, errors, empty states and confirmations |
 | [License](reference/license.md) | PCL-1.0 in plain words: what is free, what needs a commercial license, MIT for earlier versions, third-party components |
 
 ## Design notes

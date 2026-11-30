@@ -15,6 +15,13 @@ import { useVaultsStore } from './vaults'
 
 const PAGE = 100
 
+/**
+ * The message of a failed load, shown in place of the list.
+ */
+function reason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
 export const useAssetsStore = defineStore('assets', () => {
   const vaults = useVaultsStore()
 
@@ -24,6 +31,7 @@ export const useAssetsStore = defineStore('assets', () => {
   const next = ref<string | null>(null)
   const counts = ref<AssetCounts | null>(null)
   const loading = ref<boolean>(false)
+  const error = ref<string | null>(null)
   const openId = ref<number | null>(null)
   const detail = ref<AssetDetail | null>(null)
 
@@ -52,7 +60,14 @@ export const useAssetsStore = defineStore('assets', () => {
         total.value = page.total
         next.value = page.next_cursor
         counts.value = summary
+        error.value = null
       }
+    } catch (failure) {
+      if (current === seq) {
+        error.value = reason(failure)
+      }
+
+      throw failure
     } finally {
       if (current === seq) {
         loading.value = false
@@ -171,5 +186,5 @@ export const useAssetsStore = defineStore('assets', () => {
     void load()
   })
 
-  return { query, items, total, next, counts, loading, openId, detail, load, loadMore, open, review, setFields, setOwnership, remove, sync, setQuery }
+  return { query, items, total, next, counts, loading, error, openId, detail, load, loadMore, open, review, setFields, setOwnership, remove, sync, setQuery }
 })
