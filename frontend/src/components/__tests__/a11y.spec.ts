@@ -11,7 +11,7 @@
 import axe from 'axe-core'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PAccessSignIn from '@/components/access/PAccessSignIn.vue'
@@ -151,6 +151,10 @@ describe('accessibility (axe)', () => {
   })
 
   it('the vault column and the channel list name every control', async () => {
+    const pending = vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined))
+
+    onTestFinished(() => pending.mockRestore())
+
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
 
     await router.push('/proxy')
