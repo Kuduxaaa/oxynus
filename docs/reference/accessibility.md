@@ -86,7 +86,11 @@ look and get an invisible hit area around them.
 
 ## How to test
 
-- `npm test` runs the contrast suite and the focus helper tests.
+- `npm test` runs the contrast suite, the focus helper tests and an axe
+  run (`src/components/__tests__/a11y.spec.ts`): components are mounted
+  into a DOM and axe-core fails the test on any violation except colour
+  contrast, which the contrast suite covers. A deliberately broken
+  component in the same file proves the check is not vacuous.
 - Keyboard only: Tab through each page; arrows in the rail and sidebar;
   open the palette (Ctrl/Cmd+K) and a docked panel, press Escape, and
   check focus returns.
@@ -103,5 +107,5 @@ look and get an invisible hit area around them.
 - Virtualized grids expose only the rendered rows; `aria-rowcount` gives
   the total.
 - Charts (Timeline) have no text alternative beyond their counts.
-- No automated axe run in CI yet; the contrast test is the only automated
-  check.
+- The axe run covers a set of components (sign-in, Repeater Fields,
+  Sequencer report, history presets, segmented control), not every page.
