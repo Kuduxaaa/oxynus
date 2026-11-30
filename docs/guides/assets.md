@@ -94,6 +94,27 @@ and targets and sends nothing to any target. A vault whose sync fails is
 logged and tried again at the next interval. **Sync** and **Rebuild**
 still run on demand.
 
+## Passive providers
+
+**Passive lookup…** on the Assets page asks a third-party record about a
+domain, without touching the target:
+
+- **Certificate transparency (crt.sh)**: names on certificates issued
+  for the domain and below it. No account.
+- **SecurityTrails**: its subdomain list for the domain. It needs your
+  API key, which is stored encrypted with the configuration key, never
+  shown again, and sent only to SecurityTrails.
+
+Only domains the vault's scope allows can be looked up. Each provider
+allows 50 lookups a day (attempts count too), shown next to it. Names
+found become `discovered` assets observed by `provider`, with the
+provider, domain and date as their source record, so every one can be
+traced to where it came from. A name in a third-party record is not
+permission to test: review it like any discovery. Lookups and keys are
+for you only (`GET /asset-providers`, `PUT
+/asset-providers/{name}/key`, `POST
+/vaults/{id}/assets/providers/lookup`).
+
 ## Change history
 
 An asset's history records what changed about it, with the value it had
@@ -374,8 +395,7 @@ asset's `links.notes`.
 ## Not yet
 
 - Graph: edge details in the canvas.
-- Passive providers, DNS resolution, certificate collection, monitoring
-  (M3 MONITOR).
+- DNS resolution, live certificate collection, monitoring (M3 MONITOR).
 - Crawler endpoints are not persisted by the scanner, so scans add only
   their base URL.
 - Registrable domains use a built-in suffix list, not the full PSL.

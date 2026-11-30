@@ -73,6 +73,7 @@ class SourceKind(str, enum.Enum):
     IMPORT     = 'import'
     MANUAL     = 'manual'
     AGENT      = 'agent'
+    PROVIDER   = 'provider'
 
 
 DERIVED_SOURCES: FrozenSet[SourceKind] = frozenset({

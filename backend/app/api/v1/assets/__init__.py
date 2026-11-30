@@ -6,7 +6,7 @@ saved graph views and snapshots come first,
 so their static paths are never read as an asset id.
 """
 
-from app.api.v1.assets import graph_views, inventory, transfer
+from app.api.v1.assets import graph_views, inventory, providers, transfer
 
 
-routers = (transfer.router, graph_views.router, inventory.router)
+routers = (transfer.router, graph_views.router, providers.router, inventory.router)

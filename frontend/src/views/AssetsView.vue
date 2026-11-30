@@ -18,6 +18,7 @@ import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
+import PAssetProviders from '@/components/assets/PAssetProviders.vue'
 import PAssetGraph from '@/components/assets/PAssetGraph.vue'
 import PAssetImport from '@/components/assets/PAssetImport.vue'
 import PAssetInspector from '@/components/assets/PAssetInspector.vue'
@@ -62,6 +63,7 @@ const picked = ref<SelectionState>(emptySelection())
 const syncing = ref<boolean>(false)
 const mode = ref<'list' | 'graph'>('list')
 const importing = ref<boolean>(false)
+const looking = ref<boolean>(false)
 
 const transfer = useAssetTransfer(() => query.value)
 
@@ -167,6 +169,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
           <div class="p-assets__actions">
             <PSegmented v-model="mode" :options="MODES" label="Show assets as" />
             <PButton variant="ghost" size="sm" :disabled="!vaults.active" @click="importing = !importing">Import…</PButton>
+            <PButton variant="ghost" size="sm" :disabled="!vaults.active" @click="looking = !looking">Passive lookup…</PButton>
             <DropdownMenu @update:open="(open: boolean) => open && transfer.loadPolicy()">
               <DropdownMenuTrigger as-child>
                 <PButton variant="ghost" size="sm" :disabled="transfer.busy.value || !vaults.active">Export</PButton>
@@ -181,6 +184,8 @@ function run(asset: AssetSummary, action: AssetAction): void {
             <PButton variant="ghost" size="sm" :disabled="syncing || !vaults.active" @click="sync">{{ syncing ? 'Syncing…' : 'Sync' }}</PButton>
           </div>
         </header>
+
+        <PAssetProviders v-if="looking" @done="() => assets.load()" @cancel="looking = false" />
 
         <PAssetImport
           v-if="importing"

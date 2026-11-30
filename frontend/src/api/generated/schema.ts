@@ -2268,33 +2268,13 @@ export interface ProviderGrantsUpdate {
   auto_approve?: string[] | null
 }
 
-export interface ProviderRead {
-  id: number
-  agent_id: string | null
-  kind: string
-  display_name: string
-  base_url: string
-  mode: string
-  local_host: string | null
-  local_port: number | null
-  model: string | null
-  context_limit: number | null
-  max_output_tokens: number
-  timeout_seconds: number
-  price_input_per_mtok: number | null
-  price_output_per_mtok: number | null
-  budget_conversation_tokens: number | null
-  budget_daily_tokens: number | null
-  enabled: boolean
-  has_secret: boolean
-  secret_last4: string | null
-  capabilities: Record<string, boolean>
-  grants: Record<string, string[]>
-  preset: string | null
-  auto_approve: string[]
-  last_test: LastTest
-  created_at: string | null
-  updated_at: string | null
+export interface ProviderKey {
+  key?: string | null
+}
+
+export interface ProviderLookup {
+  provider: string
+  domain: string
 }
 
 export interface ProviderUpdate {
@@ -3809,6 +3789,15 @@ export interface app__schemas__assets__asset__EventRead {
   created_at?: string | null
 }
 
+export interface app__schemas__assets__providers__ProviderRead {
+  name: string
+  title: string
+  needs_key: boolean
+  configured: boolean
+  used_today: number
+  daily_limit: number
+}
+
 export interface app__schemas__assets__transfer__GraphEdge {
   id: string
   source: string
@@ -4017,6 +4006,35 @@ export interface app__schemas__payloads__transfer__ImportResult {
   replaced: number
   encoding: string
   collection: CollectionRead
+}
+
+export interface app__schemas__providers__ProviderRead {
+  id: number
+  agent_id: string | null
+  kind: string
+  display_name: string
+  base_url: string
+  mode: string
+  local_host: string | null
+  local_port: number | null
+  model: string | null
+  context_limit: number | null
+  max_output_tokens: number
+  timeout_seconds: number
+  price_input_per_mtok: number | null
+  price_output_per_mtok: number | null
+  budget_conversation_tokens: number | null
+  budget_daily_tokens: number | null
+  enabled: boolean
+  has_secret: boolean
+  secret_last4: string | null
+  capabilities: Record<string, boolean>
+  grants: Record<string, string[]>
+  preset: string | null
+  auto_approve: string[]
+  last_test: LastTest
+  created_at: string | null
+  updated_at: string | null
 }
 
 export interface app__schemas__reports__report__TemplateRead {

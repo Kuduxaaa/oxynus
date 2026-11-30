@@ -1022,6 +1022,18 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Passive data providers',
+        rest   = (
+            'GET /asset-providers',
+            'PUT /asset-providers/{name}/key',
+            'POST /vaults/{vault_id}/assets/providers/lookup',
+        ),
+        gui    = ('assetProvidersApi.list', 'assetProvidersApi.setKey', 'assetProvidersApi.lookup'),
+        tests  = ('test_asset_providers.py',),
+        policy = 'User only; in-scope domains only; daily quota per provider; keys encrypted and never returned; results discovered and attributed to the provider; nothing sent to targets',
+        notes  = (('mcp', 'not exposed: third-party lookups are for the user'),),
+    ),
+    Capability(
         name   = 'Attack surface graph',
         rest   = (
             'GET /vaults/{vault_id}/assets/graph',

@@ -233,3 +233,21 @@ export interface AssetOwnership {
   ownership_note:   string | null
   ownership_at:     string | null
 }
+
+export interface AssetProvider {
+  name:        string
+  title:       string
+  needs_key:   boolean
+  configured:  boolean
+  used_today:  number
+  daily_limit: number
+}
+
+export interface ProviderLookupResult {
+  provider:    string
+  domain:      string
+  names:       number
+  created:     number
+  used_today:  number
+  daily_limit: number
+}

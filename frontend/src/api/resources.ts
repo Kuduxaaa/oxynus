@@ -12,7 +12,7 @@ import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserSession, BrowserStatus } from './browserTypes'
 import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, ProgramPage, ScopeSnapshot, SyncResult } from './bountyTypes'
-import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState } from './assetTypes'
+import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
@@ -636,4 +636,10 @@ export const repositoriesApi = {
   approve: (id: number, sha256: string) => http.post<TemplateRepository>(`/template-repositories/${id}/approve`, { sha256 }),
   discard: (id: number) => http.post<TemplateRepository>(`/template-repositories/${id}/discard`),
   remove: (id: number) => http.delete(`/template-repositories/${id}`),
+}
+
+export const assetProvidersApi = {
+  list: () => http.get<AssetProvider[]>('/asset-providers'),
+  setKey: (name: string, key: string | null) => http.put<AssetProvider>(`/asset-providers/${name}/key`, { key }),
+  lookup: (vaultId: number, input: { provider: string; domain: string }) => http.post<ProviderLookupResult>(`/vaults/${vaultId}/assets/providers/lookup`, input),
 }
