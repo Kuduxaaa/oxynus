@@ -13,6 +13,7 @@ from typing import Any, Dict, List
 from app.core.agents.permissions import Action, Resource
 from app.mcp.resources.registry import identifier, resource
 from app.mcp.toolkit import Toolkit
+from app.mcp.tools.asset_params import asset_result, criteria
 from app.repositories import FindingFilter, FlowFilter
 
 
@@ -29,6 +30,14 @@ VAULT_FLOWS = 'phantom://vault/{vault_id}/flows/recent'
 VAULT_FINDINGS = 'phantom://vault/{vault_id}/findings'
 
 VAULT_SCAN = 'phantom://vault/{vault_id}/scan/{scan_id}'
+
+VAULT_SCOPE = 'phantom://vault/{vault_id}/scope'
+
+VAULT_ASSETS = 'phantom://vault/{vault_id}/assets'
+
+VAULT_REPORTS = 'phantom://vault/{vault_id}/reports'
+
+RECENT_ASSETS = 100
 
 PROXY_STATUS = 'phantom://proxy/status'
 
@@ -109,6 +118,52 @@ def register(toolkit: Toolkit) -> None:
         result['log_tail'] = disclosure.log(detail.log[-RECENT_LOG_LINES:])
 
         return {**result, **disclosure.marker}
+
+    @resource(
+        toolkit, VAULT_SCOPE, 'scope', 'A snapshot of the vault scope: every entry as the program wrote it with whether it applies today, and the engagement rules (active testing, dates, windows, budget, policy version).',
+        requires=(Resource.VAULT_META, Action.READ),
+    )
+    async def scope(vault_id: str) -> Dict[str, Any]:
+        """
+        Scope entries and engagement rules.
+        """
+
+        vault = identifier(vault_id, 'vault_id')
+
+        async with toolkit.services() as services:
+            entries = await services.scope.list(vault)
+            engagement = await services.engagement.read(vault)
+
+        return {'entries': [row.model_dump(mode='json') for row in entries], 'engagement': engagement.model_dump(mode='json')}
+
+    @resource(
+        toolkit, VAULT_ASSETS, 'assets', f'The {RECENT_ASSETS} most recently seen assets of the vault (accepted and discovered), values masked; being listed never means permission to test.',
+        requires=(Resource.WORKSPACE, Action.READ),
+    )
+    async def assets(vault_id: str) -> Dict[str, Any]:
+        """
+        Recent inventory page.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            page = await services.assets.inventory.list(identifier(vault_id, 'vault_id'), criteria(None, ['accepted', 'discovered'], None, None, None), 'last_seen', None, RECENT_ASSETS)
+
+        return {'items': [asset_result(item.model_dump(mode='json'), disclosure) for item in page.items], 'total': page.total, **disclosure.marker}
+
+    @resource(toolkit, VAULT_REPORTS, 'reports', 'The vault reports and drafts without sections: title, status, audience, counts.', requires=(Resource.REPORTS, Action.READ))
+    async def reports(vault_id: str) -> Dict[str, Any]:
+        """
+        Report list.
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            items = await services.reports.reports.list(identifier(vault_id, 'vault_id'))
+
+        return {'items': disclosure.reports(items), **disclosure.marker}
 
     @resource(toolkit, PROXY_STATUS, 'proxy status', 'Proxy listener state, capture vault, intercept switch and held count.', requires=(Resource.VAULT_META, Action.READ), vault='none')
     async def proxy_status() -> Any:
