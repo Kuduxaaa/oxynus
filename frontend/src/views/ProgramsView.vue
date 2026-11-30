@@ -2,9 +2,9 @@
 /**
  * Programs: researcher accounts on bug bounty platforms and the programs
  * they can see. Accounts in the sidebar with their status (right click:
- * sync, check, replace token, remove), then filters: submissions,
- * rewards, visibility, watched, vault, your reports and the platform's
- * badges. The directory is a sortable table read a page at a time (pages
+ * sync, check, replace token, remove), then quick views (all, watched,
+ * with a vault, reported to). Above the table, search and filter chips
+ * for submissions, rewards, visibility and the platform's badges. The directory is a sortable table read a page at a time (pages
  * already seen show at once), with scope changes not yet seen above it;
  * pick programs to watch them or import them as vaults, or open one for
  * its policy, scope snapshots and differences. A program listing is not
@@ -18,7 +18,6 @@ import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
-import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PProgramConnect from '@/components/programs/PProgramConnect.vue'
@@ -26,26 +25,22 @@ import PProgramDetail from '@/components/programs/PProgramDetail.vue'
 import PScopeInbox from '@/components/programs/PScopeInbox.vue'
 import PProgramTable from '@/components/programs/PProgramTable.vue'
 import PProgramBulk from '@/components/programs/PProgramBulk.vue'
+import PProgramFilters from '@/components/programs/PProgramFilters.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PExternalReports from '@/components/programs/PExternalReports.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import { bountyApi } from '@/api/resources'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import type { BountyAccount, BountyProgram, DirectoryQuery, ProgramFlag, ProgramSort } from '@/api/bountyTypes'
+import type { BountyAccount, BountyProgram, DirectoryQuery, ProgramSort } from '@/api/bountyTypes'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
-import { ACCOUNT_STATUS, FLAGS } from '@/utils/bounty'
+import { ACCOUNT_STATUS } from '@/utils/bounty'
+import { EMPTY_FILTERS, VIEWS, toQuery, type ProgramFilters, type ProgramView } from '@/utils/programFilters'
 import { accountMenu, type AccountAction, type ProgramAction } from '@/utils/menus/program'
 import { onMenuKey } from '@/utils/menuKey'
 import { fmtRel } from '@/utils/time'
 
-const SUBMISSION_OPTIONS = ['all', 'open', 'paused', 'closed'] as const
-const REWARD_OPTIONS = ['all', 'bounty', 'no bounty'] as const
-const WATCH_OPTIONS = ['all', 'watched'] as const
-const VISIBILITY_OPTIONS = ['all', 'public', 'private'] as const
-const VAULT_OPTIONS = ['all', 'with vault', 'without vault'] as const
-const REPORT_OPTIONS = ['all', 'reported', 'not reported'] as const
 const PAGE_SIZES = [25, 50, 100] as const
 
 const bounty = useBountyStore()
@@ -53,14 +48,7 @@ const ui = useUiStore()
 const vaults = useVaultsStore()
 const router = useRouter()
 
-const search = ref<string>('')
-const submissions = ref<string>('all')
-const rewards = ref<string>('all')
-const watching = ref<string>('all')
-const visibility = ref<string>('all')
-const vaultFilter = ref<string>('all')
-const reported = ref<string>('all')
-const flags = ref<ProgramFlag[]>([])
+const filters = ref<ProgramFilters>({ ...EMPTY_FILTERS })
 const sort = ref<ProgramSort>('name')
 const order = ref<'asc' | 'desc'>('asc')
 const pageSize = ref<number>(50)
@@ -75,19 +63,8 @@ const reportsVersion = ref<number>(0)
 
 const SECTIONS = [{ value: 'programs', label: 'Programs' }, { value: 'reports', label: 'My reports' }]
 
-const filters = computed<DirectoryQuery>(() => ({
-  search:      search.value.trim() || undefined,
-  submissions: submissions.value === 'all' ? undefined : submissions.value,
-  bounties:    rewards.value === 'all' ? undefined : rewards.value === 'bounty',
-  visibility:  visibility.value === 'all' ? undefined : visibility.value,
-  watched:     watching.value === 'watched' ? true : undefined,
-  vault:       vaultFilter.value === 'all' ? undefined : vaultFilter.value === 'with vault',
-  reported:    reported.value === 'all' ? undefined : reported.value === 'reported',
-  flags:       flags.value.length ? [...flags.value] : undefined,
-}))
-
 const query = computed<DirectoryQuery>(() => ({
-  ...filters.value,
+  ...toQuery(filters.value),
   sort:   sort.value,
   order:  order.value,
   limit:  pageSize.value,
@@ -115,8 +92,10 @@ function sortBy(column: ProgramSort): void {
   }
 }
 
-function toggleFlag(flag: ProgramFlag): void {
-  flags.value = flags.value.includes(flag) ? flags.value.filter((item) => item !== flag) : [...flags.value, flag]
+const summary = computed<string>(() => (bounty.total ? `${firstRow.value}–${lastRow.value} of ${bounty.total}` : ''))
+
+function setView(view: ProgramView): void {
+  filters.value = { ...filters.value, view }
 }
 
 function pick(program: BountyProgram, on: boolean): void {
@@ -247,21 +226,20 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
       Connect HackerOne
     </PButton>
 
-    <PFilterGroup v-model="submissions" label="Submissions" :options="SUBMISSION_OPTIONS" />
-    <PFilterGroup v-model="rewards" label="Rewards" :options="REWARD_OPTIONS" />
-    <PFilterGroup v-model="visibility" label="Visibility" :options="VISIBILITY_OPTIONS" />
-    <PFilterGroup v-model="watching" label="Watching" :options="WATCH_OPTIONS" />
-    <PFilterGroup v-model="vaultFilter" label="Vault" :options="VAULT_OPTIONS" />
-    <PFilterGroup v-model="reported" label="My reports" :options="REPORT_OPTIONS" />
-
-    <fieldset class="p-programs__flags">
-      <legend>Badges</legend>
-      <label v-for="flag in FLAGS" :key="flag.id" :title="flag.hint">
-        <input type="checkbox" :checked="flags.includes(flag.id)" @change="toggleFlag(flag.id)" />
-        <span>{{ flag.label }}</span>
-        <abbr>{{ flag.short }}</abbr>
-      </label>
-    </fieldset>
+    <nav class="p-programs__views" aria-label="Program views">
+      <button
+        v-for="view in VIEWS"
+        :key="view.id"
+        type="button"
+        class="p-programs__view"
+        :class="{ 'is-active': filters.view === view.id }"
+        :aria-current="filters.view === view.id ? 'true' : undefined"
+        @click="setView(view.id)"
+      >
+        <PIcon :name="view.icon" :size="13" />
+        {{ view.label }}
+      </button>
+    </nav>
   </PSecondaryNav>
 
   <PMainPanel>
@@ -290,16 +268,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
         </PEmptyTorii>
 
         <template v-else>
-          <div class="p-programs__toolbar">
-            <label class="p-programs__search">
-              <PIcon name="search" :size="13" />
-              <input v-model="search" type="search" placeholder="Search name or handle" aria-label="Search programs" />
-            </label>
-            <span class="p-programs__count">
-              <template v-if="bounty.total">{{ firstRow }}–{{ lastRow }} of {{ bounty.total }}</template>
-              <span v-if="bounty.refreshing" class="p-programs__fresh">updating…</span>
-            </span>
-          </div>
+          <PProgramFilters v-model="filters" :summary="summary" :refreshing="bounty.refreshing" />
 
           <PProgramBulk v-if="picked.length" :programs="picked" @clear="selected = new Map()" @done="afterBulk" />
 

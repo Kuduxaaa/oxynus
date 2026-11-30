@@ -61,9 +61,10 @@ value sort last.
 | OS | Open scope: reports on assets outside the listed scope are considered |
 | TR | Triage by the platform is active |
 
-The sidebar filters by submissions, rewards, visibility, watched
-programs, whether a program has a vault, whether you reported to it, and
-badges (every checked badge must be present). Search matches the name
+The sidebar has quick views: all programs, watched, with a vault, and
+the ones you reported to. Above the table, chips filter by submissions,
+rewards, visibility and badges (every checked badge must be present);
+**Clear** resets them. Search matches the name
 or handle. A page you have already seen shows at once and is read again
 in the background after a minute. Syncing, watching or making a vault
 reads it fresh.
