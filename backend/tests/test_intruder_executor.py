@@ -6,8 +6,11 @@ refusal of host-changing payloads, redirects and the upstream TLS
 policy.
 """
 
+import time
+
 from fastapi.testclient import TestClient
 
+from app.core.intruder.limits import EVENT_INTERVAL
 from app.core.tls import TLS_FAILURE_PREFIX
 from tests.intruder_support import action, create, finished, results, target_server, template, values
 from tests.payloads_support import events
@@ -243,12 +246,13 @@ def test_processing_failures_are_results_not_requests(client: TestClient, vault:
 
 def test_events_carry_counts_never_payloads(client: TestClient, vault: dict) -> None:
     """
-    `attack.updated` announces the lifecycle and throttled progress with
-    the rate; `attack.results` counts every stored result; no event
+    `attack.updated` announces the lifecycle and progress with the rate,
+    at most once per EVENT_INTERVAL however long the run takes; `attack.results` counts every stored result; no event
     carries a payload.
     """
 
     subscription = client.app.state.container.bus.subscribe()
+    started = time.monotonic()
 
     with target_server() as target:
         attack, rows = run(
@@ -258,6 +262,8 @@ def test_events_carry_counts_never_payloads(client: TestClient, vault: dict) -> 
             options      = {'rate': 40, 'concurrency': 4},
         )
 
+    elapsed = time.monotonic() - started
+
     seen = [event for event in events(client, subscription) if event['type'].startswith('attack.')]
     subscription.close()
 
@@ -266,7 +272,7 @@ def test_events_carry_counts_never_payloads(client: TestClient, vault: dict) -> 
     progress = [update for update in updates if update['action'] == 'progress']
 
     assert [update['action'] for update in updates if update['action'] != 'progress'] == ['created', 'started', 'completed']
-    assert 1 <= len(progress) <= 4 and all(update['attack']['rate'] is not None for update in progress)
+    assert 1 <= len(progress) <= elapsed / EVENT_INTERVAL + 1 and all(update['attack']['rate'] is not None for update in progress)
     assert sum(batch['added'] for batch in batches) == 30 and batches[-1]['sent'] == 30 and len(rows) == 30
     assert {event['vault_id'] for event in seen} == {vault['id']} and attack['sent'] == 30
     assert 'zz-payload' not in str(seen)
