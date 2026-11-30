@@ -154,3 +154,21 @@
 .p-finding-pick__row.is-flagged .p-finding-pick__title {
   color: var(--fg-subtle);
 }
+
+.p-finding-pick__evidence {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.p-finding-pick__evidence:hover,
+.p-finding-pick__evidence[aria-expanded='true'] {
+  color: var(--fg);
+  background: var(--hover);
+}

@@ -1,7 +1,8 @@
 /**
  * State of the new-report flow: the template (step one), then the
  * findings, notes to embed, automatic evidence, title and details (step
- * two). Findings come from the findings store, most severe first; notes
+ * two). Findings come from the findings store, most severe first; each
+ * chosen finding's requests can be picked as its evidence; notes
  * from the notes list. Creating opens the new report.
  */
 
@@ -36,6 +37,8 @@ export function useNewReportForm() {
   const notes = ref<NoteSummary[]>([])
   const noteIds = ref<Set<number>>(new Set())
   const autoEvidence = ref<boolean>(true)
+  const evidence = ref<Map<number, Set<number>>>(new Map())
+  const opened = ref<Set<number>>(new Set())
   const title = ref<string>('')
   const meta = reactive<ReportMeta>(emptyMeta())
   const submitting = ref<boolean>(false)
@@ -73,6 +76,8 @@ export function useNewReportForm() {
     noteIds.value = new Set()
     search.value = ''
     autoEvidence.value = true
+    evidence.value = new Map()
+    opened.value = new Set()
     title.value = ''
     Object.assign(meta, emptyMeta())
     error.value = ''
@@ -117,6 +122,16 @@ export function useNewReportForm() {
     selected.value = next
   }
 
+  /**
+   * The requests picked as one finding's evidence.
+   */
+  function setEvidence(findingId: number, flowIds: Set<number>): void {
+    const next = new Map(evidence.value)
+
+    next.set(findingId, flowIds)
+    evidence.value = next
+  }
+
   async function submit(): Promise<boolean> {
     if (!canCreate.value) {
       return false
@@ -130,6 +145,7 @@ export function useNewReportForm() {
         title:         title.value.trim() || undefined,
         template:      templateName.value,
         finding_ids:   ordered.value.filter((finding) => selected.value.has(finding.id)).map((finding) => finding.id),
+        evidence:      [...evidence.value.entries()].filter(([id, flows]) => selected.value.has(id) && flows.size).map(([id, flows]) => ({ finding_id: id, flow_ids: [...flows] })),
         note_ids:      [...noteIds.value],
         auto_evidence: autoEvidence.value,
         meta:          cleanFields<MetaField>({ ...meta }),
@@ -146,9 +162,9 @@ export function useNewReportForm() {
   }
 
   return {
-    step, templateName, template, selected, search, notes, noteIds, autoEvidence, title, meta, submitting, error,
+    step, templateName, template, selected, search, notes, noteIds, autoEvidence, evidence, opened, title, meta, submitting, error,
     ordered, visible, counts, flagged, missing, problems, canCreate,
-    reset, toggle, toggleSeverity, toggleVisible, submit,
+    reset, toggle, toggleSeverity, toggleVisible, setEvidence, submit,
   }
 }
 

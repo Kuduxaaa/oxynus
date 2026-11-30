@@ -4,13 +4,15 @@
  * chip per severity that selects (or clears) all of it, "Select shown",
  * and the list most severe first with severity, status and target.
  * False positives and duplicates are flagged, since a report including
- * them cannot be exported or finalised without forcing.
+ * them cannot be exported or finalised without forcing. **Evidence** on
+ * a chosen finding picks which of its linked requests the report shows.
  */
 
 import { computed } from 'vue'
 import PSearchInput from '@/components/atoms/PSearchInput.vue'
 import PSeverityBadge from '@/components/atoms/PSeverityBadge.vue'
 import PStatusPill from '@/components/atoms/PStatusPill.vue'
+import PReportEvidencePick from './PReportEvidencePick.vue'
 import type { NewReportForm } from '@/composables/useNewReportForm'
 import { useFindingsStore } from '@/stores/findings'
 import { findingReview } from '@/utils/reports/finding'
@@ -80,7 +82,20 @@ const allShown = computed<boolean>(() => props.form.visible.value.length > 0 && 
             </span>
 
             <PStatusPill :status="finding.status" />
+            <button
+              v-if="form.selected.value.has(finding.id)"
+              type="button"
+              class="p-finding-pick__evidence"
+              :aria-expanded="form.opened.value.has(finding.id)"
+              @click.prevent="form.toggle(form.opened, finding.id)"
+            >Evidence{{ form.evidence.value.get(finding.id) ? ` (${form.evidence.value.get(finding.id)!.size})` : '' }}</button>
           </label>
+          <PReportEvidencePick
+            v-if="form.selected.value.has(finding.id) && form.opened.value.has(finding.id)"
+            :finding-id="finding.id"
+            :picked="form.evidence.value.get(finding.id)"
+            @change="(flows) => form.setEvidence(finding.id, flows)"
+          />
         </li>
 
         <li v-if="!form.visible.value.length" class="p-finding-pick__empty">

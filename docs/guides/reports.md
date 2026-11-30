@@ -273,7 +273,9 @@ opens a report. Code: `views/ReportsView.vue`, `components/reports/`,
   as a radio group (arrows move, Enter or double click continues). Step
   two: the findings, most severe first, with search, a chip per severity
   that selects or clears all of it, and "Select shown"; false positives
-  and duplicates are flagged as blocking. Then the title (the
+  and duplicates are flagged as blocking. **Evidence** on a chosen
+  finding lists the requests linked to it, all picked at first: unpick
+  the ones the report should leave out. Then the title (the
   template's when empty), the details with the template's required ones
   first (version `1.0` by default; dates checked, end after start),
   automatic evidence, and notes to embed. Create opens the report.
