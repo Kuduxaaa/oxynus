@@ -109,6 +109,14 @@ export const useAssetsStore = defineStore('assets', () => {
     detail.value = await assetsApi.update(vaultId.value, id, { custom_fields: fields })
   }
 
+  async function setOwnership(id: number, ownership: { ownership: string; ownership_method: string | null; ownership_note: string | null }): Promise<void> {
+    if (vaultId.value === null) {
+      return
+    }
+
+    detail.value = await assetsApi.update(vaultId.value, id, ownership)
+  }
+
   async function remove(id: number): Promise<void> {
     if (vaultId.value === null) {
       return
@@ -163,5 +171,5 @@ export const useAssetsStore = defineStore('assets', () => {
     void load()
   })
 
-  return { query, items, total, next, counts, loading, openId, detail, load, loadMore, open, review, setFields, remove, sync, setQuery }
+  return { query, items, total, next, counts, loading, openId, detail, load, loadMore, open, review, setFields, setOwnership, remove, sync, setQuery }
 })

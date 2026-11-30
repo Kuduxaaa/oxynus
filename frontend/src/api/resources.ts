@@ -124,7 +124,7 @@ export const assetsApi = {
   counts: (vaultId: number) => http.get<AssetCounts>(`/vaults/${vaultId}/assets/counts`),
   get: (vaultId: number, id: number) => http.get<AssetDetail>(`/vaults/${vaultId}/assets/${id}`),
   review: (vaultId: number, ids: number[], review: AssetReview) => http.post<{ updated: number; ids: number[] }>(`/vaults/${vaultId}/assets/review`, { ids, review }),
-  update: (vaultId: number, id: number, input: { review?: AssetReview; custom_fields?: Record<string, string>; note?: string | null }) =>
+  update: (vaultId: number, id: number, input: { review?: AssetReview; custom_fields?: Record<string, string>; note?: string | null; ownership?: string; ownership_method?: string | null; ownership_note?: string | null }) =>
     http.patch<AssetDetail>(`/vaults/${vaultId}/assets/${id}`, input),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/${id}`),
   sync: (vaultId: number) => http.post<{ created: number; pending_flows: number }>(`/vaults/${vaultId}/assets/sync`),

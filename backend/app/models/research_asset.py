@@ -31,7 +31,10 @@ class ResearchAsset(BaseModel):
     protocol, an endpoint's method, path template and parameter names, a
     technology's versions); `sources` summarises observations per source
     kind as `{kind: {count, confidence, last_seen}}`; `custom_fields` is
-    the researcher's own bounded key/value text.
+    the researcher's own bounded key/value text. `ownership` is whether
+    the owner was verified (`unverified`, `verified`, `disputed`,
+    `not_owned`), with how (`ownership_method`), a note and when; only
+    the user sets it.
     """
 
     __tablename__ = 'research_assets'
@@ -59,6 +62,11 @@ class ResearchAsset(BaseModel):
 
     origin = Column(String(16), nullable=False)
     actor = Column(String(8), nullable=False, default='system', server_default='system')
+
+    ownership = Column(String(12), nullable=False, default='unverified', server_default='unverified')
+    ownership_method = Column(String(16), nullable=True)
+    ownership_note = Column(String(300), nullable=True)
+    ownership_at = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         UniqueConstraint('vault_id', 'asset_type', 'key', name='uq_research_asset_key'),

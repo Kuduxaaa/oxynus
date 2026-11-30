@@ -8,9 +8,10 @@ Static paths (`/assets/counts`, `/assets/review`) are declared before
 
 from typing import Optional
 
-from fastapi import APIRouter, Query, Response, status as http
+from fastapi import APIRouter, Query, Request, Response, status as http
 
 from app.api.deps import Assets
+from app.api.v1.settings import refuse_agent_transport
 from app.api.v1.assets.params import Filter
 from app.core.assets.limits import DEFAULT_PAGE, MAX_PAGE
 from app.schemas.assets import AssetCounts, AssetCreate, AssetDetail, AssetPage, AssetUpdate, BulkResult, BulkReview, ObservationPage
@@ -93,11 +94,15 @@ async def asset_observations(
 
 
 @router.patch('/{asset_id}', response_model=AssetDetail)
-async def update_asset(vault_id: int, asset_id: int, payload: AssetUpdate, assets: Assets) -> AssetDetail:
+async def update_asset(vault_id: int, asset_id: int, payload: AssetUpdate, assets: Assets, request: Request) -> AssetDetail:
     """
-    Review, replace custom fields or set the note. Announces
-    `asset.updated`.
+    Review, replace custom fields, set the note, or record whether the
+    asset's ownership was verified (user only: agent transports are
+    refused). Announces `asset.updated`.
     """
+
+    if payload.ownership is not None:
+        refuse_agent_transport(request, 'assets', 'Asset ownership')
 
     return await assets.inventory.update(vault_id, asset_id, payload)
 

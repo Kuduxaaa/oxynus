@@ -2,7 +2,7 @@
 Asset schemas (`docs/guides/assets.md`): reads, pages, counts and changes.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, StringConstraints
 from typing_extensions import Annotated
@@ -57,6 +57,10 @@ class AssetSummary(BaseModel):
     sources:           Dict[str, SourceSummary] = {}
     attributes:        Dict[str, Any] = {}
     custom_fields:     Dict[str, str] = {}
+    ownership:         str = 'unverified'
+    ownership_method:  Optional[str] = None
+    ownership_note:    Optional[str] = None
+    ownership_at:      Optional[UTCDateTime] = None
     finding_count:     int = 0
     bookmarked:        bool = False
     tag_ids:           List[int] = []
@@ -230,12 +234,16 @@ class AssetUpdate(Schema):
     """
     A change to an asset. `custom_fields` replaces the map as a whole
     (`{}` clears it); `note` sets the asset's annotation note (null or
-    empty removes it).
+    empty removes it). `ownership` records whether its owner was
+    verified, with `ownership_method` and `ownership_note`.
     """
 
-    review:        Optional[Review] = None
-    custom_fields: Optional[CustomFields] = None
-    note:          Note = None
+    review:           Optional[Review] = None
+    custom_fields:    Optional[CustomFields] = None
+    note:             Note = None
+    ownership:        Optional[Literal['unverified', 'verified', 'disputed', 'not_owned']] = None
+    ownership_method: Optional[Literal['dns_txt', 'http_file', 'registrar', 'program_scope', 'contract', 'other']] = None
+    ownership_note:   Optional[Annotated[str, StringConstraints(max_length=300, strip_whitespace=True)]] = None
 
 
 class BulkReview(Schema):

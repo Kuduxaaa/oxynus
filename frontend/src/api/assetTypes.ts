@@ -96,7 +96,7 @@ export interface AssetEvent {
   created_at: string | null
 }
 
-export interface AssetDetail extends AssetSummary {
+export interface AssetDetail extends AssetSummary, Partial<AssetOwnership> {
   note:              string | null
   observations:      AssetObservation[]
   observations_next: string | null
@@ -225,4 +225,11 @@ export interface GraphView {
   state:      GraphViewState
   created_at: string | null
   updated_at: string | null
+}
+
+export interface AssetOwnership {
+  ownership:        'unverified' | 'verified' | 'disputed' | 'not_owned'
+  ownership_method: 'dns_txt' | 'http_file' | 'registrar' | 'program_scope' | 'contract' | 'other' | null
+  ownership_note:   string | null
+  ownership_at:     string | null
 }

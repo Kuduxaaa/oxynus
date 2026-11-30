@@ -94,6 +94,18 @@ and targets and sends nothing to any target. A vault whose sync fails is
 logged and tried again at the next interval. **Sync** and **Rebuild**
 still run on demand.
 
+## Ownership
+
+Each asset records whether its owner was verified: **Unverified** (the
+default), **Verified**, **Disputed** or **Not owned**, with how it was
+established (DNS TXT record, HTTP file, registrar record, the program's
+scope, a contract, other), a short note and when. Set it in the
+inspector. The change is kept in the asset's history. Only you record it:
+agents and agent transports are refused. Ownership never changes the
+vault's scope; it documents what you checked
+(`PATCH /assets/{id}` with `ownership`, `ownership_method`,
+`ownership_note`).
+
 ## Program scope
 
 When the vault was made from a bug bounty program, an asset's details

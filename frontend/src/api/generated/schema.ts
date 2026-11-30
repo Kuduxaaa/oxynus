@@ -186,6 +186,10 @@ export interface AssetDetail {
   sources?: Record<string, SourceSummary>
   attributes?: Record<string, unknown>
   custom_fields?: Record<string, string>
+  ownership?: string
+  ownership_method?: string | null
+  ownership_note?: string | null
+  ownership_at?: string | null
   finding_count?: number
   bookmarked?: boolean
   tag_ids?: number[]
@@ -233,6 +237,10 @@ export interface AssetSummary {
   sources?: Record<string, SourceSummary>
   attributes?: Record<string, unknown>
   custom_fields?: Record<string, string>
+  ownership?: string
+  ownership_method?: string | null
+  ownership_note?: string | null
+  ownership_at?: string | null
   finding_count?: number
   bookmarked?: boolean
   tag_ids?: number[]
@@ -243,6 +251,9 @@ export interface AssetUpdate {
   review?: 'discovered' | 'accepted' | 'ignored' | null
   custom_fields?: Record<string, string> | null
   note?: string | null
+  ownership?: 'unverified' | 'verified' | 'disputed' | 'not_owned' | null
+  ownership_method?: 'dns_txt' | 'http_file' | 'registrar' | 'program_scope' | 'contract' | 'other' | null
+  ownership_note?: string | null
 }
 
 export interface AttachmentCreate {

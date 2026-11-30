@@ -20,7 +20,8 @@ import { useResizable } from '@/composables/useResizable'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectAnnotations from '@/components/annotations/PObjectAnnotations.vue'
 import PAssetFields from './PAssetFields.vue'
-import type { AssetDetail, AssetObservation, AssetReview } from '@/api/assetTypes'
+import PAssetOwnership from './PAssetOwnership.vue'
+import type { AssetDetail, AssetObservation, AssetOwnership, AssetReview } from '@/api/assetTypes'
 import { useRouter } from 'vue-router'
 import { useFindingsStore } from '@/stores/findings'
 import { useScansStore } from '@/stores/scans'
@@ -39,6 +40,7 @@ const panel = useResizable('asset-inspector', { initial: 400, min: 320, max: 860
 const emit = defineEmits<{
   review: [value: AssetReview]
   fields: [value: Record<string, string>]
+  ownership: [value: AssetOwnership]
   close:  []
 }>()
 
@@ -124,6 +126,11 @@ function detailText(details: Record<string, unknown>): string {
     </dl>
 
     <PAssetFields :fields="asset.custom_fields" @save="(value) => emit('fields', value)" />
+
+    <PAssetOwnership
+      :ownership="{ ownership: asset.ownership ?? 'unverified', ownership_method: asset.ownership_method ?? null, ownership_note: asset.ownership_note ?? null, ownership_at: asset.ownership_at ?? null }"
+      @save="(value) => emit('ownership', value)"
+    />
 
     <section v-if="Object.keys(asset.sources).length">
       <h3>Seen by</h3>

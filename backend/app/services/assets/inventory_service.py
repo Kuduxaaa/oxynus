@@ -168,7 +168,8 @@ class AssetInventoryService(AssetDetailReader):
 
     async def update(self, vault_id: int, asset_id: int, payload: AssetUpdate) -> AssetDetail:
         """
-        Review an asset, replace its custom fields or set its note.
+        Review an asset, replace its custom fields, set its note or record
+        whether its ownership was verified.
 
         Raises:
             PermissionDeniedError: Called by an agent.
@@ -187,6 +188,13 @@ class AssetInventoryService(AssetDetailReader):
         if 'custom_fields' in given and payload.custom_fields is not None and payload.custom_fields != (asset.custom_fields or {}):
             self.session.add(AssetEvent(asset_id=asset.id, vault_id=vault_id, kind=EventKind.EDITED.value, actor='user', details={'fields': sorted(payload.custom_fields)[:32]}))
             asset.custom_fields = dict(payload.custom_fields)
+
+        if payload.ownership is not None and (payload.ownership, payload.ownership_method, payload.ownership_note) != (asset.ownership, asset.ownership_method, asset.ownership_note):
+            self.session.add(AssetEvent(asset_id=asset.id, vault_id=vault_id, kind=EventKind.EDITED.value, actor='user', details={'ownership': payload.ownership, 'method': payload.ownership_method, 'from': asset.ownership}))
+            asset.ownership = payload.ownership
+            asset.ownership_method = payload.ownership_method if payload.ownership != 'unverified' else None
+            asset.ownership_note = payload.ownership_note or None
+            asset.ownership_at = datetime.now(timezone.utc)
 
         await self.session.flush()
         await self.events.prune([asset.id], MAX_EVENTS_PER_ASSET)
