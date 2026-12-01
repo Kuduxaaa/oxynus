@@ -417,6 +417,31 @@ export interface DiagnosticCheck {
   facts:  Record<string, string | number | boolean | null>
 }
 
+export interface VaultUsage {
+  vault_id:       number
+  name:           string
+  flows:          number
+  traffic_bytes:  number
+  file_bytes:     number
+  findings:       number
+  scans:          number
+  requests_sent:  number
+  model_tokens:   number
+  estimated_cost: number
+}
+
+export interface WorkspaceUsage {
+  days:              number
+  vaults:            VaultUsage[]
+  body_store_bytes:  number
+  flows:             number
+  file_bytes:        number
+  requests_sent:     number
+  model_tokens:      number
+  estimated_cost:    number
+  unassigned_tokens: number
+}
+
 export interface Diagnostics {
   version:  string
   python:   string

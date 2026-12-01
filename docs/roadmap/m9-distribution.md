@@ -17,7 +17,7 @@
 - [ ] Validate demand with design partners before introducing recurring infrastructure costs.
 - [ ] Evaluate paid collaboration, secure synchronization, managed research data storage and bounded AI assistance as independent value propositions.
 - [ ] Measure real cost per user and task, storage, provider usage and support burden.
-- [ ] Provide metering, explicit quotas, usage visibility and cancellation controls before any paid beta.
+- [ ] Provide metering, explicit quotas, usage visibility and cancellation controls before any paid beta. — *Progress:* usage visibility per vault and in total (Settings › Diagnostics › Usage, `GET /system/usage`; `test_usage.py`, docs/guides/usage.md); explicit quotas already exist (engagement request budgets and windows, scan workers, agent quotas, token budgets) and Stop all active work cancels everything. Billing meters and plan cancellation wait for the decision on a paid beta.
 - [ ] Document data handling, retention, acceptable use, support and refund policies.
 - [ ] Keep the core source-available and free for individual researchers under PCL-1.0 (versions up to `c1138dd` stay MIT); review licensing for new components and dependencies.
 - [ ] Introduce subscriptions only after usage economics, reliability and security requirements have been validated.

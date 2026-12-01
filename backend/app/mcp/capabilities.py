@@ -618,6 +618,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Workspace usage',
+        rest   = ('GET /system/usage',),
+        gui    = ('systemApi.usage',),
+        tests  = ('test_usage.py',),
+        policy = 'User only; counts and sizes per vault over 1 to 365 days, nothing about targets or content',
+        notes  = (
+            ('mcp', 'not exposed: an overview of the whole workstation for its owner'),
+            ('gui', 'Settings > Diagnostics > Usage'),
+        ),
+    ),
+    Capability(
         name   = 'Plugin catalogs',
         rest   = (
             'GET /plugins/catalogs', 'POST /plugins/catalogs', 'POST /plugins/catalogs/{catalog_id}/refresh',

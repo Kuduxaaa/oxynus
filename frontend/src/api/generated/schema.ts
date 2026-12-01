@@ -4171,18 +4171,6 @@ export interface UrlEncodeStep {
   all?: boolean
 }
 
-export interface UsageRead {
-  conversation_id: number
-  id: string
-  scope: string
-  number: number
-  version: string
-  part: string
-  tokens: number
-  actor: string
-  created_at?: string | null
-}
-
 export interface UsageRow {
   calls?: number
   input_tokens?: number
@@ -4271,6 +4259,19 @@ export interface VaultUpdate {
   program_url?: string | null
   scope_rules?: ScopeRules | null
   avatar_color?: string | null
+}
+
+export interface VaultUsage {
+  vault_id: number
+  name: string
+  flows: number
+  traffic_bytes: number
+  file_bytes: number
+  findings: number
+  scans: number
+  requests_sent: number
+  model_tokens: number
+  estimated_cost: number
 }
 
 export interface VersionRead {
@@ -4867,6 +4868,30 @@ export interface app__schemas__skills__read__SectionRead {
   name: string
   body: string
   tokens: number
+}
+
+export interface app__schemas__skills__read__UsageRead {
+  conversation_id: number
+  id: string
+  scope: string
+  number: number
+  version: string
+  part: string
+  tokens: number
+  actor: string
+  created_at?: string | null
+}
+
+export interface app__schemas__usage__UsageRead {
+  days: number
+  vaults: VaultUsage[]
+  body_store_bytes: number
+  flows: number
+  file_bytes: number
+  requests_sent: number
+  model_tokens: number
+  estimated_cost: number
+  unassigned_tokens: number
 }
 
 export interface app__schemas__workflow__TemplateRead {

@@ -74,6 +74,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Программы баг-баунти',      link: '/ru/guides/programs' },
       { text: 'Report Studio',             link: '/ru/guides/reports' },
       { text: 'Сводка для руководства',    link: '/ru/guides/executive-summary' },
+      { text: 'Использование',             link: '/ru/guides/usage' },
     ],
   },
   {

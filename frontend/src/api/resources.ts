@@ -61,7 +61,7 @@ import type {
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
-  AuthorizationDecision, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput,
+  AuthorizationDecision, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput, WorkspaceUsage,
 } from './types'
 
 export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
@@ -76,6 +76,7 @@ export const systemApi = {
   setup: (signal?: AbortSignal) => http.get<SetupState>('/system/setup', undefined, signal),
   completeSetup: () => http.post<SetupState>('/system/setup/complete'),
   diagnostics: () => http.get<Diagnostics>('/system/diagnostics'),
+  usage: (days: number) => http.get<WorkspaceUsage>('/system/usage', { days }),
   haltState: () => http.get<SafetyState>('/system/halt'),
   halt: (reason?: string) => http.post<SafetyState>('/system/halt', { reason: reason || null }),
   resume: () => http.post<SafetyState>('/system/resume'),

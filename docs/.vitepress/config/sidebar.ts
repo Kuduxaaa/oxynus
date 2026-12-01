@@ -64,6 +64,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Bug bounty programs',  link: '/en/guides/programs' },
       { text: 'Report Studio',        link: '/en/guides/reports' },
       { text: 'Executive summary',    link: '/en/guides/executive-summary' },
+      { text: 'Usage',                link: '/en/guides/usage' },
     ],
   },
   {

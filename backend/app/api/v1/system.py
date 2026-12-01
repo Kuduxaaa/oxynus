@@ -12,7 +12,7 @@ refuses calls made on an agent's behalf.
 
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -20,10 +20,12 @@ from app.api.deps import ContainerDep, SessionDep, Setup
 from app.api.v1.settings import AGENT_HEADERS, refuse_agent_transport
 from app.core.exceptions import PermissionDeniedError
 from app.schemas.setup import SetupRead
+from app.schemas.usage import UsageRead
 from app.services.diagnostics import DiagnosticsService
 from app.services.metrics import exposition
 from app.services.safety_service import SafetyService
 from app.services.setup_service import SETUP_SETTING
+from app.services.usage import summary as usage_summary
 
 
 router = APIRouter(prefix='/system', tags=['system'])
@@ -148,6 +150,19 @@ async def complete_setup(request: Request, setup: Setup) -> SetupRead:
     refuse_agent_transport(request, SETUP_SETTING, 'Setup')
 
     return await setup.complete()
+
+
+@router.get('/usage', response_model=UsageRead)
+async def workspace_usage(request: Request, session: SessionDep, days: int = Query(default=30, ge=1, le=365)) -> UsageRead:
+    """
+    What each vault holds and did over the last days: flows, traffic and
+    file bytes, findings, scans, requests sent to targets, model tokens
+    and estimated cost; totals and the shared body store.
+    """
+
+    refuse_agent_transport(request, 'usage', 'Usage')
+
+    return await usage_summary(session, days)
 
 
 @router.get('/metrics', response_class=PlainTextResponse)
