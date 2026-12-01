@@ -98,6 +98,22 @@ the others are still shown and the missing one is named. Fetching is
 for you only; agents see what was already read
 (`GET /findings/{id}/cve?refresh=`).
 
+## Standards
+
+A finding with a CWE shows the standards it relates to, in its panel and
+under its references in report exports:
+
+- the **OWASP Top 10:2021** category whose published CWE list includes
+  it (for example CWE-79 is A03:2021 Injection);
+- for categories that name an attack type of **PCI DSS v4.0 requirement
+  6.2.4** (injection, access control, cryptography, business logic, data
+  structures), that requirement with the related attack type.
+
+These are cross-references that help readers place a finding. A mapping
+says which category a weakness belongs to; it never states that anything
+is compliant or certified, and the export words it as "Related".
+Findings without a CWE, or with one outside the lists, show none.
+
 ## History
 
 Every change of a finding's status, severity, CVSS or severity rationale

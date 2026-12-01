@@ -8,6 +8,7 @@ import re
 
 from typing import List, Optional
 
+from app.core.findings.standards import standards_of
 from app.core.reports.document import DocSection, EvidenceData, FileEvidenceData, FindingData
 from app.core.reports.references import Labels, as_text
 from app.core.reports.severity import cell, severity_name
@@ -126,6 +127,9 @@ def references(finding: FindingData) -> List[str]:
 
     elif finding.cwe_id:
         found.append(f'- {cell(finding.cwe_id)}')
+
+    for standard in standards_of(finding.cwe_id):
+        found.append(f'- [{standard.framework} {standard.id}]({standard.url}): {cell(standard.title)}')
 
     if finding.cve_id and CVE_ID.match(finding.cve_id.strip()):
         cve = finding.cve_id.strip().upper()

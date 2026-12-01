@@ -5,6 +5,7 @@
  */
 
 import type { FlowKind, WsSessionSummary } from '@/api/websocketTypes'
+import type { FindingStandard } from '@/api/types'
 
 export type PlatformType = 'HACKERONE' | 'BUGCROWD' | 'INTIGRITI' | 'YESWEHACK' | 'CUSTOM'
 
@@ -133,6 +134,7 @@ export interface Finding {
   duplicate_of_id: number | null
   cve_id?: string | null
   cwe_id?: string | null
+  standards?: FindingStandard[]
   affected_url: string
   affected_parameter: string | null
   description: string

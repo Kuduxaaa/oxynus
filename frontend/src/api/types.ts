@@ -114,6 +114,17 @@ export interface EvidenceMatch {
   extracted: Record<string, unknown> | null
 }
 
+/**
+ * A standard a finding relates to through its CWE (OWASP Top 10:2021, PCI
+ * DSS v4.0 6.2.4): a cross-reference, not a compliance statement.
+ */
+export interface FindingStandard {
+  framework: string
+  id:        string
+  title:     string
+  url:       string
+}
+
 export interface Finding {
   id: number
   target_id: number
@@ -145,6 +156,7 @@ export interface Finding {
   scope_in?: boolean | null
   duplicate_of_id?: number | null
   cwe_id: string | null
+  standards?: FindingStandard[]
   cve_id: string | null
   bounty_amount: number | null
   reported_at: string | null

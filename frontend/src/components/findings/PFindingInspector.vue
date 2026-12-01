@@ -67,6 +67,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <PStatusPill :status="state.finding.value.status" />
           <span v-if="state.finding.value.cvss_score" class="p-finding-panel__mono">CVSS {{ state.finding.value.cvss_score }}</span>
           <span v-if="state.finding.value.cwe_id" class="p-finding-panel__mono">{{ state.finding.value.cwe_id }}</span>
+          <a
+            v-for="standard in state.finding.value.standards ?? []"
+            :key="`${standard.framework}:${standard.id}`"
+            class="p-finding-panel__mono p-finding-panel__standard"
+            :href="standard.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            :title="`${standard.framework} ${standard.id}: ${standard.title} (a cross-reference, not a compliance statement)`"
+          >{{ standard.framework.startsWith('OWASP') ? `OWASP ${standard.id.split(':')[0]}` : `PCI ${standard.id}` }}</a>
         </div>
 
         <PIconButton tooltip="Close" shortcut="esc" tooltip-position="left" @click="state.close">
@@ -150,6 +159,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--fg-subtle);
+}
+
+.p-finding-panel__standard {
+  padding: 1px 6px;
+  border-radius: var(--r-1);
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.p-finding-panel__standard:hover {
+  color: var(--fg);
 }
 
 .p-finding-panel__title {

@@ -4,9 +4,10 @@ Finding schemas.
 
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, computed_field, field_validator
 
 from app.core.findings.normalize import normal_cve, normal_cwe, normal_title
+from app.core.findings.standards import standards_of
 from app.models import FindingStatus, Severity
 from app.schemas.common import LongText, ReadSchema, Schema, UTCDateTime
 
@@ -113,6 +114,17 @@ class FindingBatchResult(ReadSchema):
     updated: int
 
 
+class StandardRead(Schema):
+    """
+    A standard a finding relates to through its CWE.
+    """
+
+    framework: str
+    id:        str
+    title:     str
+    url:       str
+
+
 class FindingRead(ReadSchema):
     """
     Finding as returned by the API.
@@ -153,6 +165,16 @@ class FindingRead(ReadSchema):
     reported_at:        Optional[UTCDateTime] = None
     created_at:         Optional[UTCDateTime] = None
     updated_at:         Optional[UTCDateTime] = None
+
+    @computed_field
+    @property
+    def standards(self) -> List[StandardRead]:
+        """
+        The OWASP Top 10:2021 category and related PCI DSS v4.0 6.2.4
+        attack type of its CWE: cross-references, not compliance.
+        """
+
+        return [StandardRead(**vars(item)) for item in standards_of(self.cwe_id)]
 
 
 class FindingEventRead(ReadSchema):

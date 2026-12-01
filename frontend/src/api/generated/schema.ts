@@ -397,6 +397,16 @@ export interface AttackUpdate {
   options?: RunOptionsSpec | null
 }
 
+export interface AuditIntegrity {
+  ok: boolean
+  seals: number
+  sealed_rows: number
+  unsealed_rows: number
+  head_hash: string
+  anchor: string
+  broken?: Record<string, unknown> | null
+}
+
 export interface AuditPage {
   items: AuditRead[]
   next_before: number | null
@@ -1353,6 +1363,7 @@ export interface FindingRead {
   reported_at?: string | null
   created_at?: string | null
   updated_at?: string | null
+  standards: StandardRead[]
 }
 
 export interface FindingReportLink {
@@ -3560,6 +3571,13 @@ export interface SourceSummary {
   count?: number
   confidence?: number
   last_seen?: string | null
+}
+
+export interface StandardRead {
+  framework: string
+  id: string
+  title: string
+  url: string
 }
 
 export interface StaticPreset {

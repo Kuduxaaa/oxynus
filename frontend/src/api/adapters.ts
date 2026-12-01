@@ -125,6 +125,7 @@ export function toFinding(dto: ApiFinding): Finding {
     duplicate_of_id:    dto.duplicate_of_id ?? null,
     cve_id:             dto.cve_id,
     cwe_id:             dto.cwe_id,
+    standards:          dto.standards ?? [],
     affected_url:       dto.affected_url ?? '',
     affected_parameter: dto.affected_parameter,
     description:        dto.description ?? '',
