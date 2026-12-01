@@ -135,6 +135,13 @@ produce.
 
 ## Lifecycle
 
+Queued scans wait in one line per vault and the scan workers
+(`SCAN_CONCURRENCY`, 2 by default) serve the lines in turn, so a vault
+with many queued scans never holds every worker while another vault
+waits; within a vault, scans run in the order they were queued. The
+waiting count per vault is in Settings › Diagnostics and in the
+`phantom_scan_waiting` metric.
+
 A scan is `queued`, then `running`, and ends `completed`, `failed` or
 `cancelled`. Only the scan runner moves a scan between states, so the
 stored status always matches what is happening. While a scan runs, the

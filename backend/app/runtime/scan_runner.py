@@ -26,6 +26,7 @@ from typing import Any, Callable, Deque, Dict, List, Optional, Set
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.runtime.fair_queue import FairQueue
 from app.services.scan_notices import notice_scan
 from app.runtime.scan_history import ScanHistoryRecorder
 from app.core.engagement import rules_from
@@ -100,7 +101,7 @@ class ScanRunner:
         self._registry = registry
         self._concurrency = concurrency
 
-        self._queue: asyncio.Queue[int] = asyncio.Queue()
+        self._queue = FairQueue()
         self._workers: List[asyncio.Task] = []
         self._states: Dict[int, RunState] = {}
         self._cancelled_queued: Set[int] = set()
@@ -134,7 +135,7 @@ class ScanRunner:
 
         self._workers.clear()
 
-    def health(self) -> Dict[str, int]:
+    def health(self) -> Dict[str, Any]:
         """
         Workers alive and configured, scans queued and running, for
         diagnostics.
@@ -144,18 +145,21 @@ class ScanRunner:
             'workers':    self._concurrency,
             'alive':      sum(1 for task in self._workers if not task.done()),
             'queued':     self._queue.qsize(),
+            'waiting':    self._queue.waiting(),
             'running':    sum(1 for state in self._states.values() if state.task and not state.task.done()),
         }
 
-    async def submit(self, scan_id: int) -> None:
+    async def submit(self, scan_id: int, vault_id: Optional[int] = None) -> None:
         """
-        Queue a scan for execution.
+        Queue a scan for execution, in its vault's line: vaults take turns
+        for the workers (`app.runtime.fair_queue`).
 
         Args:
             scan_id: Primary key of a scan in the queued status.
+            vault_id: Its vault.
         """
 
-        await self._queue.put(scan_id)
+        await self._queue.put(scan_id, vault_id)
 
     async def cancel(self, scan_id: int) -> bool:
         """

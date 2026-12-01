@@ -202,7 +202,7 @@ class ScanService(BaseService):
         result = ScanRead.from_entity(scan)
 
         await self.announce('scan.updated', result.model_dump(mode='json'), vault_id=vault_id)
-        await self.runner.submit(scan.id)
+        await self.runner.submit(scan.id, vault_id)
 
         return result
 
