@@ -879,6 +879,14 @@ export interface CookieRead {
   hint?: string
 }
 
+export interface CoverageRead {
+  targets: number
+  tested_recent: number
+  never_tested: number
+  scans_recent: number
+  assets: number
+}
+
 export interface CrawlOptions {
   depth?: number
   max_pages?: number
@@ -1097,6 +1105,17 @@ export interface EstimateSet {
 export interface EvidenceChoice {
   finding_id: number
   flow_ids: number[]
+}
+
+export interface ExecutiveSummary {
+  vault_id: number
+  vault: string
+  generated_at: string
+  risk: RiskRead
+  trend: WeekRead[]
+  remediation: RemediationRead
+  coverage: CoverageRead
+  scope: ScopeRead
 }
 
 export interface ExportRedactionPolicy {
@@ -2804,6 +2823,13 @@ export interface RelationRead {
   details?: Record<string, unknown>
 }
 
+export interface RemediationRead {
+  resolved: number
+  open: number
+  percent?: number | null
+  median_days?: number | null
+}
+
 export type RenderFormat = 'markdown' | 'html'
 
 export interface RenderRead {
@@ -3038,6 +3064,13 @@ export interface RiskAcceptance {
   until: string
 }
 
+export interface RiskRead {
+  open: Record<string, number>
+  score: number
+  overdue: number
+  accepted: number
+}
+
 export interface RunOptionsSpec {
   concurrency?: number
   rate?: number
@@ -3189,6 +3222,11 @@ export interface ScopeEntryRead {
   actor: string
   created_at: string
   in_effect: boolean
+}
+
+export interface ScopeRead {
+  included: number
+  excluded: number
 }
 
 export interface ScopeRules {
@@ -4219,6 +4257,12 @@ export interface WebhookUpdate {
   all_vaults?: boolean | null
   enabled?: boolean | null
   local_confirmed?: boolean
+}
+
+export interface WeekRead {
+  week: string
+  opened: number
+  resolved: number
 }
 
 export interface Window {

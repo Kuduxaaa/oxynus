@@ -5,6 +5,7 @@
 import type { ApprovalMode, TestingApproval } from './approvalTypes'
 import type { Plugin, PluginContribution, PluginKind, PluginPermissionId, PluginRender } from './pluginTypes'
 import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecret } from './webhookTypes'
+import type { ExecutiveSummary } from './executiveTypes'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
 import { http } from './http'
@@ -80,6 +81,7 @@ export const systemApi = {
 }
 
 export const vaultsApi = {
+  executiveSummary: (vaultId: number) => http.get<ExecutiveSummary>(`/vaults/${vaultId}/executive-summary`),
   list: () => http.get<Vault[]>('/vaults'),
   get: (id: number) => http.get<Vault>(`/vaults/${id}`),
   create: (input: VaultInput) => http.post<Vault>('/vaults', input),

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import ContainerDep, SessionDep, Targets, Vaults
 from app.api.v1.connections.guard import UserOnly
+from app.services.executive_summary import ExecutiveSummary, ExecutiveSummaryService, summary_markdown
 from app.services.vault_avatars import VaultAvatarService
 from app.services.vault_data_policy import VaultDataPolicyService
 from app.models import TargetStatus
@@ -178,3 +179,28 @@ async def delete_avatar(vault_id: int, session: SessionDep, container: Container
     """
 
     return await VaultAvatarService(session, container.bus).remove(vault_id)
+
+
+@router.get('/{vault_id}/executive-summary', response_model=ExecutiveSummary)
+async def executive_summary(vault_id: int, session: SessionDep, container: ContainerDep) -> ExecutiveSummary:
+    """
+    Open risk, the twelve-week trend, remediation progress, coverage and
+    scope of a vault, computed from its records now.
+    """
+
+    return await ExecutiveSummaryService(session, container.bus).summary(vault_id)
+
+
+@router.get('/{vault_id}/executive-summary/export')
+async def export_executive_summary(vault_id: int, session: SessionDep, container: ContainerDep) -> Response:
+    """
+    The executive summary as a Markdown document.
+    """
+
+    summary = await ExecutiveSummaryService(session, container.bus).summary(vault_id)
+
+    return Response(
+        content    = summary_markdown(summary).encode('utf-8'),
+        media_type = 'text/markdown; charset=utf-8',
+        headers    = {'Content-Disposition': f'attachment; filename="executive-summary-{vault_id}.md"', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store'},
+    )

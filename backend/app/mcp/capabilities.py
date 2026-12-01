@@ -813,6 +813,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: notifications are for the user'),),
     ),
     Capability(
+        name   = 'Executive summary',
+        rest   = ('GET /vaults/{vault_id}/executive-summary', 'GET /vaults/{vault_id}/executive-summary/export'),
+        gui    = ('vaultsApi.executiveSummary', 'link:PVaultExecutive:/vaults/{}/executive-summary/export'),
+        tests  = ('test_executive_summary.py', 'executive.spec.ts'),
+        policy = 'Computed from the vault\'s records when asked (open risk, twelve-week trend, remediation, coverage, scope); nothing estimated or stored',
+        notes  = (('mcp', 'not exposed as a tool: agents read the same findings, targets and scans directly'),),
+    ),
+    Capability(
         name   = 'Remediation and risk acceptance',
         rest   = ('POST /vaults/{vault_id}/findings/{finding_id}/risk-acceptance', 'DELETE /vaults/{vault_id}/findings/{finding_id}/risk-acceptance'),
         gui    = ('findingsApi.acceptRisk', 'findingsApi.revokeRisk'),

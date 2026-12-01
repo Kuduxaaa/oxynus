@@ -70,6 +70,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Asset Intelligence',        link: '/ru/guides/assets' },
       { text: 'Программы баг-баунти',      link: '/ru/guides/programs' },
       { text: 'Report Studio',             link: '/ru/guides/reports' },
+      { text: 'Сводка для руководства',    link: '/ru/guides/executive-summary' },
     ],
   },
   {
