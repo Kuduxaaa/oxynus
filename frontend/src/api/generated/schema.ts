@@ -2929,6 +2929,10 @@ export interface RunOptionsSpec {
   auth_failures?: number
 }
 
+export interface RunStart {
+  dry_run?: boolean
+}
+
 export interface ScanComparison {
   scan_id: number
   other_id?: number | null
@@ -3493,6 +3497,16 @@ export interface StatusMatcher {
   negate?: boolean
 }
 
+export interface Step {
+  id: string
+  kind: string
+  params?: Record<string, unknown>
+  inputs?: Record<string, string>
+  retries?: number
+  x?: number | null
+  y?: number | null
+}
+
 export interface StorageLimits {
   max_file_bytes: number
   vault_quota: number
@@ -3851,6 +3865,12 @@ export interface TokenUpdate {
   expires_at?: string | null
 }
 
+export interface Trigger {
+  kind: 'manual' | 'schedule' | 'event'
+  every_minutes?: number | null
+  event?: string | null
+}
+
 export interface UpstreamTLSSettings {
   allow_insecure: boolean
   insecure_hosts: string[]
@@ -4034,6 +4054,60 @@ export interface WindowInput {
   days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[]
   start: string
   end: string
+}
+
+export interface WorkflowPatch {
+  name?: string | null
+  description?: string | null
+  steps?: Step[] | null
+  triggers?: Trigger[] | null
+  enabled?: boolean | null
+}
+
+export interface WorkflowRead {
+  id: number
+  vault_id: number
+  name: string
+  description?: string | null
+  enabled: boolean
+  version: number
+  steps: (Record<string, unknown>)[]
+  triggers: (Record<string, unknown>)[]
+  template?: string | null
+  problems?: (Record<string, unknown>)[]
+  created_at: string
+  updated_at: string
+}
+
+export interface WorkflowRunRead {
+  id: number
+  workflow_id: number
+  vault_id: number
+  version: number
+  trigger: string
+  dry_run: boolean
+  status: string
+  state: Record<string, unknown>
+  log: (Record<string, unknown>)[]
+  error?: string | null
+  created_at: string
+  started_at?: string | null
+  finished_at?: string | null
+}
+
+export interface WorkflowVersionRead {
+  version: number
+  steps: (Record<string, unknown>)[]
+  triggers: (Record<string, unknown>)[]
+  created_at: string
+}
+
+export interface WorkflowWrite {
+  name: string
+  description?: string | null
+  steps: Step[]
+  triggers?: Trigger[]
+  enabled?: boolean
 }
 
 export interface WorkingUpdate {
@@ -4451,4 +4525,15 @@ export interface app__schemas__skills__read__SectionRead {
   name: string
   body: string
   tokens: number
+}
+
+export interface app__schemas__workflow__TemplateRead {
+  key: string
+  name: string
+  description: string
+  capabilities: string[]
+  provenance: string
+  requires: string[]
+  steps: (Record<string, unknown>)[]
+  triggers: (Record<string, unknown>)[]
 }

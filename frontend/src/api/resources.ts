@@ -3,6 +3,7 @@
  */
 
 import type { ApprovalMode, TestingApproval } from './approvalTypes'
+import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
 import { http } from './http'
 import type {
@@ -681,4 +682,23 @@ export const approvalsApi = {
   saveMode: (mode: ApprovalMode) => http.put<{ mode: ApprovalMode }>('/agent-approvals/mode', { mode }),
   list: (status?: string) => http.get<TestingApproval[]>('/agent-approvals', status ? { status } : {}),
   decide: (id: number, approve: boolean) => http.post<TestingApproval>(`/agent-approvals/${id}/decision`, { approve }),
+}
+
+export const workflowsApi = {
+  nodes: () => http.get<{ nodes: NodeSpec[]; events: string[] }>('/workflows/nodes'),
+  templates: () => http.get<WorkflowTemplate[]>('/workflows/templates'),
+  check: (input: WorkflowWrite) => http.post<{ problems: WorkflowProblem[] }>('/workflows/check', input),
+  list: (vaultId: number) => http.get<Workflow[]>(`/vaults/${vaultId}/workflows`),
+  create: (vaultId: number, input: WorkflowWrite) => http.post<Workflow>(`/vaults/${vaultId}/workflows`, input),
+  fromTemplate: (vaultId: number, key: string) => http.post<Workflow>(`/vaults/${vaultId}/workflows/from-template/${encodeURIComponent(key)}`, {}),
+  update: (vaultId: number, id: number, input: Partial<WorkflowWrite>) => http.patch<Workflow>(`/vaults/${vaultId}/workflows/${id}`, input),
+  remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/workflows/${id}`),
+  versions: (vaultId: number, id: number) => http.get<WorkflowVersion[]>(`/vaults/${vaultId}/workflows/${id}/versions`),
+  restore: (vaultId: number, id: number, version: number) => http.post<Workflow>(`/vaults/${vaultId}/workflows/${id}/versions/${version}/restore`, {}),
+  runs: (vaultId: number, id: number) => http.get<WorkflowRun[]>(`/vaults/${vaultId}/workflows/${id}/runs`),
+  start: (vaultId: number, id: number, dryRun: boolean) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflows/${id}/runs`, { dry_run: dryRun }),
+  run: (vaultId: number, runId: number) => http.get<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}`),
+  approve: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/approve`, {}),
+  cancel: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/cancel`, {}),
+  resume: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/resume`, {}),
 }

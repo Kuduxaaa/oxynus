@@ -493,6 +493,29 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Workflows',
+        rest   = (
+            'GET /workflows/nodes', 'GET /workflows/templates', 'POST /workflows/check',
+            'GET /vaults/{vault_id}/workflows', 'POST /vaults/{vault_id}/workflows', 'POST /vaults/{vault_id}/workflows/from-template/{key}',
+            'GET /vaults/{vault_id}/workflows/{workflow_id}', 'PATCH /vaults/{vault_id}/workflows/{workflow_id}', 'DELETE /vaults/{vault_id}/workflows/{workflow_id}',
+            'GET /vaults/{vault_id}/workflows/{workflow_id}/versions', 'POST /vaults/{vault_id}/workflows/{workflow_id}/versions/{version}/restore',
+            'GET /vaults/{vault_id}/workflows/{workflow_id}/runs', 'POST /vaults/{vault_id}/workflows/{workflow_id}/runs',
+            'GET /vaults/{vault_id}/workflow-runs/{run_id}', 'POST /vaults/{vault_id}/workflow-runs/{run_id}/approve',
+            'POST /vaults/{vault_id}/workflow-runs/{run_id}/cancel', 'POST /vaults/{vault_id}/workflow-runs/{run_id}/resume',
+        ),
+        gui    = (
+            'workflowsApi.nodes', 'workflowsApi.templates', 'workflowsApi.check', 'workflowsApi.list', 'workflowsApi.create', 'workflowsApi.fromTemplate',
+            'workflowsApi.update', 'workflowsApi.remove', 'workflowsApi.versions', 'workflowsApi.restore', 'workflowsApi.runs', 'workflowsApi.start',
+            'workflowsApi.run', 'workflowsApi.approve', 'workflowsApi.cancel', 'workflowsApi.resume',
+        ),
+        tests  = ('test_workflows.py', 'workflowGraph.spec.ts'),
+        policy = 'User only; approved nodes only; authorization at execution; approval nodes stop for the user; attended nodes refused in unattended runs; limits enforced on backend',
+        notes  = (
+            ('mcp', 'not exposed: creating and starting automation is the user\'s decision'),
+            ('gui', 'Workflows: canvas with typed ports, inspector, triggers, runs with logs, versions, templates'),
+        ),
+    ),
+    Capability(
         name   = 'Agent approvals',
         rest   = ('GET /agent-approvals/mode', 'PUT /agent-approvals/mode', 'GET /agent-approvals', 'POST /agent-approvals/{approval_id}/decision'),
         gui    = ('approvalsApi.mode', 'approvalsApi.saveMode', 'approvalsApi.list', 'approvalsApi.decide'),

@@ -94,11 +94,7 @@ const routes: RouteRecordRaw[] = [
     path: '/workflows',
     name: 'workflows',
     meta: { title: 'Workflows' },
-    component: () => import('@/views/PlaceholderView.vue'),
-    props: {
-      title: 'Workflows are planned',
-      hint: 'Reusable pipelines that chain engines together, for example crawl, fingerprint, then run a signature set. Not built yet; tracked in ROADMAP.md.',
-    },
+    component: () => import('@/views/WorkflowsView.vue'),
   },
   {
     path: '/notes',

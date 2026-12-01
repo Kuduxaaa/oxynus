@@ -47,6 +47,7 @@ from app.models.asset_graph_view import AssetGraphView
 from app.models.template_repository import TemplateRepository
 from app.models.cve_record import CveRecord
 from app.models.testing_approval import TestingApproval
+from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
 
 __all__ = [
     'BaseModel',
@@ -72,6 +73,9 @@ __all__ = [
     'SignatureSource',
     'Workflow',
     'TestingApproval',
+    'ResearchWorkflow',
+    'WorkflowRun',
+    'WorkflowVersion',
     'WorkflowStatus',
     'Note',
     'NoteFolder',

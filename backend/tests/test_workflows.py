@@ -1,123 +1,205 @@
 """
-End-to-end tests: scan lifecycle with realtime events, proxy capture and
-replay, against a local vulnerable lab server.
+Governed workflows: definitions are checked (types, references, nodes
+that need you present), versioned and restorable; runs execute the
+version they started with, log each step, retry, fail part way and
+resume without repeating finished steps; dry runs change nothing; an
+approval node stops the run for the user; cancelled runs stay
+cancelled; a schedule slot or an event starts a run once; agents are
+refused.
 """
 
+import asyncio
 import time
-
-import httpx
 
 from fastapi.testclient import TestClient
 
-
-TERMINAL = {'completed', 'failed', 'cancelled'}
-
-
-def test_scan_lifecycle_streams_events_and_records_findings(
-    client:     TestClient,
-    vault:      dict,
-    lab_server: str,
-) -> None:
-    """
-    A scan moves queued -> running -> completed, streams events and stores
-    the findings it produces.
-    """
-
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-    seen = []
-
-    with client.websocket_connect('/api/v1/ws') as ws:
-        ws.receive_json()
-        ws.send_json({'op': 'subscribe', 'vault_id': vault['id']})
-        ws.receive_json()
-
-        created = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={
-            'target_id': target['id'],
-            'url':       f'{lab_server}/',
-            'config':    {'signatures': {'tags': ['xss']}},
-        })
-
-        assert created.status_code == 202
-        assert created.json()['status'] == 'queued'
-
-        deadline = time.time() + 120
-
-        while time.time() < deadline:
-            message = ws.receive_json()
-            seen.append(message['type'])
-
-            if message['type'] == 'scan.updated' and message['data']['status'] in TERMINAL:
-                final = message['data']
-                break
-
-    assert final['status'] == 'completed'
-    assert 'scan.log' in seen
-    assert 'finding.created' in seen
-
-    findings = client.get(f'/api/v1/vaults/{vault["id"]}/findings').json()
-    detail = client.get(f'/api/v1/vaults/{vault["id"]}/scans/{created.json()["id"]}').json()
-
-    assert any('/search' in (finding['affected_url'] or '') for finding in findings)
-    assert detail['log'][-1]['text'].startswith('Scan completed')
-    assert client.post(f'/api/v1/vaults/{vault["id"]}/scans/{final["id"]}/cancel').status_code == 409
+from app.core.events import Event
+from app.runtime.workflows import on_event, tick
+from app.services.workflows.engine import engine
+from tests.agent_support import bearer, default_token
+from tests.annotations_support import target
 
 
-def test_scan_rejects_out_of_scope_url(client: TestClient, vault: dict) -> None:
-    """
-    The start URL of a scan must be in scope.
-    """
-
-    target = client.post(f'/api/v1/vaults/{vault["id"]}/targets', json={'identifier': '127.0.0.1'}).json()
-
-    response = client.post(f'/api/v1/vaults/{vault["id"]}/scans', json={
-        'target_id': target['id'],
-        'url':       'http://example.com/',
-    })
-
-    assert response.status_code == 422
-    assert response.json()['error']['code'] == 'out_of_scope'
+DONE = ('succeeded', 'failed', 'cancelled', 'awaiting_approval')
 
 
-def test_proxy_captures_traffic_and_replays(client: TestClient, vault: dict, lab_server: str, settings) -> None:
-    """
-    Traffic through the proxy is stored in the vault's history with scope
-    flags, and the replay tool records its own flows.
-    """
+def base(vault_id: int) -> str:
+    return f'/api/v1/vaults/{vault_id}/workflows'
 
-    status = client.post('/api/v1/proxy/start', json={'vault_id': vault['id']}).json()
 
-    assert status['running'] is True
-    assert status['host'] == '127.0.0.1'
+def wait(client: TestClient, vault_id: int, run_id: int) -> dict:
+    deadline = time.monotonic() + 20
 
-    with httpx.Client(proxy=f'http://127.0.0.1:{settings.PROXY_PORT}') as browser:
-        assert browser.get(f'{lab_server}/search?q=captured').status_code == 200
+    while time.monotonic() < deadline:
+        run = client.get(f'/api/v1/vaults/{vault_id}/workflow-runs/{run_id}').json()
 
-    flows = []
+        if run['status'] in DONE:
+            return run
 
-    for _ in range(50):
-        flows = client.get(f'/api/v1/vaults/{vault["id"]}/flows').json()
+        time.sleep(0.05)
 
-        if flows:
-            break
+    raise AssertionError(f'run {run_id} did not finish: {run}')
 
-        time.sleep(0.1)
 
-    assert flows[0]['path'] == '/search'
-    assert flows[0]['in_scope'] is True
+def finding(client: TestClient, vault_id: int, target_id: int, title: str, severity: str) -> dict:
+    return client.post(f'/api/v1/vaults/{vault_id}/findings', json={'target_id': target_id, 'title': title, 'severity': severity}).json()
 
-    detail = client.get(f'/api/v1/vaults/{vault["id"]}/flows/{flows[0]["id"]}').json()
 
-    assert 'captured' in detail['response_body']['content']
+def test_definitions_are_checked_versioned_and_restored(client: TestClient, vault: dict) -> None:
+    nodes = client.get('/api/v1/workflows/nodes').json()
 
-    replayed = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={
-        'method': 'GET',
-        'url':    f'{lab_server}/?q=replayed',
-    }).json()
+    assert {'findings.select', 'scan.start', 'notify'} <= {node['kind'] for node in nodes['nodes']}
+    assert next(node for node in nodes['nodes'] if node['kind'] == 'scan.start')['risk'] == 'approval'
 
-    assert replayed['source'] == 'replay'
-    assert 'replayed' in replayed['response_body']['content']
+    templates = client.get('/api/v1/workflows/templates').json()
 
-    out_of_scope = client.post(f'/api/v1/vaults/{vault["id"]}/replay', json={'method': 'GET', 'url': 'http://example.com/'})
+    assert all(item['capabilities'] and item['provenance'] and item['requires'] for item in templates)
 
-    assert out_of_scope.status_code == 422
-    assert client.post('/api/v1/proxy/stop').json()['running'] is False
+    checked = client.post('/api/v1/workflows/check', json={'name': 'x', 'triggers': [{'kind': 'schedule', 'every_minutes': 60}], 'steps': [
+        {'id': 'a', 'kind': 'findings.select'},
+        {'id': 'b', 'kind': 'notify', 'params': {'title': 't'}, 'inputs': {'text': 'a.findings'}},
+        {'id': 'c', 'kind': 'findings.summarize', 'inputs': {'findings': 'z.findings'}},
+        {'id': 'd', 'kind': 'scan.start', 'params': {'target': 'a.test'}},
+        {'id': 'e', 'kind': 'shell.run'},
+    ]}).json()['problems']
+    messages = {(item['step'], item['field']) for item in checked}
+
+    assert {('b', 'inputs.text'), ('c', 'inputs.findings'), ('d', 'kind'), ('e', 'kind')} <= messages
+
+    created = client.post(base(vault['id']), json={'name': 'Digest', 'steps': [{'id': 'open', 'kind': 'findings.select'}]}).json()
+
+    assert created['version'] == 1 and created['problems'] == []
+
+    changed = client.patch(f'{base(vault["id"])}/{created["id"]}', json={'steps': [{'id': 'open', 'kind': 'findings.select'}, {'id': 'count', 'kind': 'findings.summarize', 'inputs': {'findings': 'open.findings'}}]}).json()
+
+    assert changed['version'] == 2
+    assert client.patch(f'{base(vault["id"])}/{created["id"]}', json={'name': 'Renamed'}).json()['version'] == 2
+    assert [item['version'] for item in client.get(f'{base(vault["id"])}/{created["id"]}/versions').json()] == [2, 1]
+
+    restored = client.post(f'{base(vault["id"])}/{created["id"]}/versions/1/restore').json()
+
+    assert restored['version'] == 3 and len(restored['steps']) == 1
+
+    token = default_token(client)
+
+    assert client.post(base(vault['id']), json={'name': 'Agent', 'steps': [{'id': 'a', 'kind': 'findings.select'}]}, headers=bearer(token)).status_code == 403
+
+    templated = client.post(f'{base(vault["id"])}/from-template/triage-digest').json()
+
+    assert templated['enabled'] is False and templated['template'] == 'triage-digest' and templated['problems'] == []
+
+
+def test_a_run_logs_retries_fails_resumes_and_dry_runs(client: TestClient, vault: dict) -> None:
+    engine(client.app.state.container).retry_delay = 0
+    target_id = target(client, vault['id'], '127.0.0.1')['id']
+    high = finding(client, vault['id'], target_id, 'SQL injection', 'high')
+    finding(client, vault['id'], target_id, 'Banner', 'info')
+
+    workflow = client.post(base(vault['id']), json={'name': 'Triage', 'steps': [
+        {'id': 'new', 'kind': 'findings.select', 'params': {'statuses': ['new']}},
+        {'id': 'severe', 'kind': 'findings.minimum', 'params': {'minimum': 'high'}, 'inputs': {'findings': 'new.findings'}},
+        {'id': 'triage', 'kind': 'findings.set_status', 'params': {'status': 'triaging'}, 'inputs': {'findings': 'severe.findings'}},
+        {'id': 'count', 'kind': 'findings.summarize', 'inputs': {'findings': 'severe.findings'}},
+        {'id': 'tell', 'kind': 'notify', 'params': {'title': 'Severe findings'}, 'inputs': {'text': 'count.text'}},
+    ]}).json()
+    runs = f'{base(vault["id"])}/{workflow["id"]}/runs'
+
+    dry = wait(client, vault['id'], client.post(runs, json={'dry_run': True}).json()['id'])
+
+    assert dry['status'] == 'succeeded' and dry['state']['severe']['outputs'] == {'findings': [high['id']]}
+    assert client.get(f'/api/v1/vaults/{vault["id"]}/findings/{high["id"]}').json()['status'] == 'new'
+
+    real = wait(client, vault['id'], client.post(runs, json={}).json()['id'])
+
+    assert real['status'] == 'succeeded' and real['state']['count']['outputs']['text'] == '1 finding: 1 high'
+    assert client.get(f'/api/v1/vaults/{vault["id"]}/findings/{high["id"]}').json()['status'] == 'triaging'
+    assert [entry['step'] for entry in real['log'] if entry['message'].endswith('done')] == ['new', 'severe', 'triage', 'count', 'tell']
+    assert any(item['kind'] == 'workflow' and item['body'] == '1 finding: 1 high' for item in client.get('/api/v1/notifications').json())
+
+    report = client.post(base(vault['id']), json={'name': 'Report', 'steps': [
+        {'id': 'ok', 'kind': 'findings.select', 'params': {'statuses': ['validated']}},
+        {'id': 'report', 'kind': 'report.create', 'params': {'title': 'Validated'}, 'inputs': {'findings': 'ok.findings'}, 'retries': 1},
+    ]}).json()
+    failed = wait(client, vault['id'], client.post(f'{base(vault["id"])}/{report["id"]}/runs', json={}).json()['id'])
+
+    assert failed['status'] == 'failed' and failed['state']['report']['attempts'] == 2 and failed['state']['ok']['status'] == 'succeeded'
+
+    client.patch(f'/api/v1/vaults/{vault["id"]}/findings/{high["id"]}', json={'status': 'validated'})
+    resumed = client.post(f'/api/v1/vaults/{vault["id"]}/workflow-runs/{failed["id"]}/resume').json()
+
+    assert resumed['status'] == 'queued'
+
+    finished = wait(client, vault['id'], failed['id'])
+
+    assert finished['status'] == 'failed' and finished['state']['ok']['attempts'] == 1
+
+    rerun = wait(client, vault['id'], client.post(f'{base(vault["id"])}/{report["id"]}/runs', json={}).json()['id'])
+
+    assert rerun['status'] == 'succeeded' and rerun['state']['report']['outputs']['report']
+
+
+def test_approval_cancel_and_attended_nodes(client: TestClient, vault: dict) -> None:
+    target(client, vault['id'], '127.0.0.1')
+    workflow = client.post(base(vault['id']), json={'name': 'Scan', 'steps': [
+        {'id': 'scan', 'kind': 'scan.start', 'params': {'target': '127.0.0.1'}},
+        {'id': 'new', 'kind': 'findings.select'},
+    ]}).json()
+    runs = f'{base(vault["id"])}/{workflow["id"]}/runs'
+
+    waiting = wait(client, vault['id'], client.post(runs, json={}).json()['id'])
+
+    assert waiting['status'] == 'awaiting_approval' and waiting['state']['scan']['status'] == 'awaiting_approval'
+    assert client.get(f'/api/v1/vaults/{vault["id"]}/scans').json() == [] or all(scan.get('triggered_by') != 'workflow' for scan in client.get(f'/api/v1/vaults/{vault["id"]}/scans').json())
+
+    scans_before = len(client.get(f'/api/v1/vaults/{vault["id"]}/scans').json())
+
+    client.post(f'/api/v1/vaults/{vault["id"]}/workflow-runs/{waiting["id"]}/approve')
+    approved = wait(client, vault['id'], waiting['id'])
+
+    assert approved['status'] == 'succeeded' and approved['state']['scan']['outputs']['scan']
+    assert len(client.get(f'/api/v1/vaults/{vault["id"]}/scans').json()) == scans_before + 1
+
+    second = wait(client, vault['id'], client.post(runs, json={}).json()['id'])
+    cancelled = client.post(f'/api/v1/vaults/{vault["id"]}/workflow-runs/{second["id"]}/cancel').json()
+
+    assert cancelled['status'] == 'cancelled'
+    assert client.post(f'/api/v1/vaults/{vault["id"]}/workflow-runs/{second["id"]}/approve').status_code == 409
+
+    async def by_schedule() -> int:
+        run, _ = await engine(client.app.state.container).start(workflow['id'], 'schedule', 'k')
+
+        return run.id
+
+    refused = wait(client, vault['id'], client.portal.call(by_schedule))
+
+    assert refused['status'] == 'failed' and refused['state']['scan']['error'] == 'needs you present'
+
+    client.patch(f'{base(vault["id"])}/{workflow["id"]}', json={'enabled': False})
+
+    assert client.post(runs, json={}).status_code == 409
+    dry = client.post(runs, json={'dry_run': True})
+
+    assert dry.status_code == 202 and wait(client, vault['id'], dry.json()['id'])['status'] == 'succeeded'
+
+
+def test_schedules_and_events_start_a_run_once(client: TestClient, vault: dict) -> None:
+    container = client.app.state.container
+    workflow = client.post(base(vault['id']), json={'name': 'Both', 'triggers': [{'kind': 'schedule', 'every_minutes': 60}, {'kind': 'event', 'event': 'scan.completed'}], 'steps': [
+        {'id': 'all', 'kind': 'findings.select'},
+    ]}).json()
+
+    async def fire() -> None:
+        await tick(container)
+        await tick(container)
+        event = Event(type='scan.updated', data={'id': 41, 'status': 'completed'}, vault_id=vault['id'])
+        await on_event(container, event)
+        await on_event(container, event)
+        await on_event(container, Event(type='scan.updated', data={'id': 41, 'status': 'completed'}, vault_id=vault['id'] + 1000))
+        await asyncio.gather(*engine(container).tasks, return_exceptions=True)
+
+    client.portal.call(fire)
+
+    runs = client.get(f'{base(vault["id"])}/{workflow["id"]}/runs').json()
+
+    assert sorted(run['trigger'] for run in runs) == ['event', 'schedule']
+    assert all(run['status'] == 'succeeded' for run in runs)

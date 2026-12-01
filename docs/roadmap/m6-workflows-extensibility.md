@@ -2,14 +2,14 @@
 
 ### WORKFLOW — Governed workflow engine [P2]
 
-- [ ] Visual workflow canvas with typed inputs/outputs, node configuration, validation and version history.
-- [ ] Support approved nodes for data ingestion, classification, analysis, report preparation and notifications.
-- [ ] Support manual, schedule and event triggers with explicit permissions and resource limits.
-- [ ] Provide dry runs, execution history, structured logs, retries, cancellation and safe resume.
-- [ ] Require authorization checks at execution, not only when saving a workflow.
-- [ ] Require human approval at sensitive action boundaries; keep restricted operations unavailable to unattended workflows.
-- [ ] Provide reusable workflow templates with documented capabilities, provenance and dependencies.
-- [ ] Add failure handling and predictable behavior for duplicate events or partial execution.
+- [x] Visual workflow canvas with typed inputs/outputs, node configuration, validation and version history. — A canvas of step cards with typed input and output ports, wiring limited to earlier outputs of the same type, an inspector generated from each node's parameters, problems marked on their step, and versions with restore (`app/core/workflows/`, `app/services/workflows/`, `app/runtime/workflows.py`, `frontend/src/views/WorkflowsView.vue`, `test_workflows.py`, docs/guides/workflows.md).
+- [x] Support approved nodes for data ingestion, classification, analysis, report preparation and notifications. — Eight registered nodes (select, keep severe, set status, summarize, prepare a report, notify, refresh program scope, start a scan); nothing else can run (`app/core/workflows/`, `app/services/workflows/`, `app/runtime/workflows.py`, `frontend/src/views/WorkflowsView.vue`, `test_workflows.py`, docs/guides/workflows.md).
+- [x] Support manual, schedule and event triggers with explicit permissions and resource limits. — Manual, schedule (15 minutes to a week) and event (`scan.completed`, `finding.created`) triggers; workflows are user-only; 30 steps, 100 workflows per vault, 2 concurrent runs and 2 minutes per step (`app/core/workflows/`, `app/services/workflows/`, `app/runtime/workflows.py`, `frontend/src/views/WorkflowsView.vue`, `test_workflows.py`, docs/guides/workflows.md).
+- [x] Provide dry runs, execution history, structured logs, retries, cancellation and safe resume. — Dry runs that change nothing, run history per workflow, a structured log per run, per-step retries, cancellation and resume from the first unfinished step (`app/core/workflows/`, `app/services/workflows/`, `app/runtime/workflows.py`, `frontend/src/views/WorkflowsView.vue`, `test_workflows.py`, docs/guides/workflows.md).
+- [x] Require authorization checks at execution, not only when saving a workflow. — Each run re-checks that the workflow exists, is on and still validates, and each step goes through the application services with scope, engagement rules and the emergency stop (`app/core/workflows/`, `app/services/workflows/`, `app/runtime/workflows.py`, `frontend/src/views/WorkflowsView.vue`, `test_workflows.py`, docs/guides/workflows.md).
+- [x] Require human approval at sensitive action boundaries; keep restricted operations unavailable to unattended workflows. — Approval nodes (start a scan) stop the run until the user approves the step; attended nodes are refused in schedule and event runs and rejected by the definition check (`app/core/workflows/`, `app/services/workflows/`, `app/runtime/workflows.py`, `frontend/src/views/WorkflowsView.vue`, `test_workflows.py`, docs/guides/workflows.md).
+- [x] Provide reusable workflow templates with documented capabilities, provenance and dependencies. — Five built-in templates listing their capabilities (derived from their steps), provenance and requirements; copied into a vault turned off (`app/core/workflows/`, `app/services/workflows/`, `app/runtime/workflows.py`, `frontend/src/views/WorkflowsView.vue`, `test_workflows.py`, docs/guides/workflows.md).
+- [x] Add failure handling and predictable behavior for duplicate events or partial execution. — A failed step stops the run and keeps finished steps; resume does not repeat them; schedule slots and events carry a key so a repeat delivery starts one run (unique per workflow) (`app/core/workflows/`, `app/services/workflows/`, `app/runtime/workflows.py`, `frontend/src/views/WorkflowsView.vue`, `test_workflows.py`, docs/guides/workflows.md).
 
 ### PLUGIN — Extension ecosystem [P2]
 

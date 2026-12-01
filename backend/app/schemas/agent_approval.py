@@ -2,10 +2,11 @@
 Agent approvals (`docs/guides/agent-approvals.md`).
 """
 
-from datetime import datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
+
+from app.schemas.common import UTCDateTime
 
 
 class ApprovalMode(BaseModel):
@@ -38,7 +39,7 @@ class AgentApprovalRead(BaseModel):
     agent_id:    Optional[int] = None
     agent_label: Optional[str] = None
     status:      str
-    created_at:  datetime
-    decided_at:  Optional[datetime] = None
-    used_at:     Optional[datetime] = None
-    expires_at:  datetime
+    created_at:  UTCDateTime
+    decided_at:  Optional[UTCDateTime] = None
+    used_at:     Optional[UTCDateTime] = None
+    expires_at:  UTCDateTime
