@@ -198,6 +198,23 @@ one of two ways:
 Entries that came from elsewhere (yours, or other imports) are never
 touched.
 
+## Research cockpit
+
+A program's panel opens with its dashboard: the scope version (how many
+snapshots it has had) and its latest change, and, when it has a vault,
+the engagement rules in force there (active testing, or why it is off,
+the window and the daily budget) and the research done (targets,
+findings by status, report drafts, last activity).
+
+**Research** at the top of the Programs page lists every program with a
+vault, most recent activity first, with its findings by status, report
+drafts and the start of your notes; a row opens the program. Above it
+are your outcomes from your accounts' own data: reports by the
+platform's states, how many were accepted (triaged, resolved or
+unresolved) or closed as duplicates, and what the platforms recorded as
+earned. Phantom never estimates a reward: an amount is shown only when
+the platform reported it.
+
 ## Report drafts
 
 Open a finding and choose **Prepare report…** under **Platform
@@ -271,6 +288,9 @@ are refused, and there are no MCP tools for this.
 | `DELETE /bounty/accounts/{id}` | | `204` |
 | `GET /vaults/{vid}/findings/{fid}/report-draft` / `PATCH` | `{title?, asset?, weakness?, severity?, summary?, steps?, impact?}` | `Draft` with `checks`, `ready`, `markdown`, `submit_url`, `status` |
 | `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` | `{confirm: true}` (user only) | `Draft` with `status: handed_off` |
+| `GET /bounty/programs/{id}/dashboard` | | scope version and latest change; with a vault, engagement rules and research |
+| `GET /bounty/overview` | | programs with a vault: activity, findings, drafts, notes |
+| `GET /bounty/analytics` | `account_id?` | report counts by state and severity, `accepted`, `duplicates`, `earned` and `earned_totals` as recorded by the platforms |
 | `POST /bounty/engagements` | `{name, url?, policy?, scope, authorization: {granted_by, reference?, starts_on?, ends_on?, note?}}` | `201 Program` (provider `manual`) |
 | `PATCH /bounty/engagements/{id}` | the same fields, all optional; `scope` keeps a new snapshot | `Program` (`409` for a platform program) |
 | `GET /bounty/accounts/{id}/runs` | `limit` (≤ 200) | `[{kind, program_id, trigger, outcome, counts, error_code, error, drift, started_at, finished_at}]` newest first |

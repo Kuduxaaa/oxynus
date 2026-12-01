@@ -200,3 +200,48 @@ export interface ExternalReport {
   synced_at:      string | null
   finding_ids:    number[]
 }
+
+export interface ProgramDashboard {
+  program_id:       number
+  scope_version:    number
+  scope_items:      number
+  scope_fetched_at: string | null
+  last_change_at:   string | null
+  last_change:      { added: number; removed: number; changed: number } | null
+  pending_review:   boolean
+  notes:            string | null
+  vault_id:         number | null
+  vault_name:       string | null
+  active_testing:   boolean | null
+  paused_reason:    string | null
+  starts_on:        string | null
+  ends_on:          string | null
+  daily_budget:     number | null
+  targets:          number
+  findings:         Record<string, number>
+  drafts:           Record<string, number>
+  last_activity:    string | null
+}
+
+export interface ResearchOverviewRow {
+  program_id:    number
+  program_name:  string
+  provider:      string
+  submissions:   string
+  vault_id:      number
+  vault_name:    string
+  last_activity: string | null
+  findings:      Record<string, number>
+  drafts:        Record<string, number>
+  notes:         string | null
+}
+
+export interface BountyAnalytics {
+  reports:       number
+  by_state:      Record<string, number>
+  by_severity:   Record<string, number>
+  accepted:      number
+  duplicates:    number
+  earned:        { program: string; provider: string; currency: string; amount: number }[]
+  earned_totals: Record<string, number>
+}

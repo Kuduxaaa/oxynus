@@ -32,6 +32,7 @@ import PSyncRuns from '@/components/programs/PSyncRuns.vue'
 import PEngagementForm from '@/components/programs/PEngagementForm.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PExternalReports from '@/components/programs/PExternalReports.vue'
+import PResearchOverview from '@/components/programs/PResearchOverview.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import { bountyApi } from '@/api/resources'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -64,10 +65,10 @@ const runsFor = ref<BountyAccount | null>(null)
 const engagementOpen = ref<boolean>(false)
 const detailId = ref<number | null>(null)
 const removing = ref<number | null>(null)
-const section = ref<'programs' | 'reports'>('programs')
+const section = ref<'programs' | 'research' | 'reports'>('programs')
 const reportsVersion = ref<number>(0)
 
-const SECTIONS = [{ value: 'programs', label: 'Programs' }, { value: 'reports', label: 'My reports' }]
+const SECTIONS = [{ value: 'programs', label: 'Programs' }, { value: 'research', label: 'Research' }, { value: 'reports', label: 'My reports' }]
 
 const query = computed<DirectoryQuery>(() => ({
   ...toQuery(filters.value),
@@ -275,6 +276,8 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
       </header>
 
       <PExternalReports v-if="section === 'reports'" :version="reportsVersion" />
+
+      <PResearchOverview v-else-if="section === 'research'" @open="(id) => (detailId = id)" />
 
       <template v-else>
         <PScopeInbox v-if="bounty.connected" @review="(id) => (detailId = id)" />

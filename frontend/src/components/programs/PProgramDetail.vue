@@ -14,6 +14,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PEngagementForm from '@/components/programs/PEngagementForm.vue'
+import PProgramDashboard from '@/components/programs/PProgramDashboard.vue'
 import PProgramNotes from '@/components/programs/PProgramNotes.vue'
 import PProgramPolicy from '@/components/programs/PProgramPolicy.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
@@ -122,6 +123,8 @@ function openVault(): void {
         <div v-if="authorization"><dt>Authorized by</dt><dd>{{ authorization.granted_by }}<template v-if="authorization.reference"> · {{ authorization.reference }}</template></dd></div>
         <div v-if="authorization && (authorization.starts_on || authorization.ends_on)"><dt>Window</dt><dd>{{ authorization.starts_on ?? '…' }} to {{ authorization.ends_on ?? '…' }}</dd></div>
       </dl>
+
+      <PProgramDashboard :program-id="program.id" :version="snapshots.length" />
 
       <div class="p-program__actions">
         <PButton v-if="program.provider === 'manual'" variant="secondary" size="sm" @click="editing = true">Edit engagement</PButton>

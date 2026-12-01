@@ -207,6 +207,23 @@ scope**, по одной программе, и пропускают аккау�
 Записи из других источников (ваши или из других импортов) не
 затрагиваются.
 
+## Пульт исследователя
+
+Панель программы начинается с её сводки: версия скоупа (сколько было
+снимков) и последнее изменение, а если есть хранилище — действующие там
+правила проекта (активное тестирование или почему оно выключено, окно и
+дневной лимит) и сделанное исследование (цели, находки по статусам,
+черновики отчётов, последняя активность).
+
+**Research** вверху страницы «Программы» показывает все программы с
+хранилищем, начиная с самой свежей активности, с находками по статусам,
+черновиками отчётов и началом ваших заметок; строка открывает программу.
+Над списком — ваши результаты по данным ваших аккаунтов: отчёты по
+состояниям платформы, сколько принято (triaged, resolved или
+unresolved) или закрыто как дубликаты, и что платформы записали как
+заработанное. Phantom никогда не оценивает вознаграждение: сумма
+показывается, только если её сообщила платформа.
+
 ## Черновики отчётов
 
 Откройте находку и выберите **Prepare report…** в разделе **Platform
@@ -279,7 +296,7 @@ Phantom хранит у каждого отчёта id на платформе, 
 у каждой программы `asset_types` и `scope_changed_at`), `GET|PATCH
 /bounty/programs/{id}` (`{watched?, notes?}`), `GET
 /bounty/programs/{id}/policy-history`, `GET|POST /bounty/views`,
-`PATCH|DELETE /bounty/views/{id}`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
+`PATCH|DELETE /bounty/views/{id}`, `GET /bounty/programs/{id}/dashboard`, `GET /bounty/overview`, `GET /bounty/analytics`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
 `GET /bounty/programs/{id}/snapshots`, `POST
 /bounty/programs/{id}/refresh`, `POST
 /bounty/programs/{id}/snapshots/{sid}/adopt`, `POST

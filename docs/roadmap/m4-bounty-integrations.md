@@ -59,10 +59,10 @@ Official researcher API: <https://docs.bugcrowd.com/hacker-api/getting-started/>
 
 ### BOUNTY-UX — Researcher cockpit [P2]
 
-- [ ] Program dashboard: current engagement rules, scope version, research progress and latest changes.
-- [ ] Cross-program research overview with last activity, findings by status and personal notes.
-- [ ] Personal bounty analytics using actual authorized account data: report outcomes, duplicates, accepted findings and recorded rewards.
-- [ ] Keep estimated reward ranges distinct from confirmed amounts and avoid promising rewards for findings.
+- [x] Program dashboard: current engagement rules, scope version, research progress and latest changes. — The program panel opens with the scope version and latest change, the engagement rules in force in its vault (active testing or why it is off, window, budget) and the research done there (`app/services/bounty_insights.py`, `test_bounty_insights.py`).
+- [x] Cross-program research overview with last activity, findings by status and personal notes. — The Research section lists every program with a vault by recent activity, with findings by status, report drafts and personal notes (`app/services/bounty_insights.py`, `test_bounty_insights.py`).
+- [x] Personal bounty analytics using actual authorized account data: report outcomes, duplicates, accepted findings and recorded rewards. — Report outcomes by the platforms' own states and severity, accepted and duplicate counts, and rewards as the platforms recorded them, from the accounts' synced data only (`app/services/bounty_insights.py`, `test_bounty_insights.py`).
+- [x] Keep estimated reward ranges distinct from confirmed amounts and avoid promising rewards for findings. — Phantom shows no estimates at all: the only amounts are those a platform reported as earned, labelled so, and drafts never claim acceptance (`app/services/bounty_insights.py`, `test_bounty_insights.py`).
 - [x] Display report readiness, missing evidence and external submission state; never imply a draft has been accepted. — The draft panel shows each check and what blocks it, including missing evidence; "handed off" records only that the user said they submitted, and the platform state appears only from synced reports (`PReportDraftPanel.vue`, `test_report_drafts.py`).
 
 **Exit gate:** Both primary providers pass mocked contract tests, account capability checks and authorized read-only smoke tests where access is available. Scope removal blocks affected operations, private records remain isolated, and no external report can be sent unintentionally.

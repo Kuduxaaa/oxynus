@@ -14,6 +14,8 @@ from app.schemas.bounty_research import PolicyVersion, ProgramViewCreate, Progra
 from app.services.bounty_runs import BountyRunService
 from app.schemas.bounty_manual import ManualEngagement, ManualEngagementUpdate
 from app.services.bounty_manual import ManualEngagementService
+from app.schemas.bounty_insights import AnalyticsRead, DashboardRead, OverviewRow
+from app.services.bounty_insights import BountyInsightService
 from app.services.bounty_reports import BountyReportService
 from app.services.bounty_research import BountyResearchService
 from app.services.bounty_service import BountyService
@@ -343,3 +345,33 @@ async def update_engagement(engagement_id: int, payload: ManualEngagementUpdate,
     """
 
     return await engagements.update(engagement_id, payload)
+
+
+@router.get('/programs/{program_id}/dashboard', response_model=DashboardRead)
+async def program_dashboard(program_id: int, session: SessionDep, container: ContainerDep) -> DashboardRead:
+    """
+    The program's scope version and latest change and, with a vault, its
+    engagement rules and the research done there.
+    """
+
+    return await BountyInsightService(session, container.bus).dashboard(program_id)
+
+
+@router.get('/overview', response_model=List[OverviewRow])
+async def research_overview(session: SessionDep, container: ContainerDep) -> List[OverviewRow]:
+    """
+    Every program with a vault: last activity, findings by status, report
+    drafts and your notes, most recent first.
+    """
+
+    return await BountyInsightService(session, container.bus).overview()
+
+
+@router.get('/analytics', response_model=AnalyticsRead)
+async def bounty_analytics(session: SessionDep, container: ContainerDep, account_id: Optional[int] = None) -> AnalyticsRead:
+    """
+    Your reports' outcomes by the platforms' states and the rewards the
+    platforms recorded as earned; no estimates.
+    """
+
+    return await BountyInsightService(session, container.bus).analytics(account_id)
