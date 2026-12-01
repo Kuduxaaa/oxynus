@@ -281,6 +281,7 @@ jobs:
           vaults=$(api https://localhost/api/v1/vaults)
           echo "$vaults" | grep -q 'Before backup'
           if echo "$vaults" | grep -q 'After backup'; then exit 1; fi
+          sudo bash deploy/install.sh version --dir "$PWD/deploy" | grep -q 'Running:'
 
       - name: Logs on failure
         if: failure()

@@ -22,11 +22,11 @@
 
 ### DEPLOY — Deployment options [P3]
 
-- [ ] Document local, self-hosted and optional managed deployment models.
+- [x] Document local, self-hosted and optional managed deployment models. — docs/guides/deployment-models.md compares the workstation and the self-hosted server (database, address, sign-in, proxy, updates, backups, where data lives) and states that no managed service is offered and what one would require; setup in docs/getting-started.md and docs/guides/deploy.md (en and ru).
 - [ ] Support approved private execution environments with scoped identities and restrictive network policies.
 - [ ] Implement job ownership, resource quotas, fair scheduling and observable resource consumption.
 - [ ] Require tenant and network isolation before any multi-tenant execution is exposed publicly.
-- [ ] Provide health checks, metrics, tracing, upgrade/rollback paths and backup/restore instructions.
+- [ ] Provide health checks, metrics, tracing, upgrade/rollback paths and backup/restore instructions. — *Progress:* health endpoint and container health checks; Prometheus metrics at `/system/metrics` (`test_metrics.py`); `phantom update` backs up first and records the commit it replaces, `phantom version` and `phantom rollback [commit]` (images labelled with their commit); `phantom backup` / `phantom restore` checked end to end in CI (docs/guides/deploy.md). Distributed tracing is not provided yet.
 - [ ] Evaluate private storage and regional deployment only against customer requirements.
 
 ### CONNECT — Business & engineering integrations [P2/P3]

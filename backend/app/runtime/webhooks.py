@@ -1,13 +1,16 @@
 """
 The webhook loop (`docs/guides/webhooks.md`): queue deliveries for the
 events webhooks subscribe to, and send whatever is due every few
-seconds (at once after an event or a user action).
+seconds (at once after an event or a user action). Events no webhook
+can carry (traffic, progress, logs) are skipped before any database
+work.
 """
 
 import asyncio
 
 from typing import Any
 
+from app.core.webhooks import webhook_event
 from app.services.webhooks.delivery import enqueue, send_due
 from app.utils.logger import logger
 
@@ -66,6 +69,9 @@ async def follow_webhooks(container: Any) -> None:
 
     try:
         async for event in subscription:
+            if webhook_event(event) is None:
+                continue
+
             try:
                 async with container.session_factory() as session:
                     if await enqueue(session, event):

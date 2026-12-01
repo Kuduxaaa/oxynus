@@ -13,6 +13,7 @@ refuses calls made on an agent's behalf.
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Request
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from app.api.deps import ContainerDep, SessionDep, Setup
@@ -20,6 +21,7 @@ from app.api.v1.settings import AGENT_HEADERS, refuse_agent_transport
 from app.core.exceptions import PermissionDeniedError
 from app.schemas.setup import SetupRead
 from app.services.diagnostics import DiagnosticsService
+from app.services.metrics import exposition
 from app.services.safety_service import SafetyService
 from app.services.setup_service import SETUP_SETTING
 
@@ -146,3 +148,14 @@ async def complete_setup(request: Request, setup: Setup) -> SetupRead:
     refuse_agent_transport(request, SETUP_SETTING, 'Setup')
 
     return await setup.complete()
+
+
+@router.get('/metrics', response_class=PlainTextResponse)
+async def metrics(session: SessionDep, container: ContainerDep) -> PlainTextResponse:
+    """
+    Prometheus metrics (text exposition format): build, uptime, scan
+    workers and queue, proxy, open findings by severity, webhook
+    deliveries and unsealed audit rows; totals only.
+    """
+
+    return PlainTextResponse(await exposition(session, container), media_type='text/plain; version=0.0.4; charset=utf-8')

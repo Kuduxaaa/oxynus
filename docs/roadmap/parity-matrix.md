@@ -114,7 +114,7 @@ The Requires column of the entry points table is the grant an agent token needs 
 
 ## Entry points
 
-Checked against the code: 521 REST routes, 190 MCP tools and resources, 467 interface calls. Every one is named below or exempted.
+Checked against the code: 522 REST routes, 190 MCP tools and resources, 467 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | Requires (agent grant) | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|---|
@@ -223,3 +223,4 @@ Checked against the code: 521 REST routes, 190 MCP tools and resources, 467 inte
 | Interface | Entry point | Reason |
 |---|---|---|
 | REST | `GET /system/health` | Liveness probe for the launcher and Docker health checks; not a user capability. |
+| REST | `GET /system/metrics` | Prometheus metrics for monitoring by the operator (totals only, behind the access token on a server); not a user capability. |

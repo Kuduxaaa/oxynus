@@ -49,7 +49,9 @@ The installer adds a `phantom` command:
 
 | Command | Does |
 |---|---|
-| `phantom update` | pulls the newest images and restarts |
+| `phantom update` | takes a backup, pulls the newest images and restarts |
+| `phantom version` | shows the commit the running images were built from, and the one before the last update |
+| `phantom rollback [commit]` | runs the images of an earlier commit (the one before the last update by default), after asking |
 | `phantom status` | lists the containers and their health |
 | `phantom logs` | follows the logs |
 | `phantom token` | prints the sign-in token |
@@ -57,13 +59,46 @@ The installer adds a `phantom` command:
 | `phantom restore <archive>` | replaces the current data with an archive's, after asking |
 | `phantom uninstall` | removes the containers and keeps the data; `--purge` deletes the data too, after asking |
 
+### Monitoring
+
+- `GET /api/v1/system/health` answers `{"status": "ok"}` without signing
+  in; the Docker health check and `phantom status` use it.
+- `GET /api/v1/system/metrics` serves Prometheus metrics: build, uptime,
+  scan workers and queue, whether the proxy listens, open findings by
+  severity, webhook deliveries by status and audit rows waiting for their
+  seal. Totals only, nothing about hosts or content. On a server it needs
+  the access token:
+
+```yaml
+scrape_configs:
+  - job_name: phantom
+    scheme: https
+    metrics_path: /api/v1/system/metrics
+    authorization:
+      credentials: <the token from phantom token>
+    static_configs:
+      - targets: ['phantom.example.com']
+```
+
+### Upgrades and rollback
+
+`phantom update` takes a backup first, then runs the newest images; the
+backend applies new database migrations when it starts. If the new
+version misbehaves, `phantom rollback` runs the images of the commit
+that was running before. Migrations stay applied: Phantom's migrations
+add tables and columns, so the earlier version keeps working on the newer
+schema. If it does not, restore the archive the update made
+(`phantom restore /opt/phantom/backups/phantom-<time>.tar.gz`) while the
+earlier version runs.
+
 ### Backups
 
 `phantom backup` writes one archive holding the PostgreSQL database,
 uploaded files, installed plugins, the proxy's certificate authority and
-the `.env` with its keys. Treat it like the `.env` itself: whoever holds it can read every
-stored secret. The backup in Settings works only with the SQLite database
-of a workstation install; on a server use this command.
+the `.env` with its keys. Treat it like the `.env` itself: whoever holds
+it can read every stored secret. The workstation backup
+(`python -m scripts.backup`, [Backup](../reference/backup.md)) works only
+with SQLite; on a server use this command.
 
 Copy archives off the server, for example with a daily cron entry
 followed by `scp` or `rsync` to another machine:

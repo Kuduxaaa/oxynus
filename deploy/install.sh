@@ -11,7 +11,11 @@
 # address and the sign-in token. Running it again keeps the existing
 # configuration and data. Afterwards the `phantom` command manages it:
 #
-#   phantom update      pull the newest images and restart
+#   phantom update      back up, pull the newest images and restart
+#   phantom version     the commit the running images were built from
+#   phantom rollback [commit]
+#                       run the images of an earlier commit (the one
+#                       before the last update when none is given)
 #   phantom status      containers and health
 #   phantom logs        follow the logs
 #   phantom token       print the sign-in token
@@ -72,7 +76,8 @@ confirm() {
 parse() {
     while [ $# -gt 0 ]; do
         case "$1" in
-            install|update|status|logs|token|backup|uninstall) COMMAND="$1" ;;
+            install|update|status|logs|token|backup|version|uninstall) COMMAND="$1" ;;
+            rollback) COMMAND="rollback"; case "${2:-}" in ''|-*) ;; *) ARCHIVE="$2"; shift ;; esac ;;
             restore) COMMAND="restore"; ARCHIVE="${2:-}"; shift ;;
             --domain) DOMAIN="${2:-}"; shift ;;
             --dir) DIR="${2:-}"; shift ;;
@@ -301,6 +306,21 @@ restore() {
     info "Restored. The encryption key and sign-in token are the backup's; the domain and database password stay this server's."
 }
 
+revision() {
+    local container
+    container="$(compose ps -q backend 2>/dev/null || true)"
+    [ -n "$container" ] || return 0
+    docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$container" 2>/dev/null || true
+}
+
+set_value() {
+    if grep -q "^$1=" "${DIR}/.env"; then
+        sed -i "s|^$1=.*|$1=$2|" "${DIR}/.env"
+    else
+        printf '%s=%s\n' "$1" "$2" >> "${DIR}/.env"
+    fi
+}
+
 summary() {
     printf '\n'
     bold "Phantom is running."
@@ -309,7 +329,7 @@ summary() {
     info "             $(value PHANTOM_ACCESS_TOKEN)"
     info "Proxy:       $(value PHANTOM_PROXY_BIND):$(value PHANTOM_PROXY_PORT), user phantom, password in Proxy settings"
     info "             (from your computer: ssh -L 8080:127.0.0.1:8080 <this server>)"
-    info "Manage:      phantom update | status | logs | token | backup | restore | uninstall"
+    info "Manage:      phantom update | version | rollback | status | logs | token | backup | restore | uninstall"
 }
 
 main() {
@@ -330,11 +350,41 @@ main() {
             need_root
             [ -f "${DIR}/.env" ] || fail "Phantom is not installed in ${DIR}."
             bold "Updating Phantom"
+            previous="$(revision)"
+
+            if [ -n "$(compose ps -q backend 2>/dev/null)" ]; then
+                backup
+            else
+                warn "Phantom is not running, so no backup was taken before the update."
+            fi
+
             download
-            sed -i 's/^PHANTOM_TAG=.*/PHANTOM_TAG=latest/' "${DIR}/.env"
+
+            if [ -n "$previous" ]; then
+                set_value PHANTOM_PREVIOUS "$previous"
+            fi
+
+            set_value PHANTOM_TAG latest
             start
-            docker image prune -f > /dev/null
-            info "Updated."
+            info "Updated to $(revision || echo latest)${previous:+ from ${previous}}. Go back with: phantom rollback"
+            ;;
+        version)
+            current="$(revision)"
+            info "Running: ${current:-unknown} (tag $(value PHANTOM_TAG))"
+
+            if [ -n "$(value PHANTOM_PREVIOUS)" ]; then
+                info "Before the last update: $(value PHANTOM_PREVIOUS)"
+            fi
+            ;;
+        rollback)
+            need_root
+            target="${ARCHIVE:-$(value PHANTOM_PREVIOUS)}"
+            [ -n "$target" ] || fail "Name the commit to go back to: phantom rollback <commit>."
+            [[ "$target" =~ ^[0-9a-f]{7,40}$ ]] || fail "A commit is 7 to 40 hexadecimal characters."
+            confirm "Run the images of ${target}? Migrations of a newer version stay in the database." || exit 0
+            set_value PHANTOM_TAG "$target"
+            start
+            info "Running ${target}. Return to the newest with: phantom update"
             ;;
         status)
             compose ps

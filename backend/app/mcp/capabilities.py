@@ -1317,6 +1317,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
 
 EXEMPT_REST: Dict[str, str] = {
     'GET /system/health': 'Liveness probe for the launcher and Docker health checks; not a user capability.',
+    'GET /system/metrics': 'Prometheus metrics for monitoring by the operator (totals only, behind the access token on a server); not a user capability.',
 }
 
 EXEMPT_MCP: Dict[str, str] = {}
