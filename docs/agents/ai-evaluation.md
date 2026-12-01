@@ -31,6 +31,23 @@ The check runs on the backend for the vault the conversation belongs to
 and stores nothing. It applies to model providers and to Bridge agents
 alike.
 
+## Research tasks
+
+Four ready tasks put a complete request into the agent composer, for you
+to read, change and send; nothing is sent by itself:
+
+| Task | Where | Attaches | Asks for |
+|---|---|---|---|
+| Triage with agent | finding inspector | the finding, *Finding validation*, *Severity assessment* | a verdict with confidence, the severity and why, the evidence still missing |
+| Explain with agent | History row menu | the request | what it does, what the response says, what matters for testing, what to test next within scope |
+| Draft with agent | Report Studio, More | the report, *Professional reporting* | proposed updates for empty or thin sections, without changing findings or status |
+| Summarise this vault's research | command palette | the vault, *Research memory* | findings by severity and state, coverage, open questions, next steps |
+
+Each asks for citations as `[[kind:id]]`, observation before inference
+and unverified claims marked, so the answer arrives with its evidence
+line. Anything the agent then wants to change still waits for your
+approval.
+
 ## Evaluation with controlled fixtures
 
 `backend/tests/test_ai_evaluation.py` runs a scripted model that behaves

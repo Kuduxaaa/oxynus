@@ -3,7 +3,10 @@
  * row menu, the request panel, the selection menu, the note row menu,
  * the finding inspector and Report Studio: it adds reference chips (or a
  * quoted selection) to the composer of the open conversation and opens
- * the agent panel when the Agent page is not on screen.
+ * the agent panel when the Agent page is not on screen. `start` puts a
+ * ready research task (triage, explain, draft, summarise:
+ * `utils/agent/researchTasks.ts`) into the composer for the user to
+ * review and send; nothing is sent by itself.
  */
 
 import { useRoute } from 'vue-router'
@@ -12,6 +15,7 @@ import { useAgentPanel } from '@/composables/usePanels'
 import { useAgentComposerStore } from '@/stores/agentComposer'
 import { useWorkspaceContextStore } from '@/stores/workspaceContext'
 import type { AttachedRef } from '@/utils/agent/refs'
+import type { TaskDraft } from '@/utils/agent/researchTasks'
 
 export function useAttachToAgent() {
   const composer = useAgentComposerStore()
@@ -58,5 +62,20 @@ export function useAttachToAgent() {
     reveal()
   }
 
-  return { attach, attachText }
+  /**
+   * Put a research task into the composer: its references and its
+   * instruction after any text already written.
+   */
+  function start(task: TaskDraft): void {
+    const before = composer.draft.text.trim()
+
+    composer.attach(task.refs)
+    composer.setText(before ? `${before}
+
+${task.text}` : task.text)
+    composer.focusTick += 1
+    reveal()
+  }
+
+  return { attach, attachText, start }
 }

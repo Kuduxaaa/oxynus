@@ -3,7 +3,8 @@
  * Top of the open report: the title written in place (Enter or leaving
  * the field saves, Escape reverts), template and review status with the
  * next move, Edit / Preview, the Technical / Executive view, validation
- * at a glance, export, snapshots, delete, and the side panel toggle.
+ * at a glance, export, snapshots, drafting with the agent (a review-first
+ * request in the composer), delete, and the side panel toggle.
  */
 
 import { computed, ref, watch } from 'vue'
@@ -12,9 +13,11 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { Report, ReportView } from '@/api/reportTypes'
+import { useAttachToAgent } from '@/composables/useAttachToAgent'
 import { useReportReviewStore } from '@/stores/reportReview'
 import { useReportsStore } from '@/stores/reports'
 import { useUiStore } from '@/stores/ui'
+import { draftReportDraft } from '@/utils/agent/researchTasks'
 import { TEMPLATE_LABELS, VIEW_OPTIONS, type PanelTab } from '@/utils/reports/kinds'
 import type { IssueTarget } from '@/utils/reports/validation'
 import PReportConfirm from './PReportConfirm.vue'
@@ -29,6 +32,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const agent = useAttachToAgent()
 
 const mode = defineModel<'edit' | 'preview'>('mode', { required: true })
 
@@ -137,6 +142,7 @@ async function remove(): Promise<void> {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" :side-offset="6" class="w-52">
+          <DropdownMenuItem @select="agent.start(draftReportDraft(report))">Draft with agent</DropdownMenuItem>
           <DropdownMenuItem @select="emit('panel', 'details')">Details and branding</DropdownMenuItem>
           <DropdownMenuItem @select="emit('panel', 'comments')">Comments</DropdownMenuItem>
           <DropdownMenuItem variant="destructive" @select="deleting = true">Delete report…</DropdownMenuItem>

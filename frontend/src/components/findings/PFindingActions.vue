@@ -7,6 +7,7 @@
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import { useAttachToAgent } from '@/composables/useAttachToAgent'
+import { triageDraft } from '@/utils/agent/researchTasks'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 
@@ -44,9 +45,9 @@ const agent = useAttachToAgent()
           Re-test
         </PButton>
 
-        <PButton variant="ghost" title="Attach to the agent conversation" @click="agent.attach([{ kind: 'finding', id: finding.id, label: finding.title }])">
+        <PButton variant="ghost" title="Put a triage request for this finding, with its validation and severity methods, into the agent composer to review and send" @click="agent.start(triageDraft(finding))">
           <template #icon><PIcon name="agent" :size="12" /></template>
-          Ask agent
+          Triage with agent
         </PButton>
 
         <PButton variant="ghost" @click="state.confirmingDelete.value = true">Delete</PButton>

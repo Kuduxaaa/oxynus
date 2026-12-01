@@ -152,6 +152,8 @@ const page = {
     hidePanel:       'Hide agent panel',
     newConversation: 'New conversation',
     newSub:          'With the agent working in this vault',
+    summarise:       'Summarise this vault’s research with the agent',
+    summariseSub:    'Findings, coverage, open questions, next steps, with evidence',
     attachSelected:  'Attach {count} selected to conversation | Attach {count} selected to conversation',
     attachOpen:      'Attach what is open to conversation',
     pauseShare:      'Pause sharing this view with the agent',

@@ -4,7 +4,7 @@
  * repeater, Intruder, replay, compare, create a finding or link the request (or the selection) to one, scan the host, bookmark, tag or annotate
  * (for every selected row when several are selected), copy as URL or
  * cURL, export as HAR (the row, or the selection), change or filter by
- * the host's scope, attach to the agent conversation, and delete (the row, or the selection; confirmed in
+ * the host's scope, explain one request with the agent or attach rows to the conversation, and delete (the row, or the selection; confirmed in
  * place). Must sit inside the table's `ContextMenu`.
  */
 
@@ -25,6 +25,7 @@ import { useIntruderStore } from '@/stores/intruder'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { ProxyEntry } from '@/types'
+import { explainDraft } from '@/utils/agent/researchTasks'
 
 interface Props {
   row:     ProxyEntry
@@ -47,6 +48,10 @@ const agent = useAttachToAgent()
 /**
  * Attach the row (or the selected rows) to the open conversation.
  */
+function explain(): void {
+  agent.start(explainDraft({ id: props.row.id, label: `${props.row.method} ${props.row.host}${props.row.path}`.slice(0, 120) }))
+}
+
 function attach(): void {
   agent.attach(props.targets.map((entry) => ({ kind: 'flow', id: entry.id, label: `${entry.method} ${entry.host}${entry.path}`.slice(0, 120) })))
 }
@@ -124,6 +129,11 @@ function settleFocus(event: Event): void {
     <ContextMenuItem @select="emit('compare', row)">
       <PIcon name="layers" :size="14" />
       Compare
+    </ContextMenuItem>
+
+    <ContextMenuItem v-if="targets.length === 1" @select="explain">
+      <PIcon name="agent" :size="14" />
+      Explain with agent
     </ContextMenuItem>
 
     <ContextMenuItem @select="attach">
