@@ -21,6 +21,8 @@
 #   phantom token       print the sign-in token
 #   phantom backup      save the database, files, certificates and keys
 #                       to one archive in /opt/phantom/backups
+#   phantom verify <archive>
+#                       check that an archive is complete and readable
 #   phantom restore <archive>
 #                       replace the current data with an archive's
 #   phantom uninstall   stop and remove the containers (data is kept;
@@ -79,6 +81,7 @@ parse() {
             install|update|status|logs|token|backup|version|uninstall) COMMAND="$1" ;;
             rollback) COMMAND="rollback"; case "${2:-}" in ''|-*) ;; *) ARCHIVE="$2"; shift ;; esac ;;
             restore) COMMAND="restore"; ARCHIVE="${2:-}"; shift ;;
+            verify) COMMAND="verify"; ARCHIVE="${2:-}"; shift ;;
             --domain) DOMAIN="${2:-}"; shift ;;
             --dir) DIR="${2:-}"; shift ;;
             --proxy-public) PROXY_BIND="0.0.0.0" ;;
@@ -276,6 +279,29 @@ backup() {
     info "It holds the encryption key and the token: keep it as private as ${DIR}/.env."
 }
 
+verify() {
+    [ -n "$ARCHIVE" ] && [ -f "$ARCHIVE" ] || fail "Name the archive to check: phantom verify <file>."
+
+    local work dump
+    work="$(mktemp -d)"
+    VERIFY_DIR="$work"
+    trap 'rm -rf "${VERIFY_DIR:-}"' EXIT
+
+    tar -C "$work" -xzf "$ARCHIVE" database.sql data.tar env 2>/dev/null || fail "${ARCHIVE} is not a complete Phantom backup (database.sql, data.tar and env are needed)."
+
+    dump="${work}/database.sql"
+    grep -q '^-- PostgreSQL database dump' "$dump" || fail "database.sql is not a PostgreSQL dump."
+    grep -q '^-- PostgreSQL database dump complete' "$dump" || fail "database.sql ends early: the dump is incomplete."
+    grep -q 'CREATE TABLE public.alembic_version' "$dump" || fail "database.sql has no Phantom schema."
+    tar -tf "${work}/data.tar" > /dev/null || fail "data.tar cannot be read."
+    grep -q '^PHANTOM_CONFIG_KEY=.' "${work}/env" || fail "The archive has no encryption key: stored secrets could not be read after a restore."
+
+    info "${ARCHIVE} is complete:"
+    info "  database   $(grep -c '^COPY public\.' "$dump") tables with data, $(du -h "$dump" | cut -f1)"
+    info "  files      $(tar -tf "${work}/data.tar" | grep -vc '/$') entries"
+    info "  sha256     $(sha256sum "$ARCHIVE" | cut -d' ' -f1)"
+}
+
 restore() {
     [ -n "$ARCHIVE" ] && [ -f "$ARCHIVE" ] || fail "Name the archive to restore: phantom restore <file>."
     confirm "Replace ALL current Phantom data with ${ARCHIVE}?" || exit 0
@@ -403,6 +429,9 @@ main() {
         restore)
             need_root
             restore
+            ;;
+        verify)
+            verify
             ;;
         uninstall)
             need_root

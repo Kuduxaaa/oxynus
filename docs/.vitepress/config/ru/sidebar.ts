@@ -157,6 +157,8 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Модель угроз',         link: '/ru/reference/threat-model' },
       { text: 'Токен доступа',        link: '/ru/reference/access' },
       { text: 'Журнал аудита',        link: '/ru/reference/audit' },
+      { text: 'Обращение с данными',  link: '/ru/reference/data-handling' },
+      { text: 'Действия при инцидентах', link: '/ru/reference/incident-runbook' },
       { text: 'Данные и резервные копии', link: '/ru/reference/backup' },
       { text: 'Соглашения API',       link: '/ru/reference/api-conventions' },
       { text: 'Лицензия',             link: '/ru/reference/license' },

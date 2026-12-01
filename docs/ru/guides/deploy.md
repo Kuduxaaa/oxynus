@@ -55,6 +55,7 @@ curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/oxynus/main/deploy/install
 | `phantom logs` | выводит журналы |
 | `phantom token` | показывает токен входа |
 | `phantom backup` | сохраняет всё в один архив в `/opt/phantom/backups` |
+| `phantom verify <архив>` | проверяет, что архив полный и читается, и выводит его SHA-256 |
 | `phantom restore <архив>` | после вопроса заменяет текущие данные данными из архива |
 | `phantom uninstall` | удаляет контейнеры, сохраняя данные; `--purge` после вопроса удаляет и данные |
 

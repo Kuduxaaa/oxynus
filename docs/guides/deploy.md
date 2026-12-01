@@ -56,6 +56,7 @@ The installer adds a `phantom` command:
 | `phantom logs` | follows the logs |
 | `phantom token` | prints the sign-in token |
 | `phantom backup` | saves everything to one archive in `/opt/phantom/backups` |
+| `phantom verify <archive>` | checks that an archive is complete and readable, and prints its SHA-256 |
 | `phantom restore <archive>` | replaces the current data with an archive's, after asking |
 | `phantom uninstall` | removes the containers and keeps the data; `--purge` deletes the data too, after asking |
 
