@@ -1,0 +1,84 @@
+"""
+Outgoing webhooks (`docs/guides/webhooks.md`).
+"""
+
+from typing import List, Literal, Optional
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import UTCDateTime
+
+
+class WebhookCreate(BaseModel):
+    """
+    A new webhook. `vault_ids` null sends from every vault. A loopback or
+    private address needs `local_confirmed`.
+    """
+
+    name:            str = Field(min_length=1, max_length=80)
+    url:             str = Field(min_length=8, max_length=2000)
+    events:          List[str] = Field(min_length=1, max_length=20)
+    vault_ids:       Optional[List[int]] = Field(default=None, max_length=200)
+    local_confirmed: bool = False
+
+
+class WebhookUpdate(BaseModel):
+    name:            Optional[str] = Field(default=None, min_length=1, max_length=80)
+    url:             Optional[str] = Field(default=None, min_length=8, max_length=2000)
+    events:          Optional[List[str]] = Field(default=None, min_length=1, max_length=20)
+    vault_ids:       Optional[List[int]] = Field(default=None, max_length=200)
+    all_vaults:      Optional[bool] = None
+    enabled:         Optional[bool] = None
+    local_confirmed: bool = False
+
+
+class WebhookRead(BaseModel):
+    """
+    A webhook; its secret is never returned after it is shown once.
+    """
+
+    id:         int
+    name:       str
+    url:        str
+    mode:       Literal['remote', 'local']
+    events:     List[str]
+    vault_ids:  Optional[List[int]] = None
+    enabled:    bool
+    delivered:  int = 0
+    failing:    int = 0
+    created_at: UTCDateTime
+    updated_at: UTCDateTime
+
+
+class WebhookSecret(BaseModel):
+    """
+    A webhook with its signing secret, shown once (on create and rotate).
+    """
+
+    webhook: WebhookRead
+    secret:  str
+
+
+class WebhookEventRead(BaseModel):
+    type:        str
+    description: str
+
+
+class DeliveryRead(BaseModel):
+    """
+    One delivery: `pending` (will be tried, `next_attempt_at`),
+    `delivered` (a 2xx answer) or `failed` (attempts exhausted).
+    """
+
+    id:              int
+    delivery_id:     str
+    event:           str
+    vault_id:        Optional[int] = None
+    status:          Literal['pending', 'delivered', 'failed']
+    attempts:        int
+    response_code:   Optional[int] = None
+    error:           Optional[str] = None
+    next_attempt_at: Optional[UTCDateTime] = None
+    delivered_at:    Optional[UTCDateTime] = None
+    created_at:      UTCDateTime
+    payload:         dict

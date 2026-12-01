@@ -1,0 +1,50 @@
+/**
+ * Outgoing webhooks (`docs/guides/webhooks.md`).
+ */
+
+export interface Webhook {
+  id:         number
+  name:       string
+  url:        string
+  mode:       'remote' | 'local'
+  events:     string[]
+  vault_ids:  number[] | null
+  enabled:    boolean
+  delivered:  number
+  failing:    number
+  created_at: string
+  updated_at: string
+}
+
+export interface WebhookSecret {
+  webhook: Webhook
+  secret:  string
+}
+
+export interface WebhookEvent {
+  type:        string
+  description: string
+}
+
+export interface WebhookInput {
+  name:            string
+  url:             string
+  events:          string[]
+  vault_ids:       number[] | null
+  local_confirmed: boolean
+}
+
+export interface WebhookDelivery {
+  id:              number
+  delivery_id:     string
+  event:           string
+  vault_id:        number | null
+  status:          'pending' | 'delivered' | 'failed'
+  attempts:        number
+  response_code:   number | null
+  error:           string | null
+  next_attempt_at: string | null
+  delivered_at:    string | null
+  created_at:      string
+  payload:         Record<string, unknown>
+}

@@ -4,6 +4,7 @@
 
 import type { ApprovalMode, TestingApproval } from './approvalTypes'
 import type { Plugin, PluginContribution, PluginKind, PluginPermissionId, PluginRender } from './pluginTypes'
+import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecret } from './webhookTypes'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
 import { http } from './http'
@@ -721,4 +722,16 @@ export const workflowsApi = {
 
 export const referencesApi = {
   resolve: (vaultId: number, texts: string[]) => http.post<{ results: NoteLink[][] }>(`/vaults/${vaultId}/references/resolve`, { texts }),
+}
+
+export const webhooksApi = {
+  events: () => http.get<WebhookEvent[]>('/webhooks/events'),
+  list: () => http.get<Webhook[]>('/webhooks'),
+  create: (input: WebhookInput) => http.post<WebhookSecret>('/webhooks', input),
+  update: (id: number, input: Partial<WebhookInput> & { enabled?: boolean; all_vaults?: boolean }) => http.patch<Webhook>(`/webhooks/${id}`, input),
+  rotate: (id: number) => http.post<WebhookSecret>(`/webhooks/${id}/rotate`),
+  remove: (id: number) => http.delete(`/webhooks/${id}`),
+  deliveries: (id: number) => http.get<WebhookDelivery[]>(`/webhooks/${id}/deliveries`),
+  redeliver: (id: number, deliveryId: number) => http.post<WebhookDelivery>(`/webhooks/${id}/deliveries/${deliveryId}/redeliver`),
+  ping: (id: number) => http.post<WebhookDelivery>(`/webhooks/${id}/ping`),
 }

@@ -1,0 +1,121 @@
+"""
+Outgoing webhooks (`docs/guides/webhooks.md`): the events they carry,
+how deliveries are signed, and what a payload contains.
+"""
+
+import hashlib
+import hmac
+import secrets
+import time
+
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional, Tuple
+
+from app.core.events import Event
+from app.core.redaction import redact_data
+
+
+EVENTS: Dict[str, str] = {
+    'finding.created':         'A finding was recorded',
+    'finding.updated':         'A finding changed (state, severity, details)',
+    'finding.deleted':         'A finding was deleted',
+    'scan.completed':          'A scan finished',
+    'report.updated':          'A report changed (status, sections, approval)',
+    'vault.scope_change':      'A vault\'s scope changed',
+    'vault.testing_suspended': 'Active testing was suspended in a vault',
+    'engagement.updated':      'A vault\'s engagement rules changed',
+    'bounty.updated':          'A bounty program was refreshed',
+}
+"""
+The events a webhook can subscribe to: stable, documented names. Live
+interface events (traffic, progress, logs) are never sent.
+"""
+
+SIGNATURE_HEADER = 'Phantom-Signature'
+EVENT_HEADER = 'Phantom-Event'
+DELIVERY_HEADER = 'Phantom-Delivery'
+TOLERANCE_SECONDS = 300
+
+
+def webhook_event(event: Event) -> Optional[str]:
+    """
+    The webhook event a bus event stands for, if any.
+    """
+
+    if event.type == 'scan.updated':
+        return 'scan.completed' if str((event.data or {}).get('status', '')).lower() == 'completed' else None
+
+    return event.type if event.type in EVENTS else None
+
+
+def new_secret() -> str:
+    """
+    A signing secret, shown to the user once.
+    """
+
+    return 'whsec_' + secrets.token_urlsafe(32)
+
+
+def signature(secret: str, timestamp: int, body: bytes) -> str:
+    """
+    The `Phantom-Signature` value: `t=<unix seconds>,v1=<hex HMAC-SHA256
+    of "<t>.<body>" with the secret>`.
+    """
+
+    digest = hmac.new(secret.encode('utf-8'), f'{timestamp}.'.encode('ascii') + body, hashlib.sha256).hexdigest()
+
+    return f't={timestamp},v1={digest}'
+
+
+def verify(secret: str, header: str, body: bytes, now: Optional[float] = None, tolerance: int = TOLERANCE_SECONDS) -> bool:
+    """
+    How a receiver checks a delivery: the signature matches and its time
+    is within the tolerance (replays of old deliveries fail). Receivers
+    should also drop a `Phantom-Delivery` id they have seen.
+    """
+
+    parts = dict(item.split('=', 1) for item in header.split(',') if '=' in item)
+
+    try:
+        timestamp = int(parts.get('t', ''))
+
+    except ValueError:
+        return False
+
+    if abs((now if now is not None else time.time()) - timestamp) > tolerance:
+        return False
+
+    expected = signature(secret, timestamp, body).split('v1=', 1)[1]
+
+    return hmac.compare_digest(expected, parts.get('v1', ''))
+
+
+def payload(delivery_id: str, kind: str, event: Event) -> Dict[str, Any]:
+    """
+    What a delivery carries: its id, the event, when, the vault and the
+    event data with credentials masked.
+    """
+
+    return {
+        'id':         delivery_id,
+        'type':       kind,
+        'created_at': datetime.fromtimestamp(event.ts, timezone.utc).isoformat(),
+        'vault_id':   event.vault_id,
+        'data':       redact_data(event.data or {}),
+    }
+
+
+def signed(secret: str, body: bytes, kind: str, delivery_id: str, now: Optional[float] = None) -> Tuple[Dict[str, str], int]:
+    """
+    The headers of one attempt.
+    """
+
+    timestamp = int(now if now is not None else time.time())
+
+    return {
+        'Content-Type':   'application/json',
+        'User-Agent':     'Phantom-Webhooks/1',
+        SIGNATURE_HEADER: signature(secret, timestamp, body),
+        EVENT_HEADER:     kind,
+        DELIVERY_HEADER:  delivery_id,
+    }, timestamp

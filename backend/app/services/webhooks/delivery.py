@@ -1,0 +1,197 @@
+"""
+Delivering webhooks (`docs/guides/webhooks.md`, Delivery).
+
+An event a webhook subscribes to becomes one delivery row per webhook
+(payload built once, credentials masked). Due deliveries are sent with a
+signature over the exact body; a 2xx answer delivers it, anything else
+is retried after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours,
+and then marked failed. Requests go through the guarded client, so a
+webhook reaches only the host it was approved for, without redirects.
+Each webhook keeps its newest 200 deliveries.
+"""
+
+import json
+import uuid
+
+from datetime import datetime, timedelta, timezone
+from typing import List, Optional
+
+import httpx
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.agents.providers.transport import guarded_client
+from app.config import Settings
+from app.core.agents.egress import EgressRule
+from app.core.events import Event
+from app.core.exceptions import EgressRefusedError
+from app.core.webhooks import payload, signed, webhook_event
+from app.models.webhook import Webhook, WebhookDelivery
+from app.services.webhooks.service import KEPT_DELIVERIES, cipher
+
+
+BACKOFF = (60, 300, 1800, 7200, 21600)
+MAX_ATTEMPTS = len(BACKOFF) + 1
+TIMEOUT_SECONDS = 10.0
+BATCH = 20
+
+
+def subscribed(webhook: Webhook, kind: str, vault_id: Optional[int]) -> bool:
+    """
+    Whether a webhook wants this event from this vault.
+    """
+
+    if not webhook.enabled or kind not in (webhook.events or []):
+        return False
+
+    return webhook.vault_ids is None or (vault_id is not None and vault_id in webhook.vault_ids)
+
+
+async def enqueue(session: AsyncSession, event: Event) -> int:
+    """
+    Queue the deliveries of one bus event.
+
+    Returns:
+        How many were queued.
+    """
+
+    kind = webhook_event(event)
+
+    if kind is None:
+        return 0
+
+    hooks = [hook for hook in (await session.execute(select(Webhook).where(Webhook.enabled.is_(True)))).scalars() if subscribed(hook, kind, event.vault_id)]
+    now = datetime.now(timezone.utc)
+
+    for hook in hooks:
+        delivery_id = str(uuid.uuid4())
+        session.add(WebhookDelivery(
+            webhook_id      = hook.id,
+            delivery_id     = delivery_id,
+            event           = kind,
+            vault_id        = event.vault_id,
+            payload         = payload(delivery_id, kind, event),
+            next_attempt_at = now,
+        ))
+
+    await session.commit()
+
+    for hook in hooks:
+        await prune(session, hook.id)
+
+    return len(hooks)
+
+
+async def prune(session: AsyncSession, webhook_id: int) -> None:
+    """
+    Keep the newest deliveries of a webhook.
+    """
+
+    old = (await session.execute(
+        select(WebhookDelivery).where(WebhookDelivery.webhook_id == webhook_id).order_by(WebhookDelivery.id.desc()).offset(KEPT_DELIVERIES)
+    )).scalars().all()
+
+    for row in old:
+        await session.delete(row)
+
+    if old:
+        await session.commit()
+
+
+def rule_of(webhook: Webhook, refused_ports) -> EgressRule:
+    """
+    The egress rule of a webhook's approved destination.
+    """
+
+    if webhook.mode == 'local':
+        return EgressRule('local', webhook.host, webhook.port, refused_ports)
+
+    return EgressRule('remote', refused_ports=refused_ports)
+
+
+async def attempt(delivery: WebhookDelivery, webhook: Webhook, settings: Settings, refused_ports, transport: Optional[httpx.AsyncBaseTransport] = None) -> None:
+    """
+    Send one delivery and record the outcome on it.
+    """
+
+    body = json.dumps(delivery.payload, separators=(',', ':'), sort_keys=True).encode('utf-8')
+    secret = cipher(settings).decrypt(webhook.secret.encode('ascii')).decode('utf-8')
+    headers, _ = signed(secret, body, delivery.event, delivery.delivery_id)
+    now = datetime.now(timezone.utc)
+
+    delivery.attempts += 1
+    code: Optional[int] = None
+    error: Optional[str] = None
+
+    try:
+        if transport is not None:
+            async with httpx.AsyncClient(transport=transport, timeout=TIMEOUT_SECONDS, follow_redirects=False) as client:
+                response = await client.post(webhook.url, content=body, headers=headers)
+
+        else:
+            async with guarded_client(webhook.url, rule_of(webhook, refused_ports), TIMEOUT_SECONDS) as client:
+                response = await client.post(webhook.url, content=body, headers=headers)
+
+        code = response.status_code
+
+        if not 200 <= code < 300:
+            error = f'answered {code}'
+
+    except EgressRefusedError as refused:
+        error = f'refused: {refused.message}'
+
+    except httpx.HTTPError as failure:
+        error = f'{type(failure).__name__}: {failure}'[:300]
+
+    delivery.response_code = code
+
+    if error is None:
+        delivery.status = 'delivered'
+        delivery.delivered_at = now
+        delivery.next_attempt_at = None
+        delivery.error = None
+
+        return
+
+    delivery.error = error[:300]
+
+    if delivery.attempts >= MAX_ATTEMPTS:
+        delivery.status = 'failed'
+        delivery.next_attempt_at = None
+
+    else:
+        delivery.status = 'pending'
+        delivery.next_attempt_at = now + timedelta(seconds=BACKOFF[delivery.attempts - 1])
+
+
+async def send_due(session: AsyncSession, settings: Settings, refused_ports, transport: Optional[httpx.AsyncBaseTransport] = None) -> int:
+    """
+    Send the deliveries that are due.
+
+    Returns:
+        How many were attempted.
+    """
+
+    now = datetime.now(timezone.utc)
+    due: List[WebhookDelivery] = list((await session.execute(
+        select(WebhookDelivery).where(WebhookDelivery.status == 'pending', WebhookDelivery.next_attempt_at <= now).order_by(WebhookDelivery.next_attempt_at).limit(BATCH)
+    )).scalars())
+
+    for delivery in due:
+        webhook = await session.get(Webhook, delivery.webhook_id)
+
+        if webhook is None:
+            continue
+
+        if not webhook.enabled and delivery.event != 'ping':
+            delivery.next_attempt_at = now + timedelta(seconds=BACKOFF[0])
+
+            continue
+
+        await attempt(delivery, webhook, settings, refused_ports, transport)
+        await session.commit()
+
+    await session.commit()
+
+    return len(due)

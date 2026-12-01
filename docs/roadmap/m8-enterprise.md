@@ -36,7 +36,7 @@
 - [ ] Slack / Microsoft Teams / email: scoped notifications with redacted payloads.
 - [ ] CI/CD: ingest approved security results and report regression status through documented interfaces.
 - [ ] SIEM / vulnerability management: structured, authenticated export and ingestion adapters.
-- [ ] Webhooks: signature verification, replay protection, retries, event filtering and delivery logs.
+- [x] Webhooks: signature verification, replay protection, retries, event filtering and delivery logs. — Settings › Webhooks: documented events filtered per webhook and vault, masked payloads, HMAC-SHA256 over timestamp and body with a five-minute window and a delivery id for replay protection, retries after 1 m, 5 m, 30 m, 2 h and 6 h, a delivery log with send again and ping, secrets encrypted and shown once, https to other machines and confirmed local receivers through the egress guard (`app/core/webhooks`, `app/services/webhooks`, `test_webhooks.py` against a real receiver, `webhooks.spec.ts`; docs/guides/webhooks.md).
 - [ ] Optional standards-based integrations for approved external evidence, asset inventories and compliance workflows.
 
 **Exit gate:** Independent security review of tenant isolation, access control, secrets, audit and disaster recovery. No shared hosted release before isolation and abuse-prevention controls are verified.

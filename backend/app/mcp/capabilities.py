@@ -538,6 +538,30 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Webhooks',
+        rest   = (
+            'GET /webhooks/events',
+            'GET /webhooks',
+            'POST /webhooks',
+            'PATCH /webhooks/{webhook_id}',
+            'POST /webhooks/{webhook_id}/rotate',
+            'DELETE /webhooks/{webhook_id}',
+            'GET /webhooks/{webhook_id}/deliveries',
+            'POST /webhooks/{webhook_id}/deliveries/{delivery_id}/redeliver',
+            'POST /webhooks/{webhook_id}/ping',
+        ),
+        gui    = (
+            'webhooksApi.events', 'webhooksApi.list', 'webhooksApi.create', 'webhooksApi.update', 'webhooksApi.rotate',
+            'webhooksApi.remove', 'webhooksApi.deliveries', 'webhooksApi.redeliver', 'webhooksApi.ping',
+        ),
+        tests  = ('test_webhooks.py', 'webhooks.spec.ts'),
+        policy = 'User only; documented events only, payloads masked; HMAC-SHA256 signature with a timestamp and delivery id; https to other machines, local receivers confirmed by host and port, metadata and Phantom ports refused, no redirects; retried with backoff, newest 200 deliveries kept',
+        notes  = (
+            ('mcp', 'not exposed: a webhook sends workspace events off the machine, which is the user\'s decision'),
+            ('gui', 'Settings > Webhooks: add with events and vaults, secret shown once, ping, delivery log with send again, rotate, turn off, delete'),
+        ),
+    ),
+    Capability(
         name   = 'Evidence check',
         rest   = ('POST /vaults/{vault_id}/references/resolve',),
         gui    = ('referencesApi.resolve',),

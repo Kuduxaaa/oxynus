@@ -918,6 +918,21 @@ export interface DecisionRead {
 
 export type Delivery = 'queued' | 'delivered' | 'failed'
 
+export interface DeliveryRead {
+  id: number
+  delivery_id: string
+  event: string
+  vault_id?: number | null
+  status: 'pending' | 'delivered' | 'failed'
+  attempts: number
+  response_code?: number | null
+  error?: string | null
+  next_attempt_at?: string | null
+  delivered_at?: string | null
+  created_at: string
+  payload: Record<string, unknown>
+}
+
 export interface DeltaCreate {
   text: string
   offset?: number | null
@@ -4127,6 +4142,48 @@ export interface ViewUpdate {
   query?: Record<string, unknown> | null
   columns?: unknown | null
   pinned?: boolean | null
+}
+
+export interface WebhookCreate {
+  name: string
+  url: string
+  events: string[]
+  vault_ids?: number[] | null
+  local_confirmed?: boolean
+}
+
+export interface WebhookEventRead {
+  type: string
+  description: string
+}
+
+export interface WebhookRead {
+  id: number
+  name: string
+  url: string
+  mode: 'remote' | 'local'
+  events: string[]
+  vault_ids?: number[] | null
+  enabled: boolean
+  delivered?: number
+  failing?: number
+  created_at: string
+  updated_at: string
+}
+
+export interface WebhookSecret {
+  webhook: WebhookRead
+  secret: string
+}
+
+export interface WebhookUpdate {
+  name?: string | null
+  url?: string | null
+  events?: string[] | null
+  vault_ids?: number[] | null
+  all_vaults?: boolean | null
+  enabled?: boolean | null
+  local_confirmed?: boolean
 }
 
 export interface Window {

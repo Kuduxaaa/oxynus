@@ -48,6 +48,7 @@ from app.models.template_repository import TemplateRepository
 from app.models.cve_record import CveRecord
 from app.models.plugin import InstalledPlugin
 from app.models.testing_approval import TestingApproval
+from app.models.webhook import Webhook, WebhookDelivery
 from app.models.vault_avatar import VaultAvatar
 from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
 
@@ -76,6 +77,8 @@ __all__ = [
     'Workflow',
     'InstalledPlugin',
     'TestingApproval',
+    'Webhook',
+    'WebhookDelivery',
     'VaultAvatar',
     'ResearchWorkflow',
     'WorkflowRun',

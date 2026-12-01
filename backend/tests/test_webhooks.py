@@ -1,0 +1,211 @@
+"""
+Outgoing webhooks against a real local receiver: subscription and vault
+filters, the signature and its replay window, masked payloads, retries
+with backoff, redelivery with the same id, ping, URL checks, and that
+agents cannot manage them.
+"""
+
+import json
+import threading
+import time
+
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Any, Dict, Iterator, List
+
+import pytest
+
+from fastapi.testclient import TestClient
+
+from app.core.webhooks import SIGNATURE_HEADER, verify
+from tests.agent_support import bearer, issue_token
+from tests.notes_support import JWT
+from tests.provider_support import vault_of, wait_for
+from tests.reports_support import finding, target
+
+
+API = '/api/v1/webhooks'
+
+
+class Receiver:
+    """
+    A local HTTP server recording what it receives; `status` is the code
+    it answers with.
+    """
+
+    def __init__(self) -> None:
+        self.received: List[Dict[str, Any]] = []
+        self.status = 200
+        owner = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                owner.received.append({'headers': dict(self.headers), 'body': body})
+                self.send_response(owner.status)
+                self.end_headers()
+
+            def log_message(self, *args: Any) -> None:
+                return
+
+        self.server = HTTPServer(('127.0.0.1', 0), Handler)
+        self.url = f'http://127.0.0.1:{self.server.server_address[1]}/hook?source=phantom'
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def close(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def receiver() -> Iterator[Receiver]:
+    server = Receiver()
+
+    yield server
+
+    server.close()
+
+
+def create(client: TestClient, receiver: Receiver, **fields: Any) -> Dict[str, Any]:
+    body = {'name': 'Tracker', 'url': receiver.url, 'events': ['finding.created'], 'local_confirmed': True, **fields}
+    response = client.post(API, json=body)
+
+    assert response.status_code == 201, response.text
+
+    return response.json()
+
+
+def deliveries(client: TestClient, webhook_id: int) -> List[Dict[str, Any]]:
+    return client.get(f'{API}/{webhook_id}/deliveries').json()
+
+
+def test_a_subscribed_event_arrives_signed_and_masked(client: TestClient, receiver: Receiver) -> None:
+    """
+    A new finding reaches the receiver once, signed over the exact body,
+    with credentials masked; the delivery log shows it delivered.
+    """
+
+    created = create(client, receiver)
+    secret = created['secret']
+    vault_id = vault_of(client)
+    owner = target(client, vault_id, 'app.lab.test')
+
+    assert secret.startswith('whsec_') and 'secret' not in client.get(API).json()[0]
+
+    finding(client, vault_id, owner['id'], title='Token in URL', description=f'Authorization: Bearer {JWT}')
+
+    wait_for(lambda: receiver.received, timeout=15)
+    request = receiver.received[0]
+    body = json.loads(request['body'])
+
+    assert request['headers']['Phantom-Event'] == 'finding.created'
+    assert verify(secret, request['headers'][SIGNATURE_HEADER], request['body'])
+    assert not verify(secret, request['headers'][SIGNATURE_HEADER], request['body'] + b' ')
+    assert not verify('whsec_wrong', request['headers'][SIGNATURE_HEADER], request['body'])
+    assert body['type'] == 'finding.created' and body['vault_id'] == vault_id and body['id'] == request['headers']['Phantom-Delivery']
+    assert JWT not in request['body'].decode('utf-8')
+
+    log = wait_for(lambda: [row for row in deliveries(client, created['webhook']['id']) if row['status'] == 'delivered'])
+
+    assert log[0]['response_code'] == 200 and log[0]['attempts'] == 1
+
+
+def test_the_signature_expires_so_old_deliveries_cannot_be_replayed() -> None:
+    """
+    A valid signature older than five minutes is refused.
+    """
+
+    from app.core.webhooks import signature
+
+    body = b'{"id":"1"}'
+    header = signature('whsec_x', 1_000_000, body)
+
+    assert verify('whsec_x', header, body, now=1_000_100)
+    assert not verify('whsec_x', header, body, now=1_000_000 + 301)
+    assert not verify('whsec_x', 'nonsense', body)
+
+
+def test_only_subscribed_events_from_chosen_vaults_are_sent(client: TestClient, receiver: Receiver) -> None:
+    """
+    A webhook limited to one vault ignores another vault and events it
+    does not subscribe to; a disabled one sends nothing.
+    """
+
+    chosen = vault_of(client, 'Chosen')
+    other = vault_of(client, 'Other')
+    hook = create(client, receiver, vault_ids=[chosen])['webhook']
+
+    finding(client, other, target(client, other, 'app.other.test')['id'], title='Elsewhere')
+    finding(client, chosen, target(client, chosen, 'app.chosen.test')['id'], title='Here')
+
+    wait_for(lambda: receiver.received, timeout=15)
+    time.sleep(1)
+
+    assert [json.loads(item['body'])['vault_id'] for item in receiver.received] == [chosen]
+
+    client.patch(f'{API}/{hook["id"]}', json={'enabled': False})
+    finding(client, chosen, target(client, chosen, 'app2.chosen.test')['id'], title='While off')
+    time.sleep(1.5)
+
+    assert len(receiver.received) == 1
+
+
+def test_failures_are_retried_with_backoff_and_can_be_redelivered(client: TestClient, receiver: Receiver) -> None:
+    """
+    A 500 leaves the delivery pending with the next attempt a minute
+    later; redelivering sends it now with the same id.
+    """
+
+    receiver.status = 500
+    hook = create(client, receiver)['webhook']
+
+    assert client.post(f'{API}/{hook["id"]}/ping').status_code == 202
+
+    failed = wait_for(lambda: [row for row in deliveries(client, hook['id']) if row['attempts'] == 1], timeout=15)[0]
+    delay = datetime.fromisoformat(failed['next_attempt_at'].replace('Z', '+00:00')) - datetime.fromisoformat(failed['created_at'].replace('Z', '+00:00'))
+
+    assert failed['status'] == 'pending' and failed['error'] == 'answered 500' and failed['response_code'] == 500
+    assert 50 <= delay.total_seconds() <= 70
+
+    receiver.status = 204
+    client.post(f'{API}/{hook["id"]}/deliveries/{failed["id"]}/redeliver')
+
+    done = wait_for(lambda: [row for row in deliveries(client, hook['id']) if row['status'] == 'delivered'], timeout=15)[0]
+    ids = {item['headers']['Phantom-Delivery'] for item in receiver.received}
+
+    assert done['attempts'] == 2 and ids == {failed['delivery_id']}
+    assert client.get(API).json()[0]['delivered'] == 1
+
+
+@pytest.mark.parametrize('url, confirmed, reason', [
+    ('http://hooks.example.com/x', False, 'https'),
+    ('https://169.254.169.254/latest', False, ''),
+    ('http://127.0.0.1:9/hook', False, 'Confirm'),
+    ('https://example.com/x#frag', False, 'fragment'),
+])
+def test_unsafe_urls_are_refused(client: TestClient, url: str, confirmed: bool, reason: str) -> None:
+    response = client.post(API, json={'name': 'x', 'url': url, 'events': ['finding.created'], 'local_confirmed': confirmed})
+
+    assert response.status_code == 422, response.text
+    assert reason in response.json()['error']['message']
+
+
+def test_unknown_events_are_refused_and_the_list_is_published(client: TestClient, receiver: Receiver) -> None:
+    response = client.post(API, json={'name': 'x', 'url': receiver.url, 'events': ['proxy.flow'], 'local_confirmed': True})
+    events = {item['type'] for item in client.get(f'{API}/events').json()}
+
+    assert response.status_code == 422 and 'proxy.flow' in response.json()['error']['message']
+    assert {'finding.created', 'scan.completed', 'report.updated'} <= events and 'proxy.flow' not in events
+
+
+def test_rotation_changes_the_secret_and_agents_are_refused(client: TestClient, receiver: Receiver) -> None:
+    created = create(client, receiver)
+    rotated = client.post(f'{API}/{created["webhook"]["id"]}/rotate').json()
+    token, _ = issue_token(client, preset='full_access')
+
+    assert rotated['secret'] != created['secret'] and rotated['secret'].startswith('whsec_')
+    assert client.get(API, headers=bearer(token)).status_code == 403
+    assert client.post(API, headers=bearer(token), json={'name': 'x', 'url': 'https://example.com/h', 'events': ['finding.created']}).status_code == 403
+    assert client.delete(f'{API}/{created["webhook"]["id"]}').status_code == 204
+    assert client.get(API).json() == []
