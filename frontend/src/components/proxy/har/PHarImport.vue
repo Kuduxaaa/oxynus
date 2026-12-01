@@ -5,22 +5,44 @@
  * Choosing or dropping a file runs a dry run on the backend (nothing is
  * stored) and shows what would be imported. "Only in-scope requests"
  * narrows it; Import stores the flows in one transaction, and the
- * history reloads on the backend's event.
+ * history reloads on the backend's event. When enabled plugins add
+ * importers, a format choice reads other files (a Burp export, for
+ * example) through them.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
+import PSelect, { type SelectOption } from '@/components/atoms/PSelect.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
 import PHarPreview from './PHarPreview.vue'
 import { useHarImport } from '@/composables/useHarImport'
+import { usePluginsStore } from '@/stores/plugins'
 import { useVaultsStore } from '@/stores/vaults'
 import { formatBytes } from '@/utils/format'
 
 const open = defineModel<boolean>('open', { required: true })
 
 const vaults = useVaultsStore()
+const plugins = usePluginsStore()
 const state = useHarImport()
+
+const accept = computed<string>(() => {
+  const importer = state.importer.value
+
+  return importer ? importer.extensions.map((extension) => `.${extension}`).join(',') : '.har,application/json,.json'
+})
+
+const formats = computed<SelectOption[]>(() => [
+  { value: '', label: 'HAR' },
+  ...plugins.importers.map((item) => ({ value: `${item.plugin}:${item.id}`, label: `${item.label} · ${item.plugin_name}` })),
+])
+
+const chosen = computed<string>(() => (state.importer.value ? `${state.importer.value.plugin}:${state.importer.value.id}` : ''))
+
+function pick(key: string): void {
+  void state.use(plugins.importers.find((item) => `${item.plugin}:${item.id}` === key) ?? null)
+}
 
 const dragging = ref<boolean>(false)
 const picker = ref<HTMLInputElement | null>(null)
@@ -28,8 +50,10 @@ const picker = ref<HTMLInputElement | null>(null)
 watch(open, (value) => {
   if (!value) {
     state.reset()
+  } else {
+    void plugins.ensure()
   }
-})
+}, { immediate: true })
 
 function onDrop(event: DragEvent): void {
   dragging.value = false
@@ -49,6 +73,11 @@ async function submit(): Promise<void> {
     title="Import HAR"
     :description="`Requests from a browser, Burp, Caido or a Phantom export go into ${vaults.active?.name ?? 'this vault'}'s history. Nothing is sent to any host.`"
   >
+    <label v-if="plugins.importers.length" class="p-harimp__format">
+      <span>Read as</span>
+      <PSelect :model-value="chosen" :options="formats" size="sm" @update:model-value="pick" />
+    </label>
+
     <div
       class="p-harimp__drop"
       :class="{ 'is-dragging': dragging, 'has-file': state.file.value }"
@@ -63,10 +92,10 @@ async function submit(): Promise<void> {
         <span>{{ formatBytes(state.file.value.size) }} · click to choose another</span>
       </template>
       <template v-else>
-        <strong>Drop a .har file or click to choose</strong>
+        <strong>{{ state.importer.value ? `Drop a ${state.importer.value.extensions.map((extension) => `.${extension}`).join(' or ')} file or click to choose` : 'Drop a .har file or click to choose' }}</strong>
         <span>Up to 50 MB and 50,000 requests</span>
       </template>
-      <input ref="picker" type="file" accept=".har,application/json,.json" hidden @change="state.choose(($event.target as HTMLInputElement).files?.[0] ?? null)" />
+      <input ref="picker" type="file" :accept="accept" hidden @change="state.choose(($event.target as HTMLInputElement).files?.[0] ?? null)" />
     </div>
 
     <div v-if="state.checking.value" class="p-harimp__loading" role="status" aria-busy="true" aria-label="Loading">
@@ -97,6 +126,19 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+.p-harimp__format {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.p-harimp__format :deep(.p-select) {
+  flex: 1;
+}
+
 .p-harimp__drop {
   display: flex;
   flex-direction: column;

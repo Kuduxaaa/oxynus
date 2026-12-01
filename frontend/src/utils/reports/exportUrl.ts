@@ -12,10 +12,16 @@ export interface ExportOptions {
   view:    ReportView
   reveal?: boolean | null
   force?:  boolean
+  plugin?: { plugin: string; id: string } | null
 }
 
 function query(options: ExportOptions): string {
   const params = new URLSearchParams({ format: options.format, view: options.view })
+
+  if (options.plugin) {
+    params.set('plugin', options.plugin.plugin)
+    params.set('plugin_format', options.plugin.id)
+  }
 
   if (typeof options.reveal === 'boolean') {
     params.set('reveal', String(options.reveal))

@@ -453,6 +453,10 @@ export interface Body_import_har_api_v1_vaults__vault_id__flows_import_post {
   file: string
 }
 
+export interface Body_install_plugin_api_v1_plugins_post {
+  file: string
+}
+
 export interface Branding {
   org_name?: string | null
   accent_color?: string | null
@@ -2318,6 +2322,8 @@ export interface PeerRead {
   missing?: boolean
 }
 
+export type Permission = 'reports.read' | 'flows.import' | 'bodies.read'
+
 export interface PermissionModel {
   applicable: Record<string, string[]>
   presets: PresetRead[]
@@ -2330,6 +2336,63 @@ export interface PlainStep {
 }
 
 export type PlatformType = 'hackerone' | 'bugcrowd' | 'intigriti' | 'yeswehack' | 'custom'
+
+export interface PluginContribution {
+  plugin: string
+  plugin_name: string
+  kind: 'report_format' | 'importer' | 'renderer'
+  id: string
+  label: string
+  extension?: string | null
+  media_type?: string | null
+  extensions?: string[]
+  media_types?: string[]
+}
+
+export interface PluginEnable {
+  permissions: Permission[]
+}
+
+export interface PluginPermission {
+  id: Permission
+  description: string
+  granted: boolean
+}
+
+export interface PluginRead {
+  id: number
+  plugin_id: string
+  name: string
+  version: string
+  previous_version?: string | null
+  description?: string
+  author?: string
+  license?: string
+  homepage?: string | null
+  sdk: number
+  digest: string
+  size: number
+  enabled: boolean
+  disabled_reason?: string | null
+  pinned: boolean
+  permissions: PluginPermission[]
+  contributions: PluginContribution[]
+  failures: number
+  last_error?: string | null
+  last_error_at?: string | null
+  last_used_at?: string | null
+  installed_at: string
+  updated_at: string
+}
+
+export interface PluginRenderRead {
+  text: string
+  masked: boolean
+}
+
+export interface PluginUpdate {
+  pinned: boolean
+}
 
 export interface PolicyVersion {
   id: number

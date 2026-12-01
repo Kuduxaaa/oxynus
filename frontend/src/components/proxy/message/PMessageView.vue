@@ -18,7 +18,8 @@
  * Code views have line numbers (a remembered preference), and Ctrl+F
  * inside the viewer opens find over the shown text. Long messages are
  * virtualized. A metadata row shows the content type, size, decoding
- * pipeline and flags.
+ * pipeline and flags. A captured body also offers the views enabled
+ * plugins add for its media type (`PMessagePlugins`).
  *
  * Modes that make no sense for a message (Pretty for plain text, Preview
  * for JSON) are not offered. `marks` highlights every occurrence of the
@@ -63,6 +64,7 @@ import PMessageFind from './PMessageFind.vue'
 import PMessageLocked from './PMessageLocked.vue'
 import PMessageMeta from './PMessageMeta.vue'
 import PMessageParts from './PMessageParts.vue'
+import PMessagePlugins from './PMessagePlugins.vue'
 import PMessagePreview from './PMessagePreview.vue'
 import PMessageToolbar from './PMessageToolbar.vue'
 import { isKey } from '@/utils/keys'
@@ -167,6 +169,8 @@ function onKey(event: KeyboardEvent): void {
     />
 
     <PMessageMeta v-if="view.meta.value && !isEmpty" :meta="view.meta.value" :dimensions="view.dimensions.value" />
+
+    <PMessagePlugins v-if="flowId && part && !editable && !isEmpty" :flow-id="flowId" :part="part" :content-type="view.contentType.value" />
 
     <PMessageFind v-if="view.find.open.value && view.codeMode.value" :find="view.find" />
 

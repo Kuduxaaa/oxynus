@@ -4,12 +4,12 @@ Version 1 of the REST API.
 
 from fastapi import APIRouter
 
-from app.api.v1 import access, agent_approvals, annotations, assets, bounty, bridge, browser, capture, collections, comparisons, connections, engagement, files, findings, flow_delete, har, intruder, notes, notifications, template_repositories, payloads, proxy, realtime, repeater, reports, scans, scope, sequencer, session_profiles, settings, signatures, skills, system, vaults, websocket, workflows
+from app.api.v1 import access, agent_approvals, annotations, assets, bounty, bridge, browser, capture, collections, comparisons, connections, engagement, files, findings, flow_delete, har, intruder, notes, notifications, plugins, template_repositories, payloads, proxy, realtime, repeater, reports, scans, scope, sequencer, session_profiles, settings, signatures, skills, system, vaults, websocket, workflows
 
 
 api_router = APIRouter()
 
-for module in (access, agent_approvals, bounty, browser, system, vaults, engagement, scope, sequencer, collections, session_profiles, findings, scans, signatures, har, capture, flow_delete, websocket, proxy, comparisons, settings, realtime, notifications, template_repositories, workflows):
+for module in (access, agent_approvals, bounty, browser, system, vaults, engagement, scope, sequencer, collections, session_profiles, findings, scans, signatures, har, capture, flow_delete, websocket, proxy, comparisons, settings, realtime, notifications, template_repositories, workflows, plugins):
     api_router.include_router(module.router)
 
 for router in payloads.routers:

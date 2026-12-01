@@ -92,6 +92,8 @@ class Settings(BaseSettings):
         BRIDGE_EVENT_MAX_DAYS: Bridge events older than this are deleted.
         FILES_DIR: Root of the managed vault file storage (env
             PHANTOM_FILES_DIR); one private directory per vault.
+        PLUGINS_DIR: Installed plugin packages (env PHANTOM_PLUGINS_DIR),
+            one folder per plugin and version.
         FILES_MAX_BYTES: Largest file one upload or save may store.
         API_MAX_BODY_BYTES: Largest request body any other route reads.
         FILES_VAULT_QUOTA: Bytes of file contents one vault may keep.
@@ -162,6 +164,7 @@ class Settings(BaseSettings):
     ASSET_SYNC_MINUTES: int = Field(default=60, ge=0, le=10_080, validation_alias=AliasChoices('PHANTOM_ASSET_SYNC_MINUTES', 'ASSET_SYNC_MINUTES'))
     BOUNTY_REFRESH_HOURS: int = Field(default=12, ge=0, le=720, validation_alias=AliasChoices('PHANTOM_BOUNTY_REFRESH_HOURS', 'BOUNTY_REFRESH_HOURS'))
     FILES_DIR: Path = Field(default=Path.home() / '.phantom' / 'files', validation_alias=AliasChoices('PHANTOM_FILES_DIR', 'FILES_DIR'))
+    PLUGINS_DIR: Path = Field(default=Path.home() / '.phantom' / 'plugins', validation_alias=AliasChoices('PHANTOM_PLUGINS_DIR', 'PLUGINS_DIR'))
     FILES_MAX_BYTES: int = Field(default=100 * 1_048_576, ge=1)
     API_MAX_BODY_BYTES: int = Field(default=32 * 1_048_576, ge=1024)
     FILES_VAULT_QUOTA: int = Field(default=5 * 1_073_741_824, ge=1)

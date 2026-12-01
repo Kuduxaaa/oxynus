@@ -7,10 +7,14 @@
  * The backend validates a live export first. A refusal with blocking
  * errors (409) is kept in `refusal` for the interface to show, with a
  * `retry` that exports anyway (`force=true`).
+ *
+ * `runPlugin` exports with a report format an enabled plugin adds; the
+ * file is saved as the plugin made it (`docs/plugins/contracts.md`).
  */
 
 import { computed, ref } from 'vue'
-import { ApiError, fetchText } from '@/api/http'
+import { ApiError, fetchBlob, fetchText } from '@/api/http'
+import type { PluginContribution } from '@/api/pluginTypes'
 import type { ReportIssue, ReportSummary, ReportView, SnapshotSummary } from '@/api/reportTypes'
 import { useRedactionStore } from '@/stores/redaction'
 import { useUiStore } from '@/stores/ui'
@@ -120,5 +124,44 @@ export function useReportExport() {
     }
   }
 
-  return { reveal, busy, refusal, canReveal, run, ensurePolicy: () => redaction.ensure() }
+  async function runPlugin(format: PluginContribution, request: ExportRequest): Promise<void> {
+    if (vaults.activeId === null || busy.value) {
+      return
+    }
+
+    busy.value = true
+    refusal.value = null
+
+    try {
+      await request.flush?.()
+      await redaction.ensure()
+
+      const options = { format: 'markdown' as const, view: request.view, reveal: reveal.value && canReveal.value, force: request.force, plugin: { plugin: format.plugin, id: format.id } }
+      const vault = request.report.vault_id
+      const url = request.snapshot ? snapshotExportUrl(vault, request.report.id, request.snapshot.id, options) : reportExportUrl(vault, request.report.id, options)
+      const { blob, headers } = await fetchBlob(url)
+      const href = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+
+      link.href = href
+      link.download = filenameFrom(headers.get('content-disposition'), `report.${format.extension ?? 'bin'}`)
+      link.rel = 'noopener'
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(href), 10_000)
+
+      ui.notify(`Exported ${format.label} with ${format.plugin_name}${headers.get('x-phantom-redacted') === 'true' ? ', credentials masked' : ''}`)
+    } catch (failure) {
+      const errors = failure instanceof ApiError && failure.status === 409 ? refusalErrors(failure.details) : null
+
+      if (errors) {
+        refusal.value = { errors, retry: () => runPlugin(format, { ...request, force: true }) }
+      } else {
+        ui.fail(failure)
+      }
+    } finally {
+      busy.value = false
+    }
+  }
+
+  return { reveal, busy, refusal, canReveal, run, runPlugin, ensurePolicy: () => redaction.ensure() }
 }

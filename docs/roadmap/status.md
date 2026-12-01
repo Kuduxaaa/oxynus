@@ -386,7 +386,9 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 ### Platform
 - [ ] Authentication and user accounts
 - [ ] Multi-user workspaces and roles
-- [ ] Plugin system for third-party engines and UI panels
+- [x] Plugins: report formats, importers and body views, with consent,
+      isolated calls and a lifecycle (`docs/plugins/index.md`)
+- [ ] Plugins for scan engines, interface panels and service adapters
 - [ ] Encrypted secrets storage
 - [ ] Licensing and editions
 - [ ] Desktop packaging

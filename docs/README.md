@@ -60,6 +60,16 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Model providers](agents/model-providers.md) | Planned direct integration of cloud and local model providers |
 | [Reference client](examples/bridge_client.py) | A small Bridge client: hello, events with resume, replies, tasks |
 
+## Plugins
+
+| Page | Covers |
+|---|---|
+| [Plugins](plugins/index.md) | Report formats, importers and body views from plugins; installing, using, the examples |
+| [Manifest](plugins/manifest.md) | phantom-plugin.json, permissions, contributions, package rules |
+| [Handler contracts](plugins/contracts.md) | What each handler gets and returns, the phantom_plugin helpers, testing |
+| [Lifecycle](plugins/lifecycle.md) | Consent, updates and new permissions, pinning, failures, storage |
+| [Security](plugins/security.md) | Process isolation, masking, limits, and what isolation does not cover |
+
 ## Files
 
 Vault files are in design. These pages describe the planned model.

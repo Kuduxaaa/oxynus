@@ -120,6 +120,7 @@ def settings(tmp_path: Path, database_url: str) -> Settings:
         PROXY_CA_DIR    = tmp_path / 'ca',
         CONFIG_KEY_FILE = tmp_path / 'config.key',
         FILES_DIR       = tmp_path / 'files',
+        PLUGINS_DIR     = tmp_path / 'plugins',
         AGENT_APPROVALS = 'allowed',
     )
 

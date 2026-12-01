@@ -1,0 +1,146 @@
+"""
+Plugins (`docs/plugins/index.md`): the user installs, consents to,
+disables, pins and removes them. Agents cannot manage or call plugins.
+"""
+
+from typing import Annotated, List, Literal, Optional
+
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
+
+from app.api.deps import BodyExports, ContainerDep, SessionDep
+from app.api.v1.settings import refuse_agent_transport
+from app.core.exceptions import PayloadTooLargeError
+from app.core.plugins.package import MAX_ARCHIVE
+from app.core.redaction import redact_headers
+from app.schemas.plugin import PluginContribution, PluginEnable, PluginRead, PluginRenderRead, PluginUpdate
+from app.schemas.proxy import BodyPart
+from app.services.plugins import PluginCalls, PluginRegistry
+from app.services.proxy_service import ProxyService
+
+
+def user_only(request: Request) -> None:
+    """
+    Refuse requests that arrive through an agent transport.
+    """
+
+    refuse_agent_transport(request, 'plugins', 'Plugins')
+
+
+router = APIRouter(tags=['plugins'], dependencies=[Depends(user_only)])
+
+
+def registry(session: SessionDep, container: ContainerDep) -> PluginRegistry:
+    return PluginRegistry(session, container.settings.PLUGINS_DIR)
+
+
+@router.get('/plugins', response_model=List[PluginRead])
+async def list_plugins(session: SessionDep, container: ContainerDep) -> List[PluginRead]:
+    """
+    Installed plugins with their permissions, contributions and state.
+    """
+
+    return await registry(session, container).list()
+
+
+@router.get('/plugins/contributions', response_model=List[PluginContribution])
+async def list_contributions(
+    session:   SessionDep,
+    container: ContainerDep,
+    kind:      Optional[Literal['report_format', 'importer', 'renderer']] = Query(default=None),
+) -> List[PluginContribution]:
+    """
+    What the enabled plugins add: report formats, importers, renderers.
+    """
+
+    return await registry(session, container).contributions(kind)
+
+
+@router.post('/plugins', response_model=PluginRead, status_code=status.HTTP_201_CREATED)
+async def install_plugin(
+    session:   SessionDep,
+    container: ContainerDep,
+    file:      Annotated[UploadFile, File(description='Plugin package (zip), at most 5 MiB.')],
+) -> PluginRead:
+    """
+    Install a package, or update the installed plugin with the same id.
+    Nothing in the package runs here: a new plugin stays disabled until
+    the user grants its permissions; an update that asks for more is
+    disabled again; a pinned plugin refuses updates (409).
+    """
+
+    data = await file.read(MAX_ARCHIVE + 1)
+
+    if len(data) > MAX_ARCHIVE:
+        raise PayloadTooLargeError(f'A plugin package is at most {MAX_ARCHIVE // 1_048_576} MiB')
+
+    return await registry(session, container).install(data)
+
+
+@router.post('/plugins/{plugin_id}/enable', response_model=PluginRead)
+async def enable_plugin(plugin_id: str, payload: PluginEnable, session: SessionDep, container: ContainerDep) -> PluginRead:
+    """
+    Consent: grant exactly the permissions the plugin asks for, and run it.
+    """
+
+    return await registry(session, container).enable(plugin_id, payload.permissions)
+
+
+@router.post('/plugins/{plugin_id}/disable', response_model=PluginRead)
+async def disable_plugin(plugin_id: str, session: SessionDep, container: ContainerDep) -> PluginRead:
+    """
+    Stop running it; the grants are kept.
+    """
+
+    return await registry(session, container).disable(plugin_id)
+
+
+@router.patch('/plugins/{plugin_id}', response_model=PluginRead)
+async def update_plugin(plugin_id: str, payload: PluginUpdate, session: SessionDep, container: ContainerDep) -> PluginRead:
+    """
+    Pin it to its version, or allow updates.
+    """
+
+    return await registry(session, container).pin(plugin_id, payload.pinned)
+
+
+@router.delete('/plugins/{plugin_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def uninstall_plugin(plugin_id: str, session: SessionDep, container: ContainerDep) -> Response:
+    """
+    Remove it and its files.
+    """
+
+    await registry(session, container).uninstall(plugin_id)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get('/vaults/{vault_id}/flows/{flow_id}/body/{part}/render', response_model=PluginRenderRead)
+async def render_body(
+    vault_id:  int,
+    flow_id:   int,
+    part:      BodyPart,
+    exports:   BodyExports,
+    session:   SessionDep,
+    container: ContainerDep,
+    plugin:    str = Query(max_length=60),
+    renderer:  str = Query(max_length=40),
+    reveal:    Optional[bool] = None,
+) -> PluginRenderRead:
+    """
+    Show a body with a plugin renderer, as plain text.
+
+    The body leaves Phantom for the plugin, so the export redaction policy
+    applies exactly as for a download: credentials are masked by default
+    (in the headers too), `reveal` records the user's choice when the
+    policy asks.
+    """
+
+    body, masked = await exports.download(vault_id, flow_id, part, True, reveal)
+    flow = await ProxyService(session, container.bus).owned(vault_id, flow_id)
+    headers = [(str(name), str(value)) for name, value in (getattr(flow, f'{part}_headers') or [])]
+    headers = redact_headers(headers) if masked else headers
+    media_type = body.media_type.split(';', 1)[0].strip().lower()
+
+    text = await PluginCalls(session, container.settings.PLUGINS_DIR).render(plugin, renderer, media_type, body.data, [list(pair) for pair in headers], masked)
+
+    return PluginRenderRead(text=text, masked=masked)

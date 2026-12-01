@@ -3,8 +3,8 @@
  * Workstation settings that are not tied to one module, chosen with
  * `?section=`: Privacy (what leaves the screen of captured secrets),
  * Appearance (theme and language, kept on this device), Diagnostics
- * (the state of every component of the running workstation) and
- * AI & Agents (every model provider and external agent, their access
+ * (the state of every component of the running workstation), Plugins
+ * (install, consent, disable, pin, uninstall) and AI & Agents (every model provider and external agent, their access
  * and activity, in one module with its own tabs). Proxy listener and
  * TLS settings stay in the Proxy module; the sidebar links there.
  *
@@ -20,6 +20,7 @@ import PMainPanel from '@/components/organisms/PMainPanel.vue'
 import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PSettingsAppearance from '@/components/settings/PSettingsAppearance.vue'
 import PSettingsDiagnostics from '@/components/settings/PSettingsDiagnostics.vue'
+import PSettingsPlugins from '@/components/settings/PSettingsPlugins.vue'
 import PSettingsPrivacy from '@/components/settings/PSettingsPrivacy.vue'
 import PAiModule from '@/components/settings/ai/PAiModule.vue'
 import { t } from '@/i18n'
@@ -126,6 +127,19 @@ watch(() => route.query, (query) => {
 
       <div class="p-page__body">
         <PSettingsDiagnostics />
+      </div>
+    </div>
+
+    <div v-else-if="place.section === 'plugins'" class="p-page p-settings-page">
+      <header class="p-page__head p-page__head--rule">
+        <div class="p-settings-head">
+          <h1>{{ t('settings.plugins.title') }}</h1>
+          <p>{{ t('settings.plugins.lead') }}</p>
+        </div>
+      </header>
+
+      <div class="p-page__body">
+        <PSettingsPlugins />
       </div>
     </div>
 

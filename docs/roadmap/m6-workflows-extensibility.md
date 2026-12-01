@@ -13,13 +13,13 @@
 
 ### PLUGIN — Extension ecosystem [P2]
 
-- [ ] Define a versioned plugin SDK and stable extension contracts for importers, renderers, report formats and approved service adapters.
-- [ ] Support declared capabilities, permissions, installation consent and isolated execution where feasible.
-- [ ] Provide example plugins, developer documentation and compatibility tests.
-- [ ] Implement plugin lifecycle, version pinning, updates, disable/uninstall and failure isolation.
+- [ ] Define a versioned plugin SDK and stable extension contracts for importers, renderers, report formats and approved service adapters. — *Progress:* SDK 1 with a validated manifest (`app/core/plugins/manifest.py`), typed contracts and helpers (`app/core/plugins/sdk/phantom_plugin.py`) for report formats, importers and body renderers, wired into report export, HAR import and the message viewer (docs/plugins/contracts.md); service adapters (outbound integrations with credentials) are not open to plugins yet.
+- [x] Support declared capabilities, permissions, installation consent and isolated execution where feasible. — Contributions declare the permission they need (`reports.read`, `flows.import`, `bodies.read`; unused or missing permissions refused); a plugin is installed disabled and runs only after the user grants exactly what it asks; each call runs in its own isolated Python process (`-I`, empty working folder, no Phantom environment, time, CPU and memory limits, size-checked replies) and gets only the call's data, masked by the export policy (`app/core/plugins/host.py`, `test_plugins.py`: consent, environment and import isolation, masking, agent refusal); what isolation does not cover is documented (docs/plugins/security.md).
+- [x] Provide example plugins, developer documentation and compatibility tests. — `plugins/examples/` (findings CSV report format, Burp Suite XML importer, JWT body view); docs/plugins (index, manifest, contracts, lifecycle, security; en and ru); `test_plugin_examples.py` installs every example from its folder and runs it end to end through the real host; checked in the server container as its unprivileged user.
+- [x] Implement plugin lifecycle, version pinning, updates, disable/uninstall and failure isolation. — Install, update (same permissions keep the state; more permissions disable it again; older versions and changed contents under one version refused; new files unpacked before the switch), pin, disable, uninstall; errors, crashes, timeouts and malformed replies fail only that call and three in a row disable the plugin with its last error (`app/services/plugins/`, `test_plugins.py`); Settings › Plugins with a row menu (`PSettingsPlugins.vue`, `plugins.spec.ts`); plugins are part of `phantom backup`.
 - [ ] Review third-party dependencies and signed distribution before enabling any public registry.
 - [ ] Build a community catalog with licensing, provenance, trust indicators and security reporting.
-- [ ] Treat imported templates and extensions as untrusted until validated; no automatic permission escalation.
+- [x] Treat imported templates and extensions as untrusted until validated; no automatic permission escalation. — Template repositories are reviewed and approved by digest before use; plugin packages are checked (size, ratio, paths, links, file kinds, strict manifest) before anything is stored, nothing runs on install, every reply is validated, and an update never gains a permission without new consent (`app/core/plugins/package.py`, `app/services/plugins/registry.py`, `test_plugins.py`).
 
 ### MCP — Programmatic capability parity [P0 throughout, P2 expansion]
 

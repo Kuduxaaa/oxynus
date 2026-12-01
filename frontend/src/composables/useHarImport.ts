@@ -2,10 +2,14 @@
  * State of a HAR import: the chosen file, its dry-run preview (nothing is
  * stored), the in-scope-only option, and the import itself. The history
  * reloads on the backend's `proxy.imported` event.
+ *
+ * `importer` reads the file with an enabled plugin's importer instead of
+ * as HAR; its entries go through the same checks and preview.
  */
 
 import { computed, ref } from 'vue'
-import type { HarImportResult } from '@/api/harTypes'
+import type { HarImportOptions, HarImportResult } from '@/api/harTypes'
+import type { PluginContribution } from '@/api/pluginTypes'
 import { proxyApi } from '@/api/resources'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
@@ -23,6 +27,11 @@ export function useHarImport() {
   const checking = ref<boolean>(false)
   const importing = ref<boolean>(false)
   const inScopeOnly = ref<boolean>(false)
+  const importer = ref<PluginContribution | null>(null)
+
+  function through(): Pick<HarImportOptions, 'plugin' | 'importer'> {
+    return importer.value ? { plugin: importer.value.plugin, importer: importer.value.id } : {}
+  }
 
   const count = computed<number>(() => (preview.value ? importCount(preview.value, inScopeOnly.value) : 0))
 
@@ -40,7 +49,7 @@ export function useHarImport() {
     checking.value = true
 
     try {
-      preview.value = await proxyApi.importHar(vaultId, selected, { dry_run: true, preview: PREVIEW_ROWS })
+      preview.value = await proxyApi.importHar(vaultId, selected, { dry_run: true, preview: PREVIEW_ROWS, ...through() })
     } catch (failure) {
       error.value = failure instanceof Error ? failure.message : String(failure)
     } finally {
@@ -61,7 +70,7 @@ export function useHarImport() {
     importing.value = true
 
     try {
-      const result = await proxyApi.importHar(vaultId, file.value, { in_scope_only: inScopeOnly.value, preview: 0 })
+      const result = await proxyApi.importHar(vaultId, file.value, { in_scope_only: inScopeOnly.value, preview: 0, ...through() })
 
       ui.notify(`Imported ${result.imported.toLocaleString()} ${result.imported === 1 ? 'request' : 'requests'} into ${vaults.active?.name ?? 'the vault'}`)
 
@@ -75,14 +84,27 @@ export function useHarImport() {
     }
   }
 
+  /**
+   * Read the file as HAR (null) or with a plugin importer; the chosen
+   * file is checked again.
+   */
+  async function use(next: PluginContribution | null): Promise<void> {
+    importer.value = next
+
+    if (file.value) {
+      await choose(file.value)
+    }
+  }
+
   function reset(): void {
     file.value = null
     preview.value = null
     error.value = null
     inScopeOnly.value = false
+    importer.value = null
   }
 
-  return { file, preview, error, checking, importing, inScopeOnly, count, choose, run, reset }
+  return { file, preview, error, checking, importing, inScopeOnly, importer, count, choose, use, run, reset }
 }
 
 export type HarImportState = ReturnType<typeof useHarImport>

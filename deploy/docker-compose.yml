@@ -47,9 +47,11 @@ services:
       PROXY_ADVERTISE_PORT: ${PHANTOM_PROXY_PORT:-8080}
       PROXY_REQUIRE_AUTH: 'true'
       FILES_DIR: /data/files
+      PLUGINS_DIR: /data/plugins
     volumes:
       - ca:/data/ca
       - files:/data/files
+      - plugins:/data/plugins
     ports:
       - "${PHANTOM_PROXY_BIND:-127.0.0.1}:${PHANTOM_PROXY_PORT:-8080}:8080"
 
@@ -80,5 +82,6 @@ volumes:
   pgdata:
   ca:
   files:
+  plugins:
   caddy_data:
   caddy_config:

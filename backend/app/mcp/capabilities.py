@@ -538,6 +538,29 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Plugins',
+        rest   = (
+            'GET /plugins',
+            'GET /plugins/contributions',
+            'POST /plugins',
+            'POST /plugins/{plugin_id}/enable',
+            'POST /plugins/{plugin_id}/disable',
+            'PATCH /plugins/{plugin_id}',
+            'DELETE /plugins/{plugin_id}',
+            'GET /vaults/{vault_id}/flows/{flow_id}/body/{part}/render',
+        ),
+        gui    = (
+            'pluginsApi.list', 'pluginsApi.contributions', 'pluginsApi.install', 'pluginsApi.enable', 'pluginsApi.disable',
+            'pluginsApi.pin', 'pluginsApi.uninstall', 'pluginsApi.render',
+        ),
+        tests  = ('test_plugins.py', 'test_plugin_examples.py', 'plugins.spec.ts'),
+        policy = 'User only; installed disabled until every permission is granted; an update that asks for more is disabled again; handlers run in a separate process with only their input; report and body inputs follow the export redaction policy; three failures in a row disable a plugin',
+        notes  = (
+            ('mcp', 'not exposed: installing and running third-party code is the user\'s decision'),
+            ('gui', 'Settings > Plugins; plugin formats in report Export, importers in Import HAR, renderers under a captured body'),
+        ),
+    ),
+    Capability(
         name   = 'Intercept',
         rest   = (
             'GET /proxy/intercept',

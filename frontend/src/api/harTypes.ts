@@ -6,6 +6,8 @@ export interface HarImportOptions {
   dry_run?:       boolean
   in_scope_only?: boolean
   preview?:       number
+  plugin?:        string
+  importer?:      string
 }
 
 export interface HarImportHost {

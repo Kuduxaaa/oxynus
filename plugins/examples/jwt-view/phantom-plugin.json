@@ -1,0 +1,16 @@
+{
+  "sdk": 1,
+  "id": "jwt-view",
+  "name": "JWT view",
+  "version": "1.0.0",
+  "description": "Shows every JSON Web Token in a body with its header and claims decoded, and the expiry in plain words.",
+  "author": "Phantom",
+  "license": "MIT",
+  "entry": "plugin.py",
+  "permissions": ["bodies.read"],
+  "contributes": {
+    "renderers": [
+      {"id": "tokens", "label": "JWT", "handler": "show_tokens", "media_types": ["application/json", "text/*", "application/x-www-form-urlencoded", "application/jwt"]}
+    ]
+  }
+}

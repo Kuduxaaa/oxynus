@@ -251,6 +251,25 @@ export async function fetchText(url: string): Promise<{ text: string; headers: H
   return { text: await response.text(), headers: response.headers }
 }
 
+/**
+ * GET a download as bytes, with its response headers.
+ */
+export async function fetchBlob(url: string): Promise<{ blob: Blob; headers: Headers }> {
+  let response: Response
+
+  try {
+    response = await fetch(url)
+  } catch {
+    throw new ApiError(0, 'network', 'Cannot reach the Phantom backend')
+  }
+
+  if (!response.ok) {
+    throw await toError(response)
+  }
+
+  return { blob: await response.blob(), headers: response.headers }
+}
+
 export const http = {
   get: <T>(path: string, query?: Query, signal?: AbortSignal, timeout?: number) => request<T>('GET', path, { query, signal, timeout }),
   post: <T>(path: string, body?: unknown, query?: Query, headers?: Record<string, string>) =>

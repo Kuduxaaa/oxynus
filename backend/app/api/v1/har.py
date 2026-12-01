@@ -7,10 +7,11 @@ as a flow id.
 
 from typing import Annotated, List, Optional
 
-from fastapi import APIRouter, File, Query, UploadFile
+from fastapi import APIRouter, File, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import ContainerDep, HarExports, HarImports, SessionDep
+from app.api.v1.plugins import user_only as plugins_user_only
 from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_QUERY_TAGS, MAX_SEARCH_LENGTH
 from app.core.har import check_size
 from app.core.har.limits import MAX_EXPORT_IDS, MAX_HAR_BYTES, MAX_PREVIEW_ENTRIES
@@ -20,6 +21,7 @@ from app.schemas.har import HarImportResult
 from app.schemas.finding_transfer import ExportReview
 from app.services.har import HarImportOptions
 from app.services.har.review import HarExportReview
+from app.services.plugins import PluginCalls
 
 
 router = APIRouter(tags=['proxy'])
@@ -129,12 +131,17 @@ async def export_har(
 
 @router.post('/vaults/{vault_id}/flows/import', response_model=HarImportResult)
 async def import_har(
+    request:       Request,
     vault_id:      int,
     imports:       HarImports,
+    session:       SessionDep,
+    container:     ContainerDep,
     file:          Annotated[UploadFile, File(description='HAR file (JSON), at most 50 MiB.')],
     dry_run:       bool = False,
     in_scope_only: bool = False,
     preview:       int = Query(default=20, ge=0, le=MAX_PREVIEW_ENTRIES),
+    plugin:        Optional[str] = Query(default=None, max_length=60),
+    importer:      Optional[str] = Query(default=None, max_length=40),
 ) -> HarImportResult:
     """
     Import a HAR file into the vault's history (multipart field `file`).
@@ -146,12 +153,20 @@ async def import_har(
     `source: import`, their original time stamps, `in_scope` from the
     vault's scope now, and the import's `batch` id; `in_scope_only`
     skips the rest. One `proxy.imported` event announces the import.
+
+    `plugin` and `importer` read the file with a plugin importer instead
+    (user only): its entries then go through exactly these checks.
     """
 
     if file.size is not None:
         check_size(file.size)
 
     data = await file.read(MAX_HAR_BYTES + 1)
+
+    if plugin:
+        plugins_user_only(request)
+        check_size(len(data))
+        data = await PluginCalls(session, container.settings.PLUGINS_DIR).har(plugin, importer or '', file.filename or 'upload', data)
 
     options = HarImportOptions(dry_run=dry_run, in_scope_only=in_scope_only, preview=preview)
 

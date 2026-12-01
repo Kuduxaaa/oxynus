@@ -98,6 +98,17 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     ],
   },
   {
+    text      : 'Плагины',
+    collapsed : true,
+    items     : [
+      { text: 'Плагины',                link: '/ru/plugins/' },
+      { text: 'Манифест',               link: '/ru/plugins/manifest' },
+      { text: 'Контракты обработчиков', link: '/ru/plugins/contracts' },
+      { text: 'Жизненный цикл',         link: '/ru/plugins/lifecycle' },
+      { text: 'Безопасность',           link: '/ru/plugins/security' },
+    ],
+  },
+  {
     text      : 'Файлы',
     collapsed : true,
     items     : [

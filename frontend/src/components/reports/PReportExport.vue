@@ -2,8 +2,9 @@
 /**
  * Export menu of the open report, in the chosen view: Markdown, an HTML
  * page, or PDF through the print dialog, under the export redaction
- * policy (see `useReportExport`). When the backend refuses because of
- * blocking errors, they are listed with "Export anyway".
+ * policy (see `useReportExport`), and the report formats enabled
+ * plugins add. When the backend refuses because of blocking errors, they
+ * are listed with "Export anyway".
  */
 
 import { computed } from 'vue'
@@ -12,8 +13,10 @@ import PIcon from '@/components/atoms/PIcon.vue'
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import type { PluginContribution } from '@/api/pluginTypes'
 import type { Report, ReportView } from '@/api/reportTypes'
 import { useReportExport, type ReportExportKind } from '@/composables/useReportExport'
+import { usePluginsStore } from '@/stores/plugins'
 import { EXPORT_FORMATS } from '@/utils/reports/kinds'
 import type { IssueTarget } from '@/utils/reports/validation'
 import PReportConfirm from './PReportConfirm.vue'
@@ -29,6 +32,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ go: [target: IssueTarget] }>()
 
 const exporter = useReportExport()
+const plugins = usePluginsStore()
 
 const refused = computed<boolean>({
   get: () => exporter.refusal.value !== null,
@@ -37,6 +41,17 @@ const refused = computed<boolean>({
 
 function run(kind: ReportExportKind): void {
   void exporter.run(kind, { report: props.report, view: props.view, flush: props.flush })
+}
+
+function runPlugin(format: PluginContribution): void {
+  void exporter.runPlugin(format, { report: props.report, view: props.view, flush: props.flush })
+}
+
+function opened(open: boolean): void {
+  if (open) {
+    void exporter.ensurePolicy()
+    void plugins.ensure()
+  }
 }
 
 async function anyway(): Promise<void> {
@@ -48,7 +63,7 @@ async function anyway(): Promise<void> {
 </script>
 
 <template>
-  <DropdownMenu @update:open="(open) => open && exporter.ensurePolicy()">
+  <DropdownMenu @update:open="opened">
     <DropdownMenuTrigger as-child>
       <button type="button" class="p-report-export" :disabled="exporter.busy.value" :aria-busy="exporter.busy.value">
         <PIcon name="download" :size="13" />
@@ -59,6 +74,15 @@ async function anyway(): Promise<void> {
     <DropdownMenuContent align="end" :side-offset="6" class="w-64">
       <DropdownMenuLabel class="p-report-export__label">{{ view === 'executive' ? 'Executive view' : 'Technical view' }}</DropdownMenuLabel>
       <DropdownMenuItem v-for="format in EXPORT_FORMATS" :key="format.kind" @select="run(format.kind)">{{ format.label }}</DropdownMenuItem>
+
+      <template v-if="plugins.reportFormats.length">
+        <DropdownMenuSeparator class="bg-hair" />
+        <DropdownMenuLabel class="p-report-export__label">Plugins</DropdownMenuLabel>
+        <DropdownMenuItem v-for="format in plugins.reportFormats" :key="`${format.plugin}:${format.id}`" @select="runPlugin(format)">
+          {{ format.label }}
+          <span class="p-report-export__by">{{ format.plugin_name }}</span>
+        </DropdownMenuItem>
+      </template>
 
       <DropdownMenuSeparator class="bg-hair" />
       <DropdownMenuCheckboxItem v-if="exporter.canReveal.value" v-model="exporter.reveal.value" @select.prevent>Include credentials</DropdownMenuCheckboxItem>
@@ -104,6 +128,13 @@ async function anyway(): Promise<void> {
 .p-report-export__label {
   font-size: 11px;
   font-weight: 600;
+  color: var(--fg-faint);
+}
+
+.p-report-export__by {
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: 11px;
   color: var(--fg-faint);
 }
 

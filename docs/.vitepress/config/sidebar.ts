@@ -88,6 +88,17 @@ export const sidebar: DefaultTheme.Sidebar = [
     ],
   },
   {
+    text      : 'Plugins',
+    collapsed : true,
+    items     : [
+      { text: 'Plugins',           link: '/en/plugins/' },
+      { text: 'Manifest',          link: '/en/plugins/manifest' },
+      { text: 'Handler contracts', link: '/en/plugins/contracts' },
+      { text: 'Lifecycle',         link: '/en/plugins/lifecycle' },
+      { text: 'Security',          link: '/en/plugins/security' },
+    ],
+  },
+  {
     text      : 'Files',
     collapsed : true,
     items     : [

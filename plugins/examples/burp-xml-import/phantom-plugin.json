@@ -1,0 +1,16 @@
+{
+  "sdk": 1,
+  "id": "burp-xml-import",
+  "name": "Burp Suite XML import",
+  "version": "1.0.0",
+  "description": "Imports items saved from Burp Suite as XML (Save items) into HTTP history.",
+  "author": "Phantom",
+  "license": "MIT",
+  "entry": "plugin.py",
+  "permissions": ["flows.import"],
+  "contributes": {
+    "importers": [
+      {"id": "items", "label": "Burp Suite items (XML)", "handler": "import_items", "extensions": ["xml"]}
+    ]
+  }
+}

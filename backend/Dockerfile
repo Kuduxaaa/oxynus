@@ -16,7 +16,7 @@ RUN pip install -r requirements.txt
 COPY . .
 
 RUN useradd --system --uid 10001 --home /app phantom \
-    && mkdir -p /data/ca /data/files \
+    && mkdir -p /data/ca /data/files /data/plugins \
     && chown -R phantom /data /app
 
 USER phantom

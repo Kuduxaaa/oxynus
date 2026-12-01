@@ -259,8 +259,8 @@ backup() {
 
     info "Dumping the database"
     compose exec -T db pg_dump --username phantom --no-owner phantom > "${work}/database.sql"
-    info "Copying files and certificates"
-    compose exec -T backend tar -C /data -cf - ca files > "${work}/data.tar"
+    info "Copying files, certificates and plugins"
+    compose exec -T backend tar -C /data -cf - ca files plugins > "${work}/data.tar"
     cp "${DIR}/.env" "${work}/env"
 
     umask 077
@@ -286,8 +286,8 @@ restore() {
     compose exec -T db psql --quiet --username phantom --dbname postgres -c "DROP DATABASE IF EXISTS phantom WITH (FORCE)" -c "CREATE DATABASE phantom OWNER phantom" > /dev/null
     compose exec -T db psql --quiet --username phantom --dbname phantom -v ON_ERROR_STOP=1 < "${work}/database.sql" > /dev/null
 
-    info "Restoring files and certificates"
-    compose run --rm --no-deps -T --entrypoint sh backend -c 'rm -rf /data/ca/* /data/files/* && tar -C /data -xf -' < "${work}/data.tar"
+    info "Restoring files, certificates and plugins"
+    compose run --rm --no-deps -T --entrypoint sh backend -c 'rm -rf /data/ca/* /data/files/* /data/plugins/* && tar -C /data -xf -' < "${work}/data.tar"
 
     key="$(grep '^PHANTOM_CONFIG_KEY=' "${work}/env" | cut -d= -f2-)"
     token="$(grep '^PHANTOM_ACCESS_TOKEN=' "${work}/env" | cut -d= -f2-)"

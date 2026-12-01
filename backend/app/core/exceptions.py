@@ -183,3 +183,12 @@ class AuthenticationError(PhantomError):
         super().__init__(message, details)
 
         self.code = code
+
+
+class PluginFailedError(PhantomError):
+    """
+    Raised when a plugin handler fails: an error, a crash, a timeout or a
+    reply Phantom refuses (`docs/plugins/security.md`).
+    """
+
+    code = 'plugin_failed'

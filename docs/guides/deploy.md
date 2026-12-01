@@ -60,8 +60,8 @@ The installer adds a `phantom` command:
 ### Backups
 
 `phantom backup` writes one archive holding the PostgreSQL database,
-uploaded files, the proxy's certificate authority and the `.env` with its
-keys. Treat it like the `.env` itself: whoever holds it can read every
+uploaded files, installed plugins, the proxy's certificate authority and
+the `.env` with its keys. Treat it like the `.env` itself: whoever holds it can read every
 stored secret. The backup in Settings works only with the SQLite database
 of a workstation install; on a server use this command.
 

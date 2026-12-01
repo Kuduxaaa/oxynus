@@ -23,6 +23,7 @@ from app.core.exceptions import (
     NotFoundError,
     PayloadTooLargeError,
     PermissionDeniedError,
+    PluginFailedError,
     ProviderFailedError,
     PhantomError,
     ScopeViolationError,
@@ -47,6 +48,7 @@ STATUS_BY_ERROR: Dict[Type[PhantomError], int] = {
     ServiceUnavailableError:  status.HTTP_503_SERVICE_UNAVAILABLE,
     UnsupportedProtocolError: status.HTTP_426_UPGRADE_REQUIRED,
     ProviderFailedError:      status.HTTP_502_BAD_GATEWAY,
+    PluginFailedError:        status.HTTP_502_BAD_GATEWAY,
 }
 
 

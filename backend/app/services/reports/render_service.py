@@ -12,8 +12,10 @@ exports only with the `reports.export` grant, and keeps secrets in the
 file only with `sensitive.read` as well.
 """
 
+import hashlib
+
 from dataclasses import dataclass
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
@@ -32,6 +34,10 @@ from app.models import Report
 from app.schemas.reports import IssueRead, RenderRead, ValidationRead
 from app.services.reports.resolver import ReportResolver
 from app.services.setting_service import SettingService
+
+
+if TYPE_CHECKING:
+    from app.services.plugins import PluginCalls
 
 
 MEDIA_TYPES = {
@@ -58,6 +64,17 @@ class ReportExport:
     data:       bytes
     redacted:   bool
     checksum:   str
+
+
+@dataclass(frozen=True)
+class PluginFormat:
+    """
+    A report format contributed by a plugin (`docs/plugins/contracts.md`).
+    """
+
+    calls:     'PluginCalls'
+    plugin_id: str
+    format_id: str
 
 
 def render(document: ReportDocument, format: RenderFormat, view: ReportView, raw: bool = False) -> str:
@@ -170,6 +187,30 @@ class ReportRenderService(ReportResolver):
 
         return ReportExport(f'{slug(stem, "report")}{suffix}.{extension}', media_type, text.encode('utf-8'), redact, checksum(text))
 
+    async def deliver(
+        self,
+        document: ReportDocument,
+        format:   RenderFormat,
+        view:     ReportView,
+        redact:   bool,
+        stem:     str,
+        plugin:   Optional[PluginFormat] = None,
+    ) -> ReportExport:
+        """
+        Render an export, with a plugin format when one is chosen. The
+        plugin gets the document already masked when the policy masks, so
+        it never sees what a built-in download would not contain.
+        """
+
+        if plugin is None:
+            return self.finish(document, format, view, redact, stem)
+
+        shown = redact_document(document) if redact else document
+        data, extension, media_type = await plugin.calls.report(plugin.plugin_id, plugin.format_id, shown.to_dict(), view.value, redact)
+        suffix = '-executive' if view == ReportView.EXECUTIVE else ''
+
+        return ReportExport(f'{slug(stem, "report")}{suffix}.{extension}', media_type, data, redact, hashlib.sha256(data).hexdigest())
+
     async def export(
         self,
         vault_id:  int,
@@ -178,6 +219,7 @@ class ReportRenderService(ReportResolver):
         view:      Optional[ReportView],
         reveal:    Optional[bool],
         force:     bool = False,
+        plugin:    Optional[PluginFormat] = None,
     ) -> ReportExport:
         """
         The live report as a file, validated first.
@@ -201,7 +243,7 @@ class ReportRenderService(ReportResolver):
                 details = {'errors': [issue.model_dump(mode='json') for issue in validation_read(result).errors], 'confirm': 'force=true'},
             )
 
-        return self.finish(document, format, view or ReportView(report.audience), redact, report.title)
+        return await self.deliver(document, format, view or ReportView(report.audience), redact, report.title, plugin)
 
     async def export_snapshot(
         self,
@@ -211,6 +253,7 @@ class ReportRenderService(ReportResolver):
         format:      RenderFormat,
         view:        Optional[ReportView],
         reveal:      Optional[bool],
+        plugin:      Optional[PluginFormat] = None,
     ) -> ReportExport:
         """
         A frozen version as a file, rendered from the stored document
@@ -229,4 +272,4 @@ class ReportRenderService(ReportResolver):
         redact = await self.redacts(reveal, vault_id)
         document = document_from(snapshot.document)
 
-        return self.finish(document, format, view or ReportView(report.audience), redact, f'{snapshot.title}-v{snapshot.number}')
+        return await self.deliver(document, format, view or ReportView(report.audience), redact, f'{snapshot.title}-v{snapshot.number}', plugin)

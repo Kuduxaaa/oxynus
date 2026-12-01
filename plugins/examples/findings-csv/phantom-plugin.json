@@ -1,0 +1,16 @@
+{
+  "sdk": 1,
+  "id": "findings-csv",
+  "name": "Findings CSV",
+  "version": "1.0.0",
+  "description": "Exports the findings of a report as a CSV table for spreadsheets and trackers.",
+  "author": "Phantom",
+  "license": "MIT",
+  "entry": "plugin.py",
+  "permissions": ["reports.read"],
+  "contributes": {
+    "report_formats": [
+      {"id": "csv", "label": "Findings (CSV)", "handler": "export_csv", "extension": "csv", "media_type": "text/csv"}
+    ]
+  }
+}

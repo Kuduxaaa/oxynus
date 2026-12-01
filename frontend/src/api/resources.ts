@@ -3,6 +3,7 @@
  */
 
 import type { ApprovalMode, TestingApproval } from './approvalTypes'
+import type { Plugin, PluginContribution, PluginKind, PluginPermissionId, PluginRender } from './pluginTypes'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
 import { http } from './http'
@@ -685,6 +686,18 @@ export const approvalsApi = {
   saveMode: (mode: ApprovalMode) => http.put<{ mode: ApprovalMode }>('/agent-approvals/mode', { mode }),
   list: (status?: string) => http.get<TestingApproval[]>('/agent-approvals', status ? { status } : {}),
   decide: (id: number, approve: boolean) => http.post<TestingApproval>(`/agent-approvals/${id}/decision`, { approve }),
+}
+
+export const pluginsApi = {
+  list: () => http.get<Plugin[]>('/plugins'),
+  contributions: (kind?: PluginKind) => http.get<PluginContribution[]>('/plugins/contributions', kind ? { kind } : {}),
+  install: (file: File) => http.post<Plugin>('/plugins', fileForm(file)),
+  enable: (pluginId: string, permissions: PluginPermissionId[]) => http.post<Plugin>(`/plugins/${encodeURIComponent(pluginId)}/enable`, { permissions }),
+  disable: (pluginId: string) => http.post<Plugin>(`/plugins/${encodeURIComponent(pluginId)}/disable`),
+  pin: (pluginId: string, pinned: boolean) => http.patch<Plugin>(`/plugins/${encodeURIComponent(pluginId)}`, { pinned }),
+  uninstall: (pluginId: string) => http.delete(`/plugins/${encodeURIComponent(pluginId)}`),
+  render: (vaultId: number, flowId: number, part: 'request' | 'response', plugin: string, renderer: string, reveal?: boolean) =>
+    http.get<PluginRender>(`/vaults/${vaultId}/flows/${flowId}/body/${part}/render`, { plugin, renderer, ...(typeof reveal === 'boolean' ? { reveal } : {}) }),
 }
 
 export const workflowsApi = {
