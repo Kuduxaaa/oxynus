@@ -23,6 +23,7 @@ import PSettingsAppearance from '@/components/settings/PSettingsAppearance.vue'
 import PSettingsDiagnostics from '@/components/settings/PSettingsDiagnostics.vue'
 import PSettingsPlugins from '@/components/settings/PSettingsPlugins.vue'
 import PPluginPublishers from '@/components/settings/PPluginPublishers.vue'
+import PPluginCatalogs from '@/components/settings/PPluginCatalogs.vue'
 import PSettingsWebhooks from '@/components/settings/webhooks/PSettingsWebhooks.vue'
 import PSettingsPrivacy from '@/components/settings/PSettingsPrivacy.vue'
 import PAiModule from '@/components/settings/ai/PAiModule.vue'
@@ -144,6 +145,7 @@ watch(() => route.query, (query) => {
       <div class="p-page__body">
         <PSettingsPlugins />
         <PPluginPublishers />
+        <PPluginCatalogs />
       </div>
     </div>
 

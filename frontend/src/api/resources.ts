@@ -3,7 +3,7 @@
  */
 
 import type { ApprovalMode, TestingApproval } from './approvalTypes'
-import type { Plugin, PluginContribution, PluginKind, PluginPermissionId, PluginPolicy, PluginPublisher, PluginRender } from './pluginTypes'
+import type { Plugin, PluginCatalog, PluginContribution, PluginKind, PluginPermissionId, PluginPolicy, PluginPublisher, PluginRender } from './pluginTypes'
 import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecret } from './webhookTypes'
 import type { ExecutiveSummary } from './executiveTypes'
 import type { FindingTicket, TicketDraft, Tracker, TrackerInput } from './trackerTypes'
@@ -706,6 +706,11 @@ export const pluginsApi = {
   addPublisher: (name: string, publicKey: string) => http.post<PluginPublisher>('/plugins/publishers', { name, public_key: publicKey }),
   removePublisher: (id: number) => http.delete(`/plugins/publishers/${id}`),
   policy: () => http.get<PluginPolicy>('/plugins/policy'),
+  catalogs: () => http.get<PluginCatalog[]>('/plugins/catalogs'),
+  addCatalog: (url: string) => http.post<PluginCatalog>('/plugins/catalogs', { url }),
+  refreshCatalog: (id: number) => http.post<PluginCatalog>(`/plugins/catalogs/${id}/refresh`, {}),
+  removeCatalog: (id: number) => http.delete(`/plugins/catalogs/${id}`),
+  installFromCatalog: (id: number, pluginId: string) => http.post<Plugin>(`/plugins/catalogs/${id}/install`, { plugin_id: pluginId }),
   setPolicy: (requireSigned: boolean) => http.put<PluginPolicy>('/plugins/policy', { require_signed: requireSigned }),
   enable: (pluginId: string, permissions: PluginPermissionId[]) => http.post<Plugin>(`/plugins/${encodeURIComponent(pluginId)}/enable`, { permissions }),
   disable: (pluginId: string) => http.post<Plugin>(`/plugins/${encodeURIComponent(pluginId)}/disable`),

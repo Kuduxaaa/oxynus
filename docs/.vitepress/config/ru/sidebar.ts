@@ -113,6 +113,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Жизненный цикл',         link: '/ru/plugins/lifecycle' },
       { text: 'Безопасность',           link: '/ru/plugins/security' },
       { text: 'Подпись',                link: '/ru/plugins/signing' },
+      { text: 'Каталоги',               link: '/ru/plugins/catalog' },
     ],
   },
   {

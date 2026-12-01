@@ -618,6 +618,20 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Plugin catalogs',
+        rest   = (
+            'GET /plugins/catalogs', 'POST /plugins/catalogs', 'POST /plugins/catalogs/{catalog_id}/refresh',
+            'DELETE /plugins/catalogs/{catalog_id}', 'POST /plugins/catalogs/{catalog_id}/install',
+        ),
+        gui    = ('pluginsApi.catalogs', 'pluginsApi.addCatalog', 'pluginsApi.refreshCatalog', 'pluginsApi.removeCatalog', 'pluginsApi.installFromCatalog'),
+        tests  = ('test_plugin_catalog.py',),
+        policy = 'User only; no catalog by default; https catalogs and packages through the egress guard with size limits; a package is installed only when its SHA-256 is the one the catalog published, then waits for consent',
+        notes  = (
+            ('mcp', 'not exposed: installing third-party code is a decision for the user alone'),
+            ('gui', 'Settings > Plugins > Catalogs'),
+        ),
+    ),
+    Capability(
         name   = 'Intercept',
         rest   = (
             'GET /proxy/intercept',

@@ -593,6 +593,40 @@ export interface CaseStep {
   mode: 'upper' | 'lower'
 }
 
+export interface CatalogCreate {
+  url: string
+}
+
+export interface CatalogEntryRead {
+  id: string
+  name: string
+  version: string
+  description?: string
+  license: string
+  source: string
+  publisher: string
+  security: string
+  permissions?: Permission[]
+  package: string
+  sha256: string
+  signature?: string | null
+  signed_by?: string | null
+  installed_version?: string | null
+}
+
+export interface CatalogInstall {
+  plugin_id: string
+}
+
+export interface CatalogRead {
+  id: number
+  name: string
+  url: string
+  fetched_at?: string | null
+  error?: string | null
+  entries: CatalogEntryRead[]
+}
+
 export interface CategoryList {
   suggested: string[]
   in_use: string[]

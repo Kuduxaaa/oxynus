@@ -103,6 +103,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Lifecycle',         link: '/en/plugins/lifecycle' },
       { text: 'Security',          link: '/en/plugins/security' },
       { text: 'Signing',           link: '/en/plugins/signing' },
+      { text: 'Catalogs',          link: '/en/plugins/catalog' },
     ],
   },
   {

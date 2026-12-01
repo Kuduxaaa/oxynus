@@ -128,3 +128,56 @@ class PluginPolicy(BaseModel):
     """
 
     require_signed: bool = False
+
+
+class CatalogCreate(BaseModel):
+    """
+    A catalog to add, by its https address.
+    """
+
+    url: str = Field(min_length=9, max_length=500)
+
+
+class CatalogEntryRead(BaseModel):
+    """
+    A plugin release in a catalog, with trust indicators Phantom computed:
+    `signed_by` is the trusted publisher whose key verifies the entry's
+    signature (null when unsigned or signed by a key not trusted),
+    `installed_version` the version installed here.
+    """
+
+    id:                str
+    name:              str
+    version:           str
+    description:       str = ''
+    license:           str
+    source:            str
+    publisher:         str
+    security:          str
+    permissions:       List[Permission] = Field(default_factory=list)
+    package:           str
+    sha256:            str
+    signature:         Optional[str] = None
+    signed_by:         Optional[str] = None
+    installed_version: Optional[str] = None
+
+
+class CatalogRead(BaseModel):
+    """
+    A catalog and its entries as last read.
+    """
+
+    id:         int
+    name:       str
+    url:        str
+    fetched_at: Optional[UTCDateTime] = None
+    error:      Optional[str] = None
+    entries:    List[CatalogEntryRead]
+
+
+class CatalogInstall(BaseModel):
+    """
+    The plugin to install from a catalog.
+    """
+
+    plugin_id: str = Field(min_length=2, max_length=60)

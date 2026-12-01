@@ -57,3 +57,20 @@ class PluginPublisher(Base):
     public_key = Column(String(64), nullable=False)
     fingerprint = Column(String(16), nullable=False, unique=True)
     added_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class PluginCatalog(Base):
+    """
+    A plugin catalog the user added (`docs/plugins/catalog.md`): its https
+    address, name and the entries it listed when last read.
+    """
+
+    __tablename__ = 'plugin_catalogs'
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(80), nullable=False)
+    url = Column(String(500), nullable=False, unique=True)
+    entries = Column(JSON, nullable=False, default=list)
+    fetched_at = Column(DateTime(timezone=True), nullable=True)
+    error = Column(String(300), nullable=True)
+    added_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())

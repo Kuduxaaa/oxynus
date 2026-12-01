@@ -13,9 +13,13 @@ from app.core.exceptions import InvalidValueError, PayloadTooLargeError
 from app.core.plugins.package import MAX_ARCHIVE
 from app.core.plugins.signing import MAX_SIGNATURE, SigningError, signature_text
 from app.core.redaction import redact_headers
-from app.schemas.plugin import PluginContribution, PluginEnable, PluginPolicy, PluginRead, PluginRenderRead, PluginUpdate, PublisherCreate, PublisherRead
+from app.runtime.webhooks import refused_ports
+from app.schemas.plugin import (
+    CatalogCreate, CatalogInstall, CatalogRead, PluginContribution, PluginEnable, PluginPolicy, PluginRead, PluginRenderRead, PluginUpdate, PublisherCreate, PublisherRead,
+)
 from app.schemas.proxy import BodyPart
 from app.services.plugins import PluginCalls, PluginRegistry
+from app.services.plugins.catalogs import Catalogs
 from app.services.plugins.publishers import Publishers
 from app.services.proxy_service import ProxyService
 
@@ -114,6 +118,58 @@ async def remove_publisher(publisher_id: int, session: SessionDep, container: Co
     await Publishers(session, container.bus).remove(publisher_id)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def catalogs(session: SessionDep, container: ContainerDep) -> Catalogs:
+    return Catalogs(session, container.settings.PLUGINS_DIR, refused_ports(container), getattr(container, 'catalog_transport', None))
+
+
+@router.get('/plugins/catalogs', response_model=List[CatalogRead])
+async def list_catalogs(session: SessionDep, container: ContainerDep) -> List[CatalogRead]:
+    """
+    The catalogs the user added, with each entry's trust indicators.
+    """
+
+    return await catalogs(session, container).list()
+
+
+@router.post('/plugins/catalogs', response_model=CatalogRead, status_code=status.HTTP_201_CREATED)
+async def add_catalog(payload: CatalogCreate, session: SessionDep, container: ContainerDep) -> CatalogRead:
+    """
+    Add a catalog by its https address; it is read at once.
+    """
+
+    return await catalogs(session, container).add(payload)
+
+
+@router.post('/plugins/catalogs/{catalog_id}/refresh', response_model=CatalogRead)
+async def refresh_catalog(catalog_id: int, session: SessionDep, container: ContainerDep) -> CatalogRead:
+    """
+    Read a catalog again; a failure is shown on it and its last entries stay.
+    """
+
+    return await catalogs(session, container).refresh(catalog_id)
+
+
+@router.delete('/plugins/catalogs/{catalog_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def remove_catalog(catalog_id: int, session: SessionDep, container: ContainerDep) -> Response:
+    """
+    Remove a catalog; plugins installed from it stay.
+    """
+
+    await catalogs(session, container).remove(catalog_id)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post('/plugins/catalogs/{catalog_id}/install', response_model=PluginRead, status_code=status.HTTP_201_CREATED)
+async def install_from_catalog(catalog_id: int, payload: CatalogInstall, session: SessionDep, container: ContainerDep) -> PluginRead:
+    """
+    Download a catalog entry's package, check its SHA-256 against the
+    catalog, and install it like a file (disabled until consent).
+    """
+
+    return await catalogs(session, container).install(catalog_id, payload.plugin_id)
 
 
 @router.get('/plugins/policy', response_model=PluginPolicy)

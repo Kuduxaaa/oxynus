@@ -63,6 +63,32 @@ export interface PluginPublisher {
   added_at:    string
 }
 
+export interface CatalogEntry {
+  id:                string
+  name:              string
+  version:           string
+  description:       string
+  license:           string
+  source:            string
+  publisher:         string
+  security:          string
+  permissions:       PluginPermissionId[]
+  package:           string
+  sha256:            string
+  signature:         string | null
+  signed_by:         string | null
+  installed_version: string | null
+}
+
+export interface PluginCatalog {
+  id:         number
+  name:       string
+  url:        string
+  fetched_at: string | null
+  error:      string | null
+  entries:    CatalogEntry[]
+}
+
 export interface PluginPolicy {
   require_signed: boolean
 }
