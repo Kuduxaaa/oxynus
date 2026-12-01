@@ -47,6 +47,8 @@ class Vault(BaseModel):
     engagement = Column(JSON, nullable=True)
     policy_version = Column(Integer, nullable=False, default=1, server_default='1')
     data_policy = Column(JSON, nullable=True)
+    avatar_color = Column(String(7), nullable=True)
+    avatar_version = Column(Integer, nullable=True)
 
     def __repr__(self) -> str:
         """

@@ -61,6 +61,8 @@ export interface Vault {
   target_domain: string
   program_url: string | null
   scope_rules: ScopeRules
+  avatar_color?: string | null
+  avatar_version?: number | null
   created_at: string | null
   updated_at: string | null
   stats: VaultStats | null
@@ -72,6 +74,7 @@ export interface VaultInput {
   target_domain: string
   program_url?: string | null
   scope_rules?: ScopeRules
+  avatar_color?: string
 }
 
 export interface Target {

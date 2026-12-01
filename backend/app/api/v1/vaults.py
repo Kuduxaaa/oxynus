@@ -7,10 +7,12 @@ research resource, which makes ownership checks explicit in the URL.
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
+from pydantic import BaseModel, Field
 
 from app.api.deps import ContainerDep, SessionDep, Targets, Vaults
 from app.api.v1.connections.guard import UserOnly
+from app.services.vault_avatars import VaultAvatarService
 from app.services.vault_data_policy import VaultDataPolicyService
 from app.models import TargetStatus
 from app.schemas.target import TargetCreate, TargetRead, TargetUpdate
@@ -123,3 +125,56 @@ async def set_data_policy(vault_id: int, payload: VaultDataPolicy, session: Sess
     """
 
     return await VaultDataPolicyService(session, container.bus, container.files.storage).change(vault_id, payload)
+
+
+class AvatarUpload(BaseModel):
+    """
+    A picture as base64 or a `data:` URL; PNG, JPEG, WebP or GIF, at most
+    256 KB once decoded.
+    """
+
+    data: str = Field(min_length=8, max_length=360_000)
+
+
+@router.get('/{vault_id}/avatar')
+async def get_avatar(vault_id: int, session: SessionDep, container: ContainerDep) -> Response:
+    """
+    The vault's picture; its address carries `?v=<avatar_version>`, so it
+    is cached until it changes.
+    """
+
+    data, mime = await VaultAvatarService(session, container.bus).read(vault_id)
+
+    return Response(data, media_type=mime, headers={
+        'Cache-Control': 'private, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'",
+    })
+
+
+@router.put('/{vault_id}/avatar', response_model=VaultRead, dependencies=UserOnly)
+async def set_avatar(vault_id: int, payload: AvatarUpload, session: SessionDep, container: ContainerDep) -> VaultRead:
+    """
+    Set an uploaded picture (user only).
+    """
+
+    return await VaultAvatarService(session, container.bus).upload(vault_id, payload.data)
+
+
+@router.post('/{vault_id}/avatar/program', response_model=VaultRead, dependencies=UserOnly)
+async def avatar_from_program(vault_id: int, session: SessionDep, container: ContainerDep) -> VaultRead:
+    """
+    Take the picture of the program linked to the vault, downloaded once
+    over HTTPS (user only); `404` when there is none.
+    """
+
+    return await VaultAvatarService(session, container.bus).from_program(vault_id, getattr(container, 'avatar_transport', None))
+
+
+@router.delete('/{vault_id}/avatar', response_model=VaultRead, dependencies=UserOnly)
+async def delete_avatar(vault_id: int, session: SessionDep, container: ContainerDep) -> VaultRead:
+    """
+    Remove the picture; the vault shows its colour or initials again.
+    """
+
+    return await VaultAvatarService(session, container.bus).remove(vault_id)

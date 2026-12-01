@@ -141,5 +141,5 @@ export const useVaultsStore = defineStore('vaults', () => {
 
   realtime.on('reconnected', () => void load())
 
-  return { items, activeId, active, loaded, error, system, load, setActive, create, update, remove, refresh }
+  return { items, activeId, active, loaded, error, system, load, setActive, create, update, remove, refresh, upsert }
 })

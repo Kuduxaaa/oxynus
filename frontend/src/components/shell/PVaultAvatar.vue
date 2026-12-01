@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * One vault in the vault column: its initials on a tile, a pill on the
- * column edge when it is the active vault (a short one on hover), a dot
- * in its platform's colour, and a pulse while a scan runs in it. Click
- * switches to it; right click (or Shift+F10) opens its menu
- * (`vaultRailMenu`).
+ * One vault in the vault column: its picture, or its initials on its
+ * colour, a pill on the column edge when it is the active vault (a short
+ * one on hover), and a pulsing dot while a scan runs in it (the tooltip
+ * says so, with the vault's domain and platform). Click switches to it;
+ * right click (or Shift+F10) opens its menu (`vaultRailMenu`), which
+ * also changes its appearance.
  */
 
 import { computed } from 'vue'
@@ -13,7 +14,9 @@ import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useObjectMenu } from '@/composables/useObjectMenu'
+import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
+import { avatarUrl, initials as lettersOf } from '@/utils/vaultAvatar'
 import type { Vault } from '@/types'
 import { vaultRailMenu, type VaultRailAction } from '@/utils/menus/vault'
 
@@ -32,12 +35,11 @@ const menu = useObjectMenu()
 
 const items = computed(() => vaultRailMenu(props.vault, props.active))
 
-const initials = computed<string>(() => {
-  const parts = props.vault.name.split(/[\s._-]+/).filter(Boolean)
-  const letters = parts.length > 1 ? parts.slice(0, 2).map((part) => part[0]) : [...(parts[0] ?? '?')].slice(0, 2)
+const ui = useUiStore()
 
-  return letters.join('').toUpperCase()
-})
+const initials = computed<string>(() => lettersOf(props.vault.name))
+const picture = computed<string | null>(() => avatarUrl(props.vault))
+const PLATFORMS: Record<string, string> = { HACKERONE: 'HackerOne', BUGCROWD: 'Bugcrowd', INTIGRITI: 'Intigriti', YESWEHACK: 'YesWeHack', CUSTOM: 'Private' }
 
 const running = computed<boolean>(() => (props.vault.stats?.scans_running ?? 0) > 0)
 
@@ -50,6 +52,7 @@ function run(action: VaultRailAction): void {
     case 'domain':   void menu.copy(vault.target_domain, 'Domain copied'); break
     case 'program':  window.open(vault.program_url ?? '', '_blank', 'noopener,noreferrer'); break
     case 'attach':   menu.attach('vault', vault.id, vault.name); break
+    case 'appearance': ui.open('vaultAppearance', { vaultId: vault.id }); break
     case 'manage':   vaults.setActive(vault.id); void router.push('/'); break
   }
 }
@@ -66,12 +69,14 @@ function run(action: VaultRailAction): void {
             <button
               type="button"
               class="p-vault-avatar__tile"
-              :aria-label="`${initials}, ${vault.name}`"
+              :class="{ 'has-picture': picture, 'has-color': !picture && vault.avatar_color }"
+              :style="{ '--vault-color': vault.avatar_color ?? undefined }"
+              :aria-label="`${vault.name}${running ? ', scan running' : ''}`"
               :aria-current="active ? 'true' : undefined"
               @click="emit('select', vault.id)"
             >
-              <span class="p-vault-avatar__initials">{{ initials }}</span>
-              <span class="p-vault-avatar__platform" :style="{ background: `var(--glyph-${vault.platform.toLowerCase()}, var(--fg-faint))` }" />
+              <img v-if="picture" :src="picture" alt="" class="p-vault-avatar__picture" draggable="false">
+              <span v-else class="p-vault-avatar__initials">{{ initials }}</span>
               <span v-if="running" class="p-vault-avatar__running" />
             </button>
           </TooltipTrigger>
@@ -79,7 +84,8 @@ function run(action: VaultRailAction): void {
           <TooltipContent side="right" :side-offset="12">
             <span class="p-vault-avatar__tip">
               <strong>{{ vault.name }}</strong>
-              <span>{{ vault.target_domain }}</span>
+              <span>{{ vault.target_domain }} · {{ PLATFORMS[vault.platform] ?? vault.platform }}</span>
+              <span v-if="running" class="p-vault-avatar__tip-live">Scan running</span>
             </span>
           </TooltipContent>
         </Tooltip>
@@ -120,6 +126,7 @@ function run(action: VaultRailAction): void {
 
 .p-vault-avatar__tile {
   position: relative;
+  overflow: visible;
   width: 44px;
   height: 44px;
   display: inline-flex;
@@ -164,14 +171,36 @@ function run(action: VaultRailAction): void {
   letter-spacing: -0.01em;
 }
 
-.p-vault-avatar__platform {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--bg-sunken);
+.p-vault-avatar__tile.has-color {
+  background: var(--vault-color);
+  color: #fff;
+}
+
+.p-vault-avatar__tile.has-picture {
+  background: transparent;
+}
+
+.p-vault-avatar__picture {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.p-vault-avatar.is-active .p-vault-avatar__tile.has-color,
+.p-vault-avatar.is-active .p-vault-avatar__tile.has-picture {
+  background: var(--vault-color, transparent);
+  box-shadow: none;
+}
+
+.p-vault-avatar__tile.has-color:hover,
+.p-vault-avatar__tile.has-picture:hover {
+  background: var(--vault-color, transparent);
+  color: #fff;
+}
+
+.p-vault-avatar__tip-live {
+  color: var(--accent-text) !important;
 }
 
 .p-vault-avatar__running {

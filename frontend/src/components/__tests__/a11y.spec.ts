@@ -174,7 +174,7 @@ describe('accessibility (axe)', () => {
     const result = await axe.run(wrapper.element as Element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })
 
     expect(result.violations.map((item) => item.id)).toEqual([])
-    expect(wrapper.find('[aria-current="true"]').attributes('aria-label')).toBe('AC, Acme Corp')
+    expect(wrapper.find('[aria-current="true"]').attributes('aria-label')).toBe('Acme Corp')
   })
 
   it('a data table has sortable headers and named states', async () => {

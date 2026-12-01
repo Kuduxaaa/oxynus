@@ -20,6 +20,7 @@ The Requires column of the entry points table is the grant an agent token needs 
 | Engagement rules and decisions | Yes (Engagement rules card on the vault page: active testing switch, daily budget with the count of today, time zone, dates, testing windows, recent decisions) | Yes | Yes (read only: agents check the rules before planning; a refused send fails with engagement_refused) | Yes | Reading needs vault_meta.read; changing the rules is user only and bumps the policy version; every scan, attack, Repeater send and replay asks the gate (active testing, dates, windows, daily budget counted per request) and is recorded |
 | Vault list / details | Yes | Yes | Yes | Yes | Required |
 | Vault lifecycle | Yes | Yes | Yes | Yes | Delete flagged destructive; agents need vault_meta.create / vault_meta.delete |
+| Vault appearance | Yes (New vault form and the vault tile menu (Change appearance); colour through vaultsApi.update) | Yes | No (not exposed: how a vault looks is the user's choice) | Yes | User only; images recognised from their bytes and limited to 256 KB; program pictures downloaded once over HTTPS only |
 | Scope and policy review | Yes | Yes | Yes | Yes | Enforced on backend; agents change scope with vault_meta.update |
 | Targets | Yes | Yes | Yes | Yes | Scope-checked |
 | Proxy lifecycle and settings | Yes (CA download via `ca_cert_url`) | Yes | Yes | Yes | Loopback default |
@@ -107,7 +108,7 @@ The Requires column of the entry points table is the grant an agent token needs 
 
 ## Entry points
 
-Checked against the code: 492 REST routes, 190 MCP tools and resources, 438 interface calls. Every one is named below or exempted.
+Checked against the code: 496 REST routes, 190 MCP tools and resources, 442 interface calls. Every one is named below or exempted.
 
 | Capability | REST | MCP | Requires (agent grant) | GUI (`resources.ts` / links) | Tests |
 |---|---|---|---|---|---|
@@ -121,6 +122,7 @@ Checked against the code: 492 REST routes, 190 MCP tools and resources, 438 inte
 | Engagement rules and decisions | `GET /vaults/{vault_id}/engagement`<br>`PUT /vaults/{vault_id}/engagement`<br>`GET /vaults/{vault_id}/engagement/decisions` | `engagement_get`<br>`engagement_decisions` | `vault_meta.read` | `engagementApi.get`<br>`engagementApi.update`<br>`engagementApi.decisions` | `test_engagement.py`<br>`test_engagement_rules.py`<br>`engagement.spec.ts` |
 | Vault list / details | `GET /vaults`<br>`GET /vaults/{vault_id}` | `vault_list`<br>`vault_get`<br>`phantom://vaults`<br>`phantom://vault/{vault_id}` | `vault_meta.read`<br>`vault_meta.read (none)` | `vaultsApi.list`<br>`vaultsApi.get` | `test_api.py`<br>`test_mcp.py`<br>`test_mcp_resources.py` |
 | Vault lifecycle | `POST /vaults`<br>`DELETE /vaults/{vault_id}` | `vault_create`<br>`vault_delete` | `vault_meta.create (all)`<br>`vault_meta.delete` | `vaultsApi.create`<br>`vaultsApi.remove` | `test_api.py`<br>`test_mcp.py`<br>`test_agent_permissions.py` |
+| Vault appearance | `GET /vaults/{vault_id}/avatar`<br>`PUT /vaults/{vault_id}/avatar`<br>`POST /vaults/{vault_id}/avatar/program`<br>`DELETE /vaults/{vault_id}/avatar` | - | - | `vaultsApi.setAvatar`<br>`vaultsApi.avatarFromProgram`<br>`vaultsApi.removeAvatar`<br>`link:vaultAvatar:/vaults/{}/avatar` | `test_vault_avatars.py` |
 | Scope and policy review | `PATCH /vaults/{vault_id}` | `vault_update` | `vault_meta.update` | `vaultsApi.update` | `test_scope.py`<br>`test_mcp.py`<br>`test_agent_permissions.py` |
 | Targets | `GET /vaults/{vault_id}/targets`<br>`POST /vaults/{vault_id}/targets`<br>`PATCH /vaults/{vault_id}/targets/{target_id}`<br>`DELETE /vaults/{vault_id}/targets/{target_id}` | `target_list`<br>`target_get`<br>`target_create`<br>`target_update`<br>`target_delete` | `vault_meta.create`<br>`vault_meta.delete`<br>`vault_meta.read`<br>`vault_meta.update` | `targetsApi.list`<br>`targetsApi.create`<br>`targetsApi.update`<br>`targetsApi.remove` | `test_api.py`<br>`test_mcp.py` |
 | Proxy lifecycle and settings | `GET /proxy/status`<br>`POST /proxy/start`<br>`POST /proxy/stop`<br>`PUT /proxy/vault`<br>`GET /proxy/settings`<br>`PUT /proxy/settings`<br>`GET /proxy/ca.pem` | `proxy_status`<br>`proxy_start`<br>`proxy_stop`<br>`proxy_set_vault`<br>`proxy_settings_get`<br>`proxy_settings_update`<br>`proxy_ca_certificate`<br>`phantom://proxy/status` | `testing.execute`<br>`testing.execute (proxy)`<br>`testing.update (all)`<br>`vault_meta.read (none)` | `proxyApi.status`<br>`proxyApi.start`<br>`proxyApi.stop`<br>`proxyApi.setVault`<br>`proxyApi.settings`<br>`proxyApi.saveSettings` | `test_proxy_settings.py`<br>`test_mcp.py` |

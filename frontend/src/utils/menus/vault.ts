@@ -27,7 +27,7 @@ export function vaultMenu(vault: Vault, active: boolean): MenuItem<VaultAction>[
   )
 }
 
-export type VaultRailAction = 'open' | 'overview' | 'domain' | 'program' | 'attach' | 'manage'
+export type VaultRailAction = 'open' | 'overview' | 'domain' | 'program' | 'attach' | 'appearance' | 'manage'
 
 /**
  * The menu of a vault in the vault column: switch to it, open its
@@ -46,6 +46,7 @@ export function vaultRailMenu(vault: Vault, active: boolean): MenuItem<VaultRail
       { id: 'attach', label: t('menus.common.attach'), icon: 'agent' },
     ],
     [
+      { id: 'appearance', label: 'Change appearance', icon: 'image' },
       { id: 'manage', label: t('shell.channels.manage'), icon: 'settings' },
     ],
   )

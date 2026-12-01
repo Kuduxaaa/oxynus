@@ -198,6 +198,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'Delete flagged destructive; agents need vault_meta.create / vault_meta.delete',
     ),
     Capability(
+        name   = 'Vault appearance',
+        rest   = ('GET /vaults/{vault_id}/avatar', 'PUT /vaults/{vault_id}/avatar', 'POST /vaults/{vault_id}/avatar/program', 'DELETE /vaults/{vault_id}/avatar'),
+        gui    = ('vaultsApi.setAvatar', 'vaultsApi.avatarFromProgram', 'vaultsApi.removeAvatar', 'link:vaultAvatar:/vaults/{}/avatar'),
+        tests  = ('test_vault_avatars.py',),
+        policy = 'User only; images recognised from their bytes and limited to 256 KB; program pictures downloaded once over HTTPS only',
+        notes  = (
+            ('mcp', 'not exposed: how a vault looks is the user\'s choice'),
+            ('gui', 'New vault form and the vault tile menu (Change appearance); colour through vaultsApi.update'),
+        ),
+    ),
+    Capability(
         name   = 'Scope and policy review',
         rest   = ('PATCH /vaults/{vault_id}',),
         mcp    = ('vault_update',),

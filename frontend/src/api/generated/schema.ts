@@ -427,6 +427,10 @@ export interface Authorization {
   note?: string | null
 }
 
+export interface AvatarUpload {
+  data: string
+}
+
 export interface Backlinks {
   object: NoteLinkRead
   notes: NoteSummary[]
@@ -3947,6 +3951,7 @@ export interface VaultCreate {
   target_domain: string
   program_url?: string | null
   scope_rules?: ScopeRules | null
+  avatar_color?: string | null
 }
 
 export interface VaultDataPolicy {
@@ -3966,6 +3971,8 @@ export interface VaultRead {
   target_domain: string
   program_url?: string | null
   scope_rules: Record<string, string[]>
+  avatar_color?: string | null
+  avatar_version?: number | null
   created_at?: string | null
   updated_at?: string | null
   stats?: VaultStats | null
@@ -3985,6 +3992,7 @@ export interface VaultUpdate {
   target_domain?: string | null
   program_url?: string | null
   scope_rules?: ScopeRules | null
+  avatar_color?: string | null
 }
 
 export interface VersionRead {

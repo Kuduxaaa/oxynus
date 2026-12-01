@@ -11,6 +11,7 @@ import PFormField from '../atoms/PFormField.vue'
 import PInput from '../atoms/PInput.vue'
 import PSelect from '../atoms/PSelect.vue'
 import PTextarea from '../atoms/PTextarea.vue'
+import PVaultAppearance from './PVaultAppearance.vue'
 import type { VaultForm } from '@/composables/useVaultForm'
 import { t } from '@/i18n'
 import '../organisms/composer-content.css'
@@ -60,6 +61,21 @@ const PLATFORM_OPTIONS = computed(() => [
         <PInput v-model="form.programUrl.value" placeholder="https://hackerone.com/example" mono type="url" />
       </PFormField>
     </div>
+  </section>
+
+  <section class="p-composer-section">
+    <div class="p-composer-section__head">
+      <h3 class="p-composer-section__title">Appearance</h3>
+      <p class="p-composer-section__hint">How the vault shows in the vault column. A vault created from a program takes the program's picture.</p>
+    </div>
+
+    <PVaultAppearance
+      :name="form.name.value"
+      :color="form.avatarColor.value"
+      :picture="form.avatarPicture.value"
+      @update:color="form.avatarColor.value = $event"
+      @update:picture="form.avatarPicture.value = $event"
+    />
   </section>
 
   <section v-if="scope" class="p-composer-section">

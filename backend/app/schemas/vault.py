@@ -53,6 +53,12 @@ class ScopeRules(Schema):
         return {'in': list(self.include), 'out': list(self.exclude)}
 
 
+AvatarColor = Annotated[str, StringConstraints(pattern=r'^(#[0-9a-fA-F]{6})?$')]
+"""
+A vault's colour in the vault column, `#rrggbb`; empty clears it.
+"""
+
+
 class VaultCreate(Schema):
     """
     Payload for creating a vault.
@@ -63,6 +69,7 @@ class VaultCreate(Schema):
     target_domain: HostPattern
     program_url:   Optional[HttpUrl] = None
     scope_rules:   Optional[ScopeRules] = None
+    avatar_color:  Optional[AvatarColor] = None
 
 
 class VaultUpdate(Schema):
@@ -75,6 +82,7 @@ class VaultUpdate(Schema):
     target_domain: Optional[HostPattern] = None
     program_url:   Optional[HttpUrl] = None
     scope_rules:   Optional[ScopeRules] = None
+    avatar_color:  Optional[AvatarColor] = None
 
 
 class VaultStats(ReadSchema):
@@ -100,6 +108,8 @@ class VaultRead(ReadSchema):
     target_domain: str
     program_url:   Optional[str] = None
     scope_rules:   Dict[str, List[str]]
+    avatar_color:  Optional[str] = None
+    avatar_version: Optional[int] = None
     created_at:    Optional[UTCDateTime] = None
     updated_at:    Optional[UTCDateTime] = None
     stats:         Optional[VaultStats] = None

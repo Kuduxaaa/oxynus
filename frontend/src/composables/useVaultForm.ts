@@ -1,7 +1,8 @@
 /**
  * The New vault form, shared by the New vault composer and the first
- * vault step of the onboarding: name, platform, target domain, and an
- * optional program URL and scope rules (one pattern per line). `submit`
+ * vault step of the onboarding: name, platform, target domain, an
+ * optional colour or photo for the vault column, and an optional
+ * program URL and scope rules (one pattern per line). `submit`
  * creates the vault through the vaults store, which makes it the active
  * vault; exclusions given without inclusions are added afterwards, so
  * the default scope of the target domain is kept.
@@ -12,6 +13,8 @@ import type { Platform } from '@/api/types'
 import type { Vault } from '@/types'
 import { t } from '@/i18n'
 import { useVaultsStore } from '@/stores/vaults'
+import { toVault } from '@/api/adapters'
+import { vaultsApi } from '@/api/resources'
 
 /**
  * Split a textarea into one pattern per non-empty line.
@@ -32,6 +35,8 @@ export function useVaultForm() {
   const programUrl = ref<string>('')
   const scopeIn = ref<string>('')
   const scopeOut = ref<string>('')
+  const avatarColor = ref<string | null>(null)
+  const avatarPicture = ref<string | null>(null)
   const submitting = ref<boolean>(false)
   const error = ref<string | null>(null)
 
@@ -52,6 +57,8 @@ export function useVaultForm() {
     programUrl.value = ''
     scopeIn.value = ''
     scopeOut.value = ''
+    avatarColor.value = null
+    avatarPicture.value = null
     error.value = null
   }
 
@@ -76,7 +83,13 @@ export function useVaultForm() {
         target_domain: targetDomain.value.trim(),
         program_url:   programUrl.value.trim() || null,
         scope_rules:   rulesIn.length ? { in: rulesIn, out: rulesOut } : undefined,
+        avatar_color:  avatarColor.value ?? undefined,
       })
+
+      if (avatarPicture.value) {
+        vault = toVault(await vaultsApi.setAvatar(vault.id, avatarPicture.value))
+        vaults.upsert(vault)
+      }
 
       if (!rulesIn.length && rulesOut.length) {
         vault = await vaults.update(vault.id, { scope_rules: { in: vault.scope_rules.in, out: rulesOut } })
@@ -92,7 +105,7 @@ export function useVaultForm() {
     }
   }
 
-  return { name, platform, targetDomain, programUrl, scopeIn, scopeOut, submitting, error, valid, canSubmit, touched, reset, submit }
+  return { name, platform, targetDomain, programUrl, scopeIn, scopeOut, avatarColor, avatarPicture, submitting, error, valid, canSubmit, touched, reset, submit }
 }
 
 export type VaultForm = ReturnType<typeof useVaultForm>

@@ -19,6 +19,9 @@ from app.services.bounty_insights import BountyInsightService
 from app.services.bounty_reports import BountyReportService
 from app.services.bounty_research import BountyResearchService
 from app.services.bounty_service import BountyService
+from app.core.exceptions import PhantomError
+from app.services.vault_avatars import VaultAvatarService
+from app.utils.logger import logger
 
 
 router = APIRouter(prefix='/bounty', tags=['bounty'], dependencies=UserOnly)
@@ -219,12 +222,23 @@ async def adopt_snapshot(program_id: int, snapshot_id: int, bounty: BountyReport
 
 
 @router.post('/programs/{program_id}/vault', response_model=ProgramRead, status_code=http.HTTP_201_CREATED)
-async def vault_from_program(program_id: int, payload: VaultFromProgram, bounty: BountyReportService = Bounty) -> ProgramRead:
+async def vault_from_program(program_id: int, payload: VaultFromProgram, session: SessionDep, container: ContainerDep, bounty: BountyReportService = Bounty) -> ProgramRead:
     """
-    Create a vault from the program's latest scope, with confirmation.
+    Create a vault from the program's latest scope, with confirmation. The
+    program's picture, when the platform gives one, becomes the vault's;
+    a picture that cannot be read leaves the vault with its initials.
     """
 
-    return await bounty.create_vault(program_id, payload)
+    created = await bounty.create_vault(program_id, payload)
+
+    if created.vault_id is not None:
+        try:
+            await VaultAvatarService(session, container.bus).from_program(created.vault_id, getattr(container, 'avatar_transport', None))
+
+        except PhantomError as error:
+            logger.info('No picture for vault %d: %s', created.vault_id, error)
+
+    return created
 
 
 @router.post('/accounts/{account_id}/reports/sync', response_model=ReportSyncResult)

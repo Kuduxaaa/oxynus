@@ -158,6 +158,7 @@ class VaultService(BaseService):
             'program_url':   str(payload.program_url) if payload.program_url else None,
             'scope_rules':   rules,
             'engagement':    {'active_testing': False} if in_agent_call() else None,
+            'avatar_color':  payload.avatar_color or None,
         })
 
         await ScopeEntryRepository(self.session).replace_patterns(vault.id, rules, 'agent' if in_agent_call() else 'user')
@@ -189,6 +190,9 @@ class VaultService(BaseService):
 
         vault = await self.get(vault_id)
         changes = payload.model_dump(exclude_unset=True, exclude={'scope_rules', 'program_url'})
+
+        if 'avatar_color' in changes:
+            changes['avatar_color'] = changes['avatar_color'] or None
 
         if 'program_url' in payload.model_fields_set:
             changes['program_url'] = str(payload.program_url) if payload.program_url else None

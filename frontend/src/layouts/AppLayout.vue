@@ -27,6 +27,7 @@ import PVaultRail from '@/components/shell/PVaultRail.vue'
 import PCommandPalette from '@/components/organisms/PCommandPalette.vue'
 import PToastStack from '@/components/organisms/PToastStack.vue'
 import PNewVaultModal from '@/components/organisms/PNewVaultModal.vue'
+import PVaultAppearanceModal from '@/components/organisms/PVaultAppearanceModal.vue'
 import PNewTargetModal from '@/components/organisms/PNewTargetModal.vue'
 import PNewScanModal from '@/components/organisms/PNewScanModal.vue'
 import PNewFindingModal from '@/components/organisms/PNewFindingModal.vue'
@@ -183,6 +184,7 @@ function skipToContent(): void {
         <PCommandPalette />
 
         <PNewVaultModal v-if="ui.dialog?.name === 'vault'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
+        <PVaultAppearanceModal v-if="ui.dialog?.name === 'vaultAppearance'" :open="true" :vault-id="ui.dialog.props.vaultId as number" @update:open="closeDialog" />
         <PNewTargetModal v-if="ui.dialog?.name === 'target'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PNewScanModal v-if="ui.dialog?.name === 'scan'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />
         <PNewFindingModal v-if="ui.dialog?.name === 'finding'" :open="true" v-bind="ui.dialog.props" @update:open="closeDialog" />

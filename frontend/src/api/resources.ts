@@ -85,6 +85,9 @@ export const vaultsApi = {
   dataPolicy: (id: number) => http.get<{ flow_days: number | null; secure_delete: boolean }>(`/vaults/${id}/data-policy`),
   setDataPolicy: (id: number, input: { flow_days: number | null; secure_delete: boolean }) => http.put<{ flow_days: number | null; secure_delete: boolean }>(`/vaults/${id}/data-policy`, input),
   remove: (id: number) => http.delete(`/vaults/${id}`),
+  setAvatar: (id: number, data: string) => http.put<Vault>(`/vaults/${id}/avatar`, { data }),
+  avatarFromProgram: (id: number) => http.post<Vault>(`/vaults/${id}/avatar/program`, {}),
+  removeAvatar: (id: number) => http.delete<Vault>(`/vaults/${id}/avatar`),
 }
 
 export const sequencerApi = {

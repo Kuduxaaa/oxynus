@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * The channel list beside the vault column.
+ * The channel list beside the vault column. The vault itself is named
+ * once, by its tile in the vault column (whose menu opens its overview,
+ * copies its domain, opens its program page and changes its look).
  *
- * Inside a vault it is headed by the vault's name (a menu to open its
- * overview, copy its domain, open its program page or create a vault)
- * and lists its modules in two groups: Research (overview, Proxy,
+ * Inside a vault it lists its modules in two groups: Research (overview, Proxy,
  * Targets, Scans, Assets) and Document (Findings, Notes, Files,
  * Reports). In Home it lists what every vault shares: the libraries and
  * the agent. Each group folds from its title, remembered on this device.
@@ -126,49 +126,6 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
     :style="{ width: `${sidebar.width.value}px` }"
     :inert="sidebar.collapsed.value && !sidebar.dragging.value"
     :aria-label="place.home.value ? t('shell.channels.home') : (vaults.active?.name ?? t('shell.vaults.none'))">
-    <header class="p-channels__head">
-      <div v-if="place.home.value" class="p-channels__title">
-        <span class="p-channels__name">{{ t('shell.channels.home') }}</span>
-        <span class="p-channels__sub">{{ t('shell.channels.homeSub') }}</span>
-      </div>
-
-      <DropdownMenu v-else>
-        <DropdownMenuTrigger as-child>
-          <button type="button" class="p-channels__vault">
-            <span class="p-channels__title">
-              <span class="p-channels__name">{{ vaults.active?.name ?? t('shell.vaults.none') }}</span>
-              <span v-if="vaults.active" class="p-channels__sub">{{ vaults.active.target_domain }}</span>
-              <span class="sr-only">, {{ t('shell.channels.vaultMenu') }}</span>
-            </span>
-            <PIcon name="chevron-down" :size="14" class="p-channels__chev" />
-          </button>
-        </DropdownMenuTrigger>
-
-        <DropdownMenuContent align="start" :side-offset="6" class="w-56">
-          <DropdownMenuItem class="gap-2.5" @select="router.push('/')">
-            <PIcon name="grid" :size="14" />
-            {{ t('shell.channels.overview') }}
-          </DropdownMenuItem>
-
-          <DropdownMenuItem v-if="vaults.active" class="gap-2.5" @select="menu.copy(vaults.active.target_domain, 'Domain copied')">
-            <PIcon name="copy" :size="14" />
-            {{ t('menus.vault.domain') }}
-          </DropdownMenuItem>
-
-          <DropdownMenuItem v-if="vaults.active?.program_url" class="gap-2.5" @select="openProgram">
-            <PIcon name="external" :size="14" />
-            {{ t('menus.vault.program') }}
-          </DropdownMenuItem>
-
-          <DropdownMenuSeparator class="bg-hair" />
-
-          <DropdownMenuItem class="gap-2.5" @select="ui.open('vault')">
-            <PIcon name="plus" :size="14" />
-            {{ t('shell.channels.addVault') }}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </header>
 
     <button type="button" class="p-channels__find" @click="ui.openPalette()">
       <PIcon name="search" :size="14" />

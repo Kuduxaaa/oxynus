@@ -50,6 +50,20 @@ Vaults are isolated from each other. An id of another vault answers
 exactly like an id that does not exist, in REST, in MCP and in note or
 report references.
 
+### Appearance
+
+Each vault is a tile in the vault column on the left: its picture, or
+its initials on its colour, or on a neutral tile. Choose a colour and
+upload a photo when you create the vault, or later with **Change
+appearance** in the tile's menu. A photo is cropped square and scaled
+down before it is sent; Phantom accepts PNG, JPEG, WebP and GIF up to
+256 KB and recognises the type from the file itself. A vault created
+from a program takes the program's picture when the platform gives one,
+and **Use the program's picture** takes it again later; Phantom
+downloads it once over HTTPS and serves it itself, so the interface
+never loads anything from the platform. A pulsing dot on a tile means
+a scan is running in that vault.
+
 ## Scope rules
 
 Scope decides what Phantom will send traffic to. Each rule is one of:
