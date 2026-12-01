@@ -1,7 +1,7 @@
 /**
  * What a message to a model provider shares, decided before it is sent:
- * the first message of a conversation always shows what will be shared
- * and needs a confirmation; a message attaching sensitive references
+ * sending the first message of a conversation is the confirmation (the
+ * conversation records it); a message attaching sensitive references
  * (captured traffic, WebSocket frames, Repeater sends, files) needs its
  * own approval. References are sent as ids only, never content.
  */
@@ -28,10 +28,6 @@ export function sensitiveRefs(refs: BridgeRef[]): BridgeRef[] {
 /**
  * Why a send to a provider must be confirmed first, if it must.
  */
-export function confirmReason(conversation: Conversation | null, refs: BridgeRef[]): 'first' | 'sensitive' | null {
-  if (!conversation || !conversation.sharing_confirmed_at) {
-    return 'first'
-  }
-
+export function confirmReason(_conversation: Conversation | null, refs: BridgeRef[]): 'sensitive' | null {
   return sensitiveRefs(refs).length ? 'sensitive' : null
 }

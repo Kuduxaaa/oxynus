@@ -6,14 +6,20 @@
  * overview, copy its domain, open its program page or create a vault)
  * and lists its modules in two groups: Research (overview, Proxy,
  * Targets, Scans, Assets) and Document (Findings, Notes, Files,
- * Reports). In Home it lists what every vault shares: the libraries,
- * the agent and the planned modules. The search field opens the command
- * palette. The footer is the proxy's state, which starts, stops or
- * moves capture into this vault when clicked, then the sidebar, agent
- * panel and palette toggles.
+ * Reports). In Home it lists what every vault shares: the libraries and
+ * the agent. Each group folds from its title, remembered on this device.
+ * Below the groups comes the current page's own list (scan history,
+ * workflows, notes...), which the page places here (`PSecondaryNav`), so
+ * the shell has two columns beside the page, not three. The search field
+ * opens the command palette. The footer is the proxy's state, which
+ * starts, stops or moves capture into this vault when clicked, then the
+ * channel list and agent panel toggles. The list is resized from its
+ * right edge; Ctrl+B hides it and dragging the edge brings it back.
  */
 
 import { computed, ref } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
+import PResizeHandle from '@/components/atoms/PResizeHandle.vue'
 import { useRouter } from 'vue-router'
 import PIcon from '@/components/atoms/PIcon.vue'
 import {
@@ -45,6 +51,12 @@ const sidebarKey = shortcutKeys('sidebar')
 const agentKey = shortcutKeys('agent')
 
 const sections = computed<NavSection[]>(() => (place.home.value ? HOME_SECTIONS : VAULT_SECTIONS))
+
+const folded = useLocalStorage<string[]>('phantom.channels.folded', [])
+
+function fold(key: string): void {
+  folded.value = folded.value.includes(key) ? folded.value.filter((item) => item !== key) : [...folded.value, key]
+}
 
 function label(item: NavItem): string {
   return item.id === 'vaults' ? t('shell.channels.overview') : item.label
@@ -108,7 +120,12 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
 </script>
 
 <template>
-  <aside class="p-channels" :aria-label="place.home.value ? t('shell.channels.home') : (vaults.active?.name ?? t('shell.vaults.none'))">
+  <aside
+    class="p-channels"
+    :class="{ 'is-collapsed': sidebar.collapsed.value, 'is-dragging': sidebar.dragging.value }"
+    :style="{ width: `${sidebar.width.value}px` }"
+    :inert="sidebar.collapsed.value && !sidebar.dragging.value"
+    :aria-label="place.home.value ? t('shell.channels.home') : (vaults.active?.name ?? t('shell.vaults.none'))">
     <header class="p-channels__head">
       <div v-if="place.home.value" class="p-channels__title">
         <span class="p-channels__name">{{ t('shell.channels.home') }}</span>
@@ -161,14 +178,19 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
 
     <nav ref="listRoot" class="p-channels__body" :aria-label="t('shell.nav.label')">
       <section v-for="section in sections" :key="section.key" class="p-channels__section">
-        <h2 class="p-channels__category">{{ t(`shell.channels.${section.key}` as MessageKey) }}</h2>
+        <h2 class="p-channels__category">
+          <button type="button" :aria-expanded="!folded.includes(section.key)" @click="fold(section.key)">
+            <PIcon name="chevron-down" :size="11" class="p-channels__fold" />
+            {{ t(`shell.channels.${section.key}` as MessageKey) }}
+          </button>
+        </h2>
 
         <RouterLink
-          v-for="item in section.items"
+          v-for="item in folded.includes(section.key) ? section.items.filter((nav) => place.view.value === nav.id) : section.items"
           :key="item.id"
           :to="item.path"
           class="p-channels__row"
-          :class="{ 'is-active': place.view.value === item.id, 'is-planned': section.key === 'planned' }"
+          :class="{ 'is-active': place.view.value === item.id }"
           :aria-current="place.view.value === item.id ? 'page' : undefined"
         >
           <PIcon :name="item.icon" :size="16" class="p-channels__icon" />
@@ -176,6 +198,8 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
           <kbd class="p-channels__kbd">{{ item.shortcut }}</kbd>
         </RouterLink>
       </section>
+
+      <div id="p-channel-page" class="p-channels__page" />
     </nav>
 
     <footer class="p-channels__foot">
@@ -223,18 +247,56 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
         </Tooltip>
       </div>
     </footer>
+
+    <PResizeHandle
+      class="p-channels__handle"
+      :panel="sidebar"
+      edge="end"
+      :label="sidebar.collapsed.value ? t('shell.sidebar.dragToShow') : t('shell.sidebar.resize')"
+    />
   </aside>
 </template>
 
 <style scoped>
 .p-channels {
-  width: 232px;
+  position: relative;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
   background: var(--bg-elev);
   box-shadow: inset -1px 0 0 var(--line-soft);
+  transition: width 320ms var(--ease-out);
+}
+
+.p-channels.is-dragging {
+  transition: none;
+}
+
+.p-channels.is-collapsed > :not(.p-channels__handle) {
+  visibility: hidden;
+}
+
+.p-channels.is-collapsed .p-channels__handle {
+  right: -8px;
+}
+
+.p-channels > * {
+  min-width: 0;
+}
+
+.p-channels__page:not(:empty) {
+  margin-top: 14px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.p-channels__fold {
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.p-channels__category button[aria-expanded='false'] .p-channels__fold {
+  transform: rotate(-90deg);
 }
 
 .p-channels__head {
@@ -356,7 +418,7 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
 
 .p-channels__category {
   margin: 0;
-  padding: 16px 8px 6px;
+  padding: 14px 4px 4px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: var(--tracking-label);
@@ -364,12 +426,27 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
   color: var(--fg-faint);
 }
 
+.p-channels__category button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+
+.p-channels__category button:hover {
+  color: var(--fg-muted);
+}
+
 .p-channels__row {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 34px;
+  height: 32px;
   padding: 0 8px;
   border-radius: var(--r-2);
   color: var(--fg-subtle);
@@ -397,10 +474,6 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
 
 .p-channels__row.is-active .p-channels__icon {
   color: var(--accent-text);
-}
-
-.p-channels__row.is-planned {
-  color: var(--fg-faint);
 }
 
 .p-channels__row:focus-visible {

@@ -142,7 +142,8 @@ model on your machine (Ollama at `http://127.0.0.1:11434/v1`, LM Studio
 at `http://127.0.0.1:1234/v1`), where you allow the exact host and port.
 Its models are listed as soon as the address and key are valid, and
 the first one is preselected. The provider then appears in the Agent
-picker; before its first message Phantom shows what it will receive.
+picker; before a message that attaches captured traffic or files,
+Phantom shows what it will receive.
 It starts read only; anything beyond reading waits for your approval.
 See [Model providers](./agents/model-providers.md).
 

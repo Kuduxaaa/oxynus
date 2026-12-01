@@ -71,8 +71,8 @@ describe('what a provider message shares', () => {
   const confirmed = { sharing_confirmed_at: '2026-11-28T10:00:00Z' } as Conversation
 
   it('asks before the first message and for sensitive references', () => {
-    expect(confirmReason(null, [])).toBe('first')
-    expect(confirmReason({ sharing_confirmed_at: null } as Conversation, [])).toBe('first')
+    expect(confirmReason(null, [])).toBeNull()
+    expect(confirmReason({ sharing_confirmed_at: null } as Conversation, [{ kind: 'flow', id: 1 }])).toBe('sensitive')
     expect(confirmReason(confirmed, [{ kind: 'note', id: 1 }])).toBeNull()
     expect(confirmReason(confirmed, [{ kind: 'flow', id: 1 }])).toBe('sensitive')
     expect(sensitiveRefs([{ kind: 'flow', id: 1 }, { kind: 'note', id: 2 }, { kind: 'file', id: 'f' }])).toHaveLength(2)

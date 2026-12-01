@@ -97,7 +97,6 @@ const shell: ShellMessages = {
     document: 'Документирование',
     library: 'Библиотека',
     assist: 'Помощник',
-    planned: 'Запланировано',
     addVault: 'Новое хранилище',
     vaultMenu: 'Параметры хранилища',
     allVaults: 'Все хранилища',

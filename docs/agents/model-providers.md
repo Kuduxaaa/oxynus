@@ -153,13 +153,12 @@ answers 422 with the reason; a test reports `code: egress_refused`.
 - The provider principal's workspace context view (redacted by the MCP
   policy, filtered by grants, capped) only when the conversation shares
   context.
-- Before the first message the Agent composer shows the backend preview
-  (`POST /connections/providers/{id}/preview`: destination, mode,
-  context view, references with sensitive flags, functions offered and
-  how many ask) and needs **Confirm and send**; the conversation stores
+- Sending the first message confirms sharing: the conversation stores
   `sharing_confirmed_at`, and the runtime refuses a turn without it
-  (`sharing_not_confirmed`). Sensitive attachments in later messages ask
-  again. Binary fields (`*_base64`) are replaced before results are sent.
+  (`sharing_not_confirmed`). A message attaching sensitive references
+  shows the backend preview first (`POST /connections/providers/{id}/preview`:
+  destination, mode, context view, references with sensitive flags,
+  functions offered and how many ask) and needs **Send with them**. Binary fields (`*_base64`) are replaced before results are sent.
 
 ## Turns
 

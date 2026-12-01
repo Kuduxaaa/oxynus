@@ -98,7 +98,6 @@ const shell = {
     document: 'Document',
     library: 'Library',
     assist: 'Assist',
-    planned: 'Planned',
     addVault: 'New vault',
     vaultMenu: 'Vault options',
     allVaults: 'All vaults',

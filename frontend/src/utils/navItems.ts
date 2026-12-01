@@ -37,6 +37,7 @@ export const WORKSPACE: NavItem[] = [
   item('notes',      'note',      'shell.nav.notes',      '/notes',      'G N'),
   item('files',      'folder',    'shell.nav.files',      '/files',      'G E'),
   item('reports',    'report',    'shell.nav.reports',    '/reports',    'G R'),
+  item('workflows',  'workflow',  'shell.nav.workflows',  '/workflows',  'G W'),
 ]
 
 /**
@@ -53,18 +54,14 @@ export const LIBRARY: NavItem[] = [
 
 export const PRIMARY: NavItem[] = [...WORKSPACE, ...LIBRARY]
 
-export const PLANNED: NavItem[] = [
-  item('workflows', 'workflow', 'shell.nav.workflows', '/workflows', 'G W'),
-]
-
 export const SETTINGS: NavItem = item('settings', 'settings', 'shell.nav.settings', '/settings', 'G ,')
 
 export interface NavSection {
-  key:   'research' | 'document' | 'library' | 'assist' | 'planned'
+  key:   'research' | 'document' | 'library' | 'assist'
   items: NavItem[]
 }
 
-const byId = (id: ViewKey): NavItem => [...PRIMARY, ...PLANNED].find((nav) => nav.id === id) as NavItem
+const byId = (id: ViewKey): NavItem => PRIMARY.find((nav) => nav.id === id) as NavItem
 
 /**
  * The channel list of a vault: its overview and the modules that
@@ -72,18 +69,17 @@ const byId = (id: ViewKey): NavItem => [...PRIMARY, ...PLANNED].find((nav) => na
  * (document).
  */
 export const VAULT_SECTIONS: NavSection[] = [
-  { key: 'research', items: [byId('vaults'), byId('proxy'), byId('targets'), byId('scans'), byId('assets')] },
+  { key: 'research', items: [byId('vaults'), byId('proxy'), byId('targets'), byId('scans'), byId('assets'), byId('workflows')] },
   { key: 'document', items: [byId('findings'), byId('notes'), byId('files'), byId('reports')] },
 ]
 
 /**
  * The channel list of Home: the libraries shared by every vault, the
- * agent, and the modules still planned.
+ * agent.
  */
 export const HOME_SECTIONS: NavSection[] = [
   { key: 'library', items: [byId('programs'), byId('signatures'), byId('skills'), byId('payloads')] },
   { key: 'assist',  items: [byId('agent')] },
-  { key: 'planned', items: PLANNED },
 ]
 
 /**

@@ -11,7 +11,7 @@ import type { SharingPreview } from '@/api/providerTypes'
 
 export interface ShareRequest {
   preview: SharingPreview
-  reason:  'first' | 'sensitive'
+  reason:  'sensitive'
 }
 
 export const useAgentShareStore = defineStore('agentShare', () => {

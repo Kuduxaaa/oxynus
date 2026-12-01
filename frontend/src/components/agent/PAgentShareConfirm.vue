@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * What will be shared with a model provider, before the first message of
- * a conversation (and before any message attaching sensitive references):
- * where it goes, the redacted view of this window the model receives,
- * the attached references as ids with the sensitive ones marked, and the
- * functions it may call (and how many of them ask first). Nothing leaves
- * Phantom until Confirm.
+ * What will be shared with a model provider before a message attaching
+ * sensitive references (captured traffic, WebSocket frames, Repeater
+ * sends, files): where it goes, the redacted view of this window the
+ * model receives, the attached references with the sensitive ones
+ * marked, and the functions it may call. Nothing leaves Phantom until
+ * Send with them.
  */
 
 import { computed } from 'vue'
@@ -21,7 +21,6 @@ import './agent-share.css'
 const share = useAgentShareStore()
 
 const preview = computed(() => share.request?.preview ?? null)
-const first = computed<boolean>(() => share.request?.reason === 'first')
 const pieces = computed<string[]>(() => (preview.value?.context ? contextPieces(preview.value.context as unknown as WorkspaceContext) : []))
 const sensitive = computed(() => preview.value?.refs.filter((ref) => ref.sensitive && ref.visible) ?? [])
 </script>
@@ -30,7 +29,7 @@ const sensitive = computed(() => preview.value?.refs.filter((ref) => ref.sensiti
   <section v-if="preview" class="p-share" role="dialog" aria-modal="false" :aria-label="t('agent.share.aria', { name: preview.display_name })">
     <header class="p-share__head">
       <PIcon :name="preview.mode === 'local' ? 'lock' : 'eye'" :size="14" />
-      <strong>{{ first ? t('agent.share.first', { name: preview.display_name }) : t('agent.share.sensitive') }}</strong>
+      <strong>{{ t('agent.share.sensitive') }}</strong>
       <span class="p-share__dest">{{ preview.mode === 'local' ? t('agent.share.local') : t('agent.share.leaves') }} · <code>{{ preview.destination }}</code></span>
     </header>
 
@@ -51,13 +50,11 @@ const sensitive = computed(() => preview.value?.refs.filter((ref) => ref.sensiti
       <dd>{{ t('agent.share.functionsLine', { offered: formatNumber(preview.tools_offered), ask: preview.tools_ask ? tn('agent.share.waitApproval', preview.tools_ask) : t('agent.share.allReadOnly') }) }}</dd>
     </dl>
 
-    <p class="p-share__note">
-      {{ t('agent.share.note') }} <span v-if="sensitive.length">{{ tn('agent.share.confirmSensitive', sensitive.length) }}</span>
-    </p>
+    <p v-if="sensitive.length" class="p-share__note">{{ tn('agent.share.confirmSensitive', sensitive.length) }}</p>
 
     <footer class="p-share__actions">
       <PButton variant="ghost" size="sm" @click="share.decide(false)">{{ t('common.actions.cancel') }}</PButton>
-      <PButton variant="accent" size="sm" @click="share.decide(true)">{{ first ? t('agent.share.confirm') : t('agent.share.sendWith') }}</PButton>
+      <PButton variant="accent" size="sm" @click="share.decide(true)">{{ t('agent.share.sendWith') }}</PButton>
     </footer>
   </section>
 </template>

@@ -11,7 +11,7 @@
  */
 
 import type { Router } from 'vue-router'
-import { PLANNED, PRIMARY, SETTINGS } from '@/utils/navItems'
+import { PRIMARY, SETTINGS } from '@/utils/navItems'
 import type { useUiStore } from '@/stores/ui'
 
 type Ui = ReturnType<typeof useUiStore>
@@ -54,7 +54,7 @@ export async function sweep(router: Router, ui: Ui): Promise<SweepLine[]> {
     for (const themeName of ['dark', 'light'] as const) {
       root.setAttribute('data-theme', themeName)
 
-      for (const item of [...PRIMARY, ...PLANNED, SETTINGS]) {
+      for (const item of [...PRIMARY, SETTINGS]) {
         await router.push(item.path)
         await check(themeName, item.path)
       }

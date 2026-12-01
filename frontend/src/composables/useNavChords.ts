@@ -7,7 +7,7 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { isKey } from '@/utils/keys'
-import { PLANNED, PRIMARY, SETTINGS } from '@/utils/navItems'
+import { PRIMARY, SETTINGS } from '@/utils/navItems'
 
 const CHORD_MS = 900
 
@@ -34,7 +34,7 @@ export function useNavChords(): void {
     if (Date.now() < chordUntil) {
       chordUntil = 0
 
-      const item = [...PRIMARY, ...PLANNED, SETTINGS].find((nav) => nav.shortcut.toLowerCase().startsWith('g ') && isKey(event, nav.shortcut.slice(2)))
+      const item = [...PRIMARY, SETTINGS].find((nav) => nav.shortcut.toLowerCase().startsWith('g ') && isKey(event, nav.shortcut.slice(2)))
 
       if (item) {
         event.preventDefault()

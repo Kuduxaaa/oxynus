@@ -15,7 +15,7 @@
  * Escape closes the palette or the finding inspector. A "Skip to content"
  * link, the first stop of Tab, moves focus to the page (`#main`).
  */
-import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { MotionConfig } from 'motion-v'
 import { RouterView, useRoute } from 'vue-router'
 import { realtime } from '@/api/realtime'
@@ -44,7 +44,7 @@ import { useProxyStore } from '@/stores/proxy'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
-import { setAgentPanelHosted, useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
+import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
 import { useAgentUiActions } from '@/composables/useAgentUiActions'
 import { t } from '@/i18n'
 import { useWorkspaceContextPublisher } from '@/composables/useWorkspaceContext'
@@ -65,8 +65,6 @@ const routed = computed<boolean>(() => route.matched.length > 0)
 useWorkspaceContextPublisher()
 useNavChords()
 useAgentUiActions()
-
-watchEffect(() => setAgentPanelHosted(routed.value && !onAgentPage.value))
 
 useKeybinding(
   '.',

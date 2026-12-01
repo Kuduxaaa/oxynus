@@ -110,7 +110,6 @@ const page = {
 
   share: {
     aria:             'What {name} will receive',
-    first:            'Before the first message to {name}',
     sensitive:        'Sensitive references attached',
     local:            'Local',
     leaves:           'Leaves this machine',
@@ -126,9 +125,7 @@ const page = {
     functionsLine:    '{offered} it may call; {ask}',
     waitApproval:     '{count} wait for your approval | {count} wait for your approval',
     allReadOnly:      'all read-only',
-    note:             'References are ids, never content: the model reads them through functions under its grants, with the same redaction as MCP.',
     confirmSensitive: 'Confirming also approves sending the {count} sensitive reference above. | Confirming also approves sending the {count} sensitive references above.',
-    confirm:          'Confirm and send',
     sendWith:         'Send with them',
   },
 

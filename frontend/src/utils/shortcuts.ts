@@ -7,7 +7,7 @@
  */
 
 import { type MessageKey, t } from '@/i18n'
-import { PLANNED, PRIMARY, SETTINGS } from '@/utils/navItems'
+import { PRIMARY, SETTINGS } from '@/utils/navItems'
 
 export type ShortcutGroup = 'general' | 'navigate' | 'lists' | 'editing'
 
@@ -56,7 +56,7 @@ const FIXED: Shortcut[] = [
  * Every shortcut, the page chords taken from the rail's items.
  */
 export function shortcuts(): Shortcut[] {
-  const pages = [...PRIMARY, ...PLANNED, SETTINGS].map<Shortcut>((item) => ({
+  const pages = [...PRIMARY, SETTINGS].map<Shortcut>((item) => ({
     id:    `go-${item.id}`,
     group: 'navigate',
     keys:  item.shortcut.split(' '),
