@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import ContainerDep, SessionDep, Targets, Vaults
 from app.api.v1.connections.guard import UserOnly
+from app.services.sample_vault import SampleVaultService
 from app.services.executive_summary import ExecutiveSummary, ExecutiveSummaryService, summary_markdown
 from app.services.vault_avatars import VaultAvatarService
 from app.services.vault_data_policy import VaultDataPolicyService
@@ -39,6 +40,19 @@ async def create_vault(payload: VaultCreate, vaults: Vaults) -> VaultRead:
     """
 
     return await vaults.create(payload)
+
+
+@router.post('/sample', response_model=VaultRead, status_code=status.HTTP_201_CREATED, dependencies=UserOnly)
+async def create_sample_vault(session: SessionDep, container: ContainerDep, vaults: Vaults) -> VaultRead:
+    """
+    Build the sample lab vault (scope on this machine's lab names only, a
+    target, three findings, a linked note and a report draft) to explore
+    Phantom; 409 when it already exists.
+    """
+
+    vault = await SampleVaultService(session, container.bus).create()
+
+    return await vaults.read(await vaults.get(vault.id))
 
 
 @router.get('/{vault_id}', response_model=VaultRead)

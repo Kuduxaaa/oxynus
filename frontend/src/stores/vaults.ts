@@ -71,6 +71,18 @@ export const useVaultsStore = defineStore('vaults', () => {
     return vault
   }
 
+  /**
+   * Build the sample lab vault and open it.
+   */
+  async function createSample(): Promise<Vault> {
+    const vault = toVault(await vaultsApi.sample())
+
+    upsert(vault)
+    setActive(vault.id)
+
+    return vault
+  }
+
   async function update(id: number, input: Partial<VaultInput>): Promise<Vault> {
     const vault = toVault(await vaultsApi.update(id, input))
     upsert(vault)
@@ -141,5 +153,5 @@ export const useVaultsStore = defineStore('vaults', () => {
 
   realtime.on('reconnected', () => void load())
 
-  return { items, activeId, active, loaded, error, system, load, setActive, create, update, remove, refresh, upsert }
+  return { items, activeId, active, loaded, error, system, load, setActive, create, createSample, update, remove, refresh, upsert }
 })

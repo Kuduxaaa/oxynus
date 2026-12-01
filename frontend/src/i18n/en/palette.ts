@@ -39,6 +39,7 @@ const palette = {
 
   actions: {
     newVault:      'Create vault…',
+    sampleVault:   'Create the sample lab vault',
     newSignature:  'Create new signature…',
     newTarget:     'Add new target…',
     newScan:       'Run new scan…',

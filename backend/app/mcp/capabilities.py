@@ -813,6 +813,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: notifications are for the user'),),
     ),
     Capability(
+        name   = 'Sample lab vault',
+        rest   = ('POST /vaults/sample',),
+        gui    = ('vaultsApi.sample',),
+        tests  = ('test_sample_vault.py',),
+        policy = 'User only; scope on lab.localhost and 127.0.0.1 only; built through the normal services, named as sample data, deleted with the vault; once per workstation (409 after)',
+        notes  = (
+            ('mcp', 'not exposed: onboarding is the user\'s'),
+            ('gui', 'empty Vaults page and the command palette'),
+        ),
+    ),
+    Capability(
         name   = 'Regression gate',
         rest   = ('GET /vaults/{vault_id}/findings/gate',),
         gui    = (),

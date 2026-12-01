@@ -31,6 +31,18 @@ const vaults = useVaultsStore()
 const ui = useUiStore()
 
 const activeId = computed<number | null>(() => vaults.activeId)
+
+/**
+ * Build the sample lab vault to explore Phantom with.
+ */
+async function sample(): Promise<void> {
+  try {
+    await vaults.createSample()
+    ui.notify('Sample lab created: start with its note')
+  } catch (error) {
+    ui.fail(error)
+  }
+}
 const pulse = useVaultPulse(activeId)
 
 const totalFindings = computed<number>(() => vaults.items.reduce((sum, vault) => sum + vault.stats.findings, 0))
@@ -120,6 +132,7 @@ const footer = computed<string>(() => {
             <template #icon><PIcon name="plus" :size="12" /></template>
             New vault
           </PButton>
+          <PButton variant="ghost" @click="sample">Explore a sample vault</PButton>
         </template>
       </PEmptyTorii>
 

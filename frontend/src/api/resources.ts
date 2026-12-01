@@ -82,6 +82,7 @@ export const systemApi = {
 }
 
 export const vaultsApi = {
+  sample: () => http.post<Vault>('/vaults/sample'),
   executiveSummary: (vaultId: number) => http.get<ExecutiveSummary>(`/vaults/${vaultId}/executive-summary`),
   list: () => http.get<Vault[]>('/vaults'),
   get: (id: number) => http.get<Vault>(`/vaults/${id}`),

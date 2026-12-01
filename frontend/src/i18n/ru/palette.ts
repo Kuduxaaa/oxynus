@@ -40,6 +40,7 @@ const palette: PaletteMessages = {
 
   actions: {
     newVault:      'Создать хранилище…',
+    sampleVault:   'Создать учебное хранилище',
     newSignature:  'Создать сигнатуру…',
     newTarget:     'Добавить цель…',
     newScan:       'Запустить сканирование…',

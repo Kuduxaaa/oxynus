@@ -99,6 +99,16 @@ backend only when you press Create. A workstation that already holds
 vaults counts as set up, so upgrading never shows this flow. To walk
 through it again, open **Settings → Appearance → Run setup again**.
 
+## Explore a sample
+
+To look around before testing anything, choose **Explore a sample vault**
+on the empty Vaults page, or **Create the sample lab vault** in the
+command palette (Ctrl K). It builds a vault scoped to this machine's lab
+names only (`lab.localhost`, `127.0.0.1`) with a target, three findings
+of different severities, a note that links them and a report draft.
+Start with its note, **Start here**. It is ordinary data marked as a
+sample: delete the vault when you are done. Nothing is sent anywhere.
+
 ## Your first session
 
 1. Open the interface and create a vault on the **Vaults** page (or keep

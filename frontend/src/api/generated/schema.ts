@@ -1557,6 +1557,21 @@ export interface FolderUpdate {
   parent_id?: number | null
 }
 
+export interface GateFinding {
+  id: number
+  title: string
+  severity: string
+  status: string
+}
+
+export interface GateResult {
+  passed: boolean
+  reasons: string[]
+  reopened: GateFinding[]
+  blocking: GateFinding[]
+  overdue: number
+}
+
 export interface GrantCheck {
   grant: string
   granted: boolean

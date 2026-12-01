@@ -94,6 +94,7 @@ export function usePaletteCommands(query: Ref<string>) {
       { id: 'go-proxy', group: 'Navigate', label: t('palette.go.proxy'), kbd: 'G P', icon: 'proxy', run: nav('/proxy') },
       ...agentCommands.value,
       { id: 'new-vault', group: 'Actions', label: t('palette.actions.newVault'), icon: 'vault', run: () => ui.open('vault') },
+      { id: 'sample-vault', group: 'Actions', label: t('palette.actions.sampleVault'), icon: 'vault', run: () => vaults.createSample().then(() => ui.notify('Sample lab created: start with its note')).catch(ui.fail) },
       { id: 'new-sig', group: 'Actions', label: t('palette.actions.newSignature'), icon: 'plus', run: () => ui.open('signature') },
       { id: 'shortcuts', group: 'Actions', label: t('shell.shortcuts.title'), kbd: '?', icon: 'command', run: () => ui.open('shortcuts') },
       safety.halted
