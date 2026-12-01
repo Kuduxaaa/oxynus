@@ -26,7 +26,7 @@
 | [Module](research.md#module) | `modules` | Только схема, пока не доступна |
 | [Workflow](research.md#workflow) | `workflows` | Только схема, пока не доступна |
 | [Note, NoteFolder, NoteRevision, NoteLink](research.md#note-notefolder-noterevision-notelink) | `research_notes`, `note_folders`, `note_revisions`, `note_links`, `note_tags` | API: `/vaults/{id}/notes` ([Исследовательские заметки](../../guides/notes.md)) |
-| [VaultFile, FileRevision](research.md#vaultfile-filerevision) | `vault_files`, `file_revisions`, `file_tags` | API: `/vaults/{id}/files` ([Файлы хранилища](../../files/index.md)) |
+| [VaultFile, FileRevision, FileAttachment](research.md#vaultfile-filerevision) | `vault_files`, `file_revisions`, `file_tags`, `file_attachments` | API: `/vaults/{id}/files` ([Файлы хранилища](../../files/index.md)) |
 | Comparison | `comparisons` | API: `/vaults/{id}/comparisons` ([Comparer](../../guides/comparer.md)) |
 | [AgentToken, Agent, AgentAudit](agents.md#agenttoken-agent-agentaudit) | `agent_tokens`, `agent_token_vaults`, `agents`, `agent_audit` | API: `/connections/...` (только пользователь; [Аутентификация агентов](../../agents/authentication.md)) |
 | [Модели Agent Bridge](agents.md#agent-bridge-models) | `agent_conversations`, `agent_messages`, `agent_tasks`, `agent_approvals`, `agent_events`, `workspace_contexts` | API: `/bridge/...` (агенты с правами `bridge` и пользователь; [Протокол Agent Bridge](../../agents/bridge-protocol.md)) |

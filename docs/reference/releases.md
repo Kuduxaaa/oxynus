@@ -29,8 +29,11 @@ cosign verify ghcr.io/kuduxaaa/phantom-backend:latest \
 
 A valid signature proves the image was built by this repository's Deploy
 workflow from the commit in its label, not uploaded by anyone else.
-Inspect the SBOM with `docker buildx imagetools inspect <image> --format
-'{{ json .SBOM }}'`.
+Inspect the SBOM with:
+
+```bash
+docker buildx imagetools inspect <image> --format '{{ json .SBOM }}'
+```
 
 ## Dependencies
 

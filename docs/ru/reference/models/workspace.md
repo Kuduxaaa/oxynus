@@ -17,6 +17,16 @@
 | `target_domain` | String(255) | Not null |
 | `program_url` | String(255) | Nullable |
 | `scope_rules` | JSON | Not null, по умолчанию `{"in": [], "out": []}`: списки точных хостов, суффиксов `*.`, IP-адресов или диапазонов CIDR, хранятся в каноническом виде |
+| `engagement` | JSON | Nullable: правила работ (`app/core/engagement`); null разрешает всё |
+| `policy_version` | Integer | Not null, по умолчанию 1; растёт при каждом изменении скоупа или правил |
+
+AuthorizationDecision (`authorization_decisions`, `engagement.py`): одно
+решение шлюза работ: `vault_id` (CASCADE), `created_at`, `actor`,
+`agent_id` (SET NULL), `operation` (`scan`, `attack`, `repeater`,
+`replay`), `host`, `policy_version`, `outcome` (`allowed`,
+`refused`), `reason`, `message`. EngagementUsage (`engagement_usage`):
+запросы, отправленные за день работ в хранилище, уникальны для пары.
+Атаки и сканирования хранят `agent_id`, который их запустил (SET NULL).
 
 **Связи (backref задаются в дочерних моделях):** `targets` (1→N,
 `cascade='all, delete-orphan'`), `proxy_flows` (1→N, `cascade='all,

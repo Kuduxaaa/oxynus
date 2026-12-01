@@ -184,3 +184,11 @@ FileRevision (`file_revisions`): `file_id` (CASCADE), `vault_id`
 `created_at`. Ревизии неизменяемы и ссылаются на байты, адресуемые по
 содержимому; сохранённое содержимое удаляется, только когда на него не
 ссылается ни одна ревизия.
+
+FileAttachment (`file_attachments`, `file_attachment.py`): `vault_id`
+(CASCADE), `file_id` (SET NULL, чтобы доказательство пережило удалённый
+файл), `object_kind` (`finding` или `report`), `object_id` (без внешнего
+ключа; удаляется вместе с объектом), `revision` (закреплена; null для
+файла заметки), `name`, `size`, `sha256`, `mime` на момент
+прикрепления, `note`, `actor`, `agent_id` (SET NULL), `created_at`,
+`updated_at`. Уникален для пары файла и объекта.
