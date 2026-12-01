@@ -8,7 +8,7 @@ structured log. `trigger_key` makes a scheduled slot or an event start a
 run once, however often it is delivered.
 """
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, false, true
 
 from app.database import Base
 
@@ -20,7 +20,7 @@ class ResearchWorkflow(Base):
     vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='CASCADE'), nullable=False)
     name = Column(String(120), nullable=False)
     description = Column(Text, nullable=True)
-    enabled = Column(Boolean, nullable=False, default=True, server_default='1')
+    enabled = Column(Boolean, nullable=False, default=True, server_default=true())
     version = Column(Integer, nullable=False, default=1, server_default='1')
     steps = Column(JSON, nullable=False)
     triggers = Column(JSON, nullable=False)
@@ -53,7 +53,7 @@ class WorkflowRun(Base):
     version = Column(Integer, nullable=False)
     trigger = Column(String(16), nullable=False)
     trigger_key = Column(String(200), nullable=True)
-    dry_run = Column(Boolean, nullable=False, default=False, server_default='0')
+    dry_run = Column(Boolean, nullable=False, default=False, server_default=false())
     status = Column(String(20), nullable=False, default='queued', server_default='queued')
     state = Column(JSON, nullable=False)
     log = Column(JSON, nullable=False)

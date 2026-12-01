@@ -93,3 +93,9 @@ def downgrade() -> None:
 
     for name in ENUM_TYPES:
         sa.Enum(name=name).drop(op.get_bind(), checkfirst=True)
+
+    # PostgreSQL keeps enum types after their tables are dropped; remove
+    # them so upgrading again can create them (SQLite has no such types).
+    if op.get_bind().dialect.name == 'postgresql':
+        for type_name in ('collectionorigin', 'payloadactor', 'payloadsource'):
+            op.execute(sa.text(f'DROP TYPE IF EXISTS {type_name}'))

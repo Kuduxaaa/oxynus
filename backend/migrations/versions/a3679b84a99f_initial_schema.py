@@ -371,3 +371,9 @@ def downgrade() -> None:
 
     op.drop_table('modules')
     # ### end Alembic commands ###
+
+    # PostgreSQL keeps enum types after their tables are dropped; remove
+    # them so upgrading again can create them (SQLite has no such types).
+    if op.get_bind().dialect.name == 'postgresql':
+        for type_name in ('assetstatus', 'assettype', 'findingstatus', 'flowsource', 'modulestatus', 'moduletype', 'notetype', 'platformtype', 'scanstatus', 'scantype', 'severity', 'signaturelanguage', 'signaturesource', 'signaturetype', 'targetstatus', 'targettype', 'workflowstatus'):
+            op.execute(sa.text(f'DROP TYPE IF EXISTS {type_name}'))

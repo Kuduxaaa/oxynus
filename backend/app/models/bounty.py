@@ -10,7 +10,7 @@ one fetch, never edited, with its checksum and the difference from the
 snapshot before it. A program may be linked to the vault created from it.
 """
 
-from sqlalchemy import Float, JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false, func
+from sqlalchemy import Float, JSON, Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, false, func, true
 
 from app.database import Base
 
@@ -46,7 +46,7 @@ class BountyProgram(Base):
     currency = Column(String(8), nullable=True)
     policy = Column(Text, nullable=True)
     raw = Column(JSON, nullable=False, default=dict)
-    listed = Column(Boolean, nullable=False, default=True, server_default='1')
+    listed = Column(Boolean, nullable=False, default=True, server_default=true())
     watched = Column(Boolean, nullable=False, default=False, server_default=false())
     vault_id = Column(Integer, ForeignKey('vaults.id', ondelete='SET NULL'), nullable=True)
     fetched_at = Column(DateTime(timezone=True), nullable=True)

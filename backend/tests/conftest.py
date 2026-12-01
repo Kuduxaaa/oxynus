@@ -3,10 +3,18 @@ Shared test fixtures.
 
 Each test gets an isolated application with its own SQLite database, CA
 directory and proxy port, so tests never touch the developer's data.
+
+With `PHANTOM_TEST_POSTGRES` set to a PostgreSQL server URL (a role that
+may create databases, e.g. `postgresql+asyncpg://phantom:phantom@127.0.0.1:5432/postgres`),
+each test gets a fresh PostgreSQL database there instead, dropped after
+the test: the same suite then checks the database the server stack runs
+on.
 """
 
 import asyncio
+import os
 import socket
+import uuid
 import subprocess
 import sys
 import time
@@ -59,14 +67,55 @@ async def _create_schema(url: str) -> None:
     await engine.dispose()
 
 
+POSTGRES = os.environ.get('PHANTOM_TEST_POSTGRES')
+
+
+async def _postgres(statement: str) -> None:
+    """
+    Run one statement on the PostgreSQL server outside a transaction.
+    """
+
+    import asyncpg
+
+    connection = await asyncpg.connect(POSTGRES.replace('postgresql+asyncpg://', 'postgresql://'))
+
+    try:
+        await connection.execute(statement)
+
+    finally:
+        await connection.close()
+
+
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
+def database_url(tmp_path: Path) -> Iterator[str]:
+    """
+    A fresh database for one test: SQLite in the test's folder, or a new
+    PostgreSQL database when `PHANTOM_TEST_POSTGRES` is set.
+    """
+
+    if not POSTGRES:
+        yield f'sqlite+aiosqlite:///{(tmp_path / "test.db").as_posix()}'
+
+        return
+
+    name = f'phantom_test_{uuid.uuid4().hex[:12]}'
+    asyncio.run(_postgres(f'CREATE DATABASE {name}'))
+
+    try:
+        yield POSTGRES.rsplit('/', 1)[0] + '/' + name
+
+    finally:
+        asyncio.run(_postgres(f'DROP DATABASE IF EXISTS {name} WITH (FORCE)'))
+
+
+@pytest.fixture
+def settings(tmp_path: Path, database_url: str) -> Settings:
     """
     Isolated settings for one test.
     """
 
     return Settings(
-        DATABASE_URL    = f'sqlite+aiosqlite:///{(tmp_path / "test.db").as_posix()}',
+        DATABASE_URL    = database_url,
         PROXY_PORT      = free_port(),
         PROXY_CA_DIR    = tmp_path / 'ca',
         CONFIG_KEY_FILE = tmp_path / 'config.key',

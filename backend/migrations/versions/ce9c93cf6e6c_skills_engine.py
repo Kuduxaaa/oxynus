@@ -61,7 +61,7 @@ def upgrade() -> None:
     sa.Column('scope_key', sa.String(length=24), nullable=False),
     sa.Column('vault_id', sa.Integer(), nullable=True),
     sa.Column('current_number', sa.Integer(), server_default='1', nullable=False),
-    sa.Column('enabled', sa.Boolean(), server_default=sa.text('1'), nullable=False),
+    sa.Column('enabled', sa.Boolean(), server_default=sa.true(), nullable=False),
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=True),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=True),

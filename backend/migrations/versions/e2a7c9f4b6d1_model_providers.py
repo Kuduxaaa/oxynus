@@ -81,7 +81,7 @@ def upgrade() -> None:
     sa.Column('price_output_per_mtok', sa.Float(), nullable=True),
     sa.Column('budget_conversation_tokens', sa.Integer(), nullable=True),
     sa.Column('budget_daily_tokens', sa.Integer(), nullable=True),
-    sa.Column('enabled', sa.Boolean(), server_default=sa.text('1'), nullable=False),
+    sa.Column('enabled', sa.Boolean(), server_default=sa.true(), nullable=False),
     sa.Column('secret_hint', sa.String(length=8), nullable=True),
     sa.Column('agent_id', sa.Integer(), nullable=True),
     sa.Column('token_id', sa.Integer(), nullable=True),
@@ -105,7 +105,7 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column('allowed_tools', sa.JSON(), nullable=True))
 
     with op.batch_alter_table('agent_messages', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('share_sensitive', sa.Boolean(), server_default=sa.text('0'), nullable=False))
+        batch_op.add_column(sa.Column('share_sensitive', sa.Boolean(), server_default=sa.false(), nullable=False))
 
     with op.batch_alter_table('agent_tokens', schema=None) as batch_op:
         batch_op.add_column(sa.Column('purpose', sa.String(length=12), server_default='pat', nullable=False))

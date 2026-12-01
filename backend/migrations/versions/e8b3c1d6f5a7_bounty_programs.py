@@ -50,7 +50,7 @@ def upgrade() -> None:
         sa.Column('currency', sa.String(8), nullable=True),
         sa.Column('policy', sa.Text(), nullable=True),
         sa.Column('raw', sa.JSON(), nullable=False),
-        sa.Column('listed', sa.Boolean(), nullable=False, server_default='1'),
+        sa.Column('listed', sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column('watched', sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column('vault_id', sa.Integer(), sa.ForeignKey('vaults.id', ondelete='SET NULL'), nullable=True),
         sa.Column('fetched_at', sa.DateTime(timezone=True), nullable=True),
