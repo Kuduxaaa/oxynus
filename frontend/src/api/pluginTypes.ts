@@ -2,9 +2,9 @@
  * Plugins (`docs/plugins/index.md`).
  */
 
-export type PluginPermissionId = 'reports.read' | 'flows.import' | 'bodies.read'
+export type PluginPermissionId = 'reports.read' | 'flows.import' | 'bodies.read' | 'findings.send'
 
-export type PluginKind = 'report_format' | 'importer' | 'renderer'
+export type PluginKind = 'report_format' | 'importer' | 'renderer' | 'service_adapter'
 
 export type PluginDisabledReason = 'new' | 'user' | 'permissions' | 'failures'
 
@@ -24,6 +24,7 @@ export interface PluginContribution {
   media_type:  string | null
   extensions:  string[]
   media_types: string[]
+  auth?:       string | null
 }
 
 export interface Plugin {

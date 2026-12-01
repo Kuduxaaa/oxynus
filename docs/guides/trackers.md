@@ -3,7 +3,8 @@
 Turn a finding into a ticket in the team's tracker without copying it by
 hand: Phantom drafts the ticket, you review and edit it, and only then is
 it created. Supported: **GitHub**, **GitLab**, **Jira** (Cloud and Data
-Center), **Linear** and **DefectDojo**.
+Center), **Linear** and **DefectDojo**, and any other service through a
+plugin's service adapter ([Handler contracts](../plugins/contracts.md)).
 
 ## Adding a tracker
 

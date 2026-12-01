@@ -1,7 +1,7 @@
 # Plugins
 
 Status: **available** (SDK 1: report formats, importers, body views;
-Settings › Plugins; three example plugins).
+Settings › Plugins; four example plugins).
 
 A plugin adds something Phantom does not do itself: a report format your
 client wants, an importer for another tool's export, a way to read a body
@@ -40,7 +40,7 @@ what the author published.
 
 ## Examples
 
-The repository has three working plugins in `plugins/examples`, each a
+The repository has four working plugins in `plugins/examples`, each a
 folder you can zip and install:
 
 | Plugin | Adds |
@@ -48,6 +48,7 @@ folder you can zip and install:
 | `findings-csv` | a CSV of a report's findings, safe to open in a spreadsheet |
 | `burp-xml-import` | an importer for Burp Suite *Save items* XML files |
 | `jwt-view` | a body view that decodes JSON Web Tokens and their times |
+| `redmine-issues` | a service adapter that sends reviewed findings to Redmine as issues |
 
 ## Writing your own
 

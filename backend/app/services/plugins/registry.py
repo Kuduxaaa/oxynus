@@ -32,7 +32,7 @@ from app.services.plugins.publishers import Publishers, Signer
 
 logger = logging.getLogger(__name__)
 
-KINDS = {'report_formats': 'report_format', 'importers': 'importer', 'renderers': 'renderer'}
+KINDS = {'report_formats': 'report_format', 'importers': 'importer', 'renderers': 'renderer', 'service_adapters': 'service_adapter'}
 
 
 def manifest_of(plugin: InstalledPlugin) -> Manifest:
@@ -53,7 +53,7 @@ def contributions_of(plugin: InstalledPlugin) -> List[PluginContribution]:
 
     for field, kind in KINDS.items():
         for item in getattr(manifest.contributes, field):
-            data = item.model_dump(exclude={'handler'})
+            data = item.model_dump(exclude={'handler', 'parse', 'auth_header'})
             items.append(PluginContribution(plugin=plugin.plugin_id, plugin_name=plugin.name, kind=kind, **data))
 
     return items

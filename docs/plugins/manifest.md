@@ -48,6 +48,7 @@ nothing.
 | `reports.read` | `report_formats` | reads reports you export with it, masked by your export policy |
 | `flows.import` | `importers` | turns files you import with it into HTTP history |
 | `bodies.read` | `renderers` | reads message bodies you open with it, masked unless you reveal them |
+| `findings.send` | `service_adapters` | prepares tickets you send with it to a service you configure; Phantom adds your credential and sends them |
 
 A contribution without its permission is refused, and so is a permission
 no contribution uses. The user grants all of a plugin's permissions at
@@ -68,6 +69,11 @@ offers, such as `["xml"]`.
 
 **`renderers`** have `media_types`: exact types such as
 `application/json`, or families such as `text/*`.
+
+**`service_adapters`** have a second handler, `parse`, and `auth`: how
+Phantom adds the user's credential to the request (`bearer`, `token`,
+`basic` with the tracker's account, or `header` with the header named in
+`auth_header`, such as `X-Api-Key`).
 
 ## Package rules
 

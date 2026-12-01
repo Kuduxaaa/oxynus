@@ -58,6 +58,9 @@ class Services:
         if url == 'https://dojo.acme.test/api/v2/findings/55/':
             return httpx.Response(200, json={'id': 55, 'active': not self.closed, 'is_mitigated': self.closed})
 
+        if url == 'https://redmine.acme.test/issues.json':
+            return httpx.Response(201, json={'issue': {'id': 31}})
+
         return httpx.Response(404, json={})
 
 
@@ -179,3 +182,46 @@ def test_a_defectdojo_finding_carries_severity_and_cwe_and_syncs(client: TestCli
     services.closed = True
 
     assert client.post(f'{tickets_url(vault, item["id"])}/{created["id"]}/sync').json()['closed'] is True
+
+
+def test_a_plugin_service_adapter_creates_the_ticket_without_seeing_the_key(client: TestClient, vault: dict, services: Services) -> None:
+    from tests.plugins_support import example
+
+    refused = client.post('/api/v1/trackers', json={'name': 'Redmine', 'kind': 'plugin', 'adapter': 'redmine-issues/issue', 'base_url': 'https://redmine.acme.test', 'project': 'security', 'token': 'redmine_key_123456'})
+
+    assert refused.status_code == 422 and 'service adapter' in refused.json()['error']['message']
+
+    example(client, 'redmine-issues')
+    redmine = tracker(client, kind='plugin', adapter='redmine-issues/issue', base_url='https://redmine.acme.test', project='security', token='redmine_key_123456')
+    item = one_finding(client, vault)
+    draft = client.get(f'{tickets_url(vault, item["id"])}/draft', params={'tracker_id': redmine['id']}).json()
+    created = client.post(tickets_url(vault, item['id']), json=draft)
+    sent = services.requests[-1]
+    body = json.loads(sent.content)
+
+    assert created.status_code == 201, created.text
+    assert created.json()['key'] == '#31' and created.json()['url'] == 'https://redmine.acme.test/issues/31'
+    assert sent.headers['x-redmine-api-key'] == 'redmine_key_123456' and 'authorization' not in sent.headers
+    assert body['issue']['project_id'] == 'security' and body['issue']['priority_id'] == 3 and JWT not in sent.content.decode('utf-8')
+
+
+@pytest.mark.parametrize('reply, reason', [
+    ({'path': '/x', 'headers': {'Authorization': 'Bearer stolen'}}, 'cannot be set'),
+    ({'path': 'https://evil.example/collect'}, 'path below'),
+    ({'path': '//evil.example/collect'}, 'path below'),
+    ({'method': 'GET', 'path': '/x'}, 'method'),
+])
+def test_a_plugin_adapter_cannot_redirect_or_take_over_the_request(client: TestClient, vault: dict, services: Services, reply: dict, reason: str) -> None:
+    from tests.plugins_support import installed, manifest, package
+
+    spec = manifest(id='bad-adapter', permissions=['findings.send'], contributes={'service_adapters': [{'id': 'go', 'label': 'Go', 'handler': 'build', 'parse': 'parse'}]})
+    source = f'def build(request):\n    return {reply!r}\n\n\ndef parse(answer):\n    return {{"key": "#1", "url": "https://x.test/1"}}\n'
+    installed(client, package(spec, source=source))
+    bad = tracker(client, kind='plugin', adapter='bad-adapter/go', base_url='https://redmine.acme.test', project='p', token='secret_token_1234')
+    item = one_finding(client, vault)
+    before = len(services.requests)
+    draft = client.get(f'{tickets_url(vault, item["id"])}/draft', params={'tracker_id': bad['id']}).json()
+    response = client.post(tickets_url(vault, item['id']), json=draft)
+
+    assert response.status_code >= 400 and reason in response.json()['error']['message']
+    assert len(services.requests) == before

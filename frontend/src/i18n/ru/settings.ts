@@ -175,6 +175,7 @@ const settings: SettingsMessages = {
       report_format: 'Формат отчёта',
       importer:      'Импорт',
       renderer:      'Представление тела',
+      service_adapter: 'Адаптер сервиса',
     },
   },
 
@@ -237,6 +238,9 @@ const settings: SettingsMessages = {
     account:   'Email учётной записи',
     dojoHint:  'Например, https://defectdojo.example.com',
     testType:  'ID типа теста',
+    adapter:   'Адаптер сервиса',
+    adapterHint: 'Из включённого плагина; он готовит запрос, а Phantom добавляет токен',
+    noAdapters: 'Сначала установите и включите плагин с адаптером сервиса',
     testTypeHint: 'Записывается как found by, например ID Manual Code Review',
     token:     'Токен',
     labels:    'Метки (необязательно)',

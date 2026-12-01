@@ -27,10 +27,11 @@ from app.core.agents.egress import EgressRule
 from app.core.exceptions import EgressRefusedError, InvalidValueError, NotFoundError, ProviderFailedError
 from app.core.findings.standards import standards_of
 from app.core.redaction import redact_text
-from app.core.trackers import DEFAULT_BASES, Request, Ticket, TrackerError, create_request, created_issue, issue_closed, state_request, ticket_body
+from app.core.trackers import DEFAULT_BASES, Issue, Request, Ticket, TrackerError, create_request, created_issue, issue_closed, state_request, ticket_body
 from app.models import Finding, Target
 from app.models.tracker import FindingTicket, Tracker
 from app.schemas.tracker import TicketDraft, TicketRead, TrackerCreate, TrackerRead
+from app.services.plugins import PluginCalls, PluginRegistry
 from app.services.webhooks.service import checked_url, cipher
 
 
@@ -77,6 +78,7 @@ class TrackerService:
             project    = tracker.project,
             account    = tracker.account,
             issue_type = tracker.issue_type,
+            adapter    = tracker.adapter,
             labels     = [item for item in (tracker.labels or '').split(',') if item],
             token_hint = token[-4:] if len(token) >= 8 else '',
             created_at = tracker.created_at,
@@ -107,6 +109,9 @@ class TrackerService:
         if payload.kind == 'jira' and not payload.account:
             raise InvalidValueError('Jira needs the account email the token belongs to', details={'field': 'account'})
 
+        if payload.kind == 'plugin':
+            await self.adapter_of(payload.adapter)
+
         if payload.kind == 'defectdojo' and not (payload.project.strip().isdigit() and (payload.issue_type or '').strip().isdigit()):
             raise InvalidValueError('DefectDojo needs the numeric test ID as the project and the test type ID', details={'field': 'issue_type'})
 
@@ -122,6 +127,7 @@ class TrackerService:
             project    = payload.project.strip(),
             account    = (payload.account or '').strip() or None,
             issue_type = (payload.issue_type or '').strip() or None,
+            adapter    = payload.adapter if payload.kind == 'plugin' else None,
             labels     = ','.join(item.strip() for item in payload.labels if item.strip()) or None,
             token      = cipher(self.settings).encrypt(payload.token.encode('utf-8')).decode('ascii'),
         )
@@ -206,6 +212,37 @@ class TrackerService:
         except ValueError as error:
             raise ProviderFailedError(f'{tracker.name} answered without JSON', code='bad_request') from error
 
+    async def adapter_of(self, adapter: Optional[str]):
+        """
+        The enabled plugin service adapter `plugin-id/adapter-id` names.
+
+        Raises:
+            InvalidValueError: Missing, unknown, or its plugin is disabled.
+        """
+
+        plugin_id, _, adapter_id = (adapter or '').partition('/')
+        known = await PluginRegistry(self.session, self.settings.PLUGINS_DIR).contributions('service_adapter')
+
+        if not any(item.plugin == plugin_id and item.id == adapter_id for item in known):
+            raise InvalidValueError('Choose a service adapter of an enabled plugin', details={'field': 'adapter'})
+
+        return plugin_id, adapter_id
+
+    async def through_plugin(self, tracker: Tracker, ticket: Ticket) -> Issue:
+        """
+        Create the ticket with the tracker's plugin service adapter.
+        """
+
+        plugin_id, adapter_id = await self.adapter_of(tracker.adapter)
+        payload = {
+            'ticket': {'title': ticket.title, 'body': ticket.body, 'labels': list(ticket.labels), 'severity': ticket.severity, 'cwe': ticket.cwe},
+            'config': {'base_url': tracker.base_url, 'project': tracker.project, 'account': tracker.account},
+        }
+
+        return await PluginCalls(self.session, self.settings.PLUGINS_DIR).adapter(
+            plugin_id, adapter_id, payload, lambda request: self.send(tracker, request), tracker.base_url, self.token_of(tracker), tracker.account,
+        )
+
     async def create_ticket(self, vault_id: int, finding_id: int, draft: TicketDraft) -> TicketRead:
         """
         Create the reviewed ticket and link it to the finding.
@@ -214,13 +251,18 @@ class TrackerService:
         finding = await self.finding(vault_id, finding_id)
         tracker = await self.tracker(draft.tracker_id)
         ticket = Ticket(redact_text(draft.title)[:250], redact_text(draft.body), tuple(draft.labels), severity_of(finding), cwe_number(finding))
-        request = create_request(tracker.kind, tracker.base_url, tracker.project, self.token_of(tracker), ticket, tracker.account, tracker.issue_type)
 
-        try:
-            issue = created_issue(tracker.kind, tracker.base_url, await self.send(tracker, request))
+        if tracker.kind == 'plugin':
+            issue = await self.through_plugin(tracker, ticket)
 
-        except TrackerError as error:
-            raise ProviderFailedError(f'{tracker.name}: {error}', code='bad_request') from error
+        else:
+            request = create_request(tracker.kind, tracker.base_url, tracker.project, self.token_of(tracker), ticket, tracker.account, tracker.issue_type)
+
+            try:
+                issue = created_issue(tracker.kind, tracker.base_url, await self.send(tracker, request))
+
+            except TrackerError as error:
+                raise ProviderFailedError(f'{tracker.name}: {error}', code='bad_request') from error
 
         row = FindingTicket(finding_id=finding.id, tracker_id=tracker.id, tracker_kind=tracker.kind, key=issue.key, url=issue.url, closed=issue.closed, synced_at=datetime.now(timezone.utc))
 

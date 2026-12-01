@@ -2,7 +2,7 @@
  * Issue trackers and finding tickets (`docs/guides/trackers.md`).
  */
 
-export type TrackerKind = 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo'
+export type TrackerKind = 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo' | 'plugin'
 
 export interface Tracker {
   id:         number
@@ -12,6 +12,7 @@ export interface Tracker {
   project:    string
   account:    string | null
   issue_type: string | null
+  adapter?:   string | null
   labels:     string[]
   token_hint: string
   created_at: string
@@ -24,6 +25,7 @@ export interface TrackerInput {
   project:         string
   account:         string | null
   issue_type:      string | null
+  adapter?:        string | null
   labels:          string[]
   token:           string
   local_confirmed: boolean

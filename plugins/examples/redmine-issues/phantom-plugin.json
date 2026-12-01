@@ -1,0 +1,16 @@
+{
+  "sdk": 1,
+  "id": "redmine-issues",
+  "name": "Redmine issues",
+  "version": "1.0.0",
+  "description": "Sends reviewed findings to a Redmine project as issues.",
+  "author": "Phantom",
+  "license": "MIT",
+  "entry": "plugin.py",
+  "permissions": ["findings.send"],
+  "contributes": {
+    "service_adapters": [
+      {"id": "issue", "label": "Redmine issue", "handler": "build", "parse": "parse", "auth": "header", "auth_header": "X-Redmine-API-Key"}
+    ]
+  }
+}

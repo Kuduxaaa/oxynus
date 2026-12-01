@@ -15,7 +15,7 @@ import PSelect, { type SelectOption } from '@/components/atoms/PSelect.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import PSettingsCard from '@/components/proxy/settings/PSettingsCard.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { trackersApi } from '@/api/resources'
+import { pluginsApi, trackersApi } from '@/api/resources'
 import type { Tracker, TrackerKind } from '@/api/trackerTypes'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
@@ -36,6 +36,19 @@ const baseUrl = ref<string>('')
 const project = ref<string>('')
 const account = ref<string>('')
 const testType = ref<string>('')
+const adapter = ref<string>('')
+const adapters = ref<SelectOption[]>([])
+
+/**
+ * Service adapters of enabled plugins, as tracker choices.
+ */
+async function loadAdapters(): Promise<void> {
+  try {
+    adapters.value = (await pluginsApi.contributions('service_adapter')).map((item) => ({ value: `${item.plugin}/${item.id}`, label: `${item.plugin_name} · ${item.label}` }))
+  } catch {
+    adapters.value = []
+  }
+}
 const labels = ref<string>('')
 const token = ref<string>('')
 const confirmed = ref<boolean>(false)
@@ -43,7 +56,7 @@ const confirmed = ref<boolean>(false)
 const KINDS: SelectOption[] = (Object.keys(TRACKER_NAMES) as TrackerKind[]).map((value) => ({ value, label: TRACKER_NAMES[value] }))
 
 const local = computed<boolean>(() => looksLocal(baseUrl.value))
-const ready = computed<boolean>(() => Boolean(name.value.trim() && project.value.trim() && token.value.length >= 8 && (kind.value !== 'jira' || (baseUrl.value.trim() && account.value.trim())) && (kind.value !== 'defectdojo' || (baseUrl.value.trim() && /^\d+$/.test(project.value.trim()) && /^\d+$/.test(testType.value.trim()))) && (!local.value || confirmed.value)))
+const ready = computed<boolean>(() => Boolean(name.value.trim() && project.value.trim() && token.value.length >= 8 && (kind.value !== 'jira' || (baseUrl.value.trim() && account.value.trim())) && (kind.value !== 'plugin' || Boolean(adapter.value && baseUrl.value.trim())) && (kind.value !== 'defectdojo' || (baseUrl.value.trim() && /^\d+$/.test(project.value.trim()) && /^\d+$/.test(testType.value.trim()))) && (!local.value || confirmed.value)))
 
 async function load(): Promise<void> {
   try {
@@ -53,7 +66,10 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadAdapters()
+})
 
 async function submit(): Promise<void> {
   busy.value = true
@@ -66,6 +82,7 @@ async function submit(): Promise<void> {
       project:         project.value.trim(),
       account:         account.value.trim() || null,
       issue_type:      kind.value === 'defectdojo' ? testType.value.trim() : null,
+      adapter:         kind.value === 'plugin' ? adapter.value : null,
       labels:          labels.value.split(',').map((item) => item.trim()).filter(Boolean),
       token:           token.value,
       local_confirmed: local.value && confirmed.value,
@@ -100,6 +117,9 @@ async function remove(item: Tracker): Promise<void> {
         <PFormField :label="t('settings.trackers.service')"><PSelect :model-value="kind" :options="KINDS" size="sm" @update:model-value="(value) => (kind = value as TrackerKind)" /></PFormField>
         <PFormField :label="t('settings.trackers.name')"><PInput v-model="name" placeholder="Web team" /></PFormField>
       </div>
+      <PFormField v-if="kind === 'plugin'" :label="t('settings.trackers.adapter')" :hint="adapters.length ? t('settings.trackers.adapterHint') : t('settings.trackers.noAdapters')">
+        <PSelect :model-value="adapter" :options="adapters" size="sm" @update:model-value="(value) => (adapter = String(value))" />
+      </PFormField>
       <PFormField :label="t('settings.trackers.project')" :hint="PROJECT_HINTS[kind]"><PInput v-model="project" /></PFormField>
       <PFormField :label="needsSite(kind) ? t('settings.trackers.site') : t('settings.trackers.address')" :hint="kind === 'jira' ? t('settings.trackers.siteHint') : kind === 'defectdojo' ? t('settings.trackers.dojoHint') : t('settings.trackers.addressHint')">
         <PInput v-model="baseUrl" />

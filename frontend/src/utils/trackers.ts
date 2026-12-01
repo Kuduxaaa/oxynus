@@ -10,6 +10,7 @@ export const TRACKER_NAMES: Record<TrackerKind, string> = {
   jira:   'Jira',
   linear: 'Linear',
   defectdojo: 'DefectDojo',
+  plugin: 'Plugin adapter',
 }
 
 export const PROJECT_HINTS: Record<TrackerKind, string> = {
@@ -18,6 +19,7 @@ export const PROJECT_HINTS: Record<TrackerKind, string> = {
   jira:   'Project key, for example SEC',
   linear: 'Team id (Settings › Teams › Copy team id)',
   defectdojo: 'Test ID, the number in the test URL',
+  plugin: 'Passed to the plugin, for example the project identifier',
 }
 
 /**
@@ -28,8 +30,8 @@ export function syncs(kind: TrackerKind): boolean {
 }
 
 /**
- * Whether the tracker needs its site address (Jira, DefectDojo).
+ * Whether the tracker needs its site address (Jira, DefectDojo, plugins).
  */
 export function needsSite(kind: TrackerKind): boolean {
-  return kind === 'jira' || kind === 'defectdojo'
+  return kind === 'jira' || kind === 'defectdojo' || kind === 'plugin'
 }

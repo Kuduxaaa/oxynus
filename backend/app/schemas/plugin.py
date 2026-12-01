@@ -23,18 +23,20 @@ class PluginPermission(BaseModel):
 
 class PluginContribution(BaseModel):
     """
-    One report format, importer or renderer.
+    One report format, importer, renderer or service adapter (`auth`
+    says which credential it needs).
     """
 
     plugin:      str
     plugin_name: str
-    kind:        Literal['report_format', 'importer', 'renderer']
+    kind:        Literal['report_format', 'importer', 'renderer', 'service_adapter']
     id:          str
     label:       str
     extension:   Optional[str] = None
     media_type:  Optional[str] = None
     extensions:  List[str] = Field(default_factory=list)
     media_types: List[str] = Field(default_factory=list)
+    auth:        Optional[str] = None
 
 
 class PluginRead(BaseModel):

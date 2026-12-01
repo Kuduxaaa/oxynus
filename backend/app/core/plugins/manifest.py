@@ -12,7 +12,7 @@ a permission nothing uses is refused.
 import re
 
 from enum import Enum
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -37,17 +37,22 @@ class Permission(str, Enum):
         the same checks as a HAR import.
     BODIES_READ: receives message bodies to show them another way (masked
         unless the user revealed them).
+    FINDINGS_SEND: prepares the requests that send reviewed tickets to a
+        service the user configures; Phantom adds the credential and
+        sends them.
     """
 
     REPORTS_READ = 'reports.read'
     FLOWS_IMPORT = 'flows.import'
     BODIES_READ = 'bodies.read'
+    FINDINGS_SEND = 'findings.send'
 
 
 DESCRIPTIONS = {
     Permission.REPORTS_READ: 'Read reports you export with it, masked by your export policy',
     Permission.FLOWS_IMPORT: 'Turn files you import with it into HTTP history',
     Permission.BODIES_READ: 'Read message bodies you open with it, masked unless you reveal them',
+    Permission.FINDINGS_SEND: 'Prepare tickets you send with it to a service you configure; Phantom adds your credential and sends them',
 }
 
 
@@ -143,6 +148,37 @@ class Renderer(Contribution):
         return value
 
 
+class ServiceAdapter(Contribution):
+    """
+    A service adapter: `handler` builds the request for a reviewed
+    ticket, `parse` reads the issue from the answer. `auth` is how
+    Phantom adds the user's credential: `bearer`, `token`, `basic`
+    (account and token) or `header` (the token in `auth_header`).
+    """
+
+    parse: str
+    auth: Literal['bearer', 'token', 'basic', 'header'] = 'bearer'
+    auth_header: Optional[str] = Field(default=None, max_length=64)
+
+    @field_validator('parse')
+    @classmethod
+    def check_parse(cls, value: str) -> str:
+        if not HANDLER.match(value) or value.startswith('_'):
+            raise ValueError('a public function name in the entry module')
+
+        return value
+
+    @model_validator(mode='after')
+    def check_header(self) -> 'ServiceAdapter':
+        if self.auth == 'header' and not (self.auth_header and re.match(r'^[A-Za-z0-9][A-Za-z0-9-]{0,63}$', self.auth_header)):
+            raise ValueError('auth "header" needs auth_header, a header name such as X-Api-Key')
+
+        if self.auth_header and self.auth_header.lower() in ('cookie', 'host', 'content-length', 'proxy-authorization'):
+            raise ValueError('auth_header cannot be that header')
+
+        return self
+
+
 class Contributes(Strict):
     """
     Everything a plugin adds, by kind.
@@ -151,12 +187,14 @@ class Contributes(Strict):
     report_formats: List[ReportFormat] = Field(default_factory=list, max_length=16)
     importers: List[Importer] = Field(default_factory=list, max_length=16)
     renderers: List[Renderer] = Field(default_factory=list, max_length=16)
+    service_adapters: List[ServiceAdapter] = Field(default_factory=list, max_length=8)
 
 
 REQUIRED = {
     'report_formats': Permission.REPORTS_READ,
     'importers': Permission.FLOWS_IMPORT,
     'renderers': Permission.BODIES_READ,
+    'service_adapters': Permission.FINDINGS_SEND,
 }
 
 

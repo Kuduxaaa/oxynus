@@ -69,6 +69,44 @@ def show_tokens(request: sdk.RenderRequest) -> sdk.RenderResult:
 Верните `{"text": текст}`. Он показывается как обычный текст, никогда как
 HTML, и обрезается на двух миллионах символов.
 
+## Адаптер сервиса
+
+Адаптер сервиса отправляет проверенные задачи в сервис, для которого в
+Phantom нет встроенного трекера. Плагин никогда не видит учётные данные
+и не открывает соединений: он описывает запрос, а отправляет его Phantom.
+
+```python
+def build(request: sdk.AdapterRequest) -> sdk.AdapterCall:
+    ticket = request['ticket']
+
+    return {'method': 'POST', 'path': '/issues.json', 'json': {'issue': {'subject': ticket['title']}}}
+
+
+def parse(answer: sdk.AdapterAnswer) -> sdk.AdapterIssue:
+    number = answer['json']['issue']['id']
+
+    return {'key': f'#{number}', 'url': f"{answer['config']['base_url']}/issues/{number}"}
+```
+
+`build` получает `ticket` (проверенные `title`, `body`, `labels`,
+`severity` и `cwe`, учётные данные замаскированы) и `config` (`base_url`,
+`project` и `account` трекера, но никогда не его токен). Он возвращает:
+
+| Поле | |
+|---|---|
+| `method` | `POST`, `PUT` или `PATCH` |
+| `path` | путь ниже адреса трекера, начинающийся с `/` |
+| `headers` | до 16 дополнительных заголовков; никогда `Authorization`, `Cookie`, `Host` или заголовок учётных данных |
+| `json` | тело, не больше 1 МиБ |
+
+Phantom добавляет учётные данные так, как указывает `auth` в манифесте,
+и отправляет запрос на адрес трекера с теми же проверками, что и любой
+другой исходящий запрос. Запрос вне этих ограничений отклоняется до
+отправки. Успешный ответ передаётся в `parse` как `status`, `json` и
+`config`; он возвращает `key` задачи (до 60 символов) и её http(s) `url`.
+Трекер добавляется в **Настройки › Интеграции › Трекеры задач** как
+**Plugin adapter**; полный пример — `plugins/examples/redmine-issues`.
+
 ## Ошибки
 
 Чтобы вызов завершился ошибкой, выбросьте исключение; пользователь увидит

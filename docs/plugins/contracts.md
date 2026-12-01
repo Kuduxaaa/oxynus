@@ -69,6 +69,45 @@ def show_tokens(request: sdk.RenderRequest) -> sdk.RenderResult:
 Return `{"text": text}`. It is shown as plain text, never as HTML, and
 cut at two million characters.
 
+## Service adapter
+
+A service adapter sends reviewed tickets to a service Phantom has no
+built-in tracker for. The plugin never sees the credential and never
+opens a connection: it describes the request, Phantom sends it.
+
+```python
+def build(request: sdk.AdapterRequest) -> sdk.AdapterCall:
+    ticket = request['ticket']
+
+    return {'method': 'POST', 'path': '/issues.json', 'json': {'issue': {'subject': ticket['title']}}}
+
+
+def parse(answer: sdk.AdapterAnswer) -> sdk.AdapterIssue:
+    number = answer['json']['issue']['id']
+
+    return {'key': f'#{number}', 'url': f"{answer['config']['base_url']}/issues/{number}"}
+```
+
+`build` gets `ticket` (the reviewed `title`, `body`, `labels`,
+`severity` and `cwe`, credentials masked) and `config` (the tracker's
+`base_url`, `project` and `account`, never its token). It returns:
+
+| Field | |
+|---|---|
+| `method` | `POST`, `PUT` or `PATCH` |
+| `path` | a path below the tracker's address, starting with `/` |
+| `headers` | up to 16 extra headers; never `Authorization`, `Cookie`, `Host` or the credential header |
+| `json` | the body, at most 1 MiB |
+
+Phantom adds the credential as the manifest's `auth` says and sends the
+request to the tracker's address through the same checks as every other
+outgoing request. A request outside these limits is refused before
+anything is sent. A successful answer goes to `parse` as `status`, `json`
+and `config`; it returns the issue's `key` (up to 60 characters) and its
+http(s) `url`. The tracker is added under **Settings › Integrations ›
+Issue trackers** as **Plugin adapter**; `plugins/examples/redmine-issues`
+is a complete example.
+
 ## Errors
 
 Raise an exception to fail a call; the user sees its type, message and

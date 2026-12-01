@@ -175,6 +175,7 @@ const settings = {
       report_format: 'Report format',
       importer:      'Importer',
       renderer:      'Body view',
+      service_adapter: 'Service adapter',
     },
   },
 
@@ -237,6 +238,9 @@ const settings = {
     account:   'Account email',
     dojoHint:  'For example https://defectdojo.example.com',
     testType:  'Test type ID',
+    adapter:   'Service adapter',
+    adapterHint: 'From an enabled plugin; it prepares the request and Phantom adds the token',
+    noAdapters: 'Install and enable a plugin with a service adapter first',
     testTypeHint: 'Recorded as found by, for example the ID of Manual Code Review',
     token:     'Token',
     labels:    'Labels (optional)',

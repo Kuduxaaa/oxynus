@@ -94,6 +94,71 @@ class RenderResult(TypedDict):
     text: str
 
 
+class Ticket(TypedDict):
+    """
+    A ticket the user reviewed, credentials already masked.
+    """
+
+    title:    str
+    body:     str
+    labels:   List[str]
+    severity: str
+    cwe:      Optional[int]
+
+
+class AdapterConfig(TypedDict):
+    """
+    The tracker's settings, without its credential.
+    """
+
+    base_url: str
+    project:  str
+    account:  Optional[str]
+
+
+class AdapterRequest(TypedDict):
+    """
+    Input of a service adapter's build handler.
+    """
+
+    ticket: Ticket
+    config: AdapterConfig
+
+
+class AdapterCall(TypedDict, total=False):
+    """
+    Output of a build handler: the request Phantom makes. `path` is below
+    the tracker address; Phantom adds the credential, so `headers` never
+    holds Authorization, Cookie or Host.
+    """
+
+    method:  str
+    path:    str
+    headers: Dict[str, str]
+    json:    Any
+
+
+class AdapterAnswer(TypedDict):
+    """
+    Input of a parse handler: the service's JSON answer to a successful
+    request, and the tracker's settings.
+    """
+
+    status: int
+    json:   Any
+    config: AdapterConfig
+
+
+class AdapterIssue(TypedDict, total=False):
+    """
+    Output of a parse handler: the issue's key and address.
+    """
+
+    key:    str
+    url:    str
+    closed: bool
+
+
 def file_bytes(request: ImportRequest) -> bytes:
     """
     The imported file's bytes.

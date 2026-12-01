@@ -2391,7 +2391,7 @@ export interface PeerRead {
   missing?: boolean
 }
 
-export type Permission = 'reports.read' | 'flows.import' | 'bodies.read'
+export type Permission = 'reports.read' | 'flows.import' | 'bodies.read' | 'findings.send'
 
 export interface PermissionModel {
   applicable: Record<string, string[]>
@@ -2414,13 +2414,14 @@ export type PlatformType = 'hackerone' | 'bugcrowd' | 'intigriti' | 'yeswehack' 
 export interface PluginContribution {
   plugin: string
   plugin_name: string
-  kind: 'report_format' | 'importer' | 'renderer'
+  kind: 'report_format' | 'importer' | 'renderer' | 'service_adapter'
   id: string
   label: string
   extension?: string | null
   media_type?: string | null
   extensions?: string[]
   media_types?: string[]
+  auth?: string | null
 }
 
 export interface PluginEnable {
@@ -4026,7 +4027,7 @@ export interface TicketRead {
   id: number
   finding_id: number
   tracker_id?: number | null
-  tracker_kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo'
+  tracker_kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo' | 'plugin'
   key: string
   url: string
   closed: boolean
@@ -4087,11 +4088,12 @@ export interface TokenUpdate {
 
 export interface TrackerCreate {
   name: string
-  kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo'
+  kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo' | 'plugin'
   base_url?: string | null
   project: string
   account?: string | null
   issue_type?: string | null
+  adapter?: string | null
   labels?: string[]
   token: string
   local_confirmed?: boolean
@@ -4100,11 +4102,12 @@ export interface TrackerCreate {
 export interface TrackerRead {
   id: number
   name: string
-  kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo'
+  kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo' | 'plugin'
   base_url: string
   project: string
   account?: string | null
   issue_type?: string | null
+  adapter?: string | null
   labels: string[]
   token_hint: string
   created_at: string

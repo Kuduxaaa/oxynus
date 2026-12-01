@@ -19,12 +19,14 @@ import logging
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, NotFoundError, PermissionDeniedError, PluginFailedError
+from app.core.plugins.adapters import AdapterError, adapter_issue, adapter_request, credential
 from app.core.plugins.host import Call, PluginFailure, run
+from app.core.trackers import Issue, Request
 from app.core.redaction import in_agent_call
 from app.models.plugin import InstalledPlugin
 from app.services.plugins.registry import KINDS, PluginRegistry, manifest_of, required_permission
@@ -40,7 +42,8 @@ MAX_IMPORT_ENTRIES = 100_000
 
 class PluginCalls:
     """
-    Runs report formats, importers and renderers of enabled plugins.
+    Runs report formats, importers, renderers and service adapters of
+    enabled plugins.
     """
 
     def __init__(self, session: AsyncSession, root: Path):
@@ -212,3 +215,47 @@ class PluginCalls:
         await self.succeeded(plugin_id)
 
         return text[:MAX_RENDER_CHARS]
+
+    async def adapter(self, plugin_id: str, adapter_id: str, payload: Dict[str, Any], answer: Callable[[Request], Awaitable[Dict[str, Any]]], base: str, token: str, account: Optional[str]) -> Issue:
+        """
+        Send a reviewed ticket with a plugin service adapter: the plugin
+        builds the request, Phantom checks it, adds the credential and
+        sends it with `answer`, and the plugin reads the issue from the
+        reply.
+
+        Raises:
+            PluginFailedError: The plugin's request or reading is refused.
+        """
+
+        plugin = await self.registry.get(plugin_id)
+        spec = next((item for item in manifest_of(plugin).contributes.service_adapters if item.id == adapter_id), None)
+
+        if spec is None:
+            raise NotFoundError(f'Service adapter of {plugin.name}', adapter_id)
+
+        built = await self.call(plugin_id, 'service_adapter', adapter_id, payload)
+
+        try:
+            request = adapter_request(built, base, credential(spec.auth, spec.auth_header, token, account))
+
+        except AdapterError as error:
+            raise await self.refused(plugin_id, f'build: {error}') from error
+
+        reply = await answer(request)
+        plugin = await self.registry.get(plugin_id)
+        call = Call(self.registry.folder(plugin.plugin_id, plugin.version), manifest_of(plugin).entry, spec.parse, {'status': 200, 'json': reply, 'config': payload.get('config', {})})
+
+        try:
+            issue = adapter_issue(await run(call))
+
+        except PluginFailure as error:
+            await self.failed(plugin, str(error))
+
+            raise PluginFailedError(f'{plugin.name}: {error}', details={'plugin': plugin.plugin_id, 'disabled': not plugin.enabled}) from error
+
+        except AdapterError as error:
+            raise await self.refused(plugin_id, f'parse: {error}') from error
+
+        await self.succeeded(plugin_id)
+
+        return issue
