@@ -10,7 +10,7 @@ import type { AssetQuery } from '@/api/assetTypes'
 /**
  * The export URL of a filtered inventory.
  */
-export function exportUrl(vaultId: number, query: AssetQuery, format: 'json' | 'csv', reveal: boolean): string {
+export function exportUrl(vaultId: number, query: AssetQuery, format: 'json' | 'csv' | 'cyclonedx', reveal: boolean): string {
   const params = new URLSearchParams({ format, reveal: String(reveal) })
 
   for (const [key, value] of Object.entries(query)) {

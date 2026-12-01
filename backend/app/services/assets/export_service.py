@@ -1,5 +1,6 @@
 """
-Inventory exports as JSON or CSV under the export redaction policy.
+Inventory exports as JSON, CSV or CycloneDX (`app.services.assets.cyclonedx`)
+under the export redaction policy.
 
 The export holds the assets a filter selects (at most 50,000), with
 their summary fields, sources and custom fields. `redact` masks
@@ -16,11 +17,13 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from app.config import settings
 from app.core.assets.limits import MAX_EXPORT_ASSETS
 from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.redaction import redact_data, redact_text
 from app.core.redaction.policy import EXPORT_SETTING, export_decision
 from app.repositories import AssetFilter
+from app.services.assets.cyclonedx import bom
 from app.services.assets.access import AssetAccess, encode_cursor, decode_cursor
 from app.services.assets.views import summary
 from app.services.setting_service import SettingService
@@ -117,7 +120,7 @@ class AssetExportService(AssetAccess):
 
     async def export(self, vault_id: int, criteria: AssetFilter, format: str, reveal: Optional[bool]) -> AssetExport:
         """
-        The selected assets as a JSON or CSV file.
+        The selected assets as a JSON, CSV or CycloneDX file.
         """
 
         await self.vault(vault_id)
@@ -136,6 +139,12 @@ class AssetExportService(AssetAccess):
                 writer.writerow([cell(record.get(column, '')) for column in COLUMNS])
 
             return AssetExport(f'assets-{vault_id}-{stamp}.csv', 'text/csv; charset=utf-8', buffer.getvalue().encode('utf-8'), len(records), redact)
+
+        if format == 'cyclonedx':
+            document = bom(vault_id, records, redact, settings.VERSION)
+            data = json.dumps(document, ensure_ascii=False, indent=2).encode('utf-8')
+
+            return AssetExport(f'assets-{vault_id}-{stamp}.cdx.json', 'application/vnd.cyclonedx+json', data, len(document['components']) + len(document['services']), redact)
 
         document = {'vault_id': vault_id, 'exported_at': datetime.now(timezone.utc).isoformat(), 'redacted': redact, 'count': len(records), 'assets': records}
         data = json.dumps(document, ensure_ascii=False, indent=2).encode('utf-8')

@@ -177,6 +177,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
               <DropdownMenuContent align="end" class="w-56">
                 <DropdownMenuItem @select="transfer.exportAs('json', false)">JSON, secrets masked</DropdownMenuItem>
                 <DropdownMenuItem @select="transfer.exportAs('csv', false)">CSV, secrets masked</DropdownMenuItem>
+                <DropdownMenuItem @select="transfer.exportAs('cyclonedx', false)">CycloneDX BOM, secrets masked</DropdownMenuItem>
                 <DropdownMenuItem v-if="transfer.canReveal.value" @select="transfer.exportAs('json', true)">JSON as recorded</DropdownMenuItem>
                 <DropdownMenuItem v-if="transfer.canReveal.value" @select="transfer.exportAs('csv', true)">CSV as recorded</DropdownMenuItem>
               </DropdownMenuContent>

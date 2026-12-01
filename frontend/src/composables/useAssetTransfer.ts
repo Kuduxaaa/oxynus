@@ -30,7 +30,7 @@ export function useAssetTransfer(query: () => AssetQuery) {
   const busy = ref<boolean>(false)
   const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
-  async function exportAs(format: 'json' | 'csv', reveal: boolean): Promise<void> {
+  async function exportAs(format: 'json' | 'csv' | 'cyclonedx', reveal: boolean): Promise<void> {
     const vaultId = vaults.activeId
 
     if (vaultId === null || busy.value) return

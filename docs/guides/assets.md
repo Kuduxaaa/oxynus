@@ -253,7 +253,7 @@ export): `type`, `review`, `scope`, `source`, `tag` (repeatable),
 | `DELETE /assets/{id}` | 204; evidence, edges, history and annotation go with it |
 | `POST /assets/sync`, `/rebuild` | SyncResult |
 | `POST /assets/import` | ImportResult |
-| `GET /assets/export` | `format=json|csv`, `reveal`; export redaction policy (409 for `ask` without a choice), `X-Phantom-Redacted`, `X-Phantom-Entries`; CSV formula-safe |
+| `GET /assets/export` | `format=json|csv|cyclonedx`, `reveal`; export redaction policy (409 for `ask` without a choice), `X-Phantom-Redacted`, `X-Phantom-Entries`; CSV formula-safe |
 | `GET /assets/graph` | GraphRead (below) |
 
 **AssetSummary**: `id, vault_id, type, key, value, host, review, scope,
@@ -371,7 +371,14 @@ asset's `links.notes`.
   assets), then **Import**; nothing is saved before that, and imported
   assets are accepted. **Export** downloads the filtered inventory as
   JSON or CSV, secrets masked, or as recorded when the export policy
-  allows it.
+  allows it, or as a CycloneDX 1.6 BOM for asset management and
+  compliance tools: technologies become `framework` components (one per
+  seen version), certificates `cryptographic-asset` components,
+  repositories `application` components, and hosts, services,
+  endpoints, APIs, WebSockets and cloud resources `services` (URLs as
+  endpoints). Phantom's type, scope, review, ownership and dates travel
+  as `phantom:*` properties; parameters and email addresses stay in JSON
+  and CSV.
 - **Inspector**: review buttons, bookmark, tags and note, custom fields
   (your own key/value notes, saved together, up to 32), scope, confidence, first and last seen,
   observations and findings counts, sources with counts and confidence,

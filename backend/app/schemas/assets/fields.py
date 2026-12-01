@@ -24,7 +24,7 @@ Sort = Literal['last_seen', 'first_seen', 'value', 'confidence', 'observations']
 
 ImportFormat = Literal['csv', 'json', 'openapi', 'graphql', 'dns', 'nmap']
 
-ExportFormat = Literal['json', 'csv']
+ExportFormat = Literal['json', 'csv', 'cyclonedx']
 
 AssetValue = Annotated[str, StringConstraints(min_length=1, max_length=MAX_VALUE_CHARS, strip_whitespace=True)]
 

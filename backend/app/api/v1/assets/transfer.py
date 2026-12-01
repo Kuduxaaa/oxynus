@@ -61,7 +61,7 @@ async def export_assets(
     reveal:   Optional[bool] = None,
 ) -> Response:
     """
-    The filtered inventory as JSON or CSV under the export redaction
+    The filtered inventory as JSON, CSV or a CycloneDX 1.6 BOM under the export redaction
     policy (`reveal` answers an `ask` policy).
     """
 

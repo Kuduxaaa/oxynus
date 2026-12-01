@@ -54,3 +54,30 @@ def test_csv_export_is_formula_safe_and_ask_needs_a_choice(client: TestClient) -
 
     assert client.get(f'{assets_url(vault_id)}/export').status_code == 409
     assert client.get(f'{assets_url(vault_id)}/export', params={'reveal': 'false'}).headers['x-phantom-redacted'] == 'true'
+
+
+def test_cyclonedx_export_maps_technologies_hosts_and_endpoints(client: TestClient) -> None:
+    """
+    The CycloneDX export is a 1.6 BOM: technologies are components with
+    their versions, hosts and endpoints are services, parameters are
+    left out, and credentials stay masked.
+    """
+
+    vault_id = scoped_vault(client)
+    shop_flows(client, vault_id)
+    sync(client, vault_id)
+    create(client, vault_id, type='technology', value='Django')
+    create(client, vault_id, type='domain', value='vault.shop.test', custom_fields={'auth': f'Bearer {TOKEN}'})
+
+    response = client.get(f'{assets_url(vault_id)}/export', params={'format': 'cyclonedx'})
+    document = response.json()
+    names = {item['name'] for item in document['services']}
+    types = {prop['value'] for item in document['services'] for prop in item['properties'] if prop['name'] == 'phantom:type'}
+
+    assert response.status_code == 200 and response.headers['content-type'].startswith('application/vnd.cyclonedx+json')
+    assert document['bomFormat'] == 'CycloneDX' and document['specVersion'] == '1.6' and document['serialNumber'].startswith('urn:uuid:')
+    assert any(item['name'] == 'Django' and item['type'] == 'framework' for item in document['components'])
+    assert 'vault.shop.test' in names and 'parameter' not in types and 'subdomain' in types
+    assert all(item['bom-ref'].startswith('asset-') for item in document['services'] + document['components'])
+    assert any(item.get('endpoints') for item in document['services'] if 'endpoint' in {prop['value'] for prop in item['properties']})
+    assert TOKEN not in response.text and int(response.headers['x-phantom-entries']) == len(document['components']) + len(document['services'])
