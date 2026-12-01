@@ -714,7 +714,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'phantom://vault/{vault_id}/scan/{scan_id}',
         ),
         gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.cancel', 'scansApi.remove', 'scansApi.compare', 'scansApi.rerun', 'scansApi.schedules', 'scansApi.createSchedule', 'scansApi.updateSchedule', 'scansApi.runSchedule', 'scansApi.deleteSchedule', 'scansApi.retention', 'scansApi.setRetention', 'link:PScanHero:/vaults/{}/scans/{}/diagnostics'),
-        tests  = ('test_workflows.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py'),
+        tests  = ('test_lifecycle_e2e.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py'),
         policy = 'Scope-checked',
         notes  = (('mcp', 'headers and logs redacted; comparing, re-running, diagnostics and schedules are in the interface (scan_start re-runs through the same checks; agents never set up repeated testing)'),),
     ),
