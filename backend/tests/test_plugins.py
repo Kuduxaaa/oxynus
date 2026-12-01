@@ -206,7 +206,7 @@ def test_a_slow_plugin_is_stopped_and_a_bad_reply_is_refused(client: TestClient,
 def test_a_plugin_sees_only_its_input(client: TestClient, vault: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     The plugin's process has none of Phantom's environment, cannot import
-    Phantom, and gets the report masked under the export policy.
+    Phantom or the packages installed for it, and gets the report masked under the export policy.
     """
 
     monkeypatch.setenv('PHANTOM_ACCESS_TOKEN', 'do-not-leak-this-token')
@@ -220,7 +220,12 @@ def export(request):
         phantom = True
     except ImportError:
         phantom = False
-    return {"content": json.dumps({"env": dict(os.environ), "phantom": phantom, "report": request["report"], "redacted": request["redacted"]})}
+    try:
+        import httpx
+        installed = True
+    except ImportError:
+        installed = False
+    return {"content": json.dumps({"env": dict(os.environ), "phantom": phantom, "installed": installed, "report": request["report"], "redacted": request["redacted"]})}
 '''
     installed(client, package(source=source))
 
@@ -232,7 +237,7 @@ def export(request):
 
     assert response.status_code == 200 and response.headers['x-phantom-redacted'] == 'true'
     assert 'do-not-leak-this-token' not in response.text and 'PHANTOM_ACCESS_TOKEN' not in seen['env']
-    assert seen['phantom'] is False and seen['redacted'] is True
+    assert seen['phantom'] is False and seen['installed'] is False and seen['redacted'] is True
     assert JWT not in response.text and seen['report']['title'] == 'Leak check'
 
 

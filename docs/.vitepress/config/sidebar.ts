@@ -102,6 +102,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Handler contracts', link: '/en/plugins/contracts' },
       { text: 'Lifecycle',         link: '/en/plugins/lifecycle' },
       { text: 'Security',          link: '/en/plugins/security' },
+      { text: 'Signing',           link: '/en/plugins/signing' },
     ],
   },
   {

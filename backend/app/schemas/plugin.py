@@ -68,6 +68,8 @@ class PluginRead(BaseModel):
     last_error_at:    Optional[UTCDateTime] = None
     last_used_at:     Optional[UTCDateTime] = None
     installed_at:     UTCDateTime
+    signed_by:        Optional[str] = None
+    signer_key:       Optional[str] = None
     updated_at:       UTCDateTime
 
 
@@ -95,3 +97,32 @@ class PluginRenderRead(BaseModel):
 
     text:   str
     masked: bool
+
+
+class PublisherCreate(BaseModel):
+    """
+    A publisher to trust: a name and the base64 Ed25519 public key.
+    """
+
+    name:       str = Field(min_length=1, max_length=80)
+    public_key: str = Field(min_length=40, max_length=64)
+
+
+class PublisherRead(BaseModel):
+    """
+    A trusted publisher.
+    """
+
+    id:          int
+    name:        str
+    fingerprint: str
+    public_key:  str
+    added_at:    UTCDateTime
+
+
+class PluginPolicy(BaseModel):
+    """
+    Whether only packages signed by a trusted publisher are installed.
+    """
+
+    require_signed: bool = False

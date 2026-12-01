@@ -48,12 +48,14 @@ export interface PayloadListQuery {
 }
 
 /**
- * Multipart body with one file in field `file`.
+ * Multipart body with one file in field `file`, plus any extra named files.
  */
-export function fileForm(file: File): FormData {
+export function fileForm(file: File, extra: Record<string, File> = {}): FormData {
   const form = new FormData()
 
   form.append('file', file)
+
+  for (const [name, value] of Object.entries(extra)) form.append(name, value)
 
   return form
 }

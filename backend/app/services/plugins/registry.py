@@ -27,6 +27,7 @@ from app.core.plugins.manifest import DESCRIPTIONS, REQUIRED, Manifest, Permissi
 from app.core.plugins.package import Package, PackageError, read_package, unpack
 from app.models.plugin import InstalledPlugin
 from app.schemas.plugin import PluginContribution, PluginPermission, PluginRead
+from app.services.plugins.publishers import Publishers, Signer
 
 
 logger = logging.getLogger(__name__)
@@ -89,6 +90,8 @@ def plugin_read(plugin: InstalledPlugin) -> PluginRead:
         last_error_at    = plugin.last_error_at,
         last_used_at     = plugin.last_used_at,
         installed_at     = plugin.installed_at,
+        signed_by        = plugin.signed_by,
+        signer_key       = plugin.signer_key,
         updated_at       = plugin.updated_at,
     )
 
@@ -143,7 +146,7 @@ class PluginRegistry:
 
         return [item for item in items if kind is None or item.kind == kind]
 
-    async def install(self, data: bytes) -> PluginRead:
+    async def install(self, data: bytes, signature: Optional[str] = None) -> PluginRead:
         """
         Install a package, or update the installed plugin with its id.
 
@@ -160,13 +163,20 @@ class PluginRegistry:
             raise InvalidValueError(str(error)) from error
 
         manifest = package.manifest
+        signer = await Publishers(self.session).signer(signature, package.digest)
         existing = (await self.session.execute(select(InstalledPlugin).where(InstalledPlugin.plugin_id == manifest.id))).scalar_one_or_none()
 
         if existing is None:
-            return await self._create(package)
+            return await self._create(package, signer)
 
         if existing.digest == package.digest:
             return plugin_read(existing)
+
+        if existing.signer_key and (signer is None or signer.key != existing.signer_key):
+            raise ConflictError(
+                f'{existing.name} is signed by {existing.signed_by}; an update must be signed by the same publisher',
+                details = {'signed_by': existing.signed_by, 'fingerprint': existing.signer_key},
+            )
 
         if existing.pinned:
             raise ConflictError(f'{existing.name} is pinned to {existing.version}; unpin it to update', details={'pinned': existing.version})
@@ -180,9 +190,9 @@ class PluginRegistry:
         if manifest.version == existing.version:
             raise ConflictError(f'{existing.name} {manifest.version} is installed with different contents; raise the version to update', details={'installed': existing.version})
 
-        return await self._update(existing, package)
+        return await self._update(existing, package, signer)
 
-    async def _create(self, package: Package) -> PluginRead:
+    async def _create(self, package: Package, signer: Optional[Signer] = None) -> PluginRead:
         """
         A new plugin, disabled until the user consents.
         """
@@ -200,6 +210,8 @@ class PluginRegistry:
             enabled         = False,
             disabled_reason = 'new',
             granted         = [],
+            signed_by       = signer.name if signer else None,
+            signer_key      = signer.key if signer else None,
         )
 
         self.session.add(plugin)
@@ -210,7 +222,7 @@ class PluginRegistry:
 
         return plugin_read(plugin)
 
-    async def _update(self, plugin: InstalledPlugin, package: Package) -> PluginRead:
+    async def _update(self, plugin: InstalledPlugin, package: Package, signer: Optional[Signer] = None) -> PluginRead:
         """
         A newer version of an installed plugin.
         """
@@ -228,6 +240,8 @@ class PluginRegistry:
         plugin.manifest = manifest.model_dump(mode='json')
         plugin.digest = package.digest
         plugin.size = package.size
+        plugin.signed_by = signer.name if signer else None
+        plugin.signer_key = signer.key if signer else None
         plugin.granted = [item for item in plugin.granted or [] if item in asked]
         plugin.failures = 0
         plugin.last_error = None

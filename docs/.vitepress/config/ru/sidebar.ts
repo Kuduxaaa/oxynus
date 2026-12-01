@@ -112,6 +112,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Контракты обработчиков', link: '/ru/plugins/contracts' },
       { text: 'Жизненный цикл',         link: '/ru/plugins/lifecycle' },
       { text: 'Безопасность',           link: '/ru/plugins/security' },
+      { text: 'Подпись',                link: '/ru/plugins/signing' },
     ],
   },
   {

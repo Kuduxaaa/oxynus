@@ -25,14 +25,19 @@ const picker = ref<HTMLInputElement | null>(null)
 
 onMounted(() => void store.load())
 
+/**
+ * Install the chosen package, with its `.sig` when both were chosen.
+ */
 async function picked(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
+  const files = Array.from(input.files ?? [])
+  const file = files.find((item) => !item.name.endsWith('.sig'))
+  const signature = files.find((item) => item.name.endsWith('.sig'))
 
   input.value = ''
 
   if (file) {
-    await store.install(file)
+    await store.install(file, signature)
   }
 }
 
@@ -60,7 +65,7 @@ function waiting(plugin: Plugin): boolean {
 <template>
   <PSettingsCard icon="plug" :title="t('settings.plugins.title')" :text="t('settings.plugins.isolation')">
     <div class="p-plugins__bar">
-      <input ref="picker" type="file" accept=".zip,application/zip" class="p-plugins__file" :aria-label="t('settings.plugins.choose')" @change="picked" />
+      <input ref="picker" type="file" multiple accept=".zip,application/zip,.sig" class="p-plugins__file" :aria-label="t('settings.plugins.choose')" @change="picked" />
       <PButton size="sm" :disabled="store.busy === 'install'" @click="picker?.click()">
         <PIcon name="upload" :size="13" />
         {{ store.busy === 'install' ? t('settings.plugins.installing') : t('settings.plugins.install') }}
@@ -116,6 +121,10 @@ function waiting(plugin: Plugin): boolean {
 
               <footer class="p-plugins__foot">
                 <span :title="plugin.digest">{{ t('settings.plugins.digest') }} {{ plugin.digest.slice(0, 16) }}</span>
+                <span class="p-plugins__signer" :data-signed="Boolean(plugin.signed_by)" :title="plugin.signer_key ?? ''">
+                  <PIcon name="signature" :size="11" />
+                  {{ plugin.signed_by ? t('settings.plugins.signedBy', { name: plugin.signed_by }) : t('settings.plugins.unsigned') }}
+                </span>
                 <PButton v-if="plugin.enabled" size="sm" variant="ghost" :disabled="store.busy === plugin.plugin_id" @click="store.disable(plugin)">{{ t('settings.plugins.disable') }}</PButton>
                 <PButton v-else-if="!waiting(plugin)" size="sm" variant="ghost" :disabled="store.busy === plugin.plugin_id" @click="store.enable(plugin)">{{ t('settings.plugins.enableAgain') }}</PButton>
               </footer>
@@ -136,6 +145,17 @@ function waiting(plugin: Plugin): boolean {
 
 .p-plugins__file {
   display: none;
+}
+
+.p-plugins__signer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg-faint);
+}
+
+.p-plugins__signer[data-signed='true'] {
+  color: var(--success-text);
 }
 
 .p-plugins__loading {

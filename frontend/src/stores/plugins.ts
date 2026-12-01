@@ -70,11 +70,11 @@ export const usePluginsStore = defineStore('plugins', () => {
     }
   }
 
-  async function install(file: File): Promise<Plugin | null> {
+  async function install(file: File, signature?: File): Promise<Plugin | null> {
     busy.value = 'install'
 
     try {
-      const plugin = await pluginsApi.install(file)
+      const plugin = await pluginsApi.install(file, signature)
 
       ui.notify(plugin.enabled ? `Updated ${plugin.name} to ${plugin.version}` : `Installed ${plugin.name} ${plugin.version}; review its permissions to enable it`)
 

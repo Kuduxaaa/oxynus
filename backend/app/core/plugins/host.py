@@ -2,7 +2,9 @@
 Running a plugin handler in its own process.
 
 Each call starts `child.py` with the same Python as Phantom, isolated
-(`-I`: no user site packages, no PYTHON* variables), in an empty working
+(`-I`: no user site packages, no PYTHON* variables; `-S`: no installed
+packages at all, only the standard library, the SDK and the plugin's own
+files), in an empty working
 folder, with a minimal environment that carries no Phantom setting, key
 or token. The call has a time limit and an output limit; on Linux and
 macOS the process also gets CPU and memory limits. A crash, a timeout, a
@@ -170,7 +172,7 @@ async def run(call: Call, timeout: Optional[float] = None) -> Any:
 
     timeout = timeout or TIMEOUT_SECONDS
     request = json.dumps({'entry': call.entry, 'handler': call.handler, 'input': call.input}).encode('utf-8')
-    argv = [sys.executable, '-I', str(CHILD), str(call.folder.resolve()), str(SDK.resolve())]
+    argv = [sys.executable, '-I', '-S', str(CHILD), str(call.folder.resolve()), str(SDK.resolve())]
 
     with tempfile.TemporaryDirectory(prefix='phantom-plugin-') as workdir:
         try:

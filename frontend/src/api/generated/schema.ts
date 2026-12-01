@@ -465,6 +465,7 @@ export interface Body_import_har_api_v1_vaults__vault_id__flows_import_post {
 
 export interface Body_install_plugin_api_v1_plugins_post {
   file: string
+  signature?: string | null
 }
 
 export interface Branding {
@@ -2432,6 +2433,10 @@ export interface PluginPermission {
   granted: boolean
 }
 
+export interface PluginPolicy {
+  require_signed?: boolean
+}
+
 export interface PluginRead {
   id: number
   plugin_id: string
@@ -2455,6 +2460,8 @@ export interface PluginRead {
   last_error_at?: string | null
   last_used_at?: string | null
   installed_at: string
+  signed_by?: string | null
+  signer_key?: string | null
   updated_at: string
 }
 
@@ -2766,6 +2773,19 @@ export interface PruneResult {
   remaining_flows: number
   remaining_bytes: number
   limits: RetentionLimits
+}
+
+export interface PublisherCreate {
+  name: string
+  public_key: string
+}
+
+export interface PublisherRead {
+  id: number
+  name: string
+  fingerprint: string
+  public_key: string
+  added_at: string
 }
 
 export interface QuietHours {

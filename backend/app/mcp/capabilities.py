@@ -607,6 +607,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Plugin signatures',
+        rest   = ('GET /plugins/publishers', 'POST /plugins/publishers', 'DELETE /plugins/publishers/{publisher_id}', 'GET /plugins/policy', 'PUT /plugins/policy'),
+        gui    = ('pluginsApi.publishers', 'pluginsApi.addPublisher', 'pluginsApi.removePublisher', 'pluginsApi.policy', 'pluginsApi.setPolicy'),
+        tests  = ('test_plugin_signing.py',),
+        policy = 'User only; Ed25519 over the archive SHA-256 with a fixed context; a signature that no trusted key verifies is refused; with signatures required unsigned packages are refused; updates of a signed plugin must carry a signature from the same publisher',
+        notes  = (
+            ('mcp', 'not exposed: only the user decides which publishers to trust'),
+            ('gui', 'Settings > Plugins > Trusted publishers; the signer on each plugin'),
+        ),
+    ),
+    Capability(
         name   = 'Intercept',
         rest   = (
             'GET /proxy/intercept',

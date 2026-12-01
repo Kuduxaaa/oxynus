@@ -50,6 +50,20 @@ export interface Plugin {
   last_used_at:     string | null
   installed_at:     string
   updated_at:       string
+  signed_by?:       string | null
+  signer_key?:      string | null
+}
+
+export interface PluginPublisher {
+  id:          number
+  name:        string
+  fingerprint: string
+  public_key:  string
+  added_at:    string
+}
+
+export interface PluginPolicy {
+  require_signed: boolean
 }
 
 export interface PluginRender {

@@ -9,6 +9,8 @@ disabled and runs only after the user grants every permission it asks
 for. An update that asks for more disables it again until the user
 grants the new set, so a plugin never gains a permission by updating.
 Repeated failures disable it too (`disabled_reason = failures`).
+`signed_by` names the trusted publisher whose signature verified over the
+archive, with its key's fingerprint in `signer_key`.
 """
 
 from sqlalchemy import JSON, Boolean, Column, DateTime, Integer, String, Text, false, func
@@ -37,3 +39,21 @@ class InstalledPlugin(Base):
     last_used_at = Column(DateTime(timezone=True), nullable=True)
     installed_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    signed_by = Column(String(80), nullable=True)
+    signer_key = Column(String(16), nullable=True)
+
+
+class PluginPublisher(Base):
+    """
+    A plugin publisher whose Ed25519 key the user trusts
+    (`docs/plugins/signing.md`); `fingerprint` is 16 hex characters of the
+    key's SHA-256.
+    """
+
+    __tablename__ = 'plugin_publishers'
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(80), nullable=False)
+    public_key = Column(String(64), nullable=False)
+    fingerprint = Column(String(16), nullable=False, unique=True)
+    added_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())

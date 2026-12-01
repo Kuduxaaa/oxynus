@@ -3,7 +3,7 @@
  */
 
 import type { ApprovalMode, TestingApproval } from './approvalTypes'
-import type { Plugin, PluginContribution, PluginKind, PluginPermissionId, PluginRender } from './pluginTypes'
+import type { Plugin, PluginContribution, PluginKind, PluginPermissionId, PluginPolicy, PluginPublisher, PluginRender } from './pluginTypes'
 import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecret } from './webhookTypes'
 import type { ExecutiveSummary } from './executiveTypes'
 import type { FindingTicket, TicketDraft, Tracker, TrackerInput } from './trackerTypes'
@@ -701,7 +701,12 @@ export const approvalsApi = {
 export const pluginsApi = {
   list: () => http.get<Plugin[]>('/plugins'),
   contributions: (kind?: PluginKind) => http.get<PluginContribution[]>('/plugins/contributions', kind ? { kind } : {}),
-  install: (file: File) => http.post<Plugin>('/plugins', fileForm(file)),
+  install: (file: File, signature?: File) => http.post<Plugin>('/plugins', fileForm(file, signature ? { signature } : {})),
+  publishers: () => http.get<PluginPublisher[]>('/plugins/publishers'),
+  addPublisher: (name: string, publicKey: string) => http.post<PluginPublisher>('/plugins/publishers', { name, public_key: publicKey }),
+  removePublisher: (id: number) => http.delete(`/plugins/publishers/${id}`),
+  policy: () => http.get<PluginPolicy>('/plugins/policy'),
+  setPolicy: (requireSigned: boolean) => http.put<PluginPolicy>('/plugins/policy', { require_signed: requireSigned }),
   enable: (pluginId: string, permissions: PluginPermissionId[]) => http.post<Plugin>(`/plugins/${encodeURIComponent(pluginId)}/enable`, { permissions }),
   disable: (pluginId: string) => http.post<Plugin>(`/plugins/${encodeURIComponent(pluginId)}/disable`),
   pin: (pluginId: string, pinned: boolean) => http.patch<Plugin>(`/plugins/${encodeURIComponent(pluginId)}`, { pinned }),

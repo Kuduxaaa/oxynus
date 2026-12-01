@@ -13,7 +13,13 @@ what it can break, and is plain about what it cannot prevent.
 - **A separate process per call.** Each call starts a new Python process
   in isolated mode, in an empty working folder, with an environment that
   holds none of Phantom's settings, tokens or keys. It cannot import
-  Phantom, and it never touches the database.
+  Phantom or the libraries installed for it (only the standard library,
+  the SDK and the package's own files), and it never touches the
+  database.
+- **Signatures you choose to trust.** A package signed by a publisher
+  you trust is marked as theirs, its updates must come from the same
+  publisher, and you can refuse unsigned packages; see
+  [Signing plugins](./signing).
 - **Only the call's data.** The process gets exactly the report, file or
   body of that call. Reports and bodies are masked by your export policy
   before the plugin sees them, like a download: by default credentials
@@ -37,7 +43,7 @@ exists for Python across Linux, macOS and Windows.
 
 So treat installing a plugin like installing any program:
 
-- Install plugins only from authors you trust.
+- Install plugins only from authors you trust, and prefer signed ones.
 - Read the source; plugins are small Python files, and the package is
   what you install.
 - Compare the SHA-256 shown in Settings › Plugins with the one the author
