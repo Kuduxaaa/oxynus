@@ -177,3 +177,22 @@ def vault(client: TestClient) -> dict:
     response = client.post('/api/v1/vaults', json={'name': 'Lab', 'target_domain': '127.0.0.1'})
 
     return response.json()
+
+
+def pytest_configure(config) -> None:
+    """
+    Start the hang watchdog (`tests/watchdog.py`).
+    """
+
+    from tests import watchdog
+
+    watchdog.start()
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_protocol(item, nextitem):
+    from tests import watchdog
+
+    watchdog.begin(item.nodeid)
+
+    yield
