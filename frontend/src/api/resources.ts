@@ -188,6 +188,9 @@ export const targetsApi = {
 }
 
 export const findingsApi = {
+  acceptRisk: (vaultId: number, id: number, input: { reason: string; approved_by: string; until: string }) =>
+    http.post<Finding>(`/vaults/${vaultId}/findings/${id}/risk-acceptance`, input),
+  revokeRisk: (vaultId: number, id: number) => http.delete<Finding>(`/vaults/${vaultId}/findings/${id}/risk-acceptance`),
   reportDraft: (vaultId: number, id: number) => http.get<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft`),
   updateReportDraft: (vaultId: number, id: number, input: ReportDraftInput) => http.patch<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft`, input),
   handOffReportDraft: (vaultId: number, id: number) => http.post<ReportDraft>(`/vaults/${vaultId}/findings/${id}/report-draft/hand-off`, { confirm: true }),

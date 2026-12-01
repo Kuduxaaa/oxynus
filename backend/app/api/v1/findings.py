@@ -12,7 +12,7 @@ from app.repositories import FindingFilter
 from app.schemas.report_drafts import DraftHandoff, DraftRead, DraftUpdate
 from app.services.report_drafts import ReportDraftService
 from app.api.v1.settings import refuse_agent_transport
-from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingRequestLink, FindingRequestRead, FindingUpdate
+from app.schemas.finding import DuplicateGroup, FindingBatch, FindingBatchResult, FindingCreate, FindingEventRead, FindingMerge, FindingRead, FindingRequestLink, FindingRequestRead, FindingUpdate, RiskAcceptance
 from app.config import settings
 from app.schemas.finding_transfer import ExportFormat, ExportReview, FindingImport, FindingImportResult
 from app.services.finding_duplicates import FindingDuplicateService
@@ -34,10 +34,12 @@ async def list_findings(
     target_id: Optional[int] = None,
     search:    Optional[str] = Query(default=None, max_length=255),
     assignee:  Optional[str] = Query(default=None, max_length=80),
+    overdue:   bool = False,
 ) -> List[FindingRead]:
     """
     List findings, most severe first; `assignee=-` lists the unassigned
-    ones.
+    ones, `overdue=true` the open ones past their remediation due date
+    without a risk acceptance in force.
     """
 
     criteria = FindingFilter(
@@ -46,6 +48,7 @@ async def list_findings(
         target_id  = target_id,
         search     = search,
         assignee   = assignee,
+        overdue    = overdue,
     )
 
     return await findings.list(vault_id, criteria)
@@ -289,3 +292,27 @@ async def hand_off_report_draft(vault_id: int, finding_id: int, payload: DraftHa
     refuse_agent_transport(request, 'findings', 'Handing off a report')
 
     return await ReportDraftService(findings.session, findings.bus).hand_off(vault_id, finding_id, payload)
+
+
+@router.post('/{finding_id}/risk-acceptance', response_model=FindingRead)
+async def accept_risk(vault_id: int, finding_id: int, payload: RiskAcceptance, request: Request, findings: Findings) -> FindingRead:
+    """
+    Accept a finding's risk until a date within a year, with the reason
+    and who approved it (user only; recorded in its history). An open
+    finding under an acceptance in force is not overdue.
+    """
+
+    refuse_agent_transport(request, 'risk_acceptance', 'Risk acceptances')
+
+    return await findings.accept_risk(vault_id, finding_id, payload)
+
+
+@router.delete('/{finding_id}/risk-acceptance', response_model=FindingRead)
+async def revoke_risk(vault_id: int, finding_id: int, request: Request, findings: Findings) -> FindingRead:
+    """
+    End a risk acceptance now (user only; recorded in its history).
+    """
+
+    refuse_agent_transport(request, 'risk_acceptance', 'Risk acceptances')
+
+    return await findings.revoke_risk(vault_id, finding_id)

@@ -1,9 +1,11 @@
 """
-The change history of findings: status, severity, CVSS and severity
-rationale changes are kept with the values before and after and who made
+The change history of findings: status, severity, CVSS, severity
+rationale and remediation due date changes are kept with the values before and after and who made
 them (user, agent, bulk), unchanged values add nothing, and the history
 goes with the finding.
 """
+
+from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
 
@@ -30,6 +32,7 @@ def test_changes_are_kept_with_who_made_them(client: TestClient, vault: dict) ->
     assert events == [
         ('status', 'new', 'validated', 'user'),
         ('severity', 'info', 'medium', 'user'),
+        ('due', None, (date.today() + timedelta(days=90)).isoformat(), 'user'),
         ('cvss', None, f'6.1 {XSS}', 'user'),
         ('rationale', None, 'Stored for every visitor of the profile page', 'user'),
         ('severity', 'medium', 'high', 'agent'),

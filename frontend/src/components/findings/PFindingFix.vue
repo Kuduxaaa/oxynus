@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * How to fix a finding: the remediation text (editable in place) and links derived from its
- * CWE and CVE identifiers.
+ * How to fix a finding: the remediation deadline and risk acceptance
+ * (`PFindingRemediation`), the remediation text (editable in place) and
+ * links derived from its CWE and CVE identifiers.
  */
 
 import { computed } from 'vue'
@@ -10,6 +11,7 @@ import PEditableProse from '@/components/molecules/PEditableProse.vue'
 import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 import { findingReferences } from '@/utils/findingView'
+import PFindingRemediation from './PFindingRemediation.vue'
 
 interface Props {
   finding: Finding
@@ -23,6 +25,8 @@ const references = computed(() => findingReferences(props.finding))
 
 <template>
   <div class="p-finding-fix">
+    <PFindingRemediation :finding="finding" :state="state" />
+
     <section>
       <h3>Suggested fix</h3>
       <PEditableProse

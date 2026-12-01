@@ -26,6 +26,7 @@ export interface FindingPatch {
   severity_rationale?: string | null
   assignee?:      string | null
   confidence?:    'tentative' | 'firm' | 'certain'
+  remediation_due?: string | null
 }
 
 export interface FindingInput {
@@ -142,6 +143,7 @@ export const useFindingsStore = defineStore('findings', () => {
         severity_rationale: patch.severity_rationale,
         assignee:      patch.assignee === null ? '' : patch.assignee,
         confidence:    patch.confidence,
+        remediation_due: patch.remediation_due,
       }),
     )
 
@@ -190,6 +192,20 @@ export const useFindingsStore = defineStore('findings', () => {
   async function split(id: number): Promise<Finding> {
     const vaultId = requireVault()
     const finding = toFinding(await findingsApi.split(vaultId, id))
+
+    if (vaultId === vaults.activeId) {
+      upsert(finding)
+    }
+
+    return finding
+  }
+
+  /**
+   * Accept a finding's risk until a date, or end the acceptance (null).
+   */
+  async function risk(id: number, input: { reason: string; approved_by: string; until: string } | null): Promise<Finding> {
+    const vaultId = requireVault()
+    const finding = toFinding(input ? await findingsApi.acceptRisk(vaultId, id, input) : await findingsApi.revokeRisk(vaultId, id))
 
     if (vaultId === vaults.activeId) {
       upsert(finding)
@@ -247,5 +263,5 @@ export const useFindingsStore = defineStore('findings', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, inspectedId, inspected, loading, error, load, inspect, byTarget, create, update, batch, merge, split, remove }
+  return { items, inspectedId, inspected, loading, error, load, inspect, byTarget, create, update, batch, merge, split, risk, remove }
 })

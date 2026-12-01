@@ -135,6 +135,12 @@ export interface Finding {
   cve_id?: string | null
   cwe_id?: string | null
   standards?: FindingStandard[]
+  remediation_due?: string | null
+  risk_accepted_reason?: string | null
+  risk_accepted_by?: string | null
+  risk_accepted_until?: string | null
+  risk_accepted?: boolean
+  overdue?: boolean
   affected_url: string
   affected_parameter: string | null
   description: string

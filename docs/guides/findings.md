@@ -98,6 +98,34 @@ the others are still shown and the missing one is named. Fetching is
 for you only; agents see what was already read
 (`GET /findings/{id}/cve?refresh=`).
 
+## Remediation
+
+When a finding is validated or reported, it gets a **remediation due
+date** from its severity, unless it already has one:
+
+| Severity | Due in |
+|---|---|
+| critical | 7 days |
+| high | 30 days |
+| medium | 90 days |
+| low | 180 days |
+| info | no date |
+
+Change the date in the finding's **Fix** tab, or with `remediation_due`
+on `PATCH /vaults/{id}/findings/{finding_id}`. An open finding past its
+date is **overdue**: it is marked in its panel, and
+`GET /vaults/{id}/findings?overdue=true` lists them.
+
+### Risk acceptance
+
+When a finding will not be fixed in time for a good reason, **Accept
+risk…** records an exception: why, who approved it, and until when (after
+today, at most a year away). While it is in force the finding is not
+overdue; when it ends, the finding counts again and its panel says the
+acceptance ended. **Revoke** ends it early. Accepting and revoking are
+recorded in the finding's history and are yours only; agents can read
+whether a risk is accepted but cannot accept or revoke one.
+
 ## Standards
 
 A finding with a CWE shows the standards it relates to, in its panel and

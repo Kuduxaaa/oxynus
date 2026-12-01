@@ -2,10 +2,12 @@
 Finding schemas.
 """
 
+from datetime import date
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, StringConstraints, computed_field, field_validator
 
+from app.core.findings.remediation import acceptance_active, overdue
 from app.core.findings.normalize import normal_cve, normal_cwe, normal_title
 from app.core.findings.standards import standards_of
 from app.models import FindingStatus, Severity
@@ -83,6 +85,7 @@ class FindingUpdate(Schema):
     severity_rationale: Optional[LongText] = None
     assignee:      Optional[Assignee] = None
     confidence:    Optional[Confidence] = None
+    remediation_due: Optional[date] = None
 
     @field_validator('title')
     @classmethod
@@ -165,6 +168,29 @@ class FindingRead(ReadSchema):
     reported_at:        Optional[UTCDateTime] = None
     created_at:         Optional[UTCDateTime] = None
     updated_at:         Optional[UTCDateTime] = None
+    remediation_due:    Optional[date] = None
+    risk_accepted_reason: Optional[str] = None
+    risk_accepted_by:   Optional[str] = None
+    risk_accepted_until: Optional[date] = None
+    risk_accepted_at:   Optional[UTCDateTime] = None
+
+    @computed_field
+    @property
+    def risk_accepted(self) -> bool:
+        """
+        A risk acceptance is in force.
+        """
+
+        return acceptance_active(self.risk_accepted_until, date.today())
+
+    @computed_field
+    @property
+    def overdue(self) -> bool:
+        """
+        Open, past its remediation due date, and no acceptance in force.
+        """
+
+        return overdue(self.status, self.remediation_due, self.risk_accepted_until, date.today())
 
     @computed_field
     @property
@@ -185,7 +211,7 @@ class FindingEventRead(ReadSchema):
 
     id:         int
     finding_id: int
-    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee', 'duplicate', 'confidence']
+    field:      Literal['status', 'severity', 'cvss', 'rationale', 'assignee', 'duplicate', 'confidence', 'due', 'risk']
     before:     Optional[str] = None
     after:      Optional[str] = None
     actor:      str
@@ -238,3 +264,14 @@ class FindingRequestRead(BaseModel):
     sha256:      Optional[str] = None
     intact:      Optional[bool] = None
     app_version: Optional[str] = None
+
+
+class RiskAcceptance(Schema):
+    """
+    An exception for a finding: why the risk is accepted, who approved
+    it, and until when (at most a year from today).
+    """
+
+    reason:      str = Field(min_length=10, max_length=2000)
+    approved_by: str = Field(min_length=1, max_length=80)
+    until:       date

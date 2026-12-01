@@ -7,6 +7,7 @@ from sqlalchemy import (
     String,
     Integer,
     ForeignKey,
+    Date,
     DateTime,
     JSON,
     Text,
@@ -101,6 +102,12 @@ class Finding(BaseModel):
     duplicate_of_id = Column(Integer, ForeignKey('findings.id', ondelete='SET NULL'), nullable=True)
     
     reported_at = Column(DateTime(timezone=True), nullable=True)
+
+    remediation_due = Column(Date, nullable=True)
+    risk_accepted_reason = Column(Text, nullable=True)
+    risk_accepted_by = Column(String(80), nullable=True)
+    risk_accepted_until = Column(Date, nullable=True)
+    risk_accepted_at = Column(DateTime(timezone=True), nullable=True)
     bounty_amount = Column(Integer, nullable=True)
     
     def __repr__(self) -> str:

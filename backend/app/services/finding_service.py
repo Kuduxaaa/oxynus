@@ -2,19 +2,20 @@
 Finding use cases: manual recording, triage and engine-produced findings.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
 
+from app.core.findings.remediation import MAX_ACCEPTANCE_DAYS, STARTS_CLOCK, due_for
 from app.config import settings
 from app.core.agents.context import in_agent_call
-from app.core.exceptions import InvalidValueError, NotFoundError
+from app.core.exceptions import InvalidValueError, NotFoundError, PermissionDeniedError
 from app.core.findings.cvss import VectorError, score_vector
 from app.core.findings.normalize import CONFIDENCE, normal_cwe, normal_title
 from app.models import AnnotationKind, Finding, FindingEvent, FindingStatus, Severity, Vault
 from app.repositories import AnnotationRepository, FileAttachmentRepository, FindingFilter, FindingRepository
-from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate
+from app.schemas.finding import FindingBatch, FindingCreate, FindingEventRead, FindingRead, FindingUpdate, RiskAcceptance
 from app.services.base import BaseService
 from app.services.target_service import TargetService
 
@@ -48,7 +49,7 @@ def cvss_columns(vector: Optional[str], score: Optional[str]) -> Dict[str, Any]:
     return {'cvss_vector': vector, 'cvss_version': version, 'cvss_source': source, 'cvss_score': f'{value:.1f}'}
 
 
-TRACKED = (('status', 'status'), ('severity', 'severity'), ('cvss', 'cvss_vector'), ('rationale', 'severity_rationale'), ('assignee', 'assignee'), ('confidence', 'confidence'))
+TRACKED = (('status', 'status'), ('severity', 'severity'), ('cvss', 'cvss_vector'), ('rationale', 'severity_rationale'), ('assignee', 'assignee'), ('confidence', 'confidence'), ('due', 'remediation_due'))
 
 
 def shown(value: Any) -> Optional[str]:
@@ -225,9 +226,84 @@ class FindingService(BaseService):
         if 'assignee' in changes:
             changes['assignee'] = changes['assignee'] or None
 
+        if changes.get('status') in STARTS_CLOCK and finding.remediation_due is None and 'remediation_due' not in changes:
+            due = due_for(changes.get('severity') or finding.severity, date.today())
+
+            if due is not None:
+                changes['remediation_due'] = due
+
         self.session.add_all(history_rows(finding, changes))
         await self.findings.update(finding, changes)
         await self.commit()
+
+        result = self.serialize(await self.get(vault_id, finding_id))
+        await self.announce('finding.updated', result.model_dump(mode='json'), vault_id=vault_id)
+
+        return result
+
+    async def accept_risk(self, vault_id: int, finding_id: int, payload: RiskAcceptance) -> FindingRead:
+        """
+        Record a risk acceptance (the user only).
+
+        Raises:
+            PermissionDeniedError: An agent asked.
+            InvalidValueError: The expiry is not in the next year.
+        """
+
+        if in_agent_call():
+            raise PermissionDeniedError('Only the user can accept a risk')
+
+        today = date.today()
+
+        if not today < payload.until <= today + timedelta(days=MAX_ACCEPTANCE_DAYS):
+            raise InvalidValueError(f'An acceptance ends after today and within {MAX_ACCEPTANCE_DAYS} days', details={'field': 'until'})
+
+        finding = await self.get(vault_id, finding_id)
+        approver = ' '.join(payload.approved_by.split())
+
+        self.session.add(FindingEvent(finding_id=finding.id, field='risk', before=self.risk_text(finding), after=f'accepted until {payload.until.isoformat()} by {approver}'[:500], actor='user'))
+        await self.findings.update(finding, {
+            'risk_accepted_reason': payload.reason.strip(),
+            'risk_accepted_by':     approver,
+            'risk_accepted_until':  payload.until,
+            'risk_accepted_at':     datetime.now(timezone.utc),
+        })
+        await self.commit()
+
+        return await self.changed(vault_id, finding_id)
+
+    async def revoke_risk(self, vault_id: int, finding_id: int) -> FindingRead:
+        """
+        End a risk acceptance before its expiry (the user only).
+        """
+
+        if in_agent_call():
+            raise PermissionDeniedError('Only the user can revoke a risk acceptance')
+
+        finding = await self.get(vault_id, finding_id)
+
+        if finding.risk_accepted_until is not None:
+            self.session.add(FindingEvent(finding_id=finding.id, field='risk', before=self.risk_text(finding), after='revoked', actor='user'))
+            await self.findings.update(finding, {'risk_accepted_reason': None, 'risk_accepted_by': None, 'risk_accepted_until': None, 'risk_accepted_at': None})
+            await self.commit()
+
+        return await self.changed(vault_id, finding_id)
+
+    @staticmethod
+    def risk_text(finding: Finding) -> Optional[str]:
+        """
+        The current acceptance as a history value.
+        """
+
+        if finding.risk_accepted_until is None:
+            return None
+
+        return f'accepted until {finding.risk_accepted_until.isoformat()} by {finding.risk_accepted_by}'[:500]
+
+    async def changed(self, vault_id: int, finding_id: int) -> FindingRead:
+        """
+        Read a finding back and announce the change.
+        """
 
         result = self.serialize(await self.get(vault_id, finding_id))
         await self.announce('finding.updated', result.model_dump(mode='json'), vault_id=vault_id)

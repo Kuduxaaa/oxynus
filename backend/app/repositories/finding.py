@@ -3,11 +3,13 @@ Finding queries.
 """
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import List, Optional, Sequence
 
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import selectinload
 
+from app.core.findings.remediation import CLOSED
 from app.models import Finding, FindingStatus, Severity, Target
 from app.repositories.base import BaseRepository
 
@@ -36,6 +38,8 @@ class FindingFilter:
         search: Case-insensitive substring of title or affected URL.
         assignee: Only findings assigned to this name (case-insensitive);
             `-` keeps the unassigned ones.
+        overdue: Only open findings past their remediation due date
+            without a risk acceptance in force.
     """
 
     severities: Sequence[Severity] = field(default_factory=list)
@@ -43,6 +47,7 @@ class FindingFilter:
     target_id:  Optional[int] = None
     search:     Optional[str] = None
     assignee:   Optional[str] = None
+    overdue:    bool = False
 
 
 class FindingRepository(BaseRepository[Finding]):
@@ -86,6 +91,14 @@ class FindingRepository(BaseRepository[Finding]):
 
         elif criteria.assignee:
             query = query.where(func.lower(Finding.assignee) == criteria.assignee.strip().lower())
+
+        if criteria.overdue:
+            today = date.today()
+            query = query.where(
+                Finding.remediation_due < today,
+                Finding.status.not_in(CLOSED),
+                or_(Finding.risk_accepted_until.is_(None), Finding.risk_accepted_until < today),
+            )
 
         if criteria.search:
             pattern = f'%{criteria.search.lower()}%'

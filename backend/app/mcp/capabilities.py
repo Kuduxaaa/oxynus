@@ -813,6 +813,14 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: notifications are for the user'),),
     ),
     Capability(
+        name   = 'Remediation and risk acceptance',
+        rest   = ('POST /vaults/{vault_id}/findings/{finding_id}/risk-acceptance', 'DELETE /vaults/{vault_id}/findings/{finding_id}/risk-acceptance'),
+        gui    = ('findingsApi.acceptRisk', 'findingsApi.revokeRisk'),
+        tests  = ('test_finding_remediation.py', 'remediation.spec.ts'),
+        policy = 'Due dates follow severity when a finding is validated or reported and can be changed; a risk acceptance needs a reason, an approver and an expiry within a year, is user only and is recorded in the history',
+        notes  = (('mcp', 'agents read remediation_due, overdue and risk_accepted on findings; accepting or revoking a risk is the user\'s decision'),),
+    ),
+    Capability(
         name   = 'CVE enrichment',
         rest   = ('GET /vaults/{vault_id}/findings/{finding_id}/cve',),
         gui    = ('findingsApi.cve',),

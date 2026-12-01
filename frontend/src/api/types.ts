@@ -157,6 +157,12 @@ export interface Finding {
   duplicate_of_id?: number | null
   cwe_id: string | null
   standards?: FindingStandard[]
+  remediation_due?: string | null
+  risk_accepted_reason?: string | null
+  risk_accepted_by?: string | null
+  risk_accepted_until?: string | null
+  risk_accepted?: boolean
+  overdue?: boolean
   cve_id: string | null
   bounty_amount: number | null
   reported_at: string | null
@@ -191,6 +197,7 @@ export interface FindingPatch {
   severity_rationale?: string | null
   assignee?: string | null
   confidence?: FindingConfidence
+  remediation_due?: string | null
 }
 
 export interface ScanConfig {

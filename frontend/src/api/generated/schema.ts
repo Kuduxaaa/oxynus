@@ -1289,7 +1289,7 @@ export interface FindingCreate {
 export interface FindingEventRead {
   id: number
   finding_id: number
-  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate' | 'confidence'
+  field: 'status' | 'severity' | 'cvss' | 'rationale' | 'assignee' | 'duplicate' | 'confidence' | 'due' | 'risk'
   before?: string | null
   after?: string | null
   actor: string
@@ -1363,6 +1363,13 @@ export interface FindingRead {
   reported_at?: string | null
   created_at?: string | null
   updated_at?: string | null
+  remediation_due?: string | null
+  risk_accepted_reason?: string | null
+  risk_accepted_by?: string | null
+  risk_accepted_until?: string | null
+  risk_accepted_at?: string | null
+  risk_accepted: boolean
+  overdue: boolean
   standards: StandardRead[]
 }
 
@@ -1404,6 +1411,7 @@ export interface FindingUpdate {
   severity_rationale?: string | null
   assignee?: string | null
   confidence?: 'tentative' | 'firm' | 'certain' | null
+  remediation_due?: string | null
 }
 
 export interface FipsRead {
@@ -3022,6 +3030,12 @@ export interface RevisionSummary {
   actor: string
   created_at: string
   updated_at: string
+}
+
+export interface RiskAcceptance {
+  reason: string
+  approved_by: string
+  until: string
 }
 
 export interface RunOptionsSpec {
