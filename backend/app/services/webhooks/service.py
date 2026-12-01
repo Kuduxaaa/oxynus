@@ -183,6 +183,9 @@ class WebhookService:
         return Authorised(f'{scheme}://{host}:{port}', 'local' if local else 'remote', host if local else None, port if local else None)
 
     async def create(self, payload: WebhookCreate) -> WebhookSecret:
+        if payload.format == 'splunk' and not (payload.auth_token or '').strip():
+            raise InvalidValueError('A Splunk webhook needs the HTTP Event Collector token', details={'field': 'auth_token'})
+
         endpoint = self.email_endpoint(payload) if payload.format == 'email' else checked_url(payload.url, payload.local_confirmed, self.refused_ports)
         secret = new_secret()
 
@@ -199,6 +202,7 @@ class WebhookService:
             email_to  = [item.strip() for item in payload.email_to] if payload.format == 'email' else None,
             smtp_username = (payload.smtp_username or '').strip() or None if payload.format == 'email' else None,
             smtp_password = self.sealed(payload.smtp_password) if payload.format == 'email' and payload.smtp_password else None,
+            auth_token    = self.sealed(payload.auth_token.strip()) if payload.format == 'splunk' else None,
         )
 
         self.session.add(webhook)
@@ -210,8 +214,8 @@ class WebhookService:
     async def update(self, webhook_id: int, payload: WebhookUpdate) -> WebhookRead:
         webhook = await self.get(webhook_id)
 
-        if payload.format is not None and payload.format != webhook.format and 'email' in (payload.format, webhook.format):
-            raise InvalidValueError('An email webhook cannot become an HTTP one or the other way round; create a new webhook', details={'field': 'format'})
+        if payload.format is not None and payload.format != webhook.format and {'email', 'splunk'} & {payload.format, webhook.format}:
+            raise InvalidValueError('Email and Splunk webhooks keep their format; create a new webhook', details={'field': 'format'})
 
         if payload.url is not None and webhook.format == 'email':
             raise InvalidValueError('To change the SMTP server, create a new email webhook', details={'field': 'url'})

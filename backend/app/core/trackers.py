@@ -10,6 +10,10 @@ open or closed state:
 - Jira (Cloud and Data Center): `POST /rest/api/2/issue` in a project
   with an issue type, basic authentication with an email and API token.
 - Linear: the GraphQL `issueCreate` mutation in a team, API key.
+- DefectDojo: `POST /api/v2/findings/` in a test (the project is the
+  test ID, the issue type its test type ID), with the finding's
+  severity, `Token` authentication; the state is read back from
+  `GET /api/v2/findings/{id}/` (mitigated or inactive is closed).
 
 The adapters build requests and parse answers only; sending goes through
 the egress guard in the service.
@@ -23,7 +27,9 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
 
-KINDS = ('github', 'gitlab', 'jira', 'linear')
+KINDS = ('github', 'gitlab', 'jira', 'linear', 'defectdojo')
+
+DOJO_SEVERITY = {'critical': ('Critical', 'S0'), 'high': ('High', 'S1'), 'medium': ('Medium', 'S2'), 'low': ('Low', 'S3'), 'info': ('Info', 'S4')}
 
 DEFAULT_BASES = {
     'github': 'https://api.github.com',
@@ -38,9 +44,11 @@ class Ticket:
     What the user reviewed and confirmed.
     """
 
-    title:  str
-    body:   str
-    labels: Tuple[str, ...] = ()
+    title:    str
+    body:     str
+    labels:   Tuple[str, ...] = ()
+    severity: str = 'medium'
+    cwe:      Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -116,6 +124,21 @@ def create_request(kind: str, base: str, project: str, token: str, ticket: Ticke
         return Request('POST', f'{base}/graphql', _json({'Authorization': token}),
                        {'query': query, 'variables': {'input': {'teamId': project, 'title': ticket.title, 'description': ticket.body}}})
 
+    if kind == 'defectdojo':
+        if not project.isdigit() or not (issue_type or '').isdigit():
+            raise TrackerError('DefectDojo needs the numeric test ID and test type ID')
+
+        severity, numerical = DOJO_SEVERITY.get(ticket.severity, DOJO_SEVERITY['medium'])
+        body = {
+            'test': int(project), 'found_by': [int(issue_type)], 'title': ticket.title, 'description': ticket.body,
+            'severity': severity, 'numerical_severity': numerical, 'active': True, 'verified': False,
+        }
+
+        if ticket.cwe:
+            body['cwe'] = ticket.cwe
+
+        return Request('POST', f'{base}/api/v2/findings/', _json({'Authorization': f'Token {token}'}), body)
+
     raise TrackerError(f'Unknown tracker {kind}')
 
 
@@ -145,6 +168,9 @@ def created_issue(kind: str, base: str, answer: Dict[str, Any]) -> Issue:
 
             return Issue(result['issue']['identifier'], result['issue']['url'])
 
+        if kind == 'defectdojo':
+            return Issue(f'#{answer["id"]}', f'{base.rstrip("/")}/finding/{answer["id"]}', issue_closed(kind, answer))
+
     except (KeyError, TypeError) as error:
         raise TrackerError(f'{kind} answered without the created issue') from error
 
@@ -154,7 +180,7 @@ def created_issue(kind: str, base: str, answer: Dict[str, Any]) -> Issue:
 def state_request(kind: str, base: str, project: str, token: str, key: str, account: Optional[str] = None) -> Optional[Request]:
     """
     The request that reads an issue's state, for the trackers that sync
-    it back (GitHub and GitLab); None for the others.
+    it back (GitHub, GitLab and DefectDojo); None for the others.
     """
 
     base = base.rstrip('/')
@@ -166,7 +192,21 @@ def state_request(kind: str, base: str, project: str, token: str, key: str, acco
     if kind == 'gitlab':
         return Request('GET', f'{base}/api/v4/projects/{quote(project, safe="")}/issues/{number}', _json({'PRIVATE-TOKEN': token}), {})
 
+    if kind == 'defectdojo' and number.isdigit():
+        return Request('GET', f'{base}/api/v2/findings/{number}/', _json({'Authorization': f'Token {token}'}), {})
+
     return None
+
+
+def issue_closed(kind: str, answer: Dict[str, Any]) -> bool:
+    """
+    Whether a read issue is closed.
+    """
+
+    if kind == 'defectdojo':
+        return bool(answer.get('is_mitigated')) or answer.get('active') is False
+
+    return answer.get('state') == 'closed'
 
 
 def answer_text(body: Dict[str, Any]) -> str:

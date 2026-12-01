@@ -2,7 +2,7 @@
  * Outgoing webhooks (`docs/guides/webhooks.md`).
  */
 
-export type WebhookFormat = 'phantom' | 'slack' | 'teams' | 'discord' | 'email'
+export type WebhookFormat = 'phantom' | 'slack' | 'teams' | 'discord' | 'email' | 'splunk'
 
 export interface Webhook {
   id:         number
@@ -37,6 +37,7 @@ export interface WebhookInput {
   email_to?:       string[] | null
   smtp_username?:  string | null
   smtp_password?:  string | null
+  auth_token?:     string | null
   events:          string[]
   vault_ids:       number[] | null
   local_confirmed: boolean

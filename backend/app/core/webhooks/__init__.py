@@ -131,8 +131,9 @@ def headline(body: Dict[str, Any]) -> str:
 
 def body_for(format: str, body: Dict[str, Any]) -> Dict[str, Any]:
     """
-    What is posted: Phantom's payload, or the chat message the service
-    expects (Slack and Teams read `text`, Discord reads `content`).
+    What is posted: Phantom's payload, the chat message the service
+    expects (Slack and Teams read `text`, Discord reads `content`), or a
+    Splunk HTTP Event Collector event wrapping the payload.
     """
 
     if format == 'slack' or format == 'teams':
@@ -141,7 +142,22 @@ def body_for(format: str, body: Dict[str, Any]) -> Dict[str, Any]:
     if format == 'discord':
         return {'content': headline(body)[:2000]}
 
+    if format == 'splunk':
+        return {'time': splunk_time(body), 'source': 'phantom', 'sourcetype': 'phantom:event', 'event': body}
+
     return body
+
+
+def splunk_time(body: Dict[str, Any]) -> float:
+    """
+    The event's time in epoch seconds, for Splunk's `time` field.
+    """
+
+    try:
+        return round(datetime.fromisoformat(str(body.get('created_at'))).timestamp(), 3)
+
+    except ValueError:
+        return round(time.time(), 3)
 
 
 def signed(secret: str, body: bytes, kind: str, delivery_id: str, now: Optional[float] = None) -> Tuple[Dict[str, str], int]:

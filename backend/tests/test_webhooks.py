@@ -281,3 +281,33 @@ def test_email_webhooks_need_recipients_and_an_smtp_address(client: TestClient) 
 
     assert no_one.status_code == 422 and 'recipient' in no_one.json()['error']['message']
     assert http.status_code == 422 and 'smtps://' in http.json()['error']['message']
+
+
+def test_a_splunk_webhook_sends_a_collector_event_with_its_token(client: TestClient, receiver: Receiver) -> None:
+    """
+    A Splunk webhook posts an HTTP Event Collector event wrapping the
+    masked payload, with the token in the Splunk authorization scheme.
+    """
+
+    missing = client.post(API, json={'name': 'Splunk', 'url': receiver.url, 'format': 'splunk', 'events': ['finding.created'], 'local_confirmed': True})
+
+    assert missing.status_code == 422 and 'token' in missing.json()['error']['message']
+
+    created = create(client, receiver, format='splunk', auth_token='hec-token-1234')
+
+    assert 'hec-token' not in json.dumps(created['webhook'])
+
+    vault_id = vault_of(client)
+    finding(client, vault_id, target(client, vault_id, 'app.lab.test')['id'], title=f'Token {JWT} leaks', severity='high')
+
+    wait_for(lambda: receiver.received, timeout=15)
+    request = receiver.received[0]
+    body = json.loads(request['body'])
+
+    assert request['headers']['Authorization'] == 'Splunk hec-token-1234'
+    assert body['sourcetype'] == 'phantom:event' and body['source'] == 'phantom' and isinstance(body['time'], float)
+    assert body['event']['type'] == 'finding.created' and JWT not in request['body'].decode('utf-8')
+
+    changed = client.patch(f'{API}/{created["webhook"]["id"]}', json={'format': 'phantom'})
+
+    assert changed.status_code == 422

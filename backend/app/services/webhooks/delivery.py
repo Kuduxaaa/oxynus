@@ -132,6 +132,9 @@ async def attempt(delivery: WebhookDelivery, webhook: Webhook, settings: Setting
     secret = cipher(settings).decrypt(webhook.secret.encode('ascii')).decode('utf-8')
     headers, _ = signed(secret, body, delivery.event, delivery.delivery_id)
 
+    if webhook.format == 'splunk' and webhook.auth_token:
+        headers['Authorization'] = 'Splunk ' + cipher(settings).decrypt(webhook.auth_token.encode('ascii')).decode('utf-8')
+
     try:
         if transport is not None:
             async with httpx.AsyncClient(transport=transport, timeout=TIMEOUT_SECONDS, follow_redirects=False) as client:

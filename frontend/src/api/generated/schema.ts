@@ -4006,7 +4006,7 @@ export interface TicketRead {
   id: number
   finding_id: number
   tracker_id?: number | null
-  tracker_kind: 'github' | 'gitlab' | 'jira' | 'linear'
+  tracker_kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo'
   key: string
   url: string
   closed: boolean
@@ -4067,7 +4067,7 @@ export interface TokenUpdate {
 
 export interface TrackerCreate {
   name: string
-  kind: 'github' | 'gitlab' | 'jira' | 'linear'
+  kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo'
   base_url?: string | null
   project: string
   account?: string | null
@@ -4080,7 +4080,7 @@ export interface TrackerCreate {
 export interface TrackerRead {
   id: number
   name: string
-  kind: 'github' | 'gitlab' | 'jira' | 'linear'
+  kind: 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo'
   base_url: string
   project: string
   account?: string | null
@@ -4276,11 +4276,12 @@ export interface ViewUpdate {
 export interface WebhookCreate {
   name: string
   url: string
-  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email'
+  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email' | 'splunk'
   events: string[]
   email_to?: string[] | null
   smtp_username?: string | null
   smtp_password?: string | null
+  auth_token?: string | null
   vault_ids?: number[] | null
   local_confirmed?: boolean
 }
@@ -4295,7 +4296,7 @@ export interface WebhookRead {
   name: string
   url: string
   mode: 'remote' | 'local'
-  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email'
+  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email' | 'splunk'
   email_to?: string[] | null
   events: string[]
   vault_ids?: number[] | null
@@ -4314,7 +4315,7 @@ export interface WebhookSecret {
 export interface WebhookUpdate {
   name?: string | null
   url?: string | null
-  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email' | null
+  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email' | 'splunk' | null
   events?: string[] | null
   vault_ids?: number[] | null
   all_vaults?: boolean | null

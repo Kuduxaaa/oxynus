@@ -3,7 +3,7 @@
 Turn a finding into a ticket in the team's tracker without copying it by
 hand: Phantom drafts the ticket, you review and edit it, and only then is
 it created. Supported: **GitHub**, **GitLab**, **Jira** (Cloud and Data
-Center) and **Linear**.
+Center), **Linear** and **DefectDojo**.
 
 ## Adding a tracker
 
@@ -15,6 +15,10 @@ Center) and **Linear**.
 | GitLab | project path or id | blank (gitlab.com), or your instance | a token with the `api` scope |
 | Jira | project key, e.g. `SEC` | your site, e.g. `https://acme.atlassian.net`, and the account email | an API token of that account |
 | Linear | team id | blank | an API key |
+| DefectDojo | the test ID, plus the test type ID recorded as *found by* | your instance, e.g. `https://defectdojo.example.com` | an API v2 key |
+
+A DefectDojo ticket becomes a finding in that test with the finding's
+severity and CWE number, active and not yet verified.
 
 Tokens are encrypted with the configuration key and never shown again.
 Addresses follow the same rules as webhooks: https to other machines; a
@@ -38,7 +42,8 @@ link.
 
 ## Keeping track
 
-For GitHub and GitLab, **Sync** reads whether the issue is closed now.
+For GitHub, GitLab and DefectDojo, **Sync** reads whether the issue is
+closed now (in DefectDojo: mitigated or no longer active).
 Jira and Linear tickets link to the issue; open it there to see its
 state. A tracker never changes the finding: you decide when it is
 resolved, for example after a retest.

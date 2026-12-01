@@ -14,7 +14,7 @@ tracker.
 import json
 
 from datetime import datetime, timezone
-from typing import FrozenSet, List, Optional
+from typing import Any, FrozenSet, List, Optional
 
 import httpx
 
@@ -27,7 +27,7 @@ from app.core.agents.egress import EgressRule
 from app.core.exceptions import EgressRefusedError, InvalidValueError, NotFoundError, ProviderFailedError
 from app.core.findings.standards import standards_of
 from app.core.redaction import redact_text
-from app.core.trackers import DEFAULT_BASES, Request, Ticket, TrackerError, create_request, created_issue, state_request, ticket_body
+from app.core.trackers import DEFAULT_BASES, Request, Ticket, TrackerError, create_request, created_issue, issue_closed, state_request, ticket_body
 from app.models import Finding, Target
 from app.models.tracker import FindingTicket, Tracker
 from app.schemas.tracker import TicketDraft, TicketRead, TrackerCreate, TrackerRead
@@ -35,6 +35,25 @@ from app.services.webhooks.service import checked_url, cipher
 
 
 TIMEOUT_SECONDS = 15.0
+
+
+
+def severity_of(finding: Any) -> str:
+    """
+    The finding's severity as a lower-case word.
+    """
+
+    return str(getattr(finding.severity, 'value', finding.severity) or 'medium').lower()
+
+
+def cwe_number(finding: Any) -> Optional[int]:
+    """
+    The number of the finding's CWE, if it has one.
+    """
+
+    digits = ''.join(char for char in str(finding.cwe_id or '') if char.isdigit())
+
+    return int(digits) if digits else None
 
 
 class TrackerService:
@@ -83,10 +102,13 @@ class TrackerService:
         base = (payload.base_url or DEFAULT_BASES.get(payload.kind) or '').strip()
 
         if not base:
-            raise InvalidValueError('Jira needs the address of its site, for example https://acme.atlassian.net', details={'field': 'base_url'})
+            raise InvalidValueError(f'{payload.kind} needs the address of its site, for example https://tracker.example.com', details={'field': 'base_url'})
 
         if payload.kind == 'jira' and not payload.account:
             raise InvalidValueError('Jira needs the account email the token belongs to', details={'field': 'account'})
+
+        if payload.kind == 'defectdojo' and not (payload.project.strip().isdigit() and (payload.issue_type or '').strip().isdigit()):
+            raise InvalidValueError('DefectDojo needs the numeric test ID as the project and the test type ID', details={'field': 'issue_type'})
 
         endpoint = checked_url(base, payload.local_confirmed, self.refused_ports)
 
@@ -191,7 +213,7 @@ class TrackerService:
 
         finding = await self.finding(vault_id, finding_id)
         tracker = await self.tracker(draft.tracker_id)
-        ticket = Ticket(redact_text(draft.title)[:250], redact_text(draft.body), tuple(draft.labels))
+        ticket = Ticket(redact_text(draft.title)[:250], redact_text(draft.body), tuple(draft.labels), severity_of(finding), cwe_number(finding))
         request = create_request(tracker.kind, tracker.base_url, tracker.project, self.token_of(tracker), ticket, tracker.account, tracker.issue_type)
 
         try:
@@ -239,7 +261,7 @@ class TrackerService:
             raise InvalidValueError(f'{tracker.kind} tickets are not synced; open the issue to see its state', details={'kind': tracker.kind})
 
         answer = await self.send(tracker, request)
-        row.closed = answer.get('state') == 'closed'
+        row.closed = issue_closed(tracker.kind, answer)
         row.synced_at = datetime.now(timezone.utc)
 
         await self.session.commit()

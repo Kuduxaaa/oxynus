@@ -2,7 +2,7 @@
  * Issue trackers and finding tickets (`docs/guides/trackers.md`).
  */
 
-export type TrackerKind = 'github' | 'gitlab' | 'jira' | 'linear'
+export type TrackerKind = 'github' | 'gitlab' | 'jira' | 'linear' | 'defectdojo'
 
 export interface Tracker {
   id:         number

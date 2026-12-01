@@ -21,7 +21,7 @@ import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { onMenuKey } from '@/utils/menuKey'
 import { grouped } from '@/utils/menus/types'
-import { PROJECT_HINTS, TRACKER_NAMES } from '@/utils/trackers'
+import { PROJECT_HINTS, TRACKER_NAMES, needsSite } from '@/utils/trackers'
 import { looksLocal } from '@/utils/webhooks'
 
 const ui = useUiStore()
@@ -35,6 +35,7 @@ const name = ref<string>('')
 const baseUrl = ref<string>('')
 const project = ref<string>('')
 const account = ref<string>('')
+const testType = ref<string>('')
 const labels = ref<string>('')
 const token = ref<string>('')
 const confirmed = ref<boolean>(false)
@@ -42,7 +43,7 @@ const confirmed = ref<boolean>(false)
 const KINDS: SelectOption[] = (Object.keys(TRACKER_NAMES) as TrackerKind[]).map((value) => ({ value, label: TRACKER_NAMES[value] }))
 
 const local = computed<boolean>(() => looksLocal(baseUrl.value))
-const ready = computed<boolean>(() => Boolean(name.value.trim() && project.value.trim() && token.value.length >= 8 && (kind.value !== 'jira' || (baseUrl.value.trim() && account.value.trim())) && (!local.value || confirmed.value)))
+const ready = computed<boolean>(() => Boolean(name.value.trim() && project.value.trim() && token.value.length >= 8 && (kind.value !== 'jira' || (baseUrl.value.trim() && account.value.trim())) && (kind.value !== 'defectdojo' || (baseUrl.value.trim() && /^\d+$/.test(project.value.trim()) && /^\d+$/.test(testType.value.trim()))) && (!local.value || confirmed.value)))
 
 async function load(): Promise<void> {
   try {
@@ -64,7 +65,7 @@ async function submit(): Promise<void> {
       base_url:        baseUrl.value.trim() || null,
       project:         project.value.trim(),
       account:         account.value.trim() || null,
-      issue_type:      null,
+      issue_type:      kind.value === 'defectdojo' ? testType.value.trim() : null,
       labels:          labels.value.split(',').map((item) => item.trim()).filter(Boolean),
       token:           token.value,
       local_confirmed: local.value && confirmed.value,
@@ -100,11 +101,12 @@ async function remove(item: Tracker): Promise<void> {
         <PFormField :label="t('settings.trackers.name')"><PInput v-model="name" placeholder="Web team" /></PFormField>
       </div>
       <PFormField :label="t('settings.trackers.project')" :hint="PROJECT_HINTS[kind]"><PInput v-model="project" /></PFormField>
-      <PFormField :label="kind === 'jira' ? t('settings.trackers.site') : t('settings.trackers.address')" :hint="kind === 'jira' ? t('settings.trackers.siteHint') : t('settings.trackers.addressHint')">
+      <PFormField :label="needsSite(kind) ? t('settings.trackers.site') : t('settings.trackers.address')" :hint="kind === 'jira' ? t('settings.trackers.siteHint') : kind === 'defectdojo' ? t('settings.trackers.dojoHint') : t('settings.trackers.addressHint')">
         <PInput v-model="baseUrl" />
       </PFormField>
       <label v-if="local" class="p-trackers__check"><input v-model="confirmed" type="checkbox" /> {{ t('settings.trackers.local') }}</label>
       <PFormField v-if="kind === 'jira'" :label="t('settings.trackers.account')"><PInput v-model="account" /></PFormField>
+      <PFormField v-if="kind === 'defectdojo'" :label="t('settings.trackers.testType')" :hint="t('settings.trackers.testTypeHint')"><PInput v-model="testType" /></PFormField>
       <div class="p-trackers__row">
         <PFormField :label="t('settings.trackers.token')"><PInput v-model="token" type="password" /></PFormField>
         <PFormField :label="t('settings.trackers.labels')" :hint="t('settings.trackers.labelsHint')"><PInput v-model="labels" placeholder="security" /></PFormField>

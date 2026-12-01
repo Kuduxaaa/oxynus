@@ -34,7 +34,10 @@ const FORMATS: SelectOption[] = [
   { value: 'teams', label: 'Microsoft Teams incoming webhook' },
   { value: 'discord', label: 'Discord webhook' },
   { value: 'email', label: 'Email through my SMTP server' },
+  { value: 'splunk', label: 'Splunk HTTP Event Collector' },
 ]
+
+const hecToken = ref<string>('')
 
 const recipients = ref<string>('')
 const smtpUser = ref<string>('')
@@ -50,7 +53,8 @@ const local = computed<boolean>(() => looksLocal(url.value.replace(/^smtps?:/, '
 const recipientList = computed<string[]>(() => recipients.value.split(',').map((item) => item.trim()).filter(Boolean))
 const ready = computed<boolean>(() => Boolean(
   name.value.trim() && url.value.trim() && events.value.length && (everyVault.value || chosen.value.length) && (!local.value || confirmed.value)
-  && (format.value !== 'email' || recipientList.value.length),
+  && (format.value !== 'email' || recipientList.value.length)
+  && (format.value !== 'splunk' || hecToken.value.trim()),
 ))
 
 onMounted(async () => {
@@ -77,6 +81,7 @@ async function submit(): Promise<void> {
       name:            name.value.trim(),
       url:             url.value.trim(),
       format:          format.value,
+      ...(format.value === 'splunk' ? { auth_token: hecToken.value.trim() } : {}),
       ...(format.value === 'email' ? { email_to: recipientList.value, smtp_username: smtpUser.value.trim() || null, smtp_password: smtpPassword.value || null } : {}),
       events:          events.value,
       vault_ids:       everyVault.value ? null : chosen.value,
@@ -118,6 +123,10 @@ async function submit(): Promise<void> {
         </div>
       </PFormField>
     </template>
+
+    <PFormField v-if="format === 'splunk'" label="HEC token" hint="The URL above is https://splunk.example.com:8088/services/collector/event">
+      <PInput v-model="hecToken" type="password" />
+    </PFormField>
 
     <label v-if="local" class="p-webhook-form__check">
       <input v-model="confirmed" type="checkbox" />

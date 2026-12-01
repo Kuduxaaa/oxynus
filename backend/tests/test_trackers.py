@@ -52,6 +52,12 @@ class Services:
         if url == 'https://api.linear.app/graphql':
             return httpx.Response(200, json={'data': {'issueCreate': {'success': True, 'issue': {'identifier': 'SEC-9', 'url': 'https://linear.app/acme/issue/SEC-9'}}}})
 
+        if url == 'https://dojo.acme.test/api/v2/findings/':
+            return httpx.Response(201, json={'id': 55, 'active': True, 'is_mitigated': False})
+
+        if url == 'https://dojo.acme.test/api/v2/findings/55/':
+            return httpx.Response(200, json={'id': 55, 'active': not self.closed, 'is_mitigated': self.closed})
+
         return httpx.Response(404, json={})
 
 
@@ -151,3 +157,25 @@ def test_agents_cannot_use_trackers(client: TestClient, vault: dict, services: S
 
     assert client.get('/api/v1/trackers', headers=bearer(token)).status_code == 403
     assert client.post('/api/v1/trackers', headers=bearer(token), json={'name': 'x', 'kind': 'github', 'project': 'a/b', 'token': 'x' * 10}).status_code == 403
+
+
+def test_a_defectdojo_finding_carries_severity_and_cwe_and_syncs(client: TestClient, vault: dict, services: Services) -> None:
+    refused = client.post('/api/v1/trackers', json={'name': 'Dojo', 'kind': 'defectdojo', 'base_url': 'https://dojo.acme.test', 'project': 'web', 'token': 'dojo_token_123456'})
+
+    assert refused.status_code == 422 and 'test ID' in refused.json()['error']['message']
+
+    dojo = tracker(client, kind='defectdojo', base_url='https://dojo.acme.test', project='42', issue_type='7', token='dojo_token_123456')
+    item = one_finding(client, vault)
+    draft = client.get(f'{tickets_url(vault, item["id"])}/draft', params={'tracker_id': dojo['id']}).json()
+    created = client.post(tickets_url(vault, item['id']), json=draft).json()
+    sent = services.requests[-1]
+    body = json.loads(sent.content)
+
+    assert created['key'] == '#55' and created['url'] == 'https://dojo.acme.test/finding/55'
+    assert sent.headers['authorization'] == 'Token dojo_token_123456'
+    assert body['test'] == 42 and body['found_by'] == [7] and body['severity'] == 'High' and body['numerical_severity'] == 'S1' and body['cwe'] == 601
+    assert JWT not in sent.content.decode('utf-8')
+
+    services.closed = True
+
+    assert client.post(f'{tickets_url(vault, item["id"])}/{created["id"]}/sync').json()['closed'] is True

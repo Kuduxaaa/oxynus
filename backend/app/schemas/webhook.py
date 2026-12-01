@@ -14,18 +14,21 @@ class WebhookCreate(BaseModel):
     A new webhook. `format` is Phantom's JSON, a chat message (Slack,
     Microsoft Teams and Discord incoming webhooks) or `email`: then `url`
     is `smtps://host:465` or `smtp://host:587`, `email_to` lists up to ten
-    recipients and `smtp_username` / `smtp_password` sign in. `vault_ids` null
+    recipients and `smtp_username` / `smtp_password` sign in. `splunk` posts
+    to a Splunk HTTP Event Collector (`.../services/collector/event`) with
+    `auth_token`. `vault_ids` null
     sends from every vault. A loopback or private address needs
     `local_confirmed`.
     """
 
     name:            str = Field(min_length=1, max_length=80)
     url:             str = Field(min_length=8, max_length=2000)
-    format:          Literal['phantom', 'slack', 'teams', 'discord', 'email'] = 'phantom'
+    format:          Literal['phantom', 'slack', 'teams', 'discord', 'email', 'splunk'] = 'phantom'
     events:          List[str] = Field(min_length=1, max_length=20)
     email_to:        Optional[List[str]] = Field(default=None, max_length=10)
     smtp_username:   Optional[str] = Field(default=None, max_length=200)
     smtp_password:   Optional[str] = Field(default=None, max_length=500)
+    auth_token:      Optional[str] = Field(default=None, max_length=500)
     vault_ids:       Optional[List[int]] = Field(default=None, max_length=200)
     local_confirmed: bool = False
 
@@ -33,7 +36,7 @@ class WebhookCreate(BaseModel):
 class WebhookUpdate(BaseModel):
     name:            Optional[str] = Field(default=None, min_length=1, max_length=80)
     url:             Optional[str] = Field(default=None, min_length=8, max_length=2000)
-    format:          Optional[Literal['phantom', 'slack', 'teams', 'discord', 'email']] = None
+    format:          Optional[Literal['phantom', 'slack', 'teams', 'discord', 'email', 'splunk']] = None
     events:          Optional[List[str]] = Field(default=None, min_length=1, max_length=20)
     vault_ids:       Optional[List[int]] = Field(default=None, max_length=200)
     all_vaults:      Optional[bool] = None
@@ -50,7 +53,7 @@ class WebhookRead(BaseModel):
     name:       str
     url:        str
     mode:       Literal['remote', 'local']
-    format:     Literal['phantom', 'slack', 'teams', 'discord', 'email'] = 'phantom'
+    format:     Literal['phantom', 'slack', 'teams', 'discord', 'email', 'splunk'] = 'phantom'
     email_to:   Optional[List[str]] = None
     events:     List[str]
     vault_ids:  Optional[List[int]] = None

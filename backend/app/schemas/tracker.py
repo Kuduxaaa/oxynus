@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from app.schemas.common import UTCDateTime
 
 
-TrackerKind = Literal['github', 'gitlab', 'jira', 'linear']
+TrackerKind = Literal['github', 'gitlab', 'jira', 'linear', 'defectdojo']
 
 
 class TrackerCreate(BaseModel):
@@ -17,7 +17,9 @@ class TrackerCreate(BaseModel):
     A tracker: `project` is owner/repo (GitHub), the project id or path
     (GitLab), the project key (Jira) or the team id (Linear). `base_url`
     defaults to the public service for GitHub, GitLab and Linear; Jira
-    needs the site. Jira also needs the account email.
+    needs the site. Jira also needs the account email. DefectDojo needs its
+    site, the numeric test ID as `project` and the test type ID as
+    `issue_type`.
     """
 
     name:            str = Field(min_length=1, max_length=80)

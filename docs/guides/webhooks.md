@@ -65,6 +65,15 @@ Choose **Email through my SMTP server** to receive events by email:
 The server's address is checked like any destination, and deliveries
 are retried and logged like the other formats.
 
+## Splunk
+
+Choose **Splunk HTTP Event Collector**, set the URL to the collector's
+event endpoint (`https://splunk.example.com:8088/services/collector/event`)
+and paste the HEC token; it is encrypted and sent as
+`Authorization: Splunk <token>`. Each event arrives with
+`sourcetype` `phantom:event`, `source` `phantom`, the event's time, and
+the masked payload as `event`. The signature headers are sent as well.
+
 ## Verifying a delivery
 
 Each webhook has a signing secret (`whsec_…`), shown once when you create
