@@ -9,6 +9,10 @@ send requests, start scans.
 
 ## Turning it on
 
+On a server installed with the installer ([Self-hosting](../guides/deploy.md))
+the token is already set: the installer generates it and `phantom token`
+prints it. Otherwise:
+
 Set `PHANTOM_ACCESS_TOKEN` to a long random secret before starting
 Phantom. The launcher refuses a non-loopback `--host` without it:
 

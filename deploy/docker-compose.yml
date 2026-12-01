@@ -45,6 +45,7 @@ services:
       PROXY_CA_DIR: /data/ca
       PROXY_ADVERTISE_HOST: ${PHANTOM_DOMAIN}
       PROXY_ADVERTISE_PORT: ${PHANTOM_PROXY_PORT:-8080}
+      PROXY_REQUIRE_AUTH: 'true'
       FILES_DIR: /data/files
     volumes:
       - ca:/data/ca

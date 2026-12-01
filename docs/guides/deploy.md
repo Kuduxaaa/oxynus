@@ -57,18 +57,19 @@ The installer adds a `phantom` command:
 
 ## The intercepting proxy
 
-The proxy listens on port 8080 of the server itself. From your
-computer, reach it through SSH:
+On a server the proxy always asks for its password: user `phantom`,
+with the password shown in the Listener card of Proxy settings. It
+listens on port 8080 of the server itself; from your computer, reach it
+through SSH:
 
 ```
 ssh -L 8080:127.0.0.1:8080 root@your-server
 ```
 
-and point your browser's proxy at `127.0.0.1:8080`. To publish it
-instead, install with `--proxy-public` (or set `PHANTOM_PROXY_BIND=0.0.0.0`
-in `.env`) and open port 8080 in the firewall yourself: other machines
-must then send the proxy password (user `phantom`, shown in Proxy
-settings), so it never relays for strangers.
+and point your browser's proxy at `127.0.0.1:8080` with that user and
+password. To publish it instead, install with `--proxy-public` (or set
+`PHANTOM_PROXY_BIND=0.0.0.0` in `.env`) and open port 8080 in the
+firewall yourself; the password keeps it from relaying for strangers.
 
 ## What runs
 

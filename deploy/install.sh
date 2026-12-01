@@ -208,7 +208,7 @@ firewall() {
     fi
 
     if grep -q '^PHANTOM_PROXY_BIND=0.0.0.0' "${DIR}/.env"; then
-        warn "The intercepting proxy is published on port 8080; it asks for its password (user phantom, shown in Proxy settings). Open the port in your firewall yourself if you want it reachable."
+        warn "The intercepting proxy is published on port 8080. Open the port in your firewall yourself if you want it reachable."
     fi
 }
 
@@ -247,7 +247,8 @@ summary() {
     info "Open:        https://$(value PHANTOM_DOMAIN)"
     info "Sign in with this token (also: phantom token):"
     info "             $(value PHANTOM_ACCESS_TOKEN)"
-    info "Proxy:       $(value PHANTOM_PROXY_BIND):$(value PHANTOM_PROXY_PORT) (from your computer: ssh -L 8080:127.0.0.1:8080 <this server>)"
+    info "Proxy:       $(value PHANTOM_PROXY_BIND):$(value PHANTOM_PROXY_PORT), user phantom, password in Proxy settings"
+    info "             (from your computer: ssh -L 8080:127.0.0.1:8080 <this server>)"
     info "Manage:      phantom update | status | logs | token | uninstall"
 }
 

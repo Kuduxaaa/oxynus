@@ -363,3 +363,27 @@ def test_captured_gzip_body_stays_raw_in_storage(client: TestClient, vault: dict
     assert raw.content == payload
 
     client.post('/api/v1/proxy/stop')
+
+
+def test_a_server_deployment_always_asks_for_the_proxy_password(tmp_path) -> None:
+    """
+    With PROXY_REQUIRE_AUTH (the server stack) a fixed address still gets
+    a password, so a published proxy never relays for strangers; without
+    it a fixed Docker address on loopback needs none.
+    """
+
+    settings = Settings(
+        DATABASE_URL         = f'sqlite+aiosqlite:///{(tmp_path / "server.db").as_posix()}',
+        PROXY_HOST           = '0.0.0.0',
+        PROXY_PORT           = free_port(),
+        PROXY_CA_DIR         = tmp_path / 'ca',
+        PROXY_ADVERTISE_HOST = 'phantom.example.com',
+        PROXY_ADVERTISE_PORT = 8080,
+        PROXY_REQUIRE_AUTH   = True,
+    )
+
+    with build_client(settings) as client:
+        data = client.get('/api/v1/proxy/settings').json()
+
+    assert data['configurable'] is False
+    assert data['proxy_user'] == 'phantom' and len(data['proxy_password'] or '') >= 16

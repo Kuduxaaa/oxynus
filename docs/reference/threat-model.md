@@ -51,7 +51,10 @@ control.
   shared secret, not user accounts: everyone who knows it has the user's
   full authority, and without HTTPS it travels in the clear. Starting the
   API another way (uvicorn directly) on an open address without a token
-  is not guarded.
+  is not guarded. The server stack ([Self-hosting](../guides/deploy.md))
+  refuses to start without a token, serves only HTTPS, keeps the
+  database and the API off the network, and makes the proxy ask for its
+  password.
 - **A compromised browser profile.** Use a separate profile for traffic
   under test, as the proxy guides say.
 - **Secrets the user chose to reveal.** Revealing to agents and exports

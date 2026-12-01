@@ -196,8 +196,10 @@ replay and the scan client use it too.
   (`proxy_user`, `proxy_password` in the listener settings, shown in the
   Listener card with a copy button); without it they get `407 Proxy
   Authentication Required`. Your own browser on this machine never needs
-  it. Agents never see the password. A deployment that fixes the address
-  (Docker) asks for none, since it publishes the port on loopback only.
+  it. Agents never see the password. The local Docker setup fixes the
+  address and asks for none, since it publishes the port on loopback
+  only; the server stack (`PROXY_REQUIRE_AUTH`, [Self-hosting](../deploy.md))
+  always asks.
 - **CA private key.** `ca-key.pem` stays in the CA directory. The API
   serves only `ca.pem` and no endpoint exports the key. On Linux and macOS
   the key is written atomically with mode 0600 in a 0700 directory, and

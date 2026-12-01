@@ -46,6 +46,9 @@ proxy are published, and only on the loopback interface. Ports and the
 database password can be overridden in a `.env` file next to
 `docker-compose.yml`.
 
+To run Phantom on a server of your own, with HTTPS for your domain,
+use the installer instead: see [Self-hosting](./guides/deploy.md).
+
 ## Run locally
 
 Install the backend's dependencies:

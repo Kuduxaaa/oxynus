@@ -46,6 +46,9 @@ class Settings(BaseSettings):
         PROXY_ADVERTISE_HOST: Address users should configure in their
             browser when it differs from the bind address (Docker).
         PROXY_ADVERTISE_PORT: Port users should configure (Docker port map).
+        PROXY_REQUIRE_AUTH: Ask other machines for the proxy password even
+            when the deployment fixes the address (a server, where the
+            port map decides who can reach it).
         PHANTOM_CONFIG_KEY: Fernet key for configuration values encrypted
             at rest. Takes precedence over CONFIG_KEY_FILE.
         CONFIG_KEY_FILE: Persisted Fernet key, created once (mode 0600)
@@ -134,6 +137,7 @@ class Settings(BaseSettings):
     PROXY_CA_DIR: Path = Path.home() / '.ph-proxy'
     PROXY_ADVERTISE_HOST: Optional[str] = None
     PROXY_ADVERTISE_PORT: Optional[int] = Field(default=None, ge=1, le=65535)
+    PROXY_REQUIRE_AUTH: bool = False
 
     PHANTOM_CONFIG_KEY: Optional[SecretStr] = None
     CONFIG_KEY_FILE: Path = Path.home() / '.phantom' / 'config.key'

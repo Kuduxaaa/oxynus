@@ -104,6 +104,7 @@ class Container:
             advertise_port    = settings.PROXY_ADVERTISE_PORT,
             intercept_timeout = settings.PROXY_INTERCEPT_TIMEOUT,
             ca_cert_url       = f'{settings.API_V1_PREFIX}/proxy/ca.pem',
+            require_auth      = settings.PROXY_REQUIRE_AUTH,
             settings          = ProxySettings(
                 host       = settings.PROXY_HOST,
                 port       = settings.PROXY_PORT,

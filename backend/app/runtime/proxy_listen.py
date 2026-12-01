@@ -201,11 +201,15 @@ class ListenerMixin:
     async def _apply_credential(self) -> None:
         """
         Require a password from other machines while the user has chosen an
-        exposed address; create it once and keep it. Set on the settings
-        object in place: the capture runtime holds the same object.
+        exposed address, or always when the deployment asks for it
+        (`PROXY_REQUIRE_AUTH`, the server stack); create it once and keep
+        it. Set on the settings object in place: the capture runtime holds
+        the same object.
         """
 
-        if not (self.configurable and is_exposed(self._settings.host)):
+        required = getattr(self, '_require_auth', False) or (self.configurable and is_exposed(self._settings.host))
+
+        if not required:
             self._settings.credential = None
 
             return

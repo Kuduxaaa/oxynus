@@ -13,11 +13,13 @@ export const ru: KuroStrings = {
     copy     : 'Копировать',
     copied   : 'Скопировано',
     notes    : {
+      Server : 'HTTPS для вашего домена, PostgreSQL, секреты создаются сами',
       Docker : 'Интерфейс на 127.0.0.1:3000, прокси на 127.0.0.1:8080',
       Local  : 'API на :8000, интерфейс на :5173, миграции применяются первыми',
       MCP    : 'Агенты с токеном работают через те же сервисы, что и интерфейс',
     },
     comments : {
+      '# on a Linux server, as root'                          : '# на Linux-сервере, от root',
       '# postgres, backend and nginx frontend, loopback only' : '# postgres, бэкенд и фронтенд на nginx, только loopback',
       '# python run.py --help lists ports and options'        : '# python run.py --help покажет порты и параметры',
       '# create a token in Settings → Connections'            : '# создайте токен в Настройки → Подключения',

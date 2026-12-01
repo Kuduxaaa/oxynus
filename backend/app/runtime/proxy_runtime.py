@@ -67,6 +67,7 @@ class ProxyRuntime(ListenerMixin):
         advertise_port:    Optional[int] = None,
         intercept_timeout: float = HOLD_TIMEOUT,
         ca_cert_url:       str = '/api/v1/proxy/ca.pem',
+        require_auth:      bool = False,
     ):
         self._session_factory = session_factory
         self._bus = bus
@@ -75,6 +76,7 @@ class ProxyRuntime(ListenerMixin):
         self._advertise_host = advertise_host
         self._advertise_port = advertise_port
         self._ca_cert_url = ca_cert_url
+        self._require_auth = require_auth
 
         self._certs: Optional[CertManager] = None
         self._server: Optional[ProxyServer] = None
