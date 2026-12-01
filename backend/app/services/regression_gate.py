@@ -1,0 +1,84 @@
+"""
+The regression gate a pipeline asks before it ships
+(`docs/guides/ci.md`).
+
+It answers whether a vault passes: no finding was reopened (a resolved
+finding a retest showed is back), no open finding is at or above the
+severity the pipeline fails on, and, when asked, nothing is overdue. The
+answer lists every reason, so the failing step says why. Suspected,
+duplicate, false-positive and won't-fix findings never fail the gate,
+nor does a finding under an accepted risk.
+"""
+
+from datetime import date
+from typing import List, Optional
+
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.findings.remediation import CLOSED, acceptance_active, overdue
+from app.models import Finding, FindingStatus, Severity, Target
+from app.services.vault_service import VaultService
+
+
+RANK = {Severity.INFO: 0, Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
+
+
+class GateFinding(BaseModel):
+    id:       int
+    title:    str
+    severity: str
+    status:   str
+
+
+class GateResult(BaseModel):
+    """
+    `passed` false when any reason holds; `reasons` says which.
+    """
+
+    passed:   bool
+    reasons:  List[str]
+    reopened: List[GateFinding]
+    blocking: List[GateFinding]
+    overdue:  int
+
+
+class RegressionGate:
+    def __init__(self, session: AsyncSession, bus):
+        self.session = session
+        self.bus = bus
+
+    async def check(self, vault_id: int, fail_on: Optional[Severity], fail_on_overdue: bool) -> GateResult:
+        await VaultService(self.session, self.bus).get(vault_id)
+        today = date.today()
+
+        rows = list((await self.session.execute(
+            select(Finding).join(Target, Finding.target_id == Target.id).where(Target.vault_id == vault_id).order_by(Finding.id)
+        )).scalars())
+
+        live = [
+            item for item in rows
+            if FindingStatus(item.status) not in CLOSED and FindingStatus(item.status) != FindingStatus.SUSPECTED
+            and not acceptance_active(item.risk_accepted_until, today)
+        ]
+
+        def read(item: Finding) -> GateFinding:
+            return GateFinding(id=item.id, title=item.title, severity=Severity(item.severity).value, status=FindingStatus(item.status).value)
+
+        reopened = [read(item) for item in live if FindingStatus(item.status) == FindingStatus.REOPENED]
+        blocking = [read(item) for item in live if fail_on is not None and RANK[Severity(item.severity)] >= RANK[fail_on]]
+        late = sum(1 for item in live if overdue(item.status, item.remediation_due, item.risk_accepted_until, today))
+
+        reasons = []
+
+        if reopened:
+            reasons.append(f'{len(reopened)} finding(s) reopened')
+
+        if blocking:
+            reasons.append(f'{len(blocking)} open finding(s) at {fail_on.value} or above')
+
+        if fail_on_overdue and late:
+            reasons.append(f'{late} finding(s) past their remediation date')
+
+        return GateResult(passed=not reasons, reasons=reasons, reopened=reopened, blocking=blocking, overdue=late)

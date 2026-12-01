@@ -813,6 +813,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'not exposed: notifications are for the user'),),
     ),
     Capability(
+        name   = 'Regression gate',
+        rest   = ('GET /vaults/{vault_id}/findings/gate',),
+        gui    = (),
+        tests  = ('test_regression_gate.py',),
+        policy = 'Read only; reopened findings, open findings at or above fail_on and, when asked, overdue ones fail it; accepted risks, suspected and closed findings never do',
+        notes  = (
+            ('gui', 'not shown: it is the interface for pipelines (docs/guides/ci.md); the findings page shows the same states'),
+            ('mcp', 'agents read findings with their states directly'),
+        ),
+    ),
+    Capability(
         name   = 'Issue trackers',
         rest   = (
             'GET /trackers',

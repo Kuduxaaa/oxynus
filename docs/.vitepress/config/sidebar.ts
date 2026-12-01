@@ -48,6 +48,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Notifications',       link: '/en/guides/notifications' },
       { text: 'Webhooks',            link: '/en/guides/webhooks' },
       { text: 'Issue trackers',      link: '/en/guides/trackers' },
+      { text: 'Pipelines (CI/CD)',   link: '/en/guides/ci' },
       { text: 'Agent approvals',     link: '/en/guides/agent-approvals' },
       { text: 'Workflows',           link: '/en/guides/workflows' },
     ],

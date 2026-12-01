@@ -20,6 +20,7 @@ from app.services.finding_requests import FindingRequestService
 from app.services.finding_transfer import FindingTransferService
 from app.services.cve_enrichment import CveEnrichmentService
 from app.services.finding_bundle import FindingBundleService
+from app.services.regression_gate import GateResult, RegressionGate
 
 
 router = APIRouter(prefix='/vaults/{vault_id}/findings', tags=['findings'])
@@ -145,6 +146,22 @@ async def finding_duplicates(vault_id: int, findings: Findings) -> List[Duplicat
     """
 
     return await FindingDuplicateService(findings.session, findings.bus).groups(vault_id)
+
+
+@router.get('/gate', response_model=GateResult)
+async def regression_gate(
+    vault_id:        int,
+    findings:        Findings,
+    fail_on:         Optional[Severity] = Query(default=None, description='Fail on open findings at this severity or above.'),
+    fail_on_overdue: bool = False,
+) -> GateResult:
+    """
+    Whether a pipeline may ship: no reopened finding, nothing open at or
+    above `fail_on`, and nothing overdue when `fail_on_overdue`. Accepted
+    risks, suspected and closed findings never fail it.
+    """
+
+    return await RegressionGate(findings.session, findings.bus).check(vault_id, fail_on, fail_on_overdue)
 
 
 @router.get('/{finding_id}', response_model=FindingRead)
@@ -316,3 +333,4 @@ async def revoke_risk(vault_id: int, finding_id: int, request: Request, findings
     refuse_agent_transport(request, 'risk_acceptance', 'Risk acceptances')
 
     return await findings.revoke_risk(vault_id, finding_id)
+
