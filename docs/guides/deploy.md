@@ -19,7 +19,7 @@ your domain.
 On the server, as root:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/oxynus/main/deploy/install.sh | sudo bash
 ```
 
 It asks for the domain, then:

@@ -18,7 +18,7 @@ Caddy для HTTPS с сертификатом для вашего домена.
 На сервере, от root:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/oxynus/main/deploy/install.sh | sudo bash
 ```
 
 Он спросит домен, затем:

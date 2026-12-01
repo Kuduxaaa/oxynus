@@ -35,4 +35,4 @@ All unchecked items are proposed work or verification tasks. Do not mark a featu
 | HTTP/2 | Not intercepted: the proxy speaks HTTP/1.1 only and clients fall back (`docs/guides/proxy/protocols.md`) |
 | Botonomus | Maintainer-reported; not present in this repository yet |
 
-The last source snapshot previously inspected was [`27f10c8`](https://github.com/Kuduxaaa/phantom-framework/tree/27f10c8b8d690d8bb6b69a53eddb73e07897c66e). The working tree is reconciled in the **Verification log** at the end of this file. Reconcile this baseline with the current working tree before implementation. Document the supported signature syntax and its versions.
+The last source snapshot previously inspected was [`27f10c8`](https://github.com/Kuduxaaa/oxynus/tree/27f10c8b8d690d8bb6b69a53eddb73e07897c66e). The working tree is reconciled in the **Verification log** at the end of this file. Reconcile this baseline with the current working tree before implementation. Document the supported signature syntax and its versions.

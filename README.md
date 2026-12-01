@@ -4,7 +4,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-async-009688.svg)](https://fastapi.tiangolo.com)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883.svg)](https://vuejs.org)
-[![Status](https://img.shields.io/badge/status-alpha-orange.svg)](https://github.com/Kuduxaaa/phantom-framework)
+[![Status](https://img.shields.io/badge/status-alpha-orange.svg)](https://github.com/Kuduxaaa/oxynus)
 
 > **A local-first security research workstation.**
 
@@ -87,7 +87,7 @@ tests; what is partial or planned is marked, and the full list is on the
 ### On a server
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/oxynus/main/deploy/install.sh | sudo bash
 ```
 
 The installer sets up Docker, PostgreSQL, the backend, the interface and
@@ -286,8 +286,8 @@ The authors and contributors are not responsible for misuse or damage caused by 
 
 ## Contact
 
-- **Issues**: [GitHub Issues](https://github.com/Kuduxaaa/phantom-framework/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/Kuduxaaa/phantom-framework/discussions)
+- **Issues**: [GitHub Issues](https://github.com/Kuduxaaa/oxynus/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/Kuduxaaa/oxynus/discussions)
 
 ---
 

@@ -26,7 +26,7 @@ export const quickStart: ConsoleTab[] = [
     note  : 'HTTPS for your domain, PostgreSQL, secrets generated',
     lines : [
       { kind: 'note', text: '# on a Linux server, as root' },
-      { kind: 'cmd',  text: 'curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash' },
+      { kind: 'cmd',  text: 'curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/oxynus/main/deploy/install.sh | sudo bash' },
     ],
   },
   {

@@ -3,7 +3,7 @@ import type { DefaultTheme } from 'vitepress'
 import { ruNav } from './nav'
 import { ruSidebar } from './sidebar'
 
-const repository = 'https://github.com/Kuduxaaa/phantom-framework'
+const repository = 'https://github.com/Kuduxaaa/oxynus'
 
 /**
  * Russian theme strings: navigation, sidebar, outline, doc footer, edit
