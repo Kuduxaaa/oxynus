@@ -119,7 +119,13 @@ def create_app(
             workflows.cancel()
             webhooks.cancel()
             audit_seals.cancel()
-            await asyncio.gather(workflows, webhooks, audit_seals, revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, vault_policies, session_refresh, suspensions, return_exceptions=True)
+            background = asyncio.gather(workflows, webhooks, audit_seals, revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, vault_policies, session_refresh, suspensions, return_exceptions=True)
+
+            try:
+                await asyncio.wait_for(background, timeout=SHUTDOWN_LIMIT)
+
+            except asyncio.TimeoutError:
+                logger.warning('Background tasks did not stop within %s s; continuing shutdown', SHUTDOWN_LIMIT)
 
             try:
                 await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)

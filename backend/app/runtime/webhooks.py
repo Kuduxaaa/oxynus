@@ -86,3 +86,9 @@ async def follow_webhooks(container: Any) -> None:
     finally:
         loop.cancel()
         subscription.close()
+
+        try:
+            await loop
+
+        except asyncio.CancelledError:
+            pass

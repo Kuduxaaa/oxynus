@@ -81,7 +81,7 @@ jobs:
           set -o pipefail
           timeout --signal=INT --kill-after=60 38m python -m pytest -v -p no:cacheprovider -rfE -o faulthandler_timeout=300 2>&1 | tee pytest.log || {
             grep -E '^(FAILED|ERROR) ' pytest.log | head -20 | sed 's/^/::error title=pytest::/' || true
-            grep -A40 -E '^Timeout \(' pytest.log | grep -E 'File "[^"]*(/app/|/tests/)' | head -15 | sed 's/^ */::error title=hung test::/' || true
+            grep -A60 -E 'Timeout \(0:' pytest.log | grep -E 'File "[^"]*(/app/|/tests/)' | head -15 | sed 's/^ */::error title=hung test::/' || true
             grep -E '^tests/' pytest.log | tail -2 | cut -c1-200 | sed 's/^/::error title=last tests::/' || true
             exit 1
           }
