@@ -15,6 +15,7 @@ import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
 import PEngagementForm from '@/components/programs/PEngagementForm.vue'
 import PProgramDashboard from '@/components/programs/PProgramDashboard.vue'
+import PProgramWeaknesses from '@/components/programs/PProgramWeaknesses.vue'
 import PProgramNotes from '@/components/programs/PProgramNotes.vue'
 import PProgramPolicy from '@/components/programs/PProgramPolicy.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
@@ -152,6 +153,8 @@ function openVault(): void {
       </section>
 
       <p v-if="!latest" class="p-program__note">No scope fetched yet. Refresh scope to read it from the platform.</p>
+
+      <PProgramWeaknesses :program="program" />
 
       <PProgramNotes :program-id="program.id" :notes="program.notes" @saved="(notes) => program && (program.notes = notes)" />
 

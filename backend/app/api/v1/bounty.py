@@ -375,3 +375,23 @@ async def bounty_analytics(session: SessionDep, container: ContainerDep, account
     """
 
     return await BountyInsightService(session, container.bus).analytics(account_id)
+
+
+@router.get('/programs/{program_id}/hacktivity')
+async def program_hacktivity(program_id: int, bounty: BountyReportService = Bounty) -> List[dict]:
+    """
+    The program's disclosed reports on the platform (HackerOne), read now
+    and not stored; only disclosed ones are returned.
+    """
+
+    return await bounty.hacktivity(program_id)
+
+
+@router.get('/accounts/{account_id}/earnings')
+async def account_earnings(account_id: int, bounty: BountyReportService = Bounty) -> dict:
+    """
+    The account's balance, earnings and payouts as the platform recorded
+    them (HackerOne), read now and not stored.
+    """
+
+    return await bounty.earnings(account_id)

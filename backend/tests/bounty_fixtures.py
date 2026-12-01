@@ -63,6 +63,12 @@ class HackerOneFixture:
         self.auth: Optional[str] = None
         self.refuse: Optional[int] = None
         self.limited = 0
+        self.weaknesses: Dict[str, List[Dict[str, Any]]] = {}
+        self.exclusions: Dict[str, List[Dict[str, Any]]] = {}
+        self.hacktivity: List[Dict[str, Any]] = []
+        self.balance = 0
+        self.earned: List[Dict[str, Any]] = []
+        self.payouts: List[Dict[str, Any]] = []
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -94,6 +100,24 @@ class HackerOneFixture:
             found = next((item for item in self.programs if item['attributes']['handle'] == parts[1]), None)
 
             return httpx.Response(200, json=found) if found else httpx.Response(404, json={})
+
+        if len(parts) == 3 and parts[2] == 'weaknesses' and parts[1] in self.weaknesses:
+            return self.page(self.weaknesses[parts[1]], number, path)
+
+        if len(parts) == 3 and parts[2] == 'scope_exclusions' and parts[1] in self.exclusions:
+            return httpx.Response(200, json={'data': self.exclusions[parts[1]]})
+
+        if path == '/hacktivity':
+            return self.page(self.hacktivity, number, path)
+
+        if path == '/payments/balance':
+            return httpx.Response(200, json={'data': {'balance': self.balance}})
+
+        if path == '/payments/earnings':
+            return self.page(self.earned, number, path)
+
+        if path == '/payments/payouts':
+            return self.page(self.payouts, number, path)
 
         if len(parts) == 3 and parts[2] == 'structured_scopes':
             if parts[1] not in self.scopes:

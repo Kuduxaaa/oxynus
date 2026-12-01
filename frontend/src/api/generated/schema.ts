@@ -2404,6 +2404,8 @@ export interface ProgramDetail {
   policy?: string | null
   raw?: Record<string, unknown>
   notes?: string | null
+  weaknesses?: (Record<string, unknown>)[]
+  exclusions?: (Record<string, unknown>)[]
 }
 
 export interface ProgramPage {

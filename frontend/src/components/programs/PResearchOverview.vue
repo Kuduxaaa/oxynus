@@ -11,7 +11,9 @@
 import { onMounted, ref } from 'vue'
 import PTableStatus from '@/components/table/PTableStatus.vue'
 import { bountyApi } from '@/api/resources'
-import type { BountyAnalytics, ResearchOverviewRow } from '@/api/bountyTypes'
+import type { AccountEarnings, BountyAnalytics, ResearchOverviewRow } from '@/api/bountyTypes'
+import { useBountyStore } from '@/stores/bounty'
+import { useUiStore } from '@/stores/ui'
 import { PROVIDER_LABEL } from '@/utils/bounty'
 import { fmtRel } from '@/utils/time'
 
@@ -20,6 +22,17 @@ const emit = defineEmits<{ open: [programId: number] }>()
 const rows = ref<ResearchOverviewRow[]>([])
 const numbers = ref<BountyAnalytics | null>(null)
 const loading = ref<boolean>(true)
+const bounty = useBountyStore()
+const ui = useUiStore()
+const earnings = ref<Record<number, AccountEarnings>>({})
+
+async function readEarnings(accountId: number): Promise<void> {
+  try {
+    earnings.value = { ...earnings.value, [accountId]: await bountyApi.earnings(accountId) }
+  } catch (failure) {
+    ui.fail(failure)
+  }
+}
 const error = ref<string | null>(null)
 
 function counts(value: Record<string, number>): string {
@@ -63,6 +76,19 @@ onMounted(load)
         <span>Earned</span>
         <strong>{{ Object.entries(numbers.earned_totals).map(([key, amount]) => money(amount, key.split(':')[1] ?? 'usd')).join(' + ') || '—' }}</strong>
         <small>recorded by the platforms; never an estimate</small>
+      </div>
+    </section>
+
+    <section v-if="bounty.accounts.some((account) => account.capabilities.includes('earnings'))" class="p-research__earnings" aria-label="Earnings">
+      <div v-for="account in bounty.accounts.filter((item) => item.capabilities.includes('earnings'))" :key="account.id" class="p-research__account">
+        <strong>{{ account.label }}</strong>
+        <template v-if="earnings[account.id]">
+          <span>Balance {{ money(earnings[account.id]!.balance ?? 0, 'usd') }} · {{ earnings[account.id]!.earnings.length }} recent earnings · {{ earnings[account.id]!.payouts.length }} payouts, as HackerOne recorded them</span>
+          <ul>
+            <li v-for="(item, index) in earnings[account.id]!.earnings.slice(0, 5)" :key="index">{{ money(item.amount ?? 0, 'usd') }}<template v-if="item.program"> · {{ item.program }}</template><template v-if="item.at"> · {{ new Date(item.at).toLocaleDateString() }}</template></li>
+          </ul>
+        </template>
+        <button v-else type="button" class="p-research__read" @click="readEarnings(account.id)">Read earnings and payouts</button>
       </div>
     </section>
 
@@ -126,6 +152,39 @@ onMounted(load)
 .p-research__numbers small {
   font-size: 11.5px;
   color: var(--fg-muted);
+}
+
+.p-research__earnings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p-research__account {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.p-research__account strong {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.p-research__account ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+
+.p-research__read {
+  align-self: flex-start;
+  font-size: 12.5px;
+  color: var(--accent-text);
 }
 
 .p-research__table {

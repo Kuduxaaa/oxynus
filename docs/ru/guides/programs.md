@@ -146,6 +146,15 @@ IP-адрес, URL или домен). Частные проекты храня�
 принимаются ли по нему отчёты, есть ли право на вознаграждение (или что
 это не указано), максимальную серьёзность и инструкции.
 
+На HackerOne каждое обновление также читает типы уязвимостей, которые
+перечисляет программа (с их CWE), и категории отчётов, исключённые из
+вознаграждений; панель программы показывает исключения первыми, потому
+что они меняют то, о чём стоит сообщать. **Read from Hacktivity**
+показывает раскрытые отчёты программы (только помеченные как
+раскрытые) — по запросу и без сохранения. В **Research** заработок,
+баланс и выплаты аккаунта HackerOne читаются так же, в том виде, как их
+записал HackerOne.
+
 Политика хранится так же: каждое обновление, нашедшее другой текст,
 сохраняет его как новую версию (до 50), а выбор над политикой
 показывает любую прежнюю с датой, когда её заменили.
@@ -296,7 +305,7 @@ Phantom хранит у каждого отчёта id на платформе, 
 у каждой программы `asset_types` и `scope_changed_at`), `GET|PATCH
 /bounty/programs/{id}` (`{watched?, notes?}`), `GET
 /bounty/programs/{id}/policy-history`, `GET|POST /bounty/views`,
-`PATCH|DELETE /bounty/views/{id}`, `GET /bounty/programs/{id}/dashboard`, `GET /bounty/overview`, `GET /bounty/analytics`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
+`PATCH|DELETE /bounty/views/{id}`, `GET /bounty/programs/{id}/dashboard`, `GET /bounty/programs/{id}/hacktivity`, `GET /bounty/accounts/{id}/earnings`, `GET /bounty/overview`, `GET /bounty/analytics`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
 `GET /bounty/programs/{id}/snapshots`, `POST
 /bounty/programs/{id}/refresh`, `POST
 /bounty/programs/{id}/snapshots/{sid}/adopt`, `POST
@@ -306,5 +315,4 @@ Phantom хранит у каждого отчёта id на платформе, 
 
 - Платформ, кроме HackerOne и Bugcrowd.
 - Деталей и истории отчётов Bugcrowd (список и состояния синхронизируются).
-- Исключённых категорий уязвимостей.
 - Описанного дымового теста на реальном аккаунте.

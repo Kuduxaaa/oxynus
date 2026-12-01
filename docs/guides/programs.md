@@ -140,6 +140,14 @@ Each item keeps the platform's asset type, identifier, whether
 submissions are accepted, whether it is eligible for a bounty (or that
 this is not stated), its maximum severity and instructions.
 
+On HackerOne, each refresh also reads the weakness types the program
+lists (with their CWE) and the report categories it excludes from
+rewards; the program panel shows the exclusions first, since they change
+what is worth reporting. **Read from Hacktivity** shows the program's
+disclosed reports (only those marked disclosed), read when asked and
+not stored. In **Research**, a HackerOne account's earnings, balance
+and payouts are read the same way, as HackerOne recorded them.
+
 The policy is kept the same way: each refresh that finds a different
 text keeps it as a new version (up to 50), and the picker above the
 policy shows any earlier one with the date it was replaced.
@@ -289,6 +297,8 @@ are refused, and there are no MCP tools for this.
 | `GET /vaults/{vid}/findings/{fid}/report-draft` / `PATCH` | `{title?, asset?, weakness?, severity?, summary?, steps?, impact?}` | `Draft` with `checks`, `ready`, `markdown`, `submit_url`, `status` |
 | `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` | `{confirm: true}` (user only) | `Draft` with `status: handed_off` |
 | `GET /bounty/programs/{id}/dashboard` | | scope version and latest change; with a vault, engagement rules and research |
+| `GET /bounty/programs/{id}/hacktivity` | | disclosed reports (HackerOne; `409` elsewhere), not stored |
+| `GET /bounty/accounts/{id}/earnings` | | `{balance, earnings, payouts, currency}` (HackerOne; `409` elsewhere), not stored |
 | `GET /bounty/overview` | | programs with a vault: activity, findings, drafts, notes |
 | `GET /bounty/analytics` | `account_id?` | report counts by state and severity, `accepted`, `duplicates`, `earned` and `earned_totals` as recorded by the platforms |
 | `POST /bounty/engagements` | `{name, url?, policy?, scope, authorization: {granted_by, reference?, starts_on?, ends_on?, note?}}` | `201 Program` (provider `manual`) |
@@ -309,5 +319,4 @@ are refused, and there are no MCP tools for this.
 
 - Platforms other than HackerOne and Bugcrowd.
 - Bugcrowd submission details and activity (the list and states sync).
-- Excluded weakness categories.
 - A documented smoke test against a real account.

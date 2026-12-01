@@ -282,6 +282,43 @@ class BountyService(BaseService):
         await self.commit()
         await self.announce(EVENT, {'action': 'account_deleted', 'account_id': account_id})
 
+    async def offered(self, account: BountyAccount, capability: str, action: Callable[[BountyProvider], Any]) -> Any:
+        """
+        Run a read the provider offers only on some platforms.
+
+        Raises:
+            ConflictError: The account's platform does not offer it.
+        """
+
+        if capability not in PROVIDERS[account.provider].capabilities:
+            raise ConflictError(f'{account.provider} does not offer this through its researcher API', details={'capability': capability})
+
+        return await self.call(account, action)
+
+    async def hacktivity(self, program_id: int) -> List[Dict[str, Any]]:
+        """
+        The program's disclosed reports (read on demand, not stored).
+        """
+
+        user_only('Reading Hacktivity')
+
+        program = await self.program(program_id)
+        account = await self.account(program.account_id)
+
+        return await self.offered(account, 'hacktivity', lambda provider: provider.hacktivity(program.handle))
+
+    async def earnings(self, account_id: int) -> Dict[str, Any]:
+        """
+        The account's balance, earnings and payouts as the platform
+        recorded them (read on demand, not stored).
+        """
+
+        user_only('Reading earnings')
+
+        account = await self.account(account_id)
+
+        return await self.offered(account, 'earnings', lambda provider: provider.earnings())
+
     async def withdraw_account(self, account: BountyAccount) -> None:
         """
         The platform refused the account: its programs can no longer be
@@ -394,7 +431,7 @@ class BountyService(BaseService):
         values['pending_review'] = bool(snapshot is not None and row.vault_id is not None and snapshot.widened and snapshot.adopted_at is None)
 
         if detail:
-            return ProgramDetail(**values, policy=row.policy, raw=row.raw or {}, notes=row.notes)
+            return ProgramDetail(**values, policy=row.policy, raw=row.raw or {}, notes=row.notes, weaknesses=row.weaknesses or [], exclusions=row.exclusions or [])
 
         return ProgramRead(**values)
 
@@ -568,9 +605,19 @@ class BountyService(BaseService):
         run = RunRecorder(self, account, 'scope', program.id)
         drift: List[str] = []
 
+        extras: Dict[str, Any] = {}
+
         async def fetch(provider: BountyProvider) -> Tuple[Any, List[ProviderScope]]:
             found = await provider.program(program.handle), await provider.scopes(program.handle)
             drift.extend(getattr(provider, 'drift', ()))
+
+            for name in ('weaknesses', 'exclusions'):
+                if hasattr(provider, name):
+                    try:
+                        extras[name] = await getattr(provider, name)(program.handle)
+                    except ProviderError as error:
+                        if error.code in REFUSALS:
+                            raise
 
             return found
 
@@ -582,6 +629,12 @@ class BountyService(BaseService):
             raise
 
         closing = program.submissions != 'closed' and details.submissions == 'closed'
+
+        if 'weaknesses' in extras:
+            program.weaknesses = extras['weaknesses']
+
+        if 'exclusions' in extras:
+            program.exclusions = extras['exclusions']
 
         program.policy = details.policy
         program.submissions, program.visibility = details.submissions, details.visibility

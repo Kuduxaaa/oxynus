@@ -64,6 +64,8 @@ class BountyProgram(Base):
     asset_types = Column(String(300), nullable=True)
     scope_changed_at = Column(DateTime(timezone=True), nullable=True)
     notes = Column(Text, nullable=True)
+    weaknesses = Column(JSON, nullable=True)
+    exclusions = Column(JSON, nullable=True)
 
     __table_args__ = (
         UniqueConstraint('account_id', 'handle', name='uq_bounty_program_handle'),

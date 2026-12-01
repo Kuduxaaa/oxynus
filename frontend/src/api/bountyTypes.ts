@@ -98,6 +98,25 @@ export interface BountyProgramDetail extends BountyProgram {
   policy: string | null
   raw:    Record<string, unknown>
   notes?: string | null
+  weaknesses?: { name: string; cwe: string | null }[]
+  exclusions?: { category: string; details: string | null }[]
+}
+
+export interface DisclosedReport {
+  title:        string | null
+  url:          string | null
+  severity:     string | null
+  cwe:          string | null
+  awarded:      number | null
+  disclosed_at: string | null
+  substate:     string | null
+}
+
+export interface AccountEarnings {
+  balance:  number | null
+  earnings: { kind: string; amount: number | null; at: string | null; program: string | null }[]
+  payouts:  { amount: number | null; at: string | null; status: string | null }[]
+  currency: string
 }
 
 export interface PolicyVersion {

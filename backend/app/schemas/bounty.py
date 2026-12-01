@@ -107,9 +107,17 @@ class ProgramPage(Schema):
 
 
 class ProgramDetail(ProgramRead):
-    policy: Optional[str] = None
-    raw:    Dict[str, Any] = Field(default_factory=dict)
-    notes:  Optional[str] = None
+    """
+    A program with its policy, raw fields, your notes, the weakness types
+    it lists (`{name, cwe}`) and the report categories it excludes from
+    rewards (`{category, details}`), as last read.
+    """
+
+    policy:     Optional[str] = None
+    raw:        Dict[str, Any] = Field(default_factory=dict)
+    notes:      Optional[str] = None
+    weaknesses: List[Dict[str, Any]] = Field(default_factory=list)
+    exclusions: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class ProgramUpdate(Schema):

@@ -43,7 +43,7 @@ class HackerOneProvider:
 
     name = 'hackerone'
 
-    capabilities = ('account', 'programs', 'program_details', 'scopes', 'reports')
+    capabilities = ('account', 'programs', 'program_details', 'scopes', 'reports', 'weaknesses', 'hacktivity', 'earnings')
 
     def __init__(self, username: str, token: str, transport: Optional[httpx.AsyncBaseTransport] = None, sleep=asyncio.sleep):
         self._client = httpx.AsyncClient(
@@ -200,6 +200,94 @@ class HackerOneProvider:
                 break
 
         return found
+
+    async def paged(self, path: str, params: Optional[Dict[str, Any]] = None, limit: int = MAX_PAGES) -> List[Dict[str, Any]]:
+        """
+        Every item of a paged list, following `links.next` on the API.
+        """
+
+        found: List[Dict[str, Any]] = []
+        page: Optional[str] = path
+        query: Optional[Dict[str, Any]] = {'page[size]': 100, **(params or {})}
+
+        for _ in range(limit):
+            data = await self.get(page, query)
+            found.extend(self.listed(data))
+            page, query = relative((data.get('links') or {}).get('next')), None
+
+            if not page:
+                break
+
+        return found
+
+    async def weaknesses(self, handle: str) -> List[Dict[str, Any]]:
+        """
+        The weakness types the program lists, with their CWE.
+        """
+
+        return [
+            {'name': str(attributes.get('name') or ''), 'cwe': (str(attributes.get('external_id')).upper() if attributes.get('external_id') else None)}
+            for attributes in (item.get('attributes') or {} for item in await self.paged(f'/programs/{handle}/weaknesses'))
+            if attributes.get('name')
+        ]
+
+    async def exclusions(self, handle: str) -> List[Dict[str, Any]]:
+        """
+        The report categories the program excludes from rewards.
+        """
+
+        data = await self.get(f'/programs/{handle}/scope_exclusions')
+
+        return [
+            {'category': str(attributes.get('category') or ''), 'details': attributes.get('details')}
+            for attributes in (item.get('attributes') or {} for item in self.listed(data))
+            if attributes.get('category')
+        ]
+
+    async def hacktivity(self, handle: str, limit: int = 25) -> List[Dict[str, Any]]:
+        """
+        The program's disclosed reports on Hacktivity, newest first; only
+        items marked disclosed are kept.
+        """
+
+        data = await self.get('/hacktivity', {'queryString': f'team:{handle} AND disclosed:true', 'page[size]': min(limit, 100)})
+        found = []
+
+        for item in self.listed(data):
+            attributes = item.get('attributes') or {}
+
+            if attributes.get('disclosed') is not True:
+                continue
+
+            found.append({
+                'title': attributes.get('title'), 'url': attributes.get('url'), 'severity': attributes.get('severity_rating'), 'cwe': attributes.get('cwe'),
+                'awarded': attributes.get('total_awarded_amount'), 'disclosed_at': attributes.get('disclosed_at'), 'substate': attributes.get('substate'),
+            })
+
+        return found
+
+    async def earnings(self) -> Dict[str, Any]:
+        """
+        The researcher's balance, earnings and payouts as HackerOne
+        recorded them (amounts in USD).
+        """
+
+        balance = await self.get('/payments/balance')
+        earned = await self.paged('/payments/earnings', limit=10)
+        paid = await self.paged('/payments/payouts', limit=10)
+        items = []
+
+        for item in earned:
+            attributes = item.get('attributes') or {}
+            team = ((item.get('relationships') or {}).get('team') or {}).get('data') or {}
+            items.append({'kind': str(item.get('type') or 'earning'), 'amount': attributes.get('amount'), 'at': attributes.get('created_at'), 'program': (team.get('attributes') or {}).get('handle')})
+
+        return {
+            'balance':  (balance.get('data') or {}).get('balance') if isinstance(balance.get('data'), dict) else None,
+            'earnings': items,
+            'payouts':  [{'amount': (row.get('attributes') or row).get('amount'), 'at': (row.get('attributes') or row).get('paid_out_at'), 'status': (row.get('attributes') or row).get('status')} for row in paid],
+            'currency': 'usd',
+        }
 
     async def reports(self) -> List[ProviderReport]:
         """
