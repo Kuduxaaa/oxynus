@@ -91,6 +91,8 @@ const thread = {
   },
 
   task: {
+    plan:   'Plan',
+    step:   { pending: 'to do', running: 'in progress', done: 'done', skipped: 'skipped', failed: 'failed' },
     aria:        'Task {action}: {line}',
     resume:      'Resume',
     resumeLabel: 'Resume task',

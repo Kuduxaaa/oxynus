@@ -77,7 +77,7 @@ async def task_progress(task_id: int, payload: TaskProgress, caller: Caller, bri
     the task). `409` for a stale lease.
     """
 
-    return await bridge.work.progress(caller, task_id, payload.lease_id, payload.percent, payload.text)
+    return await bridge.work.progress(caller, task_id, payload.lease_id, payload.percent, payload.text, plan=payload.plan)
 
 
 @router.post('/tasks/{task_id}/complete', response_model=TaskRead)

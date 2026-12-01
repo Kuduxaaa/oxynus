@@ -15,6 +15,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from app.agents.providers.types import ToolCall
 from app.core.agents.principal import Principal
+from app.core.bridge.plan import PLAN_FUNCTION, parse_plan
 from app.core.bridge.protocol import MessageType
 from app.core.bridge.refs import KIND_RESOURCES
 from app.core.bridge.tasks import FINAL
@@ -133,6 +134,9 @@ async def run_call(context: CallContext, call: ToolCall) -> str:
         The tool message content for the model.
     """
 
+    if call.name == PLAN_FUNCTION:
+        return await publish_plan(context, call)
+
     capability: Optional[Capability] = context.offered.get(call.name)
     arguments = {key: value for key, value in (call.arguments or {}).items() if key != 'vault_id'}
 
@@ -166,6 +170,25 @@ async def run_call(context: CallContext, call: ToolCall) -> str:
     outcome = await context.tools.call(context.principal, capability, arguments, context.vault_id, context.conversation)
 
     return await record(context, call.name, outcome)
+
+
+async def publish_plan(context: CallContext, call: ToolCall) -> str:
+    """
+    The model's plan, shown on its task: kept in the task's progress, no
+    approval (it changes nothing in the workspace) and no tool rows.
+    """
+
+    try:
+        steps = parse_plan((call.arguments or {}).get('steps'))
+
+    except ValueError as error:
+        return json.dumps({'error': {'code': 'invalid_value', 'message': f'plan refused: {error}'}})
+
+    running = next((step.title for step in steps if step.state == 'running'), None)
+
+    await context.bridge.progress(context.principal, context.task_id, context.lease_id, running or 'Planning', plan=steps)
+
+    return json.dumps({'ok': True, 'steps': len(steps)})
 
 
 async def record(context: CallContext, name: str, outcome: Outcome) -> str:

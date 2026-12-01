@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.core.bridge.plan import MAX_STEPS, PlanStep
 from app.core.bridge.protocol import DEFAULT_MAX_ATTEMPTS, MAX_CONTENT, MAX_INSTRUCTIONS, MAX_LEASE_SECONDS, MAX_REFS
 from app.core.bridge.refs import Ref
 from app.schemas.bridge.conversations import BridgeBody, Participant
@@ -42,6 +43,7 @@ class TaskProgressValue(BaseModel):
 
     percent: Optional[float] = Field(default=None, ge=0, le=100)
     text:    Optional[str] = Field(default=None, max_length=2000)
+    plan:    Optional[List[PlanStep]] = None
 
 
 class TaskError(BaseModel):
@@ -112,6 +114,7 @@ class TaskProgress(BridgeBody):
     lease_id: str = Field(min_length=1, max_length=32)
     percent:  Optional[float] = Field(default=None, ge=0, le=100)
     text:     Optional[str] = Field(default=None, max_length=2000)
+    plan:     Optional[List[PlanStep]] = Field(default=None, max_length=MAX_STEPS, description='The whole plan, replacing the previous one; omit it to keep it.')
 
 
 class TaskComplete(BridgeBody):

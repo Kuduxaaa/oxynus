@@ -129,6 +129,16 @@ const page = {
     sendWith:         'Send with them',
   },
 
+  evidencePanel: {
+    aria:     'Evidence: {count} objects, {missing} cited but not found',
+    count:    'Evidence · {count}',
+    title:    'Evidence',
+    lead:     'Everything this conversation rests on: what the replies cite, checked against the vault, and what you attached.',
+    missing:  'cited, not in this vault',
+    cited:    'cited {count}×',
+    attached: 'attached by you',
+  },
+
   openWork: {
     aria:     '{count} open: tasks and approvals',
     count:    '{count} open',

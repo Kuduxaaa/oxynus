@@ -200,6 +200,13 @@ asking" grants skip the approval; tools annotated destructive always
 ask. Results go back marked `[UNTRUSTED DATA from <tool>…]` and are
 posted (masked, bounded) as tool result messages.
 
+Every model that supports function calling is also offered `show_plan`:
+the whole plan for the request as steps with states, shown to the user
+as a checklist on the turn's task. Phantom handles it itself: it changes
+nothing in the workspace, so it needs no grant or approval, is not
+limited by `allowed_tools`, and posts no tool rows. Model answers are
+asked to cite their evidence; see [Evidence and evaluation](./ai-evaluation.md).
+
 ## Usage and budgets
 
 `ai_usage` records input and output tokens as reported and a cost

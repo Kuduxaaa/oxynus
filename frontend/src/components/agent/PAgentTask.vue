@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
  * A task of the conversation: what was asked, its state and progress in
- * one mono line with a thin bar while it runs, the result when done, and
- * the user's controls (pause, resume, cancel) while it is open.
+ * one mono line with a thin bar while it runs, the plan the agent shared
+ * as a checklist (each step with its state, so what it is about to do is
+ * visible first), the result when done, and the user's controls (pause,
+ * resume, cancel) while it is open.
  */
 
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import type { Task } from '@/api/bridgeTypes'
+import type { PlanState, PlanStep, Task } from '@/api/bridgeTypes'
 import { t } from '@/i18n'
 import { isOpenTask, taskLine } from '@/utils/agent/activity'
 import { maskText } from '@/utils/secrets'
@@ -23,6 +25,12 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ pause: []; resume: []; cancel: [] }>()
 
 const open = computed<boolean>(() => isOpenTask(props.task))
+const plan = computed<PlanStep[]>(() => props.task.progress?.plan ?? [])
+
+const STEP_ICONS: Record<PlanState, 'dot' | 'play' | 'check' | 'arrow-right' | 'close'> = {
+  pending: 'dot', running: 'play', done: 'check', skipped: 'arrow-right', failed: 'close',
+}
+
 const percent = computed<number | null>(() => (typeof props.task.progress?.percent === 'number' ? Math.min(100, Math.max(0, props.task.progress.percent)) : null))
 </script>
 
@@ -43,6 +51,14 @@ const percent = computed<number | null>(() => (typeof props.task.progress?.perce
     <div v-if="task.state === 'running' && percent !== null" class="p-task__bar" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
       <span :style="{ width: `${percent}%` }" />
     </div>
+
+    <ol v-if="plan.length" class="p-task__plan" :aria-label="t('agent.task.plan')">
+      <li v-for="(step, index) in plan" :key="index" :data-state="step.state">
+        <PIcon :name="STEP_ICONS[step.state]" :size="11" />
+        <span>{{ maskText(step.title) }}</span>
+        <span class="sr-only">{{ t(`agent.task.step.${step.state}`) }}</span>
+      </li>
+    </ol>
 
     <p v-if="task.state === 'completed' && task.result_text" class="p-task__result">{{ maskText(task.result_text) }}</p>
 

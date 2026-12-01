@@ -19,6 +19,7 @@ import { t } from '@/i18n'
 import { protocolLimits, statusLabel, useAgentRosterStore } from '@/stores/agentRoster'
 import { conversationMenu, type ConversationAction } from '@/utils/menus/conversation'
 import PAgentBudget from './PAgentBudget.vue'
+import PAgentEvidencePanel from './PAgentEvidencePanel.vue'
 import PAgentOpenWork from './PAgentOpenWork.vue'
 import PAgentSkillsUsed from './PAgentSkillsUsed.vue'
 import PAgentSees from './PAgentSees.vue'
@@ -91,6 +92,7 @@ function run(action: ConversationAction): void {
       <template #lead>
         <PAgentBudget />
         <PAgentOpenWork />
+        <PAgentEvidencePanel />
         <PAgentSkillsUsed />
         <span v-if="agent" class="p-agent-head__agent" :title="t('agent.head.agentTitle', { name: agent.display_name, status: statusLabel(agent.status), limits: protocolLimits(agent) })">
           <span class="p-agent-head__dot" :class="tone" />

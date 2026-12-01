@@ -91,6 +91,8 @@ const thread: AgentThreadMessages = {
   },
 
   task: {
+    plan:   'План',
+    step:   { pending: 'предстоит', running: 'выполняется', done: 'сделано', skipped: 'пропущено', failed: 'не удалось' },
     aria:        'Задача {action}: {line}',
     resume:      'Продолжить',
     resumeLabel: 'Продолжить задачу',

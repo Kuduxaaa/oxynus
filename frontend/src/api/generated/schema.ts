@@ -2335,6 +2335,11 @@ export interface PlainStep {
   op: 'url_decode' | 'base64_encode' | 'base64_decode' | 'hex_encode' | 'hex_decode'
 }
 
+export interface PlanStep {
+  title: string
+  state?: 'pending' | 'running' | 'done' | 'skipped' | 'failed'
+}
+
 export type PlatformType = 'hackerone' | 'bugcrowd' | 'intigriti' | 'yeswehack' | 'custom'
 
 export interface PluginContribution {
@@ -3839,6 +3844,7 @@ export interface TaskProgress {
   lease_id: string
   percent?: number | null
   text?: string | null
+  plan?: PlanStep[] | null
 }
 
 export interface TaskRead {

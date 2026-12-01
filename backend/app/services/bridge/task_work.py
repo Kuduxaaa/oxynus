@@ -13,6 +13,7 @@ import secrets
 
 from typing import List, Optional
 
+from app.core.bridge.plan import PlanStep, plan_value
 from app.core.agents.permissions import Action
 from app.core.agents.principal import Principal
 from app.core.bridge.refs import Ref, stored_refs
@@ -68,10 +69,12 @@ class TaskWorkService(TaskBase):
         percent:       Optional[float] = None,
         text:          Optional[str] = None,
         lease_seconds: Optional[int] = None,
+        plan:          Optional[List[PlanStep]] = None,
     ) -> TaskRead:
         """
         Report progress under the lease and renew it; the first report
-        starts the task (`delivered → running`).
+        starts the task (`delivered → running`). A plan replaces the
+        task's plan; a report without one keeps it.
         """
 
         self.agent_id_of(principal)
@@ -80,7 +83,13 @@ class TaskWorkService(TaskBase):
 
         self.leased(task, lease_id)
 
-        values = {'progress': {'percent': percent, 'text': text}, 'lease_expires_at': self.lease_until(lease_seconds)}
+        report = {'percent': percent, 'text': text}
+        kept = plan_value(plan, task.progress)
+
+        if kept is not None:
+            report['plan'] = kept
+
+        values = {'progress': report, 'lease_expires_at': self.lease_until(lease_seconds)}
 
         if task.state == TaskState.DELIVERED.value:
             await self.transition(task, TaskState.RUNNING, {**values, 'started_at': utc_now()}, 'started', lease_id=lease_id)

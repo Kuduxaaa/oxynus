@@ -110,6 +110,12 @@ update from the state read, so two concurrent changes never both win.
   a paused, cancelled or finished task answers `409 invalid_state` with
   its `state`. The first progress starts the task (`delivered → running`);
   each one renews the lease.
+- **Plan**: a progress report may carry `plan`, the agent's whole plan as
+  up to 20 steps (`{title, state}`, state `pending`, `running`, `done`,
+  `skipped` or `failed`). It replaces the previous plan; a report without
+  one keeps it. The user sees it as a checklist on the task. A plan grants
+  nothing: each step still goes through grants, scope and approvals.
+  Over MCP it is the `plan` argument of `task_update`.
 - **Lease expiry** (sweep every 5 s): back to `queued`, the old lease is
   stale; after `max_attempts` (default 3, up to 10) claims, `failed` with
   `error.code = lease_expired`.

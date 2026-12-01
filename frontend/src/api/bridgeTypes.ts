@@ -78,6 +78,13 @@ export interface ConversationUpdate {
 
 export type Delivery = 'queued' | 'delivered' | 'failed'
 
+export type PlanState = 'pending' | 'running' | 'done' | 'skipped' | 'failed'
+
+export interface PlanStep {
+  title: string
+  state: PlanState
+}
+
 export type MessageType = 'text' | 'attachment' | 'tool_call' | 'tool_result' | 'progress' | 'error' | 'approval_request' | 'approval_response' | 'reasoning'
 
 export interface Message {
@@ -127,7 +134,7 @@ export interface Task {
   context_refs:        BridgeRef[]
   state:               TaskState
   state_reason:        string | null
-  progress:            { percent?: number | null; text?: string | null } | null
+  progress:            { percent?: number | null; text?: string | null; plan?: PlanStep[] | null } | null
   result_text:         string | null
   result_refs:         BridgeRef[]
   error:               { code: string; message?: string | null } | null

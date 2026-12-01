@@ -77,6 +77,41 @@
   transition: width var(--dur) var(--ease-out);
 }
 
+.p-task__plan {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-task__plan li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.p-task__plan li[data-state='running'] {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.p-task__plan li[data-state='done'] {
+  color: var(--fg-faint);
+}
+
+.p-task__plan li[data-state='skipped'] span:first-of-type {
+  text-decoration: line-through;
+}
+
+.p-task__plan li[data-state='failed'] {
+  color: var(--danger-text, var(--fg));
+}
+
 .p-task__result {
   font-size: 13px;
   line-height: 1.6;

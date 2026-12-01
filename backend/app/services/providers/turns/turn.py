@@ -20,7 +20,8 @@ from typing import Any, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agents.providers.types import ChatMessage, ChatRequest
+from app.agents.providers.types import ChatMessage, ChatRequest, ToolSpec
+from app.core.bridge.plan import PLAN_DESCRIPTION, PLAN_FUNCTION, PLAN_SCHEMA
 from app.core.bridge.protocol import MessageType
 from app.core.events import EventBus
 from app.core.exceptions import InvalidStateError
@@ -61,6 +62,8 @@ class TurnDeps:
     state:           ProviderState
     bridge:          TurnBridge
 
+
+PLAN_SPEC = ToolSpec(PLAN_FUNCTION, PLAN_DESCRIPTION, PLAN_SCHEMA)
 
 class Turn:
     """
@@ -200,7 +203,8 @@ class Turn:
 
                 return
 
-            request = ChatRequest(model, shaped.system, tuple(messages), tuple(item.spec for item in capabilities), provider.max_output_tokens or 2048)
+            specs = tuple(item.spec for item in capabilities) + ((PLAN_SPEC,) if adapter.capabilities.function_calling else ())
+            request = ChatRequest(model, shaped.system, tuple(messages), specs, provider.max_output_tokens or 2048)
             self.stream = RoundStream(self.bridge, conversation.id, task_id)
             got = await run_round(adapter, request, self.stream)
             self.stream = None

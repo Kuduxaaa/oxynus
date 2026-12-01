@@ -7,6 +7,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
+from app.core.bridge.plan import MAX_STEPS, PlanStep
 from app.core.agents.context import current_principal
 from app.core.agents.permissions import Action, Resource
 from app.core.bridge.protocol import MAX_CONTENT, MAX_LEASE_SECONDS, MAX_REFS
@@ -53,6 +54,7 @@ def register(toolkit: Toolkit) -> None:
         text:          Annotated[Optional[str], Field(max_length=MAX_CONTENT, description='progress: what is happening; complete: the result summary; fail: the error message.')] = None,
         result_refs:   Annotated[Optional[List[Ref]], Field(max_length=MAX_REFS, description='complete: references to what you produced (notes, findings, ...).')] = None,
         error_code:    Annotated[Optional[str], Field(max_length=48, pattern=r'^[a-z0-9_.-]+$', description='fail: a short error code.')] = None,
+        plan:          Annotated[Optional[List[PlanStep]], Field(max_length=MAX_STEPS, description='progress: your whole plan as steps with states (pending, running, done, skipped, failed); the user sees it as a checklist. Omit to keep the last one.')] = None,
     ) -> Dict[str, Any]:
         """
         Report on a claimed task under its lease: progress, complete or fail. A stale lease fails with "conflict" (the task was handed out again); a cancelled task fails with "invalid_state".
@@ -67,7 +69,7 @@ def register(toolkit: Toolkit) -> None:
             work = services.bridge.work
 
             if status == 'progress':
-                return await work.progress(principal, task_id, lease_id, percent, (text or '')[:2000] or None)
+                return await work.progress(principal, task_id, lease_id, percent, (text or '')[:2000] or None, plan=plan)
 
             if status == 'complete':
                 return await work.complete(principal, task_id, lease_id, text, result_refs)

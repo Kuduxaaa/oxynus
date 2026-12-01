@@ -135,13 +135,13 @@ class TurnBridge:
 
         return task.id, claimed.lease_id
 
-    async def progress(self, principal: Principal, task_id: int, lease_id: str, text: str) -> None:
+    async def progress(self, principal: Principal, task_id: int, lease_id: str, text: str, plan: Optional[list] = None) -> None:
         """
         Report progress and renew the lease.
         """
 
         async with self.services() as bridge:
-            await bridge.work.progress(principal, task_id, lease_id, text=text[:200], lease_seconds=LEASE_SECONDS)
+            await bridge.work.progress(principal, task_id, lease_id, text=text[:200], lease_seconds=LEASE_SECONDS, plan=plan)
 
     async def task(self, task_id: int) -> Optional[AgentTask]:
         """

@@ -246,7 +246,7 @@ def test_the_conversation_allowlist_narrows_the_offer(client):
     send(client, chat['id'], 'go')
     wait_for(lambda: task_done(client, vault_id))
 
-    assert [tool.name for tool in adapter.requests[0].tools] == ['vault_get']
+    assert [tool.name for tool in adapter.requests[0].tools] == ['vault_get', 'show_plan']
 
 
 def test_auto_approve_needs_a_non_read_grant(client):
