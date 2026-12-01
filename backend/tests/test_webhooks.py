@@ -209,3 +209,24 @@ def test_rotation_changes_the_secret_and_agents_are_refused(client: TestClient, 
     assert client.post(API, headers=bearer(token), json={'name': 'x', 'url': 'https://example.com/h', 'events': ['finding.created']}).status_code == 403
     assert client.delete(f'{API}/{created["webhook"]["id"]}').status_code == 204
     assert client.get(API).json() == []
+
+
+def test_a_chat_webhook_posts_one_masked_line(client: TestClient, receiver: Receiver) -> None:
+    """
+    A Slack-format webhook posts {"text": ...} with the event, the vault
+    and the finding, credentials masked; Discord uses "content".
+    """
+
+    from app.core.webhooks import body_for
+
+    create(client, receiver, format='slack')
+    vault_id = vault_of(client)
+    finding(client, vault_id, target(client, vault_id, 'app.lab.test')['id'], title=f'Token {JWT} in URL', severity='high')
+
+    wait_for(lambda: receiver.received, timeout=15)
+    body = json.loads(receiver.received[0]['body'])
+
+    assert list(body) == ['text'] and body['text'].startswith(f'Phantom · finding.created in vault {vault_id}: Token ')
+    assert '(severity high' in body['text'] and JWT not in body['text']
+    assert body_for('discord', {'type': 'ping', 'vault_id': None, 'data': {}}) == {'content': 'Phantom · ping'}
+    assert client.get(API).json()[0]['format'] == 'slack'

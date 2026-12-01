@@ -2,8 +2,9 @@
 Outgoing webhooks and their deliveries (`docs/guides/webhooks.md`).
 
 A webhook sends the events it subscribes to, from every vault or the
-ones it names, to one URL, signed with its secret (kept encrypted with
-the configuration key). Every delivery is kept with its attempts, last
+ones it names, to one URL, as Phantom's JSON or as a chat message
+(Slack, Microsoft Teams, Discord), signed with its secret (kept
+encrypted with the configuration key). Every delivery is kept with its attempts, last
 status and next retry, newest first, so the user can see what was sent
 and send it again.
 """
@@ -22,6 +23,7 @@ class Webhook(Base):
     mode = Column(String(8), nullable=False, default='remote', server_default='remote')
     host = Column(String(255), nullable=True)
     port = Column(Integer, nullable=True)
+    format = Column(String(10), nullable=False, default='phantom', server_default='phantom')
     events = Column(JSON, nullable=False, default=list)
     vault_ids = Column(JSON, nullable=True)
     secret = Column(Text, nullable=False)

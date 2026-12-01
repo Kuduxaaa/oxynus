@@ -33,7 +33,7 @@
 
 - [ ] GitHub / GitLab: link findings to authorized repositories and synchronize explicitly selected issues.
 - [ ] Jira / Linear: create or update remediation tickets after user review.
-- [ ] Slack / Microsoft Teams / email: scoped notifications with redacted payloads.
+- [ ] Slack / Microsoft Teams / email: scoped notifications with redacted payloads. — *Progress:* webhooks post to Slack, Microsoft Teams and Discord incoming webhooks as one masked line per subscribed event, filtered by event and vault (docs/guides/webhooks.md, Chat formats; `test_webhooks.py`); email is not available yet.
 - [ ] CI/CD: ingest approved security results and report regression status through documented interfaces.
 - [ ] SIEM / vulnerability management: structured, authenticated export and ingestion adapters.
 - [x] Webhooks: signature verification, replay protection, retries, event filtering and delivery logs. — Settings › Webhooks: documented events filtered per webhook and vault, masked payloads, HMAC-SHA256 over timestamp and body with a five-minute window and a delivery id for replay protection, retries after 1 m, 5 m, 30 m, 2 h and 6 h, a delivery log with send again and ping, secrets encrypted and shown once, https to other machines and confirmed local receivers through the egress guard (`app/core/webhooks`, `app/services/webhooks`, `test_webhooks.py` against a real receiver, `webhooks.spec.ts`; docs/guides/webhooks.md).

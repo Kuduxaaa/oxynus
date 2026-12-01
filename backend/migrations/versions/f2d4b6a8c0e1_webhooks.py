@@ -32,6 +32,7 @@ def upgrade() -> None:
             sa.Column('mode', sa.String(length=8), server_default='remote', nullable=False),
             sa.Column('host', sa.String(length=255), nullable=True),
             sa.Column('port', sa.Integer(), nullable=True),
+            sa.Column('format', sa.String(length=10), server_default='phantom', nullable=False),
             sa.Column('events', sa.JSON(), nullable=False),
             sa.Column('vault_ids', sa.JSON(), nullable=True),
             sa.Column('secret', sa.Text(), nullable=False),

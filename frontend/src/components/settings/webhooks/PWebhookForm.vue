@@ -10,8 +10,9 @@ import { computed, onMounted, ref } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PFormField from '@/components/atoms/PFormField.vue'
 import PInput from '@/components/atoms/PInput.vue'
+import PSelect, { type SelectOption } from '@/components/atoms/PSelect.vue'
 import { webhooksApi } from '@/api/resources'
-import type { WebhookEvent, WebhookSecret } from '@/api/webhookTypes'
+import type { WebhookEvent, WebhookFormat, WebhookSecret } from '@/api/webhookTypes'
 import { t } from '@/i18n'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
@@ -25,6 +26,14 @@ const vaultList = computed(() => vaultStore.items)
 
 const name = ref<string>('')
 const url = ref<string>('')
+const format = ref<WebhookFormat>('phantom')
+
+const FORMATS: SelectOption[] = [
+  { value: 'phantom', label: 'Phantom JSON (signed payload)' },
+  { value: 'slack', label: 'Slack incoming webhook' },
+  { value: 'teams', label: 'Microsoft Teams incoming webhook' },
+  { value: 'discord', label: 'Discord webhook' },
+]
 const events = ref<string[]>(['finding.created'])
 const everyVault = ref<boolean>(true)
 const chosen = ref<number[]>([])
@@ -58,6 +67,7 @@ async function submit(): Promise<void> {
     const result = await webhooksApi.create({
       name:            name.value.trim(),
       url:             url.value.trim(),
+      format:          format.value,
       events:          events.value,
       vault_ids:       everyVault.value ? null : chosen.value,
       local_confirmed: local.value && confirmed.value,
@@ -81,6 +91,10 @@ async function submit(): Promise<void> {
 
     <PFormField :label="t('settings.webhooks.url')" :hint="t('settings.webhooks.urlHint')">
       <PInput v-model="url" placeholder="https://hooks.example.com/phantom" />
+    </PFormField>
+
+    <PFormField :label="t('settings.webhooks.format')" :hint="t('settings.webhooks.formatHint')">
+      <PSelect :model-value="format" :options="FORMATS" size="sm" @update:model-value="(value) => (format = value as WebhookFormat)" />
     </PFormField>
 
     <label v-if="local" class="p-webhook-form__check">

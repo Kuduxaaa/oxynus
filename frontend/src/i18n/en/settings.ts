@@ -174,6 +174,8 @@ const settings = {
     url:          'URL',
     urlHint:      'https for other machines; a loopback or private address needs your confirmation below.',
     events:       'Events',
+    format:       'Format',
+    formatHint:   'Chat formats post one line per event, credentials masked; Phantom JSON carries the full signed payload.',
     vaults:       'Vaults',
     allVaults:    'Every vault',
     someVaults:   'Only these vaults',

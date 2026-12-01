@@ -105,6 +105,45 @@ def payload(delivery_id: str, kind: str, event: Event) -> Dict[str, Any]:
     }
 
 
+FORMATS = ('phantom', 'slack', 'teams', 'discord')
+
+
+def headline(body: Dict[str, Any]) -> str:
+    """
+    One line for a chat: the event, the vault and what it is about (title,
+    name, status, severity, as the event carries them), already masked.
+    """
+
+    data = body.get('data') or {}
+    subject = next((str(data[key]) for key in ('title', 'name', 'host', 'target') if data.get(key)), '')
+    details = ', '.join(f'{key} {data[key]}' for key in ('severity', 'status', 'state') if data.get(key) not in (None, ''))
+    where = f' in vault {body["vault_id"]}' if body.get('vault_id') is not None else ''
+    text = f'Phantom · {body.get("type")}{where}'
+
+    if subject:
+        text += f': {subject[:200]}'
+
+    if details:
+        text += f' ({details})'
+
+    return text
+
+
+def body_for(format: str, body: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    What is posted: Phantom's payload, or the chat message the service
+    expects (Slack and Teams read `text`, Discord reads `content`).
+    """
+
+    if format == 'slack' or format == 'teams':
+        return {'text': headline(body)}
+
+    if format == 'discord':
+        return {'content': headline(body)[:2000]}
+
+    return body
+
+
 def signed(secret: str, body: bytes, kind: str, delivery_id: str, now: Optional[float] = None) -> Tuple[Dict[str, str], int]:
     """
     The headers of one attempt.

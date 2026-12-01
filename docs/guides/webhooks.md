@@ -38,6 +38,17 @@ Credentials in `data` are masked, as in what agents receive. `id` is the
 delivery id, also sent as the `Phantom-Delivery` header; the event name
 is in `Phantom-Event`.
 
+## Chat formats
+
+A webhook can post to a chat instead: choose **Slack**, **Microsoft
+Teams** or **Discord** as its format and paste the channel's incoming
+webhook URL. Each event then arrives as one line, for example
+`Phantom · finding.created in vault 3: Open redirect on /login (severity
+medium)`, with credentials masked. Slack and Teams receive
+`{"text": …}`, Discord `{"content": …}`. Chat services ignore the
+signature headers; the delivery log, retries and **Send again** work the
+same.
+
 ## Verifying a delivery
 
 Each webhook has a signing secret (`whsec_…`), shown once when you create

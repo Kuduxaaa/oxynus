@@ -112,6 +112,7 @@ class WebhookService:
             name       = webhook.name,
             url        = webhook.url,
             mode       = webhook.mode,
+            format     = webhook.format or 'phantom',
             events     = list(webhook.events or []),
             vault_ids  = webhook.vault_ids,
             enabled    = webhook.enabled,
@@ -158,6 +159,7 @@ class WebhookService:
             mode      = endpoint.mode,
             host      = endpoint.host,
             port      = endpoint.port,
+            format    = payload.format,
             events    = self.events(payload.events),
             vault_ids = sorted(set(payload.vault_ids)) if payload.vault_ids is not None else None,
             secret    = self.sealed(secret),
@@ -179,6 +181,9 @@ class WebhookService:
 
         if payload.name is not None:
             webhook.name = payload.name.strip()
+
+        if payload.format is not None:
+            webhook.format = payload.format
 
         if payload.events is not None:
             webhook.events = self.events(payload.events)

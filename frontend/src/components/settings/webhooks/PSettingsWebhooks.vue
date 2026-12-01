@@ -116,7 +116,7 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
                 <PButton size="sm" variant="ghost" :aria-expanded="open === hook.id" @click="act('deliveries', hook)">{{ t('settings.webhooks.deliveries') }}</PButton>
               </header>
               <p class="p-webhooks__url">{{ hook.url }}</p>
-              <p class="p-webhooks__events">{{ hook.events.join(' · ') }}<template v-if="hook.vault_ids"> — {{ hook.vault_ids.length }} {{ t('settings.webhooks.vaults').toLowerCase() }}</template></p>
+              <p class="p-webhooks__events"><template v-if="hook.format !== 'phantom'">{{ hook.format }} · </template>{{ hook.events.join(' · ') }}<template v-if="hook.vault_ids"> — {{ hook.vault_ids.length }} {{ t('settings.webhooks.vaults').toLowerCase() }}</template></p>
               <PWebhookDeliveries v-if="open === hook.id" :webhook="hook" />
             </article>
           </ContextMenuTrigger>

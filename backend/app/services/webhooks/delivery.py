@@ -26,7 +26,7 @@ from app.config import Settings
 from app.core.agents.egress import EgressRule
 from app.core.events import Event
 from app.core.exceptions import EgressRefusedError
-from app.core.webhooks import payload, signed, webhook_event
+from app.core.webhooks import body_for, payload, signed, webhook_event
 from app.models.webhook import Webhook, WebhookDelivery
 from app.services.webhooks.service import KEPT_DELIVERIES, cipher
 
@@ -115,7 +115,7 @@ async def attempt(delivery: WebhookDelivery, webhook: Webhook, settings: Setting
     Send one delivery and record the outcome on it.
     """
 
-    body = json.dumps(delivery.payload, separators=(',', ':'), sort_keys=True).encode('utf-8')
+    body = json.dumps(body_for(webhook.format or 'phantom', delivery.payload), separators=(',', ':'), sort_keys=True).encode('utf-8')
     secret = cipher(settings).decrypt(webhook.secret.encode('ascii')).decode('utf-8')
     headers, _ = signed(secret, body, delivery.event, delivery.delivery_id)
     now = datetime.now(timezone.utc)

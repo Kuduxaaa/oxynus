@@ -2,11 +2,14 @@
  * Outgoing webhooks (`docs/guides/webhooks.md`).
  */
 
+export type WebhookFormat = 'phantom' | 'slack' | 'teams' | 'discord'
+
 export interface Webhook {
   id:         number
   name:       string
   url:        string
   mode:       'remote' | 'local'
+  format:     WebhookFormat
   events:     string[]
   vault_ids:  number[] | null
   enabled:    boolean
@@ -29,6 +32,7 @@ export interface WebhookEvent {
 export interface WebhookInput {
   name:            string
   url:             string
+  format:          WebhookFormat
   events:          string[]
   vault_ids:       number[] | null
   local_confirmed: boolean
