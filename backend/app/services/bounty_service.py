@@ -20,7 +20,8 @@ configuration key and never returned.
 import hashlib
 import json
 
-from datetime import datetime, timedelta, timezone
+from dataclasses import replace
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import httpx
@@ -33,9 +34,11 @@ from app.config import Settings
 from app.core.bounty.diff import scope_diff
 from app.core.bounty.bugcrowd import BugcrowdProvider
 from app.core.bounty.hackerone import HackerOneProvider
+from app.core.bounty.manual import ManualProvider
 from app.core.bounty.scope_map import entries_of
 from app.core.bounty.types import FACTS, REFUSALS, BountyProvider, ProviderError, ProviderScope
 from app.core.config_key import config_fernet
+from app.core.engagement import rules_from
 from app.core.exceptions import ConflictError, InvalidValueError, NotFoundError
 from app.core.scope_entries import NETWORK_KINDS, entry_from, parse_url
 from app.models import BountyAccount, BountyProgram, BountyScopeSnapshot, PlatformType, ScopeEntryRecord, Vault
@@ -54,9 +57,13 @@ from app.services.vault_service import VaultService
 
 EVENT = 'bounty.updated'
 
-PROVIDERS = {'hackerone': HackerOneProvider, 'bugcrowd': BugcrowdProvider}
+PROVIDERS = {'hackerone': HackerOneProvider, 'bugcrowd': BugcrowdProvider, 'manual': ManualProvider}
 
-PLATFORMS = {'hackerone': PlatformType.HACKERONE}
+PLATFORMS = {'hackerone': PlatformType.HACKERONE, 'bugcrowd': PlatformType.BUGCROWD}
+
+
+def parse_day(value: Any) -> Optional[date]:
+    return date.fromisoformat(value) if isinstance(value, str) and value else None
 
 
 def now() -> datetime:
@@ -732,6 +739,22 @@ class BountyService(BaseService):
 
         return SnapshotRead.model_validate(snapshot)
 
+    @staticmethod
+    def authorize_window(program: BountyProgram, vault: Any) -> None:
+        """
+        A private engagement's authorization dates become the vault's
+        engagement window.
+        """
+
+        authorization = (program.raw or {}).get('authorization') if program.provider == 'manual' else None
+
+        if not authorization or not (authorization.get('starts_on') or authorization.get('ends_on')):
+            return
+
+        rules = rules_from(vault.engagement)
+        vault.engagement = replace(rules, starts_on=parse_day(authorization.get('starts_on')), ends_on=parse_day(authorization.get('ends_on'))).to_json()
+        vault.policy_version = (vault.policy_version or 1) + 1
+
     async def create_vault(self, program_id: int, payload: VaultFromProgram) -> ProgramRead:
         """
         Create a vault from the program's latest snapshot.
@@ -772,6 +795,7 @@ class BountyService(BaseService):
         program.vault_id = vault.id
         await self.session.flush()
         await self.apply_to_vault(program, snapshot)
+        self.authorize_window(program, await self.session.get(Vault, vault.id))
         await self.commit()
         await self.announce(EVENT, {'action': 'vault_created', 'program_id': program.id, 'vault_id': vault.id})
 

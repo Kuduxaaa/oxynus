@@ -42,6 +42,29 @@ lacks a scope**, **Access denied**, **Unreachable** или **Not checked**.
 снимки. Хранилища, созданные из его программ, остаются. Можно
 подключить несколько аккаунтов, и у каждого свои программы и снимки.
 
+## Частные проекты
+
+Тестирование для клиента или программа на платформе, которую Phantom не
+читает, ведётся вручную: **Add a private engagement** записывает
+название, ссылку на источник (договор, тикет или страницу программы),
+кто разрешил тестирование, со ссылкой на документ и датами, правила в
+Markdown и скоуп — набранный или прочитанный из файла:
+
+- один актив на строку, `#` начинает комментарий, а строка, начинающаяся
+  с `-` (или `out:`), — исключение;
+- CSV со столбцом `identifier` и при желании `in_scope`, `asset_type` и
+  `instruction`;
+- JSON — список активов или объектов с `identifier`, `in_scope`,
+  `asset_type`, `bounty` и `instruction`.
+
+Тип актива угадывается, если не указан (подстановка, диапазон CIDR,
+IP-адрес, URL или домен). Частные проекты хранятся под одним локальным
+аккаунтом **Private engagements** и никуда не отправляются. Они работают
+как любая программа: скоуп — снимок с различиями, у правил есть версии,
+а хранилище, созданное из проекта, берёт даты разрешения как окно
+проекта. **Edit engagement** в программе меняет всё это; сужение скоупа
+сразу попадает в хранилище, расширение ждёт **Adopt**.
+
 ## Каталог
 
 **Sync** читает программы, которые видит аккаунт, страница за страницей.
@@ -256,7 +279,7 @@ Phantom хранит у каждого отчёта id на платформе, 
 у каждой программы `asset_types` и `scope_changed_at`), `GET|PATCH
 /bounty/programs/{id}` (`{watched?, notes?}`), `GET
 /bounty/programs/{id}/policy-history`, `GET|POST /bounty/views`,
-`PATCH|DELETE /bounty/views/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
+`PATCH|DELETE /bounty/views/{id}`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
 `GET /bounty/programs/{id}/snapshots`, `POST
 /bounty/programs/{id}/refresh`, `POST
 /bounty/programs/{id}/snapshots/{sid}/adopt`, `POST

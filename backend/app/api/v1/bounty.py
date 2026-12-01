@@ -12,6 +12,8 @@ from app.api.v1.connections.guard import UserOnly
 from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, ExternalReportRead, FindingReportLink, InboxItem, InboxSeen, ProgramDetail, ProgramPage, ReportSyncResult, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
 from app.schemas.bounty_research import PolicyVersion, ProgramViewCreate, ProgramViewRead, ProgramViewUpdate, SyncRunRead
 from app.services.bounty_runs import BountyRunService
+from app.schemas.bounty_manual import ManualEngagement, ManualEngagementUpdate
+from app.services.bounty_manual import ManualEngagementService
 from app.services.bounty_reports import BountyReportService
 from app.services.bounty_research import BountyResearchService
 from app.services.bounty_service import BountyService
@@ -311,3 +313,33 @@ async def sync_runs(account_id: int, session: SessionDep, container: ContainerDe
     """
 
     return await BountyRunService(session, container.bus).runs(account_id, limit)
+
+
+def manual_service(session: SessionDep, container: ContainerDep) -> ManualEngagementService:
+    """
+    Provide a ManualEngagementService.
+    """
+
+    return ManualEngagementService(session, container.bus, container.settings, transport=getattr(container, 'bounty_transport', None))
+
+
+Engagements = Annotated[ManualEngagementService, Depends(manual_service)]
+
+
+@router.post('/engagements', response_model=ProgramDetail, status_code=201)
+async def create_engagement(payload: ManualEngagement, engagements: Engagements) -> ProgramDetail:
+    """
+    Record a private engagement: its rules, source link, scope file
+    (lines, CSV or JSON) and the authorization record.
+    """
+
+    return await engagements.create(payload)
+
+
+@router.patch('/engagements/{engagement_id}', response_model=ProgramDetail)
+async def update_engagement(engagement_id: int, payload: ManualEngagementUpdate, engagements: Engagements) -> ProgramDetail:
+    """
+    Edit a private engagement; a new scope is kept as a new snapshot.
+    """
+
+    return await engagements.update(engagement_id, payload)

@@ -43,6 +43,7 @@ async def refresh_due(session_factory: Any, bus: Any, settings: Any, transport: 
             .join(BountyAccount, BountyAccount.id == BountyProgram.account_id)
             .where(
                 BountyProgram.watched.is_(True),
+                BountyAccount.provider != 'manual',
                 BountyProgram.listed.is_(True),
                 BountyAccount.status.in_(('connected', 'unknown', 'unavailable')),
                 or_(BountyProgram.scope_fetched_at.is_(None), BountyProgram.scope_fetched_at < cutoff),

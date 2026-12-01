@@ -395,6 +395,14 @@ export interface AuditRead {
   object_refs: Record<string, unknown> | null
 }
 
+export interface Authorization {
+  granted_by: string
+  reference?: string | null
+  starts_on?: string | null
+  ends_on?: string | null
+  note?: string | null
+}
+
 export interface Backlinks {
   object: NoteLinkRead
   notes: NoteSummary[]
@@ -1980,6 +1988,22 @@ export interface LoginStepResult {
 export interface LoginUpdate {
   recipe?: LoginRecipe | null
   secrets?: SecretInput[]
+}
+
+export interface ManualEngagement {
+  name: string
+  url?: string | null
+  policy?: string | null
+  scope: string
+  authorization: Authorization
+}
+
+export interface ManualEngagementUpdate {
+  name?: string | null
+  url?: string | null
+  policy?: string | null
+  scope?: string | null
+  authorization?: Authorization | null
 }
 
 export interface MarkRead {

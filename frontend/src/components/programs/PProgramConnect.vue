@@ -10,7 +10,7 @@
 import { computed, ref, watch } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
-import type { BountyAccount, BountyProvider } from '@/api/bountyTypes'
+import type { BountyAccount } from '@/api/bountyTypes'
 import { PROVIDERS } from '@/utils/bounty'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
@@ -27,9 +27,9 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; connected: [account:
 const bounty = useBountyStore()
 const ui = useUiStore()
 
-const provider = ref<BountyProvider>('hackerone')
+const provider = ref<keyof typeof PROVIDERS>('hackerone')
 const label = ref<string>('HackerOne')
-const platform = computed(() => PROVIDERS[props.account?.provider ?? provider.value])
+const platform = computed(() => PROVIDERS[(props.account?.provider ?? provider.value) as keyof typeof PROVIDERS] ?? PROVIDERS.hackerone)
 const username = ref<string>('')
 const token = ref<string>('')
 const working = ref<boolean>(false)

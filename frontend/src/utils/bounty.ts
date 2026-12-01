@@ -53,6 +53,8 @@ export const PROVIDERS = {
   },
 } as const
 
+export const PROVIDER_LABEL: Record<string, string> = { hackerone: 'HackerOne', bugcrowd: 'Bugcrowd', manual: 'Private engagement' }
+
 export function bountyLabel(value: boolean | null): string {
   return value === null ? 'Bounty unknown' : value ? 'Bounty' : 'No bounty'
 }

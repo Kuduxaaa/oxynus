@@ -13,6 +13,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PButton from '@/components/atoms/PButton.vue'
+import PEngagementForm from '@/components/programs/PEngagementForm.vue'
 import PProgramNotes from '@/components/programs/PProgramNotes.vue'
 import PProgramPolicy from '@/components/programs/PProgramPolicy.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
@@ -21,7 +22,7 @@ import type { BountyProgramDetail, ScopeSnapshot } from '@/api/bountyTypes'
 import { useBountyStore } from '@/stores/bounty'
 import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
-import { SUBMISSIONS, VISIBILITY, bountyLabel } from '@/utils/bounty'
+import { SUBMISSIONS, VISIBILITY, bountyLabel, PROVIDER_LABEL } from '@/utils/bounty'
 import { fmtRel } from '@/utils/time'
 import PScopeSnapshot from './PScopeSnapshot.vue'
 
@@ -44,6 +45,9 @@ const program = ref<BountyProgramDetail | null>(null)
 const snapshots = ref<ScopeSnapshot[]>([])
 const shown = ref<number>(0)
 const working = ref<string>('')
+const editing = ref<boolean>(false)
+
+const authorization = computed(() => (program.value?.provider === 'manual' ? (program.value.raw?.authorization ?? null) as { granted_by: string; reference?: string | null; starts_on?: string | null; ends_on?: string | null } | null : null))
 const confirmed = ref<boolean>(false)
 
 const latest = computed<ScopeSnapshot | null>(() => snapshots.value[0] ?? null)
@@ -115,13 +119,18 @@ function openVault(): void {
         <div><dt>Visibility</dt><dd>{{ VISIBILITY[program.visibility] }}</dd></div>
         <div><dt>Rewards</dt><dd>{{ bountyLabel(program.offers_bounties) }}<template v-if="program.currency"> · {{ program.currency.toUpperCase() }}</template></dd></div>
         <div><dt>Scope</dt><dd>{{ program.scope_items }} items<template v-if="program.scope_fetched_at"> · {{ fmtRel(new Date(program.scope_fetched_at)) }}</template></dd></div>
+        <div v-if="authorization"><dt>Authorized by</dt><dd>{{ authorization.granted_by }}<template v-if="authorization.reference"> · {{ authorization.reference }}</template></dd></div>
+        <div v-if="authorization && (authorization.starts_on || authorization.ends_on)"><dt>Window</dt><dd>{{ authorization.starts_on ?? '…' }} to {{ authorization.ends_on ?? '…' }}</dd></div>
       </dl>
 
       <div class="p-program__actions">
-        <PButton variant="secondary" size="sm" :disabled="Boolean(working)" @click="refresh">{{ working === 'refresh' ? 'Refreshing…' : 'Refresh scope' }}</PButton>
+        <PButton v-if="program.provider === 'manual'" variant="secondary" size="sm" @click="editing = true">Edit engagement</PButton>
+        <PButton v-else variant="secondary" size="sm" :disabled="Boolean(working)" @click="refresh">{{ working === 'refresh' ? 'Refreshing…' : 'Refresh scope' }}</PButton>
         <PButton v-if="program.vault_id" variant="ghost" size="sm" @click="openVault">Open vault</PButton>
-        <a class="p-program__link" :href="program.url" target="_blank" rel="noopener noreferrer">Open on {{ program.provider === 'hackerone' ? 'HackerOne' : program.provider }}</a>
+        <a v-if="program.provider !== 'manual' || program.raw?.source" class="p-program__link" :href="program.url" target="_blank" rel="noopener noreferrer">{{ program.provider === 'manual' ? 'Open source' : `Open on ${PROVIDER_LABEL[program.provider] ?? program.provider}` }}</a>
       </div>
+
+      <PEngagementForm v-if="program.provider === 'manual'" v-model:open="editing" :program="program" @saved="() => load()" />
 
       <p v-if="!program.listed" class="p-program__note">The account no longer lists this program; it may have closed or your access changed.</p>
 

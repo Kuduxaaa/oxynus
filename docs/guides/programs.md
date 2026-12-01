@@ -42,6 +42,30 @@ remove it. Removing an account removes its token, programs and
 snapshots. Vaults created from its programs stay. You can connect
 several accounts, and each keeps its own programs and snapshots.
 
+## Private engagements
+
+A client test, or a program on a platform Phantom cannot read, is kept
+by hand: **Add a private engagement** records its name, a link to its
+source (contract, ticket or program page), who authorized the testing
+with a reference and the dates, its rules as Markdown, and its scope,
+typed or read from a file:
+
+- one asset per line, where `#` starts a comment and a line starting
+  with `-` (or `out:`) is an exclusion;
+- CSV with an `identifier` column, and optionally `in_scope`,
+  `asset_type` and `instruction`;
+- JSON, a list of assets or of objects with `identifier`, `in_scope`,
+  `asset_type`, `bounty` and `instruction`.
+
+The asset type is guessed when not given (wildcard, CIDR range, IP
+address, URL or domain). Private engagements live under one local
+account, **Private engagements**, and are never sent anywhere. They work
+like any program: the scope is a snapshot with differences, the rules
+keep their versions, and a vault made from one takes the authorization's
+dates as its engagement window. **Edit engagement** in the program
+changes any of it; a narrowing scope edit reaches the vault at once, a
+widening one waits for **Adopt**.
+
 ## Directory
 
 **Sync** reads the programs the account can see, following pages. A
@@ -247,6 +271,8 @@ are refused, and there are no MCP tools for this.
 | `DELETE /bounty/accounts/{id}` | | `204` |
 | `GET /vaults/{vid}/findings/{fid}/report-draft` / `PATCH` | `{title?, asset?, weakness?, severity?, summary?, steps?, impact?}` | `Draft` with `checks`, `ready`, `markdown`, `submit_url`, `status` |
 | `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` | `{confirm: true}` (user only) | `Draft` with `status: handed_off` |
+| `POST /bounty/engagements` | `{name, url?, policy?, scope, authorization: {granted_by, reference?, starts_on?, ends_on?, note?}}` | `201 Program` (provider `manual`) |
+| `PATCH /bounty/engagements/{id}` | the same fields, all optional; `scope` keeps a new snapshot | `Program` (`409` for a platform program) |
 | `GET /bounty/accounts/{id}/runs` | `limit` (≤ 200) | `[{kind, program_id, trigger, outcome, counts, error_code, error, drift, started_at, finished_at}]` newest first |
 | `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
 | `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `asset_type`, `changed_days` (1 to 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; each program has `asset_types` and `scope_changed_at` |

@@ -29,6 +29,7 @@ import PProgramBulk from '@/components/programs/PProgramBulk.vue'
 import PProgramFilters from '@/components/programs/PProgramFilters.vue'
 import PProgramSavedViews from '@/components/programs/PProgramSavedViews.vue'
 import PSyncRuns from '@/components/programs/PSyncRuns.vue'
+import PEngagementForm from '@/components/programs/PEngagementForm.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PExternalReports from '@/components/programs/PExternalReports.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
@@ -60,6 +61,7 @@ const selected = ref<Map<number, BountyProgram>>(new Map())
 const connectOpen = ref<boolean>(false)
 const tokenFor = ref<BountyAccount | null>(null)
 const runsFor = ref<BountyAccount | null>(null)
+const engagementOpen = ref<boolean>(false)
 const detailId = ref<number | null>(null)
 const removing = ref<number | null>(null)
 const section = ref<'programs' | 'reports'>('programs')
@@ -241,6 +243,10 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
       <template #icon><PIcon name="plus" :size="12" /></template>
       Connect an account
     </PButton>
+    <PButton class="p-programs__connect" variant="ghost" size="sm" @click="engagementOpen = true">
+      <template #icon><PIcon name="shield" :size="12" /></template>
+      Add a private engagement
+    </PButton>
 
     <nav class="p-programs__views" aria-label="Program views">
       <button
@@ -333,6 +339,7 @@ async function programAction(action: ProgramAction, program: BountyProgram): Pro
 
   <PProgramConnect v-model:open="connectOpen" @connected="(account) => accountAction('sync', account)" />
   <PProgramConnect :open="tokenFor !== null" :account="tokenFor" @update:open="(value) => !value && (tokenFor = null)" />
+  <PEngagementForm v-model:open="engagementOpen" @saved="(program) => { bounty.invalidate(); void bounty.loadDirectory(query, true).catch(ui.fail); void bounty.loadAccounts(); detailId = program.id }" />
   <PSyncRuns v-if="runsFor" :open="true" :account="runsFor" @update:open="(value) => !value && (runsFor = null)" />
   <PProgramDetail :open="detailId !== null" :program-id="detailId" @update:open="(value) => !value && (detailId = null)" />
 </template>

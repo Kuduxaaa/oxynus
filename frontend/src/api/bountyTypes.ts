@@ -3,7 +3,7 @@
  * (`docs/guides/programs.md`).
  */
 
-export type BountyProvider = 'hackerone' | 'bugcrowd'
+export type BountyProvider = 'hackerone' | 'bugcrowd' | 'manual'
 
 export type AccountStatus = 'connected' | 'auth_failed' | 'forbidden' | 'unavailable' | 'unknown' | 'token_expired' | 'token_revoked' | 'api_disabled' | 'unverified' | 'no_scope'
 
@@ -106,6 +106,14 @@ export interface PolicyVersion {
   text:       string
   checksum:   string
   fetched_at: string
+}
+
+export interface EngagementInput {
+  name?:   string
+  url?:    string | null
+  policy?: string | null
+  scope?:  string
+  authorization?: { granted_by: string; reference?: string | null; starts_on?: string | null; ends_on?: string | null; note?: string | null }
 }
 
 export interface SyncRun {
