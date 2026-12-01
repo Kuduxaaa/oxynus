@@ -5,7 +5,7 @@ state value, and linked to the local finding they came from. Nothing is
 ever submitted or changed on the platform. User only.
 """
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select, update
 
