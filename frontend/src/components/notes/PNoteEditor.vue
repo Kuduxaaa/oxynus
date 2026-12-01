@@ -42,7 +42,7 @@ const mode = computed<NoteMode>({
 })
 const rail = useLocalStorage<boolean>('phantom.notes.rail', true)
 
-const { title, body, state, savedAt, dirty, save, saveNow } = useNoteAutosave()
+const { title, body, state, savedAt, dirty, conflict, save, saveNow, keepMine, loadTheirs } = useNoteAutosave()
 const openObject = useOpenObject()
 
 const reveal = ref<boolean>(false)
@@ -80,6 +80,12 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       <PNoteHeader v-model:title="title" v-model:mode="mode" v-model:rail="rail" :note="note" :state="state" :saved-at="savedAt" :dirty="dirty" :flush="save" />
 
       <PNoteTags :note="note" />
+
+      <div v-if="conflict" class="p-note-editor__conflict" role="alert">
+        <span>{{ conflict.actor === 'agent' ? 'An agent' : 'Someone' }} saved this note while you were editing. Your edits are not saved yet.</span>
+        <button type="button" @click="keepMine">Keep mine</button>
+        <button type="button" @click="loadTheirs">Load theirs</button>
+      </div>
 
       <div v-if="secrets" class="p-note-editor__secrets">
         <span v-if="mode !== 'read'">{{ secrets }} {{ secrets === 1 ? 'credential is' : 'credentials are' }} shown while writing; masked when reading and in exports</span>
@@ -166,6 +172,27 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   background: var(--surface-2);
   font-size: 12.5px;
   color: var(--fg-subtle);
+}
+
+.p-note-editor__conflict {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.p-note-editor__conflict span {
+  flex: 1;
+}
+
+.p-note-editor__conflict button {
+  font-weight: 600;
+  color: var(--fg);
 }
 
 .p-note-editor__secrets button {

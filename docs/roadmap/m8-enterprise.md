@@ -5,7 +5,7 @@
 - [ ] Organization, workspace, team, membership and engagement ownership models.
 - [ ] Role-based permissions, custom roles, invitations, access expiration and least-privilege defaults.
 - [ ] Shared findings, notes, report review, assignments, comments and mentions.
-- [ ] Conflict resolution, revision history and controlled sharing of selected evidence.
+- [x] Conflict resolution, revision history and controlled sharing of selected evidence. — Edit conflicts on notes and report sections: a save from an older version is refused with 409 `stale` and the editor offers Keep mine (the replaced text always kept as a revision) or Load theirs (`app/core/conflicts.py`; `test_notes_conflicts.py`, `noteConflicts.spec.ts`); revision history with restore for notes, report sections, files and workflows; selected evidence is shared through the evidence bundle and per-finding evidence picks under the export redaction policy, with redacted copies of files (docs/guides/notes.md, reports.md, findings.md).
 - [ ] Tenant isolation across database, storage, cache, queues, credentials and logs.
 - [ ] Offboarding, data export and organization deletion workflows.
 

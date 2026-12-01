@@ -4,11 +4,14 @@
  * stored section when it changes elsewhere (an agent, another window, a
  * refresh from the finding) only while nothing is unsaved, so typed text
  * is never overwritten. Leaving the section saves pending edits first,
- * and so does an agent moving the window (`registerUnsaved`).
+ * and so does an agent moving the window (`registerUnsaved`). A save
+ * over a version saved elsewhere meanwhile stops and asks: keep mine
+ * (the other version stays in the section history) or load theirs.
  */
 
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import type { ReportSection, SectionUpdate } from '@/api/reportTypes'
+import { ApiError } from '@/api/http'
 import type { SaveState } from '@/composables/useNoteAutosave'
 import { useReportsStore } from '@/stores/reports'
 import { registerUnsaved } from '@/utils/uiControl/unsaved'
@@ -24,6 +27,8 @@ export function useSectionAutosave(section: Ref<ReportSection>, locked: Ref<bool
   const savedAt = ref<number>(0)
   const problem = ref<string>('')
   const synced = ref<{ title: string; body: string }>({ title: section.value.title, body: section.value.body })
+  const base = ref<string | null>(section.value.updated_at ?? null)
+  const conflict = ref<{ actor: string | null } | null>(null)
 
   let timer: number | undefined
 
@@ -44,12 +49,12 @@ export function useSectionAutosave(section: Ref<ReportSection>, locked: Ref<bool
     return input
   }
 
-  async function save(): Promise<void> {
+  async function save(resolve = false): Promise<void> {
     window.clearTimeout(timer)
 
     const input = changes()
 
-    if (locked.value || !Object.keys(input).length) {
+    if (locked.value || !Object.keys(input).length || (conflict.value && !resolve)) {
       return
     }
 
@@ -58,7 +63,10 @@ export function useSectionAutosave(section: Ref<ReportSection>, locked: Ref<bool
     state.value = 'saving'
 
     try {
-      const saved = await store.updateSection(id, input)
+      const saved = await store.updateSection(id, resolve ? { ...input, resolve_conflict: true } : { ...input, base_updated_at: base.value })
+
+      base.value = saved.updated_at ?? null
+      conflict.value = null
 
       synced.value = { title: input.title !== undefined ? saved.title : synced.value.title, body: input.body !== undefined ? saved.body : synced.value.body }
 
@@ -70,9 +78,35 @@ export function useSectionAutosave(section: Ref<ReportSection>, locked: Ref<bool
       savedAt.value = Date.now()
       problem.value = ''
     } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 409 && (failure.details as { reason?: string } | null)?.reason === 'stale') {
+        conflict.value = { actor: (failure.details as { actor?: string }).actor ?? null }
+        state.value = 'conflict'
+
+        return
+      }
+
       state.value = 'error'
       problem.value = failure instanceof Error ? failure.message : String(failure)
     }
+  }
+
+  /**
+   * Keep my edits; the version saved elsewhere stays in the history.
+   */
+  async function keepMine(): Promise<void> {
+    await save(true)
+  }
+
+  /**
+   * Drop my unsaved edits and show the stored section.
+   */
+  function loadTheirs(): void {
+    synced.value = { title: section.value.title, body: section.value.body }
+    title.value = section.value.title
+    body.value = section.value.body
+    base.value = section.value.updated_at ?? null
+    conflict.value = null
+    state.value = 'idle'
   }
 
   /**
@@ -104,6 +138,7 @@ export function useSectionAutosave(section: Ref<ReportSection>, locked: Ref<bool
     synced.value = { title: nextTitle, body: nextBody }
     title.value = nextTitle
     body.value = nextBody
+    base.value = section.value.updated_at ?? null
   })
 
   const unregister = registerUnsaved(async () => {
@@ -117,5 +152,5 @@ export function useSectionAutosave(section: Ref<ReportSection>, locked: Ref<bool
     void save()
   })
 
-  return { title, body, state, savedAt, dirty, problem, save, saveNow }
+  return { title, body, state, savedAt, dirty, problem, conflict, save, saveNow, keepMine, loadTheirs }
 }

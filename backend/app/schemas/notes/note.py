@@ -2,6 +2,7 @@
 Note schemas (`docs/guides/notes.md`).
 """
 
+from datetime import datetime
 from typing import List, Optional
 
 from pydantic import Field
@@ -31,6 +32,11 @@ class NoteUpdate(Schema):
     Changes to a note; omitted fields are unchanged. `folder_id: null`
     moves the note to the top level, `template: null` clears the template
     and `tag_ids` replaces the tags (`null` or `[]` removes them).
+    `base_updated_at` is the version the edit started from: when the note
+    changed since (an agent, another window), a title or body change is
+    refused with 409 `stale` instead of replacing that change.
+    `resolve_conflict` saves over it on purpose as a new revision, so the
+    replaced version stays in the history.
     """
 
     title:     Optional[NoteTitle] = None
@@ -39,6 +45,8 @@ class NoteUpdate(Schema):
     pinned:    Optional[bool] = None
     template:  Optional[NoteTemplate] = None
     tag_ids:   Optional[NoteTagIds] = None
+    base_updated_at: Optional[datetime] = None
+    resolve_conflict: bool = False
 
 
 class NoteLinkRead(ReadSchema):

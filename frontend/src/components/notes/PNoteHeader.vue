@@ -60,6 +60,7 @@ async function showFile(): Promise<void> {
 function stateLabel(): string {
   if (props.state === 'saving') return 'Saving…'
   if (props.state === 'error') return 'Not saved'
+  if (props.state === 'conflict') return 'Changed elsewhere'
   if (props.dirty) return 'Edited'
   return props.state === 'saved' ? 'Saved' : ''
 }

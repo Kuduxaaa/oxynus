@@ -2,6 +2,7 @@
 Report section schemas.
 """
 
+from datetime import datetime
 from typing import Annotated, List, Optional
 
 from pydantic import Field
@@ -34,6 +35,11 @@ class SectionUpdate(Schema):
     """
     Changes to a section; omitted fields are unchanged. `note_id: null`
     removes the embedded note; `evidence_flow_ids` replaces the list.
+    `base_updated_at` is the version the edit started from: a title or
+    body change over a newer version is refused with 409 `stale` (the
+    database clock counts whole seconds on SQLite, so two saves within
+    one second are not told apart). `resolve_conflict` saves over it on
+    purpose and always keeps the replaced text as a revision.
     """
 
     title:             Optional[ReportTitle] = None
@@ -41,6 +47,8 @@ class SectionUpdate(Schema):
     included:          Optional[bool] = None
     note_id:           Optional[int] = None
     evidence_flow_ids: Optional[EvidenceIds] = None
+    base_updated_at:   Optional[datetime] = None
+    resolve_conflict:  bool = False
 
 
 class SectionOrder(Schema):

@@ -2376,6 +2376,8 @@ export interface NoteUpdate {
   pinned?: boolean | null
   template?: NoteTemplate | null
   tag_ids?: number[] | null
+  base_updated_at?: string | null
+  resolve_conflict?: boolean
 }
 
 export interface NotificationRead {
@@ -3383,6 +3385,8 @@ export interface SectionUpdate {
   included?: boolean | null
   note_id?: number | null
   evidence_flow_ids?: number[] | null
+  base_updated_at?: string | null
+  resolve_conflict?: boolean
 }
 
 export interface SendPage {

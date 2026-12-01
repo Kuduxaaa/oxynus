@@ -147,6 +147,8 @@ export interface SectionUpdate {
   included?:          boolean
   note_id?:           number | null
   evidence_flow_ids?: number[]
+  base_updated_at?:   string | null
+  resolve_conflict?:  boolean
 }
 
 export interface ReportComment {

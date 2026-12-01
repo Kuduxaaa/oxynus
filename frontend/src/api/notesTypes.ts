@@ -60,6 +60,8 @@ export interface NoteInput {
   pinned?:    boolean
   template?:  NoteTemplateName | null
   tag_ids?:   number[] | null
+  base_updated_at?:  string | null
+  resolve_conflict?: boolean
 }
 
 export interface NoteListQuery {

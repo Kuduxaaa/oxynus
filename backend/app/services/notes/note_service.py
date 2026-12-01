@@ -5,7 +5,8 @@ append, archive, restore and delete.
 
 from typing import List, Optional
 
-from app.core.exceptions import InvalidValueError
+from app.core.conflicts import changed_since
+from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.notes.limits import MAX_NOTES_PER_VAULT, MAX_SEARCH_TERMS
 from app.core.notes.links import LinkKind
 from app.core.notes.templates import TEMPLATES
@@ -34,6 +35,7 @@ def appended(body: str, text: str) -> str:
     """
 
     return f'{body.rstrip()}\n\n{text}' if body.strip() else text
+
 
 
 class NoteService(NoteContent):
@@ -181,6 +183,12 @@ class NoteService(NoteContent):
         note = await self.owned(vault_id, note_id)
         sent = payload.model_fields_set
 
+        if payload.base_updated_at is not None and (payload.title is not None or payload.body is not None) and changed_since(note.updated_at, payload.base_updated_at):
+            raise ConflictError(
+                'This note changed since you started editing it',
+                details = {'reason': 'stale', 'updated_at': note.updated_at.isoformat() if note.updated_at else None, 'actor': note.actor},
+            )
+
         if append is not None and payload.body is not None:
             raise InvalidValueError('Send either body or append, not both', details={'field': 'append'})
 
@@ -206,7 +214,7 @@ class NoteService(NoteContent):
         note.actor = actor
         note.updated_at = now
 
-        await self.write(note, payload.title or note.title, body, actor, now)
+        await self.write(note, payload.title or note.title, body, actor, now, force=payload.resolve_conflict)
         await self.session.flush()
         await self.follow_files(note)
         await self.commit()

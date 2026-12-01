@@ -178,6 +178,13 @@ but refuses restores (`409`). In the studio, **History** above the
 section title lists the versions (right click: view, copy text,
 restore).
 
+A section save that started from an older version than the stored one
+(an agent or another window saved meanwhile) is refused with 409
+`stale`; the studio stops autosaving and offers **Keep mine**, which
+saves your text and always keeps the replaced one as a version, or
+**Load theirs**. The stored time counts whole seconds on SQLite, so two
+saves within the same second are not told apart.
+
 ## Export
 
 `GET /export?format=markdown|html&view=&reveal=&force=` validates first

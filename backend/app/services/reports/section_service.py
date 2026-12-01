@@ -5,7 +5,8 @@ section from its finding. Every one is refused on a final report.
 
 from typing import List, Optional
 
-from app.core.exceptions import InvalidValueError
+from app.core.conflicts import changed_since
+from app.core.exceptions import ConflictError, InvalidValueError
 from app.core.reports.kinds import SectionKind
 from app.core.reports.limits import MAX_EVIDENCE_PER_FINDING, MAX_SECTIONS_PER_REPORT
 from app.core.reports.templates import template_of
@@ -119,6 +120,14 @@ class ReportSectionService(ReportService):
         report = await self.editable(vault_id, report_id)
         section = await self.section(report, section_id)
         changes = payload.model_dump(exclude_unset=True)
+        base = changes.pop('base_updated_at', None)
+        resolve = bool(changes.pop('resolve_conflict', False))
+
+        if base is not None and (changes.get('title') is not None or changes.get('body') is not None) and changed_since(section.updated_at, base):
+            raise ConflictError(
+                'This section changed since you started editing it',
+                details = {'reason': 'stale', 'updated_at': section.updated_at.isoformat() if section.updated_at else None, 'actor': section.actor},
+            )
 
         if append is not None and 'body' in changes:
             raise InvalidValueError('Send body or append, not both', details={'field': 'append'})
@@ -142,7 +151,7 @@ class ReportSectionService(ReportService):
         if changes.get('note_id') is not None:
             await self.check_notes(vault_id, [changes['note_id']])
 
-        await ReportRevisionService(self.session, self.bus).keep(section, changes.get('title', section.title), changes.get('body', section.body or ''))
+        await ReportRevisionService(self.session, self.bus).keep(section, changes.get('title', section.title), changes.get('body', section.body or ''), always=resolve)
         await self.sections.update(section, {**changes, 'actor': current_actor()})
         await self.touched(report)
         await self.commit()

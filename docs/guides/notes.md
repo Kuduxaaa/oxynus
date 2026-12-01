@@ -121,6 +121,17 @@ records the restore as a new revision. Per note at most 200 revisions and
 32 MiB of revision bodies are kept; the oldest go first, the newest
 always stays.
 
+### Edit conflicts
+
+The editor sends the version it started from (`base_updated_at`) with
+each save. When the note was saved elsewhere meanwhile (an agent,
+another window), the save is refused with 409 `stale` instead of
+replacing that change, and the editor stops autosaving and asks:
+**Keep mine** saves your text over it as a new revision (`resolve_conflict`),
+so the other version stays in the history; **Load theirs** drops your
+unsaved edits and shows the stored note. Saves without a base (agents,
+scripts) work as before.
+
 ## Search and lists
 
 `GET /notes` returns summaries without bodies, newest change first, in

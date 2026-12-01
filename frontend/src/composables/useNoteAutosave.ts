@@ -4,17 +4,21 @@
  * agent, another window, a restored revision) only while there are no
  * unsaved edits, so nothing typed is ever overwritten. Switching notes or
  * leaving the page saves pending edits first, and so does an agent
- * moving the window (`registerUnsaved`).
+ * moving the window (`registerUnsaved`). Each save names the version it
+ * started from; when the note changed elsewhere meanwhile the save is
+ * refused and the editor asks: keep mine (saved as a new revision, theirs
+ * stays in the history) or load theirs.
  */
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Note } from '@/api/notesTypes'
+import { ApiError } from '@/api/http'
 import { useNotesStore } from '@/stores/notes'
 import { registerUnsaved } from '@/utils/uiControl/unsaved'
 
 const DELAY_MS = 700
 
-export type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'conflict'
 
 export function useNoteAutosave() {
   const store = useNotesStore()
@@ -23,43 +27,68 @@ export function useNoteAutosave() {
   const body = ref<string>('')
   const state = ref<SaveState>('idle')
   const savedAt = ref<number>(0)
-  const synced = ref<{ id: number; title: string; body: string } | null>(null)
+  const synced = ref<{ id: number; title: string; body: string; updatedAt: string | null } | null>(null)
+  const conflict = ref<{ actor: string | null } | null>(null)
 
   let timer: number | undefined
 
   const dirty = computed<boolean>(() => Boolean(synced.value && (title.value !== synced.value.title || body.value !== synced.value.body)))
 
   function adopt(note: Note | null): void {
-    synced.value = note ? { id: note.id, title: note.title, body: note.body } : null
+    synced.value = note ? { id: note.id, title: note.title, body: note.body, updatedAt: note.updated_at ?? null } : null
+    conflict.value = null
     title.value = note?.title ?? ''
     body.value = note?.body ?? ''
   }
 
-  async function save(): Promise<void> {
+  async function save(resolve = false): Promise<void> {
     window.clearTimeout(timer)
 
     const base = synced.value
 
-    if (!base || !dirty.value) {
+    if (!base || !dirty.value || (conflict.value && !resolve)) {
       return
     }
 
     const next = { title: title.value.trim() || 'Untitled', body: body.value }
+    const current = resolve ? store.active?.updated_at ?? base.updatedAt : base.updatedAt
 
     state.value = 'saving'
 
     try {
-      await store.update(base.id, { title: next.title, body: next.body })
+      const saved = await store.update(base.id, { title: next.title, body: next.body, base_updated_at: current, resolve_conflict: resolve })
 
       if (synced.value?.id === base.id) {
-        synced.value = { id: base.id, title: title.value.trim() ? title.value : next.title, body: next.body }
+        synced.value = { id: base.id, title: title.value.trim() ? title.value : next.title, body: next.body, updatedAt: saved.updated_at ?? null }
       }
 
+      conflict.value = null
       state.value = 'saved'
       savedAt.value = Date.now()
-    } catch {
-      state.value = 'error'
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 409 && (failure.details as { reason?: string } | null)?.reason === 'stale') {
+        conflict.value = { actor: (failure.details as { actor?: string }).actor ?? null }
+        state.value = 'conflict'
+        await store.open(base.id)
+      } else {
+        state.value = 'error'
+      }
     }
+  }
+
+  /**
+   * Keep my edits over the version saved elsewhere; it stays in history.
+   */
+  async function keepMine(): Promise<void> {
+    await save(true)
+  }
+
+  /**
+   * Drop my unsaved edits and show the version saved elsewhere.
+   */
+  function loadTheirs(): void {
+    adopt(store.active)
+    state.value = 'idle'
   }
 
   /**
@@ -108,5 +137,5 @@ export function useNoteAutosave() {
     void save()
   })
 
-  return { title, body, state, savedAt, dirty, save, saveNow }
+  return { title, body, state, savedAt, dirty, conflict, save, saveNow, keepMine, loadTheirs }
 }
