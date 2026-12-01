@@ -60,7 +60,8 @@ class HarExchange:
 
 def timestamp(moment: Optional[datetime]) -> str:
     """
-    A HAR `startedDateTime`: ISO 8601 in UTC with milliseconds.
+    A HAR `startedDateTime`: ISO 8601 in UTC with milliseconds, or with
+    microseconds when the time has them, so a round trip keeps it exactly.
 
     Args:
         moment: Time, naive values are read as UTC.
@@ -74,7 +75,9 @@ def timestamp(moment: Optional[datetime]) -> str:
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
 
-    return moment.astimezone(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+    precision = 'microseconds' if moment.microsecond % 1000 else 'milliseconds'
+
+    return moment.astimezone(timezone.utc).isoformat(timespec=precision).replace('+00:00', 'Z')
 
 
 def status_text(code: Optional[int]) -> str:

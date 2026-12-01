@@ -271,6 +271,17 @@ jobs:
           curl -fsSk -H "Authorization: Bearer $STACK_TOKEN" https://localhost/api/v1/vaults
           curl -fsSk https://localhost/ | grep -qi '<div id="app"'
 
+      - name: Backup and restore
+        run: |
+          api() { curl -fsSk -H "Authorization: Bearer $STACK_TOKEN" -H 'Content-Type: application/json' "$@"; }
+          api -X POST -d '{"name":"Before backup","target_domain":"example.com"}' https://localhost/api/v1/vaults > /dev/null
+          sudo bash deploy/install.sh backup --dir "$PWD/deploy"
+          api -X POST -d '{"name":"After backup","target_domain":"example.org"}' https://localhost/api/v1/vaults > /dev/null
+          sudo bash deploy/install.sh restore "$(sudo sh -c 'ls deploy/backups/phantom-*.tar.gz')" --dir "$PWD/deploy" --yes
+          vaults=$(api https://localhost/api/v1/vaults)
+          echo "$vaults" | grep -q 'Before backup'
+          if echo "$vaults" | grep -q 'After backup'; then exit 1; fi
+
       - name: Logs on failure
         if: failure()
         working-directory: deploy

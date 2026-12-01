@@ -162,6 +162,15 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+The tests use a fresh SQLite database each. To run them against
+PostgreSQL, which a server install uses, set `PHANTOM_TEST_POSTGRES` to a
+server URL whose role may create databases; every test then gets its own
+database there:
+
+```bash
+PHANTOM_TEST_POSTGRES=postgresql+asyncpg://phantom:phantom@127.0.0.1:5432/postgres python -m pytest
+```
+
 Interface, from `frontend/`:
 
 ```bash

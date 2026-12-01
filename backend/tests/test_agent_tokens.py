@@ -4,7 +4,6 @@ validation, user-only guard, expiry, rotation, revocation and edits.
 """
 
 import re
-import sqlite3
 
 from datetime import datetime, timedelta, timezone
 
@@ -12,9 +11,11 @@ from fastapi.testclient import TestClient
 
 from app.core.exceptions import PermissionDeniedError
 from app.core.redaction import agent_call
+from app.models.agent import AgentToken
 from app.schemas.connections import TokenCreate
 from app.services.agents import AgentServices
 from tests.agent_support import bearer, issue_token
+from tests.notes_support import run_sql
 from tests.test_mcp import rpc
 
 
@@ -23,12 +24,31 @@ FORMAT = re.compile(r'^phm_pat_[a-z2-7]{12}_[A-Za-z0-9_-]{43}$')
 API = '/api/v1/connections/tokens'
 
 
-def database(client: TestClient) -> sqlite3.Connection:
+def stored_tokens(client: TestClient) -> str:
     """
-    A plain connection to the test application's database.
+    Every stored token row, as text.
     """
 
-    return sqlite3.connect(client.app.state.container.settings.DATABASE_URL.split('///', 1)[1])
+    return repr(run_sql(client, 'SELECT * FROM agent_tokens'))
+
+
+def expire(client: TestClient, token_id: int) -> None:
+    """
+    Move a token's expiry into the past.
+    """
+
+    async def update() -> None:
+        """
+        Set the expiry through the model, so any database takes it.
+        """
+
+        async with client.app.state.container.session_factory() as session:
+            token = await session.get(AgentToken, token_id)
+            token.expires_at = datetime(2020, 1, 1, tzinfo=timezone.utc)
+
+            await session.commit()
+
+    client.portal.call(update)
 
 
 def test_create_shows_the_token_once_and_stores_only_a_digest(client: TestClient, vault: dict) -> None:
@@ -54,8 +74,7 @@ def test_create_shows_the_token_once_and_stores_only_a_digest(client: TestClient
     assert secret not in listed and issued['plaintext'] not in listed
     assert issued['token']['prefix'] in listed
 
-    with database(client) as connection:
-        rows = repr(connection.execute('SELECT * FROM agent_tokens').fetchall())
+    rows = stored_tokens(client)
 
     assert secret not in rows and issued['plaintext'] not in rows
 
@@ -133,8 +152,7 @@ def test_expired_token_is_refused(client: TestClient) -> None:
 
     assert rpc(client, 'tools/list', token=plaintext).status_code == 200
 
-    with database(client) as connection:
-        connection.execute('UPDATE agent_tokens SET expires_at = ? WHERE id = ?', ('2020-01-01 00:00:00', token['id']))
+    expire(client, token['id'])
 
     response = rpc(client, 'tools/list', token=plaintext)
 

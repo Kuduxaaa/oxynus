@@ -34,7 +34,7 @@ def test_a_healthy_workstation_reports_every_component(client: TestClient) -> No
     checks = by_id(report)
 
     assert set(checks) == {'database', 'migrations', 'storage', 'disk', 'scans', 'background', 'proxy', 'safety'}
-    assert checks['database']['state'] == 'ok' and checks['database']['facts']['dialect'] == 'sqlite'
+    assert checks['database']['state'] == 'ok' and checks['database']['facts']['dialect'] == client.app.state.container.settings.DATABASE_URL.split(':')[0].split('+')[0]
     assert checks['storage']['state'] == 'ok'
     assert checks['scans']['state'] == 'ok' and checks['scans']['facts']['alive'] == checks['scans']['facts']['workers']
     assert checks['background']['state'] == 'ok'

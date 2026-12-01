@@ -51,7 +51,7 @@ class Workflow(BaseModel):
     is_active = Column(Boolean, default=True)
     status = Column(SaEnum(WorkflowStatus), default=WorkflowStatus.DRAFT)
     execution_count = Column(Integer, default=0)
-    last_executed_at = Column(DateTime, nullable=True)
+    last_executed_at = Column(DateTime(timezone=True), nullable=True)
     
     def __repr__(self) -> str:
         """

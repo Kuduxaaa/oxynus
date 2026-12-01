@@ -3,10 +3,13 @@ Helpers shared by the research note tests: note, folder and revision
 calls over the REST API and direct database reads.
 """
 
+from datetime import timedelta
 from typing import Any, Dict, List, Optional
 
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import select, text
+
+from app.models.notes import NoteRevision
 
 from tests.annotations_support import vault_url
 
@@ -132,15 +135,20 @@ def age_revisions(client: TestClient, note_id: int, seconds: int = 600) -> None:
     that long ago.
     """
 
-    rows = run_sql(client, 'SELECT id, created_at FROM note_revisions WHERE note_id = :note_id', note_id=note_id)
+    async def shift() -> None:
+        """
+        Move the timestamps through the model, so any database takes them.
+        """
 
-    for revision_id, _ in rows:
-        run_sql(
-            client,
-            "UPDATE note_revisions SET created_at = datetime(created_at, :shift) WHERE id = :id",
-            shift = f'-{seconds} seconds',
-            id    = revision_id,
-        )
+        async with client.app.state.container.session_factory() as session:
+            revisions = (await session.execute(select(NoteRevision).where(NoteRevision.note_id == note_id))).scalars().all()
+
+            for revision in revisions:
+                revision.created_at = revision.created_at - timedelta(seconds=seconds)
+
+            await session.commit()
+
+    client.portal.call(shift)
 
 
 def stored_body(client: TestClient, note_id: int) -> str:

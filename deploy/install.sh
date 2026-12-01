@@ -15,6 +15,10 @@
 #   phantom status      containers and health
 #   phantom logs        follow the logs
 #   phantom token       print the sign-in token
+#   phantom backup      save the database, files, certificates and keys
+#                       to one archive in /opt/phantom/backups
+#   phantom restore <archive>
+#                       replace the current data with an archive's
 #   phantom uninstall   stop and remove the containers (data is kept;
 #                       add --purge to delete the data too)
 #
@@ -35,6 +39,7 @@ PROXY_BIND="127.0.0.1"
 ASSUME_YES=0
 COMMAND="install"
 PURGE=0
+ARCHIVE=""
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 info() { printf '  %s\n' "$*"; }
@@ -67,13 +72,14 @@ confirm() {
 parse() {
     while [ $# -gt 0 ]; do
         case "$1" in
-            install|update|status|logs|token|uninstall) COMMAND="$1" ;;
+            install|update|status|logs|token|backup|uninstall) COMMAND="$1" ;;
+            restore) COMMAND="restore"; ARCHIVE="${2:-}"; shift ;;
             --domain) DOMAIN="${2:-}"; shift ;;
             --dir) DIR="${2:-}"; shift ;;
             --proxy-public) PROXY_BIND="0.0.0.0" ;;
             --yes|-y) ASSUME_YES=1 ;;
             --purge) PURGE=1 ;;
-            -h|--help) sed -n '2,30p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+            -h|--help) sed -n '2,/^$/p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
             *) fail "Unknown option: $1" ;;
         esac
         shift
@@ -171,7 +177,8 @@ configure() {
         if [ -z "$resolved" ]; then
             warn "${DOMAIN} does not resolve yet. Point its A record at ${address}; HTTPS starts working once it does."
         elif [ "$resolved" != "$address" ]; then
-            warn "${DOMAIN} points at ${resolved}, this server looks like ${address}. Check the A record if HTTPS does not start."
+            warn "${DOMAIN} points at ${resolved}, this server looks like ${address}. Check the A record if HTTPS does not start;"
+            warn "behind a CDN proxy such as Cloudflare, set the record to DNS only so the certificate can be issued."
         fi
     else
         DOMAIN="$address"
@@ -241,6 +248,59 @@ start() {
     wait_healthy
 }
 
+backup() {
+    local stamp work archive
+    stamp="$(date -u +%Y%m%d-%H%M%S)"
+    work="$(mktemp -d)"
+    archive="${DIR}/backups/phantom-${stamp}.tar.gz"
+
+    mkdir -p "${DIR}/backups"
+    chmod 700 "${DIR}/backups"
+
+    info "Dumping the database"
+    compose exec -T db pg_dump --username phantom --no-owner phantom > "${work}/database.sql"
+    info "Copying files and certificates"
+    compose exec -T backend tar -C /data -cf - ca files > "${work}/data.tar"
+    cp "${DIR}/.env" "${work}/env"
+
+    umask 077
+    tar -C "$work" -czf "$archive" database.sql data.tar env
+    rm -rf "$work"
+
+    info "Saved ${archive} ($(du -h "$archive" | cut -f1))."
+    info "It holds the encryption key and the token: keep it as private as ${DIR}/.env."
+}
+
+restore() {
+    [ -n "$ARCHIVE" ] && [ -f "$ARCHIVE" ] || fail "Name the archive to restore: phantom restore <file>."
+    confirm "Replace ALL current Phantom data with ${ARCHIVE}?" || exit 0
+
+    local work key token
+    work="$(mktemp -d)"
+    tar -C "$work" -xzf "$ARCHIVE" database.sql data.tar env || fail "${ARCHIVE} is not a Phantom backup."
+
+    info "Stopping the backend"
+    compose stop backend > /dev/null
+
+    info "Restoring the database"
+    compose exec -T db psql --quiet --username phantom --dbname postgres -c "DROP DATABASE IF EXISTS phantom WITH (FORCE)" -c "CREATE DATABASE phantom OWNER phantom" > /dev/null
+    compose exec -T db psql --quiet --username phantom --dbname phantom -v ON_ERROR_STOP=1 < "${work}/database.sql" > /dev/null
+
+    info "Restoring files and certificates"
+    compose run --rm --no-deps -T --entrypoint sh backend -c 'rm -rf /data/ca/* /data/files/* && tar -C /data -xf -' < "${work}/data.tar"
+
+    key="$(grep '^PHANTOM_CONFIG_KEY=' "${work}/env" | cut -d= -f2-)"
+    token="$(grep '^PHANTOM_ACCESS_TOKEN=' "${work}/env" | cut -d= -f2-)"
+    [ -n "$key" ] && sed -i "s|^PHANTOM_CONFIG_KEY=.*|PHANTOM_CONFIG_KEY=${key}|" "${DIR}/.env"
+    [ -n "$token" ] && sed -i "s|^PHANTOM_ACCESS_TOKEN=.*|PHANTOM_ACCESS_TOKEN=${token}|" "${DIR}/.env"
+    rm -rf "$work"
+
+    info "Starting Phantom"
+    compose up -d > /dev/null
+    wait_healthy
+    info "Restored. The encryption key and sign-in token are the backup's; the domain and database password stay this server's."
+}
+
 summary() {
     printf '\n'
     bold "Phantom is running."
@@ -249,7 +309,7 @@ summary() {
     info "             $(value PHANTOM_ACCESS_TOKEN)"
     info "Proxy:       $(value PHANTOM_PROXY_BIND):$(value PHANTOM_PROXY_PORT), user phantom, password in Proxy settings"
     info "             (from your computer: ssh -L 8080:127.0.0.1:8080 <this server>)"
-    info "Manage:      phantom update | status | logs | token | uninstall"
+    info "Manage:      phantom update | status | logs | token | backup | restore | uninstall"
 }
 
 main() {
@@ -285,6 +345,14 @@ main() {
         token)
             need_root
             value PHANTOM_ACCESS_TOKEN
+            ;;
+        backup)
+            need_root
+            backup
+            ;;
+        restore)
+            need_root
+            restore
             ;;
         uninstall)
             need_root

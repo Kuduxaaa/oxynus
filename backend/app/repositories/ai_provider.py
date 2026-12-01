@@ -5,7 +5,7 @@ Model provider, usage and encrypted configuration queries.
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from app.models import AiProvider, AiUsage, SystemConfig
 from app.repositories.base import BaseRepository
@@ -73,7 +73,7 @@ class AiUsageRepository(BaseRepository[AiUsage]):
                 func.coalesce(func.sum(AiUsage.input_tokens), 0),
                 func.coalesce(func.sum(AiUsage.output_tokens), 0),
                 func.sum(AiUsage.estimated_cost),
-                func.sum(func.iif(AiUsage.estimated_cost.is_(None), 1, 0)),
+                func.sum(case((AiUsage.estimated_cost.is_(None), 1), else_=0)),
             )
             .where(AiUsage.created_at >= since)
             .group_by(key)
@@ -84,7 +84,12 @@ class AiUsageRepository(BaseRepository[AiUsage]):
         if provider_id is not None:
             query = query.where(AiUsage.provider_id == provider_id)
 
-        return list((await self.session.execute(query)).all())
+        rows = (await self.session.execute(query)).all()
+
+        if column == 'day':
+            return [(str(key), *values) for key, *values in rows]
+
+        return list(rows)
 
 
 class SystemConfigRepository(BaseRepository[SystemConfig]):

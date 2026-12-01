@@ -167,6 +167,15 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+Каждый тест получает свою новую базу SQLite. Чтобы проверить их на
+PostgreSQL, как в серверной установке, задайте `PHANTOM_TEST_POSTGRES` —
+адрес сервера, где роль может создавать базы; тогда каждый тест получит
+там свою базу:
+
+```bash
+PHANTOM_TEST_POSTGRES=postgresql+asyncpg://phantom:phantom@127.0.0.1:5432/postgres python -m pytest
+```
+
 Интерфейс, из `frontend/`:
 
 ```bash

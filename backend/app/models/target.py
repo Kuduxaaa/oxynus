@@ -1,7 +1,7 @@
 import enum
 
 from typing import Optional, Dict, Any
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import (
     Column,
@@ -73,7 +73,7 @@ class Target(BaseModel):
     tech_stack = Column(JSON, nullable=True)
     risk_score = Column(Integer, default = 0)
     description = Column(Text, nullable=True)
-    last_scanned_at = Column(DateTime, nullable=True)
+    last_scanned_at = Column(DateTime(timezone=True), nullable=True)
 
 
     def __repr__(self) -> str:
@@ -88,4 +88,4 @@ class Target(BaseModel):
         Update the last_scanned_at timestamp.
         """
 
-        self.last_scanned_at = datetime.utcnow()
+        self.last_scanned_at = datetime.now(timezone.utc)

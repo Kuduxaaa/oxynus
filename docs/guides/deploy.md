@@ -53,7 +53,29 @@ The installer adds a `phantom` command:
 | `phantom status` | lists the containers and their health |
 | `phantom logs` | follows the logs |
 | `phantom token` | prints the sign-in token |
+| `phantom backup` | saves everything to one archive in `/opt/phantom/backups` |
+| `phantom restore <archive>` | replaces the current data with an archive's, after asking |
 | `phantom uninstall` | removes the containers and keeps the data; `--purge` deletes the data too, after asking |
+
+### Backups
+
+`phantom backup` writes one archive holding the PostgreSQL database,
+uploaded files, the proxy's certificate authority and the `.env` with its
+keys. Treat it like the `.env` itself: whoever holds it can read every
+stored secret. The backup in Settings works only with the SQLite database
+of a workstation install; on a server use this command.
+
+Copy archives off the server, for example with a daily cron entry
+followed by `scp` or `rsync` to another machine:
+
+```bash
+0 3 * * * /usr/local/bin/phantom backup
+```
+
+`phantom restore` works on a fresh server too: run the installer first,
+copy the archive over, then restore it. The encryption key and the
+sign-in token come from the archive, so stored secrets stay readable;
+the domain and the database password stay the new server's.
 
 ## The intercepting proxy
 
