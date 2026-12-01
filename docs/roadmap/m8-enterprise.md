@@ -13,7 +13,7 @@
 
 - [ ] SSO via OIDC/SAML; evaluate SCIM and directory synchronization based on customer demand.
 - [ ] Organization policy profiles and engagement-specific permission overrides within approved boundaries.
-- [ ] Append-only or tamper-evident audit logs with export, search and actor attribution.
+- [x] Append-only or tamper-evident audit logs with export, search and actor attribution. — The agent audit trail (actor, agent, token, transport, vault, operation, grant, outcome) is sealed every minute in hash-chained blocks; verification names the first changed, removed or back-dated block; retention removes whole sealed blocks only; the head hash is shown to keep outside Phantom; JSON lines export with seals and row digests; filtered by agent, vault and outcome in Activity (`app/core/audit_chain.py`, `app/services/agents/audit_seals.py`, `test_audit_integrity.py`, `auditIntegrity.spec.ts`; docs/reference/audit.md).
 - [ ] Finding ownership, remediation SLA, exceptions, risk acceptance and approval workflows.
 - [ ] Executive reporting: trends, remediation progress, coverage, scope and risk summaries.
 - [ ] Compliance-oriented report mappings for OWASP, PCI DSS and other relevant frameworks; do not claim certification or compliance from mappings alone.

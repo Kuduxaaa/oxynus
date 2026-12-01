@@ -27,7 +27,7 @@ import type {
 } from './reportTypes'
 import type { Comparison, ComparisonCreate, ComparisonUpdate, WorkingUpdate } from './comparerTypes'
 import type {
-  AgentRead, AuditPage, AuditQuery, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate,
+  AgentRead, AuditPage, AuditQuery, ConnectionsStatus, PermissionModel, TokenCreate, TokenIssued, TokenRead, TokenUpdate, AuditIntegrity,
 } from './connectionsTypes'
 import type {
   Approval, Conversation, ConversationCreate, ConversationPage, ConversationQuery, ConversationUpdate, Message,
@@ -482,6 +482,8 @@ export const connectionsApi = {
   renameAgent: (id: string, displayName: string) => http.patch<AgentRead>(`/connections/agents/${id}`, { display_name: displayName }),
   disconnectAgent: (id: string) => http.post<AgentRead>(`/connections/agents/${id}/disconnect`),
   activity: (query: AuditQuery = {}) => http.get<AuditPage>('/connections/activity', { ...query }),
+  auditIntegrity: () => http.get<AuditIntegrity>('/connections/activity/integrity'),
+  sealAudit: () => http.post<AuditIntegrity>('/connections/activity/seal'),
 }
 
 export const providersApi = {

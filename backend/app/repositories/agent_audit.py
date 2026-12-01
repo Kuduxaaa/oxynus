@@ -84,7 +84,9 @@ class AgentAuditRepository(BaseRepository[AgentAudit]):
 
     async def prune(self, keep: int, older_than: datetime) -> int:
         """
-        Delete rows beyond the newest `keep`, and rows older than a time.
+        Delete rows beyond the newest `keep`, and rows older than a time,
+        in whole sealed blocks (`app.core.audit_chain`), so what is left
+        still verifies.
 
         Returns:
             Number of rows deleted.
@@ -99,6 +101,18 @@ class AgentAuditRepository(BaseRepository[AgentAudit]):
         if newest is not None:
             condition = condition | (AgentAudit.id <= newest)
 
-        result = await self.session.execute(delete(AgentAudit).where(condition))
+        candidate = (await self.session.execute(select(func.max(AgentAudit.id)).where(condition))).scalar_one_or_none()
+
+        if candidate is None:
+            return 0
+
+        from app.services.agents.audit_seals import AuditSeals
+
+        end = await AuditSeals(self.session).boundary(int(candidate))
+
+        if end is None:
+            return 0
+
+        result = await self.session.execute(delete(AgentAudit).where(AgentAudit.id <= end))
 
         return int(result.rowcount or 0)

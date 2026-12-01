@@ -1,18 +1,23 @@
 """
-The audit trail, the permission model and the connection status.
+The audit trail (with its seals, integrity check and export), the
+permission model and the connection status.
 """
 
-from typing import Literal, Optional
+from dataclasses import asdict
+from typing import Any, Dict, Literal, Optional
 
 from fastapi import APIRouter, Query
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
-from app.api.deps import Connections
+from app.api.deps import Connections, SessionDep
 from app.api.v1.connections.guard import UserOnly
 from app.core.agents.permissions import applicable_matrix
 from app.core.agents.presets import DEFAULT_PRESET, describe
 from app.core.agents.rules import HARD_RULES
 from app.repositories import AuditFilter
 from app.schemas.connections import AuditPage, ConnectionsStatus, PermissionModel, PresetRead
+from app.services.agents.audit_seals import AuditSeals
 
 
 router = APIRouter(prefix='/connections', tags=['connections'], dependencies=UserOnly)
@@ -66,3 +71,57 @@ async def activity(
         before_id = before,
         limit     = limit,
     ))
+
+
+class AuditIntegrity(BaseModel):
+    """
+    The audit trail's verification: `ok` when every sealed block and link
+    matches; `head_hash` is the value to keep outside Phantom.
+    """
+
+    ok:            bool
+    seals:         int
+    sealed_rows:   int
+    unsealed_rows: int
+    head_hash:     str
+    anchor:        str
+    broken:        Optional[Dict[str, Any]] = None
+
+
+@router.get('/activity/integrity', response_model=AuditIntegrity)
+async def audit_integrity(session: SessionDep) -> AuditIntegrity:
+    """
+    Recompute the sealed audit trail and report the first block that does
+    not match (`docs/reference/audit.md`).
+    """
+
+    return AuditIntegrity(**asdict(await AuditSeals(session).verify()))
+
+
+@router.post('/activity/seal', response_model=AuditIntegrity)
+async def seal_audit(session: SessionDep) -> AuditIntegrity:
+    """
+    Seal the rows written since the last seal now, then verify.
+    """
+
+    seals = AuditSeals(session)
+    await seals.seal()
+
+    return AuditIntegrity(**asdict(await seals.verify()))
+
+
+@router.get('/activity/export')
+async def export_audit(session: SessionDep) -> StreamingResponse:
+    """
+    The whole remaining trail as JSON lines: the seals with their hashes,
+    then every row with its digest.
+    """
+
+    seals = AuditSeals(session)
+    await seals.seal()
+
+    return StreamingResponse(
+        seals.export(),
+        media_type = 'application/x-ndjson',
+        headers    = {'Content-Disposition': 'attachment; filename="phantom-audit.jsonl"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'},
+    )

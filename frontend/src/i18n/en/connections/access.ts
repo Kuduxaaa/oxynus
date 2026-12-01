@@ -65,6 +65,17 @@ const access = {
   },
 
   activity: {
+    integrity: {
+      label:    'Audit trail integrity',
+      ok:       'Verified: {sealed} sealed rows match their seals',
+      waiting:  '{count} newer rows are sealed within a minute',
+      broken:   'Does not verify: {reason} (rows {from} to {to})',
+      head:     'Head hash',
+      headHint: 'Keep this value outside Phantom; a later export whose chain does not lead here was rewritten.',
+      verify:   'Verify now',
+      export:   'Export trail',
+      copied:   'Head hash copied',
+    },
     filterLabel:   'Filter activity',
     agent:         'Agent',
     vault:         'Vault',

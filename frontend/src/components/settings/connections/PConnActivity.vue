@@ -4,7 +4,8 @@
  * outcome from one toolbar and paged with "Load older". Each row is one
  * line: outcome, operation, agent, resource and action, vault and time;
  * the error code and object references sit in its tooltip. Arguments
- * and content are never recorded.
+ * and content are never recorded. Above it, the trail's integrity
+ * (`PAuditIntegrity`): sealed, verified, exportable.
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -18,6 +19,7 @@ import { formatDateTime } from '@/i18n/format'
 import { useConnectionsStore } from '@/stores/connections'
 import { useVaultsStore } from '@/stores/vaults'
 import { relative } from '@/utils/connections/expiry'
+import PAuditIntegrity from './PAuditIntegrity.vue'
 import './connections.css'
 import './activity.css'
 
@@ -109,6 +111,8 @@ onMounted(() => void load())
 
 <template>
   <div class="p-conn-page">
+    <PAuditIntegrity />
+
     <div class="p-activity__toolbar" role="toolbar" :aria-label="t('connections.activity.filterLabel')">
       <label><span class="p-activity__sr">{{ t('connections.activity.agent') }}</span><PSelect v-model="agent" :options="agentOptions" size="sm" /></label>
       <label><span class="p-activity__sr">{{ t('connections.activity.vault') }}</span><PSelect v-model="vault" :options="vaultOptions" size="sm" /></label>

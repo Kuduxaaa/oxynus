@@ -40,6 +40,7 @@ from app.services.vault_data_policy import follow_vault_policies
 from app.services.assets.schedule import follow_asset_sync
 from app.services.session_refresh import follow_session_refresh
 from app.runtime.suspensions import follow_suspensions
+from app.runtime.audit_seals import follow_audit_seals
 from app.runtime.webhooks import follow_webhooks
 from app.runtime.workflows import follow_workflows
 from app.services.scope_service import apply_scope_dates, follow_scope_dates
@@ -97,6 +98,7 @@ def create_app(
         session_refresh = asyncio.get_running_loop().create_task(follow_session_refresh(container.session_factory, container.bus, container.settings))
         workflows = asyncio.get_running_loop().create_task(follow_workflows(container))
         webhooks = asyncio.get_running_loop().create_task(follow_webhooks(container))
+        audit_seals = asyncio.get_running_loop().create_task(follow_audit_seals(container))
         bounty_refresh = asyncio.get_running_loop().create_task(follow_bounty_refresh(container.session_factory, container.bus, container.settings, lambda: getattr(container, 'bounty_transport', None)))
 
         try:
@@ -115,7 +117,8 @@ def create_app(
             suspensions.cancel()
             workflows.cancel()
             webhooks.cancel()
-            await asyncio.gather(workflows, webhooks, revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, vault_policies, session_refresh, suspensions, return_exceptions=True)
+            audit_seals.cancel()
+            await asyncio.gather(workflows, webhooks, audit_seals, revocations, scope_dates, bounty_refresh, scan_schedules, asset_sync, scan_retention, vault_policies, session_refresh, suspensions, return_exceptions=True)
 
             try:
                 await asyncio.wait_for(container.stop(), timeout=SHUTDOWN_LIMIT)

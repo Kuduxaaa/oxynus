@@ -538,6 +538,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Audit integrity',
+        rest   = ('GET /connections/activity/integrity', 'POST /connections/activity/seal', 'GET /connections/activity/export'),
+        gui    = ('connectionsApi.auditIntegrity', 'connectionsApi.sealAudit', 'link:PAuditIntegrity:/connections/activity/export'),
+        tests  = ('test_audit_integrity.py', 'auditIntegrity.spec.ts'),
+        policy = 'User only; the trail is sealed every minute in hash-chained blocks, retention removes whole sealed blocks only, export carries seals and row digests',
+        notes  = (
+            ('mcp', 'not exposed: agents cannot read or seal the trail that records them'),
+            ('gui', 'Settings > AI & Agents > Activity: integrity line with the head hash, Verify now and Export trail (a download link)'),
+        ),
+    ),
+    Capability(
         name   = 'Webhooks',
         rest   = (
             'GET /webhooks/events',

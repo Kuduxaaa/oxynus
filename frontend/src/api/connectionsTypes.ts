@@ -140,3 +140,13 @@ export interface ConnectionsStatus {
   audit_last_24h:    number
   approvals_pending: number
 }
+
+export interface AuditIntegrity {
+  ok:            boolean
+  seals:         number
+  sealed_rows:   number
+  unsealed_rows: number
+  head_hash:     string
+  anchor:        string
+  broken:        { seal: number; from_id: number; to_id: number; reason: string } | null
+}

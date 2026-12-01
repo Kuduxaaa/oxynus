@@ -47,6 +47,7 @@ from app.models.asset_graph_view import AssetGraphView
 from app.models.template_repository import TemplateRepository
 from app.models.cve_record import CveRecord
 from app.models.plugin import InstalledPlugin
+from app.models.audit_seal import AuditSeal
 from app.models.testing_approval import TestingApproval
 from app.models.webhook import Webhook, WebhookDelivery
 from app.models.vault_avatar import VaultAvatar
@@ -76,6 +77,7 @@ __all__ = [
     'SignatureSource',
     'Workflow',
     'InstalledPlugin',
+    'AuditSeal',
     'TestingApproval',
     'Webhook',
     'WebhookDelivery',
