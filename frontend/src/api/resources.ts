@@ -11,7 +11,7 @@ import { fileForm, type FindingQuery, type FlowQuery, type PayloadListQuery, typ
 import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { LoginRead, LoginRunRead, LoginUpdate, SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
-import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, PolicyVersion, ProgramPage, SavedProgramView, ScopeSnapshot, SyncResult, SyncRun, EngagementInput, ProgramDashboard, ResearchOverviewRow, BountyAnalytics, DisclosedReport, AccountEarnings } from './bountyTypes'
+import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, PolicyVersion, ProgramPage, SavedProgramView, ScopeSnapshot, SyncResult, SyncRun, EngagementInput, ProgramDashboard, ResearchOverviewRow, BountyAnalytics, DisclosedReport, AccountEarnings, ReportActivity } from './bountyTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
@@ -632,6 +632,7 @@ export const bountyApi = {
   updateProgram: (id: number, input: { watched?: boolean; notes?: string }) => http.patch<BountyProgram>(`/bounty/programs/${id}`, input),
   createEngagement: (input: EngagementInput & { name: string; scope: string }) => http.post<BountyProgramDetail>('/bounty/engagements', input),
   updateEngagement: (id: number, input: EngagementInput) => http.patch<BountyProgramDetail>(`/bounty/engagements/${id}`, input),
+  activity: (reportId: number) => http.get<ReportActivity>(`/bounty/reports/${reportId}/activity`),
   hacktivity: (id: number) => http.get<DisclosedReport[]>(`/bounty/programs/${id}/hacktivity`),
   earnings: (accountId: number) => http.get<AccountEarnings>(`/bounty/accounts/${accountId}/earnings`),
   dashboard: (id: number) => http.get<ProgramDashboard>(`/bounty/programs/${id}/dashboard`),

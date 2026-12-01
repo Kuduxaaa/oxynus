@@ -122,6 +122,7 @@ const menus = {
     review:   'Review the change',
     seen:     'Mark seen',
     openReport: 'Open on the platform',
+    reportActivity: 'Show its activity',
     copyReport: 'Copy report link',
   },
 

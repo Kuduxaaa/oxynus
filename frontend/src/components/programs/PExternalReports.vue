@@ -4,7 +4,8 @@
  * reports): title, the platform's own state as given, program, severity,
  * when reported, and the local findings linked to each. Phantom never
  * submits or changes a report; open it on the platform to act on it.
- * Every row has the same actions on right click.
+ * Every row has the same actions on right click, including its activity,
+ * read now from the platform and not stored.
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -12,7 +13,7 @@ import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { bountyApi } from '@/api/resources'
-import type { ExternalReport } from '@/api/bountyTypes'
+import type { ExternalReport, ReportActivity } from '@/api/bountyTypes'
 import { useUiStore } from '@/stores/ui'
 import { reportMenu, type ExternalReportAction } from '@/utils/menus/program'
 import { onMenuKey } from '@/utils/menuKey'
@@ -24,6 +25,7 @@ const ui = useUiStore()
 
 const rows = ref<ExternalReport[]>([])
 const state = ref<string>('')
+const activity = ref<Record<number, ReportActivity | 'loading'>>({})
 
 const states = computed<string[]>(() => [...new Set(rows.value.map((row) => row.state))].sort())
 const shown = computed<ExternalReport[]>(() => (state.value ? rows.value.filter((row) => row.state === state.value) : rows.value))
@@ -38,6 +40,17 @@ watch(() => props.version, () => void load())
 async function run(action: ExternalReportAction, row: ExternalReport): Promise<void> {
   if (action === 'open') {
     window.open(row.url, '_blank', 'noopener,noreferrer')
+  } else if (action === 'activity') {
+    activity.value = { ...activity.value, [row.id]: 'loading' }
+
+    try {
+      activity.value = { ...activity.value, [row.id]: await bountyApi.activity(row.id) }
+    } catch (failure) {
+      const { [row.id]: _gone, ...rest } = activity.value
+
+      activity.value = rest
+      ui.fail(failure)
+    }
   } else {
     try {
       await navigator.clipboard.writeText(row.url)
@@ -76,6 +89,13 @@ async function run(action: ExternalReportAction, row: ExternalReport): Promise<v
           </ContextMenuTrigger>
           <PObjectMenu :items="reportMenu()" :label="row.title" @pick="(action: ExternalReportAction) => run(action, row)" />
         </ContextMenu>
+        <p v-if="activity[row.id] === 'loading'" class="p-reports__activity" role="status">Reading the activity…</p>
+        <ol v-else-if="activity[row.id]" class="p-reports__activity" aria-label="Activity, read now from the platform">
+          <li v-if="!(activity[row.id] as ReportActivity).activities.length">No activity listed by the platform.</li>
+          <li v-for="(item, index) in (activity[row.id] as ReportActivity).activities" :key="index">
+            <time>{{ item.at ? new Date(item.at).toLocaleString() : '' }}</time> {{ item.kind.replace(/^activity-/, '').replace(/[-_]/g, ' ') }}<template v-if="item.detail"> · {{ item.detail }}</template>
+          </li>
+        </ol>
       </li>
     </ul>
   </div>
@@ -173,5 +193,24 @@ async function run(action: ExternalReportAction, row: ExternalReport): Promise<v
   font-size: 11px;
   font-weight: 500;
   text-transform: capitalize;
+}
+
+.p-reports__activity {
+  margin: 4px 0 10px 14px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--line);
+  font-size: 12px;
+  color: var(--fg-muted);
+  list-style: none;
+}
+
+.p-reports__activity li + li {
+  margin-top: 4px;
+}
+
+.p-reports__activity time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-faint);
 }
 </style>

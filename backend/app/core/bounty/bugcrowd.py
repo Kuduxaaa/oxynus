@@ -23,6 +23,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set
 
 import httpx
 
+from app.core.bounty.activity import activities
 from app.core.bounty.types import REFUSALS, ProgramPage, ProviderError, ProviderIdentity, ProviderProgram, ProviderReport, ProviderScope
 
 
@@ -83,7 +84,7 @@ class BugcrowdProvider:
 
     name = 'bugcrowd'
 
-    capabilities = ('account', 'programs', 'program_details', 'scopes', 'reports')
+    capabilities = ('account', 'programs', 'program_details', 'scopes', 'reports', 'report_activity')
 
     def __init__(self, username: str, token: str, transport: Optional[httpx.AsyncBaseTransport] = None, sleep=asyncio.sleep):
         self._client = httpx.AsyncClient(
@@ -347,6 +348,18 @@ class BugcrowdProvider:
             max_severity = None,
             updated_at   = text(attributes, 'updated_at'),
         )]
+
+    async def report_activity(self, ident: str) -> Dict[str, Any]:
+        """
+        A submission's details and activity (`include=activities`).
+        """
+
+        data = await self.get(f'/submissions/{ident}', {'include': 'activities'})
+        item = data.get('data') if isinstance(data.get('data'), dict) else {}
+        attributes = item.get('attributes') if isinstance(item.get('attributes'), dict) else {}
+        included = [entry for entry in data.get('included') or [] if isinstance(entry, dict) and 'activit' in str(entry.get('type') or '')]
+
+        return {'state': attributes.get('state'), 'severity': attributes.get('severity'), 'activities': activities(included)}
 
     async def reports(self) -> List[ProviderReport]:
         """

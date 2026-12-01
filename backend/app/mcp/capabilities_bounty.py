@@ -35,6 +35,7 @@ BOUNTY = (
             'GET /bounty/overview',
             'GET /bounty/programs/{program_id}/hacktivity',
             'GET /bounty/accounts/{account_id}/earnings',
+            'GET /bounty/reports/{report_id}/activity',
             'GET /bounty/analytics',
             'PATCH /bounty/engagements/{engagement_id}',
             'GET /bounty/views',
@@ -45,9 +46,9 @@ BOUNTY = (
         gui    = (
             'bountyApi.accounts', 'bountyApi.connect', 'bountyApi.updateAccount', 'bountyApi.check', 'bountyApi.sync', 'bountyApi.disconnect',
             'bountyApi.programs', 'bountyApi.directory', 'bountyApi.program', 'bountyApi.updateProgram', 'bountyApi.snapshots', 'bountyApi.refresh', 'bountyApi.adopt', 'bountyApi.createVault', 'bountyApi.inbox', 'bountyApi.markSeen', 'bountyApi.syncReports', 'bountyApi.reports', 'bountyApi.linkReport',
-            'bountyApi.hacktivity', 'bountyApi.earnings', 'bountyApi.dashboard', 'bountyApi.overview', 'bountyApi.analytics', 'bountyApi.createEngagement', 'bountyApi.updateEngagement', 'bountyApi.runs', 'bountyApi.policyHistory', 'bountyApi.views', 'bountyApi.createView', 'bountyApi.updateView', 'bountyApi.deleteView',
+            'bountyApi.activity', 'bountyApi.hacktivity', 'bountyApi.earnings', 'bountyApi.dashboard', 'bountyApi.overview', 'bountyApi.analytics', 'bountyApi.createEngagement', 'bountyApi.updateEngagement', 'bountyApi.runs', 'bountyApi.policyHistory', 'bountyApi.views', 'bountyApi.createView', 'bountyApi.updateView', 'bountyApi.deleteView',
         ),
-        tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py', 'test_bounty_reports.py', 'test_bounty_directory.py', 'test_bounty_research.py', 'test_bounty_runs.py', 'test_bounty_authorization.py', 'test_bounty_bugcrowd.py', 'test_bounty_manual.py', 'test_bounty_insights.py', 'test_bounty_weaknesses.py'),
+        tests  = ('test_bounty_programs.py', 'test_bounty_hackerone.py', 'test_bounty_schedule.py', 'test_bounty_reports.py', 'test_bounty_directory.py', 'test_bounty_research.py', 'test_bounty_runs.py', 'test_bounty_authorization.py', 'test_bounty_bugcrowd.py', 'test_bounty_manual.py', 'test_bounty_insights.py', 'test_bounty_weaknesses.py', 'test_bounty_activity.py', 'test_bounty_smoke.py'),
         policy = 'User only; refused for agents and MCP; read-only provider calls; tokens encrypted and never returned',
         notes  = (
             ('mcp', 'deliberately absent: account credentials, scope adoption and vault creation are decisions for the user'),

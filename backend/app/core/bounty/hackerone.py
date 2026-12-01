@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional, Set
 
 import httpx
 
+from app.core.bounty.activity import activities
 from app.core.bounty.types import REFUSALS, ProgramPage, ProviderError, ProviderIdentity, ProviderProgram, ProviderReport, ProviderScope
 
 
@@ -43,7 +44,7 @@ class HackerOneProvider:
 
     name = 'hackerone'
 
-    capabilities = ('account', 'programs', 'program_details', 'scopes', 'reports', 'weaknesses', 'hacktivity', 'earnings')
+    capabilities = ('account', 'programs', 'program_details', 'scopes', 'reports', 'weaknesses', 'hacktivity', 'earnings', 'report_activity')
 
     def __init__(self, username: str, token: str, transport: Optional[httpx.AsyncBaseTransport] = None, sleep=asyncio.sleep):
         self._client = httpx.AsyncClient(
@@ -288,6 +289,18 @@ class HackerOneProvider:
             'payouts':  [{'amount': (row.get('attributes') or row).get('amount'), 'at': (row.get('attributes') or row).get('paid_out_at'), 'status': (row.get('attributes') or row).get('status')} for row in paid],
             'currency': 'usd',
         }
+
+    async def report_activity(self, ident: str) -> Dict[str, Any]:
+        """
+        A report's details and the activities HackerOne lists on it.
+        """
+
+        data = await self.get(f'/reports/{ident}')
+        item = data.get('data') if isinstance(data.get('data'), dict) else {}
+        attributes = item.get('attributes') if isinstance(item.get('attributes'), dict) else {}
+        listed = ((item.get('relationships') or {}).get('activities') or {}).get('data') or []
+
+        return {'state': attributes.get('state') or attributes.get('substate'), 'severity': None, 'activities': activities(listed if isinstance(listed, list) else [])}
 
     async def reports(self) -> List[ProviderReport]:
         """

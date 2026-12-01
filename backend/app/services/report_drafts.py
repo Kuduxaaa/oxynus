@@ -20,6 +20,7 @@ from sqlalchemy import select
 
 from app.core.agents.context import require
 from app.core.agents.permissions import Action, Resource
+from app.core.bounty import report_formats as formats
 from app.core.bounty.readiness import readiness, ready
 from app.models import BountyProgram, BountyScopeSnapshot, FileAttachment, Finding, FindingRequest, ProxyFlow, ReportDraft, Target
 from app.schemas.report_drafts import CheckRead, DraftHandoff, DraftRead, DraftUpdate
@@ -41,15 +42,13 @@ def submit_url(program: Optional[BountyProgram]) -> Optional[str]:
     if program is None:
         return None
 
-    if program.provider == 'hackerone':
-        return f'https://hackerone.com/{program.handle}/reports/new'
-
-    return program.url
+    return formats.submit_url(program.provider, program.handle, program.url)
 
 
-def markdown(draft: ReportDraft, requests: List[Tuple[str, str, Optional[int]]], files: List[str]) -> str:
+def markdown(draft: ReportDraft, requests: List[Tuple[str, str, Optional[int]]], files: List[str], provider: Optional[str] = None) -> str:
     """
-    The report as Markdown to paste on the platform.
+    The report as Markdown to paste on the platform, in that platform's
+    sections (`core/bounty/report_formats.py`).
     """
 
     parts = [f'# {draft.title}', '']
@@ -62,15 +61,22 @@ def markdown(draft: ReportDraft, requests: List[Tuple[str, str, Optional[int]]],
     if facts:
         parts += ['  \n'.join(facts), '']
 
-    for heading, body in (('Summary', draft.summary), ('Steps to reproduce', draft.steps), ('Impact', draft.impact)):
+    bodies = {'summary': draft.summary, 'steps': draft.steps, 'impact': draft.impact}
+
+    for key, heading in formats.template(provider):
+        if key == 'evidence':
+            if requests or files:
+                parts += [f'## {heading}', '']
+                parts += [f'- `{method} {url}`' + (f' → {status}' if status else '') for method, url, status in requests[:MAX_EVIDENCE_LINES]]
+                parts += [f'- Attached file: {name}' for name in files[:MAX_EVIDENCE_LINES]]
+                parts.append('')
+
+            continue
+
+        body = bodies.get(key)
+
         if body and body.strip():
             parts += [f'## {heading}', '', body.strip(), '']
-
-    if requests or files:
-        parts += ['## Evidence', '']
-        parts += [f'- `{method} {url}`' + (f' → {status}' if status else '') for method, url, status in requests[:MAX_EVIDENCE_LINES]]
-        parts += [f'- Attached file: {name}' for name in files[:MAX_EVIDENCE_LINES]]
-        parts.append('')
 
     return '\n'.join(parts).rstrip() + '\n'
 
@@ -140,7 +146,7 @@ class ReportDraftService(BaseService):
             handed_off_at      = draft.handed_off_at,
             checks             = [CheckRead(id=check.id, ok=check.ok, blocking=check.blocking, message=check.message) for check in checks],
             ready              = ready(checks),
-            markdown           = markdown(draft, requests, files),
+            markdown           = markdown(draft, requests, files, program.provider if program is not None else None),
             submit_url         = submit_url(program),
             external_report_id = finding.external_report_id,
             updated_at         = draft.updated_at,

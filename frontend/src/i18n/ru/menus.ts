@@ -123,6 +123,7 @@ const menus: MenusMessages = {
     review:   'Посмотреть изменение',
     seen:     'Отметить просмотренным',
     openReport: 'Открыть на платформе',
+    reportActivity: 'Показать историю',
     copyReport: 'Копировать ссылку на отчёт',
   },
 

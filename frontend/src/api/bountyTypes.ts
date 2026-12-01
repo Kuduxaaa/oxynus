@@ -264,3 +264,9 @@ export interface BountyAnalytics {
   earned:        { program: string; provider: string; currency: string; amount: number }[]
   earned_totals: Record<string, number>
 }
+
+export interface ReportActivity {
+  state:      string | null
+  severity:   string | null
+  activities: { at: string | null; kind: string; detail: string | null }[]
+}

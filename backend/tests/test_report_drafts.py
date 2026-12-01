@@ -58,7 +58,9 @@ def test_a_draft_is_checked_previewed_and_handed_off(client: TestClient) -> None
     clean = client.patch(url, json={'steps': '1. Sign in as user A.\n2. Send GET /invoices/2 with your own session.'}).json()
 
     assert clean['ready'] is True and failing(clean) == []
-    assert '## Steps to reproduce' in clean['markdown'] and '- `GET https://api.acme.test/invoices/2` → 200' in clean['markdown']
+    assert '## Steps To Reproduce' in clean['markdown'] and '## Supporting Material/References' in clean['markdown']
+    assert clean['markdown'].index('## Supporting Material/References') < clean['markdown'].index('## Impact')
+    assert '- `GET https://api.acme.test/invoices/2` → 200' in clean['markdown']
 
     outside = client.patch(url, json={'asset': 'https://elsewhere.test/'}).json()
 

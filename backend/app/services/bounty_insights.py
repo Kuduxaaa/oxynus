@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func, select
 
+from app.core.bounty.report_formats import category, state_key
 from app.core.engagement import rules_from
 from app.core.exceptions import NotFoundError
 from app.models import BountyProgram, BountyScopeSnapshot, ExternalReport, Finding, ReportDraft, Target, Vault
@@ -27,15 +28,7 @@ from app.services.bounty_access import user_only
 from app.services.vault_service import VaultService
 
 
-ACCEPTED = frozenset({'triaged', 'resolved', 'unresolved', 'accepted'})
-
-DUPLICATE = 'duplicate'
-
 NOTE_PREVIEW = 160
-
-
-def state_key(state: str) -> str:
-    return state.strip().lower().replace('-', '_').replace(' ', '_')
 
 
 class BountyInsightService(BaseService):
@@ -150,11 +143,13 @@ class BountyInsightService(BaseService):
 
         query = select(ExternalReport.state, ExternalReport.severity, ExternalReport.provider)
 
+
         if account_id is not None:
             query = query.where(ExternalReport.account_id == account_id)
 
         reports = (await self.session.execute(query)).all()
         states = Counter(state_key(state) for state, _, _ in reports)
+        outcomes = Counter(category(provider, state) for state, _, provider in reports)
         severities = Counter((severity or 'unrated') for _, severity, _ in reports)
 
         earned_query = select(BountyProgram.name, BountyProgram.provider, BountyProgram.currency, BountyProgram.my_earned).where(BountyProgram.my_earned > 0)
@@ -173,8 +168,9 @@ class BountyInsightService(BaseService):
             reports    = len(reports),
             by_state   = dict(states.most_common()),
             by_severity = dict(severities.most_common()),
-            accepted   = sum(count for state, count in states.items() if state in ACCEPTED),
-            duplicates = sum(count for state, count in states.items() if DUPLICATE in state),
+            by_outcome = dict(outcomes.most_common()),
+            accepted   = outcomes.get('accepted', 0),
+            duplicates = outcomes.get('duplicate', 0),
             earned     = [{'program': name, 'provider': provider, 'currency': (currency or 'usd').lower(), 'amount': float(amount)} for name, provider, currency, amount in earned[:20]],
             earned_totals = totals,
         )

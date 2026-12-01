@@ -49,11 +49,11 @@ export function inboxMenu(): MenuItem<InboxAction>[] {
   )
 }
 
-export type ExternalReportAction = 'open' | 'copy'
+export type ExternalReportAction = 'open' | 'activity' | 'copy'
 
 export function reportMenu(): MenuItem<ExternalReportAction>[] {
   return grouped<ExternalReportAction>(
-    [{ id: 'open', label: t('menus.program.openReport'), icon: 'external', shortcut: '↵' }],
+    [{ id: 'open', label: t('menus.program.openReport'), icon: 'external', shortcut: '↵' }, { id: 'activity', label: t('menus.program.reportActivity'), icon: 'clock' }],
     [{ id: 'copy', label: t('menus.program.copyReport'), icon: 'copy' }],
   )
 }

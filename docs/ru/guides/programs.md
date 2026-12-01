@@ -292,6 +292,32 @@ Phantom хранит у каждого отчёта id на платформе, 
 `GET /bounty/reports`,
 `PUT /bounty/findings/{vault_id}/{finding_id}/report` `{report_id}`).
 
+## Платформы и отчёты
+
+Какие платформы читает Phantom и почему остальные записываются как
+частные проекты, описано в разделе
+[Bug bounty platforms](../../design/platforms.md). Черновик отчёта
+следует разделам своей платформы: у HackerOne это Summary, Steps To
+Reproduce, Supporting Material/References и Impact; у Bugcrowd —
+Description, Steps to reproduce, Proof of concept и Impact. Ваши отчёты
+хранят состояние платформы как есть; для подсчёта каждое состояние
+читается как принятое, дубликат, непринятое, информационное или ещё
+открытое, а неизвестное Phantom состояние считается прочим. **Show its
+activity** в меню отчёта читает его историю с платформы, не сохраняя её.
+
+## Дымовой тест на реальном аккаунте
+
+Адаптеры проверяются на заменителях, построенных по документации каждой
+платформы. Чтобы проверить адаптер на своём аккаунте, запустите
+`python -m scripts.bounty_smoke` из `backend/`, задав
+`PHANTOM_SMOKE_PROVIDER` (`hackerone` или `bugcrowd`),
+`PHANTOM_SMOKE_USERNAME` и `PHANTOM_SMOKE_TOKEN`. Он проверяет учётные
+данные, читает первую страницу программ, детали и скоуп одной программы
+и считает ваши отчёты, выводя только названия и числа. Каждый запрос
+проходит через защиту, которая отклоняет любой метод, кроме GET, до
+выхода с машины, поэтому он ничего не может создать или изменить, и
+ничего не сохраняется. Без переменных он ничего не делает.
+
 ## REST
 
 Только для пользователя: вызовы агентов и запросы с заголовком
@@ -305,7 +331,7 @@ Phantom хранит у каждого отчёта id на платформе, 
 у каждой программы `asset_types` и `scope_changed_at`), `GET|PATCH
 /bounty/programs/{id}` (`{watched?, notes?}`), `GET
 /bounty/programs/{id}/policy-history`, `GET|POST /bounty/views`,
-`PATCH|DELETE /bounty/views/{id}`, `GET /bounty/programs/{id}/dashboard`, `GET /bounty/programs/{id}/hacktivity`, `GET /bounty/accounts/{id}/earnings`, `GET /bounty/overview`, `GET /bounty/analytics`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
+`PATCH|DELETE /bounty/views/{id}`, `GET /bounty/programs/{id}/dashboard`, `GET /bounty/programs/{id}/hacktivity`, `GET /bounty/accounts/{id}/earnings`, `GET /bounty/reports/{id}/activity`, `GET /bounty/overview`, `GET /bounty/analytics`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
 `GET /bounty/programs/{id}/snapshots`, `POST
 /bounty/programs/{id}/refresh`, `POST
 /bounty/programs/{id}/snapshots/{sid}/adopt`, `POST
@@ -313,6 +339,4 @@ Phantom хранит у каждого отчёта id на платформе, 
 
 ## Пока нет
 
-- Платформ, кроме HackerOne и Bugcrowd.
-- Деталей и истории отчётов Bugcrowd (список и состояния синхронизируются).
 - Описанного дымового теста на реальном аккаунте.

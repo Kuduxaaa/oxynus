@@ -73,6 +73,7 @@ export interface AnalyticsRead {
   reports: number
   by_state: Record<string, number>
   by_severity: Record<string, number>
+  by_outcome?: Record<string, number>
   accepted: number
   duplicates: number
   earned: (Record<string, unknown>)[]

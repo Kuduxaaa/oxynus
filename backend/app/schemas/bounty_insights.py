@@ -66,6 +66,7 @@ class AnalyticsRead(ReadSchema):
     reports:       int
     by_state:      Dict[str, int]
     by_severity:   Dict[str, int]
+    by_outcome:    Dict[str, int] = Field(default_factory=dict)
     accepted:      int
     duplicates:    int
     earned:        List[Dict[str, Any]]

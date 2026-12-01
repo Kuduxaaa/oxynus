@@ -281,6 +281,32 @@ platform (`POST /bounty/accounts/{id}/reports/sync`,
 `GET /bounty/reports`,
 `PUT /bounty/findings/{vault_id}/{finding_id}/report` `{report_id}`).
 
+## Platforms and reports
+
+Which platforms Phantom reads, and why others are recorded as private
+engagements, is in [Bug bounty platforms](../design/platforms.md). A
+report draft follows its platform's sections: HackerOne's Summary,
+Steps To Reproduce, Supporting Material/References and Impact;
+Bugcrowd's Description, Steps to reproduce, Proof of concept and
+Impact. Your reports keep the platform's own state as given; for
+counting, each state is read as accepted, duplicate, not accepted,
+informative or still open, and a state Phantom does not know counts as
+other. **Show its activity** in a report's menu reads its history from
+the platform, without storing it.
+
+## Smoke test against a real account
+
+The adapters are tested against stand-ins built from each platform's
+documentation. To check one against your own account, run
+`python -m scripts.bounty_smoke` from `backend/` with
+`PHANTOM_SMOKE_PROVIDER` (`hackerone` or `bugcrowd`),
+`PHANTOM_SMOKE_USERNAME` and `PHANTOM_SMOKE_TOKEN` set. It checks the
+credentials, reads the first page of programs, one program's details
+and scope, and counts your reports, printing names and counts only.
+Every request passes a guard that refuses any method but GET before it
+leaves the machine, so it cannot create or change anything, and nothing
+is stored. Without the variables it does nothing.
+
 ## REST
 
 User only: agent calls and requests with `Authorization` or MCP headers
@@ -299,6 +325,7 @@ are refused, and there are no MCP tools for this.
 | `GET /bounty/programs/{id}/dashboard` | | scope version and latest change; with a vault, engagement rules and research |
 | `GET /bounty/programs/{id}/hacktivity` | | disclosed reports (HackerOne; `409` elsewhere), not stored |
 | `GET /bounty/accounts/{id}/earnings` | | `{balance, earnings, payouts, currency}` (HackerOne; `409` elsewhere), not stored |
+| `GET /bounty/reports/{id}/activity` | | `{state, severity, activities: [{at, kind, detail}]}` read from the platform, not stored |
 | `GET /bounty/overview` | | programs with a vault: activity, findings, drafts, notes |
 | `GET /bounty/analytics` | `account_id?` | report counts by state and severity, `accepted`, `duplicates`, `earned` and `earned_totals` as recorded by the platforms |
 | `POST /bounty/engagements` | `{name, url?, policy?, scope, authorization: {granted_by, reference?, starts_on?, ends_on?, note?}}` | `201 Program` (provider `manual`) |
@@ -317,6 +344,4 @@ are refused, and there are no MCP tools for this.
 
 ## Not yet
 
-- Platforms other than HackerOne and Bugcrowd.
-- Bugcrowd submission details and activity (the list and states sync).
 - A documented smoke test against a real account.

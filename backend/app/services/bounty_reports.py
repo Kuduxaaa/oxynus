@@ -5,7 +5,7 @@ state value, and linked to the local finding they came from. Nothing is
 ever submitted or changed on the platform. User only.
 """
 
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from sqlalchemy import select, update
 
@@ -73,6 +73,23 @@ class BountyReportService(BountyService):
         await run.done({'added': added, 'state_changes': changed, 'total': len(reports)})
 
         return ReportSyncResult(added=added, state_changes=changed, total=len(reports))
+
+    async def activity(self, report_id: int) -> Dict[str, Any]:
+        """
+        A synced report's details and activity, read now from the platform
+        and not stored.
+        """
+
+        user_only('Reading report activity')
+
+        row = await self.session.get(ExternalReport, report_id)
+
+        if row is None:
+            raise NotFoundError('Report', report_id)
+
+        account = await self.account(row.account_id)
+
+        return await self.offered(account, 'report_activity', lambda provider: provider.report_activity(row.provider_id))
 
     async def reports(self, state: Optional[str] = None, program: Optional[str] = None, account_id: Optional[int] = None) -> List[ExternalReportRead]:
         """

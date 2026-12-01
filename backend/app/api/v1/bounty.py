@@ -395,3 +395,13 @@ async def account_earnings(account_id: int, bounty: BountyReportService = Bounty
     """
 
     return await bounty.earnings(account_id)
+
+
+@router.get('/reports/{report_id}/activity')
+async def report_activity(report_id: int, bounty: BountyReportService = Bounty) -> dict:
+    """
+    A synced report's details and activity, read now from its platform and
+    not stored.
+    """
+
+    return await bounty.activity(report_id)

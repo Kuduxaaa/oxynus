@@ -49,7 +49,7 @@ def test_accounts_keep_tokens_secret(client: TestClient) -> None:
     account = connect(client)
 
     assert account['status'] == 'connected' and 'token' not in account and 'secret' not in account
-    assert account['capabilities'] == ['account', 'programs', 'program_details', 'scopes', 'reports', 'weaknesses', 'hacktivity', 'earnings']
+    assert account['capabilities'] == ['account', 'programs', 'program_details', 'scopes', 'reports', 'weaknesses', 'hacktivity', 'earnings', 'report_activity']
 
     async def stored() -> str:
         async with client.app.state.container.session_factory() as session:
