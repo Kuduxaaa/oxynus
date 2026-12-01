@@ -618,6 +618,20 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Execution environments',
+        rest   = (
+            'GET /execution-environments', 'POST /execution-environments', 'PATCH /execution-environments/{environment_id}',
+            'POST /execution-environments/{environment_id}/rotate', 'DELETE /execution-environments/{environment_id}',
+        ),
+        gui    = ('environmentsApi.list', 'environmentsApi.create', 'environmentsApi.update', 'environmentsApi.rotate', 'environmentsApi.remove'),
+        tests  = ('test_execution_environments.py',),
+        policy = 'User only; a token per environment shown once and stored as a hash; scans only for approved vaults; the worker checks vault scope, the environment networks and leased engagement admission before every request; cancels and the emergency stop reach it',
+        notes  = (
+            ('mcp', 'not exposed: approving where scans run is a decision for the user alone'),
+            ('gui', 'Settings > Execution environments; Where to run in the scan dialog'),
+        ),
+    ),
+    Capability(
         name   = 'Workspace usage',
         rest   = ('GET /system/usage',),
         gui    = ('systemApi.usage',),
@@ -1398,6 +1412,12 @@ CAPABILITIES: Tuple[Capability, ...] = (
 EXEMPT_REST: Dict[str, str] = {
     'GET /system/health': 'Liveness probe for the launcher and Docker health checks; not a user capability.',
     'GET /system/metrics': 'Prometheus metrics for monitoring by the operator (totals only, behind the access token on a server); not a user capability.',
+    'POST /workers/claim': 'The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability.',
+    'POST /workers/scans/{scan_id}/log': 'The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability.',
+    'POST /workers/scans/{scan_id}/progress': 'The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability.',
+    'POST /workers/scans/{scan_id}/findings': 'The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability.',
+    'POST /workers/scans/{scan_id}/lease': 'The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability.',
+    'POST /workers/scans/{scan_id}/complete': 'The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability.',
 }
 
 EXEMPT_MCP: Dict[str, str] = {}

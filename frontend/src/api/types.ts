@@ -243,6 +243,27 @@ export interface ScanInput {
   target_id: number
   url?: string
   config?: Partial<ScanConfig>
+  environment_id?: number | null
+}
+
+export interface ExecutionEnvironment {
+  id:           number
+  name:         string
+  token_prefix: string
+  vault_ids:    number[]
+  networks:     string[]
+  enabled:      boolean
+  last_seen_at: string | null
+  created_at:   string
+  queued:       number
+  running:      number
+}
+
+export interface EnvironmentInput {
+  name?:      string
+  vault_ids?: number[]
+  networks?:  string[]
+  enabled?:   boolean
 }
 
 export interface EngineInfo {

@@ -174,6 +174,11 @@ class ScanRunner:
 
         state = self._states.get(scan_id)
 
+        if state is not None and state.task is None:
+            state.cancel_requested = True
+
+            return True
+
         if state is not None and state.task is not None and not state.task.done():
             if not state.cancel_requested:
                 state.cancel_requested = True
@@ -234,13 +239,17 @@ class ScanRunner:
 
     async def _recover(self) -> None:
         """
-        Fail scans left running by a previous process and requeue queued ones.
+        Fail scans left running by a previous process and requeue queued
+        ones; scans queued for an execution environment wait for its worker.
         """
 
         async with self._session_factory() as session:
             scans = await ScanRepository(session).list_active()
 
             for scan in scans:
+                if scan.status == ScanStatus.QUEUED and scan.environment_id is not None:
+                    continue
+
                 if scan.status == ScanStatus.QUEUED:
                     await self._queue.put(scan.id)
 

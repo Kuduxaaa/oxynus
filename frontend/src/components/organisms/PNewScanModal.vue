@@ -43,6 +43,8 @@ const {
   followRedirects,
   recordHistory,
   headers,
+  environment,
+  environmentOptions,
   error,
   submitting,
   available,
@@ -67,6 +69,10 @@ const {
       :hint="scannable.length ? undefined : 'Wildcard targets cannot be scanned directly. Add a concrete host first.'"
     >
       <PSelect v-model="targetId" :options="targetOptions" :disabled="!scannable.length" />
+    </PFormField>
+
+    <PFormField v-if="environmentOptions.length > 1" label="Where to run" hint="An execution environment runs the scan in its own network, within the networks it is approved for.">
+      <PSelect v-model="environment" :options="environmentOptions" />
     </PFormField>
 
     <PFormField label="Start URL" required hint="Where the crawler begins. Must be in scope.">

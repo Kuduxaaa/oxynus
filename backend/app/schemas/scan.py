@@ -63,12 +63,14 @@ class ScanConfig(Schema):
 
 class ScanCreate(Schema):
     """
-    Payload for starting a scan.
+    Payload for starting a scan. `environment_id` runs it in an approved
+    private execution environment instead of this workstation.
     """
 
     target_id: int
     url:       Optional[Annotated[str, StringConstraints(max_length=2048)]] = None
     config:    ScanConfig = Field(default_factory=ScanConfig)
+    environment_id: Optional[int] = Field(default=None, ge=1)
 
 
 class ScanRead(ReadSchema):
@@ -85,6 +87,7 @@ class ScanRead(ReadSchema):
     result_summary:    Dict[str, Any] = Field(default_factory=dict)
     error_message:     Optional[str] = None
     findings_count:    int = 0
+    environment_id:    Optional[int] = None
     started_at:        Optional[UTCDateTime] = None
     completed_at:      Optional[UTCDateTime] = None
     duration_seconds:  Optional[int] = None

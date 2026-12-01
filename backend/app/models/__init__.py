@@ -47,6 +47,7 @@ from app.models.asset_graph_view import AssetGraphView
 from app.models.template_repository import TemplateRepository
 from app.models.cve_record import CveRecord
 from app.models.plugin import InstalledPlugin, PluginCatalog, PluginPublisher
+from app.models.execution_environment import ExecutionEnvironment
 from app.models.audit_seal import AuditSeal
 from app.models.testing_approval import TestingApproval
 from app.models.tracker import FindingTicket, Tracker

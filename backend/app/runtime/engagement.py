@@ -104,6 +104,18 @@ class EngagementRuntime:
 
         return None
 
+    def release(self, vault_id: int, rules: EngagementRules, count: int) -> None:
+        """
+        Give back admitted requests that were never sent (a worker's unused
+        lease).
+        """
+
+        key = (vault_id, rules.day(self.now()))
+
+        if key in self._counts:
+            self._counts[key] = max(0, self._counts[key] - count)
+            self._dirty.add(key)
+
     def admitter(self, vault_id: int, rules: EngagementRules) -> Callable[[], Optional[str]]:
         """
         A per-request check for a running job: None to send, or the reason.

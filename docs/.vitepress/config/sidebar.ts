@@ -45,6 +45,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Test accounts',       link: '/en/guides/session-profiles' },
       { text: 'Research browser',    link: '/en/guides/research-browser' },
       { text: 'Scans',               link: '/en/guides/scans' },
+      { text: 'Execution environments', link: '/en/guides/execution-environments' },
       { text: 'Notifications',       link: '/en/guides/notifications' },
       { text: 'Webhooks',            link: '/en/guides/webhooks' },
       { text: 'Issue trackers',      link: '/en/guides/trackers' },

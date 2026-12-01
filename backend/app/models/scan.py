@@ -105,6 +105,7 @@ class Scan(BaseModel):
     target = relationship('Target', backref=backref('scans', cascade='all, delete-orphan'))
 
     module_id = Column(Integer, ForeignKey('modules.id', ondelete='SET NULL'), nullable=True)
+    environment_id = Column(Integer, ForeignKey('execution_environments.id', ondelete='SET NULL'), nullable=True)
     module = relationship('Module', backref='scans')
 
     scan_type = Column(SaEnum(ScanType), nullable=False)

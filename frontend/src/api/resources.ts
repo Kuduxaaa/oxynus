@@ -61,7 +61,7 @@ import type {
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
-  AuthorizationDecision, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput, WorkspaceUsage,
+  AuthorizationDecision, Diagnostics, SequencerReport, SequencerSource, ScopeEntry, ScopeEntryInput, Engagement, EngagementRules, SafetyState, SetupState, SystemInfo, Target, TargetInput, TargetPatch, ValidationReport, Vault, VaultInput, WorkspaceUsage, ExecutionEnvironment, EnvironmentInput,
 } from './types'
 
 export type { FindingQuery, FlowQuery, PayloadListQuery, SignatureQuery } from './queries'
@@ -80,6 +80,14 @@ export const systemApi = {
   haltState: () => http.get<SafetyState>('/system/halt'),
   halt: (reason?: string) => http.post<SafetyState>('/system/halt', { reason: reason || null }),
   resume: () => http.post<SafetyState>('/system/resume'),
+}
+
+export const environmentsApi = {
+  list: () => http.get<ExecutionEnvironment[]>('/execution-environments'),
+  create: (input: EnvironmentInput) => http.post<{ environment: ExecutionEnvironment; token: string }>('/execution-environments', input),
+  update: (id: number, input: EnvironmentInput) => http.patch<ExecutionEnvironment>(`/execution-environments/${id}`, input),
+  rotate: (id: number) => http.post<{ environment: ExecutionEnvironment; token: string }>(`/execution-environments/${id}/rotate`, {}),
+  remove: (id: number) => http.delete(`/execution-environments/${id}`),
 }
 
 export const vaultsApi = {

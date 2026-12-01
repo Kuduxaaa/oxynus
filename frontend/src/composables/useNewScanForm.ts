@@ -1,6 +1,7 @@
 /**
  * State and submission of the new-scan form: target and start URL,
- * engines, signature severities and tags, crawl and HTTP settings.
+ * engines, signature severities and tags, crawl and HTTP settings, and
+ * where it runs (this workstation or an approved execution environment).
  * Resets to defaults whenever the form opens; backend refusals (an
  * out-of-scope start URL, for instance) are kept as an inline error.
  */
@@ -8,7 +9,10 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { EngineInfo, Severity } from '@/api/types'
+import { environmentsApi } from '@/api/resources'
+import type { ExecutionEnvironment } from '@/api/types'
 import { useScansStore } from '@/stores/scans'
+import { useVaultsStore } from '@/stores/vaults'
 import { useTargetsStore } from '@/stores/targets'
 import { useUiStore } from '@/stores/ui'
 import type { Target } from '@/types'
@@ -23,6 +27,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const scans = useScansStore()
   const targets = useTargetsStore()
   const ui = useUiStore()
+  const vaults = useVaultsStore()
   const router = useRouter()
 
   const DEFAULT_ENGINES = ['crawler', 'signature']
@@ -41,6 +46,27 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const headers = ref<string>('')
   const error = ref<string>('')
   const submitting = ref<boolean>(false)
+  const environment = ref<string>('')
+  const environments = ref<ExecutionEnvironment[]>([])
+
+  /**
+   * Where a scan can run: this workstation, or an enabled execution
+   * environment approved for the active vault.
+   */
+  const environmentOptions = computed(() => [
+    { value: '', label: 'This workstation' },
+    ...environments.value
+      .filter((item) => item.enabled && vaults.activeId !== null && item.vault_ids.includes(vaults.activeId))
+      .map((item) => ({ value: String(item.id), label: item.name })),
+  ])
+
+  async function loadEnvironments(): Promise<void> {
+    try {
+      environments.value = await environmentsApi.list()
+    } catch {
+      environments.value = []
+    }
+  }
 
   const available = computed<EngineInfo[]>(() => scans.engines)
 
@@ -79,6 +105,8 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     recordHistory.value = false
     headers.value = ''
     error.value = ''
+    environment.value = ''
+    void loadEnvironments()
   }
 
   watch(
@@ -116,6 +144,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     try {
       const scan = await scans.create({
         target_id: target.value.id,
+        environment_id: environment.value ? Number(environment.value) : null,
         url: url.value.trim(),
         config: {
           engines: selectedEngines.value,
@@ -158,6 +187,8 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     followRedirects,
     recordHistory,
     headers,
+    environment,
+    environmentOptions,
     error,
     submitting,
     available,

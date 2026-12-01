@@ -22,6 +22,7 @@ import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PSettingsAppearance from '@/components/settings/PSettingsAppearance.vue'
 import PSettingsDiagnostics from '@/components/settings/PSettingsDiagnostics.vue'
 import PSettingsUsage from '@/components/settings/PSettingsUsage.vue'
+import PSettingsEnvironments from '@/components/settings/PSettingsEnvironments.vue'
 import PSettingsPlugins from '@/components/settings/PSettingsPlugins.vue'
 import PPluginPublishers from '@/components/settings/PPluginPublishers.vue'
 import PPluginCatalogs from '@/components/settings/PPluginCatalogs.vue'
@@ -161,6 +162,19 @@ watch(() => route.query, (query) => {
 
       <div class="p-page__body">
         <PSettingsWebhooks />
+      </div>
+    </div>
+
+    <div v-else-if="place.section === 'environments'" class="p-page p-settings-page">
+      <header class="p-page__head p-page__head--rule">
+        <div class="p-settings-head">
+          <h1>{{ t('settings.environments.title') }}</h1>
+          <p>{{ t('settings.environments.lead') }}</p>
+        </div>
+      </header>
+
+      <div class="p-page__body">
+        <PSettingsEnvironments />
       </div>
     </div>
 

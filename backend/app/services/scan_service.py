@@ -13,10 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.agents.context import current_principal
 from app.core.events import EventBus
-from app.core.exceptions import InvalidStateError, NotFoundError, ScopeViolationError
+from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundError, ScopeViolationError
 from app.core.scope import extract_host
 from app.engines.registry import EngineRegistry
-from app.models import Scan, ScanStatus, ScanType
+from app.models import ExecutionEnvironment, Scan, ScanStatus, ScanType
 from app.repositories import ScanRepository
 from app.runtime.safety import refuse_if_halted
 from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead
@@ -187,6 +187,12 @@ class ScanService(BaseService):
         principal = current_principal()
         agent = principal is not None and principal.is_agent
 
+        if payload.environment_id is not None:
+            environment = await self.session.get(ExecutionEnvironment, payload.environment_id)
+
+            if environment is None or not environment.enabled or vault_id not in (environment.vault_ids or []):
+                raise InvalidValueError('Choose an enabled execution environment approved for this vault', details={'field': 'environment_id'})
+
         scan = await self.scans.create({
             'target_id':    target.id,
             'scan_type':    ScanType.VULNERABILITY_SCAN,
@@ -194,6 +200,7 @@ class ScanService(BaseService):
             'config':       {**payload.config.model_dump(mode='json'), 'url': url},
             'triggered_by': 'agent' if agent else 'manual',
             'agent_id':     principal.agent_id if agent else None,
+            'environment_id': payload.environment_id,
         })
 
         await self.commit()
@@ -202,7 +209,8 @@ class ScanService(BaseService):
         result = ScanRead.from_entity(scan)
 
         await self.announce('scan.updated', result.model_dump(mode='json'), vault_id=vault_id)
-        await self.runner.submit(scan.id, vault_id)
+        if payload.environment_id is None:
+            await self.runner.submit(scan.id, vault_id)
 
         return result
 

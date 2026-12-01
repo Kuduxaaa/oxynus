@@ -1109,6 +1109,37 @@ export interface EngineInfo {
   produces: string[]
 }
 
+export interface EnvironmentCreate {
+  name: string
+  vault_ids: number[]
+  networks: string[]
+}
+
+export interface EnvironmentRead {
+  id: number
+  name: string
+  token_prefix: string
+  vault_ids: number[]
+  networks: string[]
+  enabled: boolean
+  last_seen_at?: string | null
+  created_at: string
+  queued?: number
+  running?: number
+}
+
+export interface EnvironmentSecret {
+  environment: EnvironmentRead
+  token: string
+}
+
+export interface EnvironmentUpdate {
+  name?: string | null
+  vault_ids?: number[] | null
+  networks?: string[] | null
+  enabled?: boolean | null
+}
+
 export interface EstimatePosition {
   name: string
   base: string
@@ -3175,6 +3206,7 @@ export interface ScanCreate {
   target_id: number
   url?: string | null
   config?: ScanConfig
+  environment_id?: number | null
 }
 
 export interface ScanDetail {
@@ -3187,6 +3219,7 @@ export interface ScanDetail {
   result_summary?: Record<string, unknown>
   error_message?: string | null
   findings_count?: number
+  environment_id?: number | null
   started_at?: string | null
   completed_at?: string | null
   duration_seconds?: number | null
@@ -3211,6 +3244,7 @@ export interface ScanRead {
   result_summary?: Record<string, unknown>
   error_message?: string | null
   findings_count?: number
+  environment_id?: number | null
   started_at?: string | null
   completed_at?: string | null
   duration_seconds?: number | null
@@ -4397,6 +4431,61 @@ export interface WindowInput {
   days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[]
   start: string
   end: string
+}
+
+export interface WorkerAck {
+  cancelled?: boolean
+}
+
+export interface WorkerClaim {
+  scan_id: number
+  vault_id: number
+  base_url: string
+  config: Record<string, unknown>
+  scope: Record<string, unknown>
+  networks: string[]
+  signatures?: (Record<string, unknown>)[]
+}
+
+export interface WorkerComplete {
+  status: 'completed' | 'failed' | 'cancelled'
+  error?: string | null
+  summary?: Record<string, unknown>
+  unused?: number
+}
+
+export interface WorkerFinding {
+  title: string
+  severity: 'info' | 'low' | 'medium' | 'high' | 'critical'
+  affected_url?: string | null
+  signature_pk?: number | null
+  description?: string | null
+  remediation?: string | null
+  affected_parameter?: string | null
+  cwe_id?: string | null
+  evidence?: Record<string, unknown> | null
+  confidence?: string | null
+}
+
+export interface WorkerLease {
+  count: number
+}
+
+export interface WorkerLeaseRead {
+  granted: number
+  refused?: string | null
+  cancelled?: boolean
+}
+
+export interface WorkerLog {
+  level?: 'info' | 'warn' | 'error'
+  text: string
+}
+
+export interface WorkerProgress {
+  stage: string
+  done: number
+  total: number
 }
 
 export interface WorkflowPatch {

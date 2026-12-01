@@ -81,20 +81,22 @@ class Attempts:
 class AccessGuard:
     """
     ASGI middleware requiring the access token on the API when one is
-    configured.
+    configured. `open_prefixes` are routes that check their own
+    credential instead (the worker protocol checks its environment token).
     """
 
-    def __init__(self, app: ASGIApp, token: Optional[str], prefix: str, open_paths: Iterable[str]):
+    def __init__(self, app: ASGIApp, token: Optional[str], prefix: str, open_paths: Iterable[str], open_prefixes: Iterable[str] = ()):
         self.app = app
         self.token = token
         self.prefix = prefix
         self.open_paths = frozenset(open_paths)
+        self.open_prefixes = tuple(open_prefixes)
         self.expected = session_value(token) if token else None
 
     def allows(self, scope: Scope) -> bool:
         path = scope.get('path', '')
 
-        if self.token is None or not path.startswith(self.prefix) or path in self.open_paths:
+        if self.token is None or not path.startswith(self.prefix) or path in self.open_paths or path.startswith(self.open_prefixes):
             return True
 
         headers = {key.decode('latin-1').lower(): value.decode('latin-1') for key, value in scope.get('headers', [])}
