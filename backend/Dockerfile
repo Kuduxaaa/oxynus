@@ -9,9 +9,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY requirements.txt requirements.lock ./
 
-RUN pip install -r requirements.txt
+RUN pip install -r requirements.lock
 
 COPY . .
 

@@ -150,6 +150,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Audit trail',   link: '/en/reference/audit' },
       { text: 'Data handling', link: '/en/reference/data-handling' },
       { text: 'Incident runbook', link: '/en/reference/incident-runbook' },
+      { text: 'Releases and supply chain', link: '/en/reference/releases' },
       { text: 'Data and backups', link: '/en/reference/backup' },
       { text: 'API conventions', link: '/en/reference/api-conventions' },
       { text: 'License',       link: '/en/reference/license' },

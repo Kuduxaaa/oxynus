@@ -87,7 +87,7 @@ scrape_configs:
 backend applies new database migrations when it starts. If the new
 version misbehaves, `phantom rollback` runs the images of the commit
 that was running before. Migrations stay applied: Phantom's migrations
-add tables and columns, so the earlier version keeps working on the newer
+add tables and columns or widen them, so the earlier version keeps working on the newer
 schema. If it does not, restore the archive the update made
 (`phantom restore /opt/phantom/backups/phantom-<time>.tar.gz`) while the
 earlier version runs.

@@ -3,7 +3,9 @@
 # After CI passes on a push to main (or when started by hand):
 #   images   build the backend and frontend images and push them to
 #            GitHub Container Registry as ghcr.io/<owner>/phantom-<image>,
-#            tagged with the commit SHA and `latest`.
+#            tagged with the commit SHA and `latest`, with SBOM and
+#            provenance attestations, and signed keylessly with cosign
+#            (the signature names this workflow; docs/reference/releases.md).
 #   server   copy deploy/docker-compose.yml and deploy/Caddyfile to the
 #            server over SSH, set PHANTOM_TAG to the commit, pull and
 #            restart. The server logs in to the registry with this run's
@@ -43,6 +45,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
 
     strategy:
       fail-fast: true
@@ -65,6 +68,7 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
 
       - name: Build and push ${{ matrix.image }}
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.image }}
@@ -75,9 +79,15 @@ jobs:
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ env.SHA }}
-            org.opencontainers.image.revision=${{ env.SHA }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          provenance: mode=max
+          sbom: true
+
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Sign ${{ matrix.image }}
+        run: cosign sign --yes "ghcr.io/${{ env.OWNER }}/phantom-${{ matrix.image }}@${{ steps.build.outputs.digest }}"
 
   server:
     name: Server
