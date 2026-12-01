@@ -33,7 +33,12 @@ const FORMATS: SelectOption[] = [
   { value: 'slack', label: 'Slack incoming webhook' },
   { value: 'teams', label: 'Microsoft Teams incoming webhook' },
   { value: 'discord', label: 'Discord webhook' },
+  { value: 'email', label: 'Email through my SMTP server' },
 ]
+
+const recipients = ref<string>('')
+const smtpUser = ref<string>('')
+const smtpPassword = ref<string>('')
 const events = ref<string[]>(['finding.created'])
 const everyVault = ref<boolean>(true)
 const chosen = ref<number[]>([])
@@ -41,8 +46,12 @@ const confirmed = ref<boolean>(false)
 const offered = ref<WebhookEvent[]>([])
 const busy = ref<boolean>(false)
 
-const local = computed<boolean>(() => looksLocal(url.value))
-const ready = computed<boolean>(() => Boolean(name.value.trim() && url.value.trim() && events.value.length && (everyVault.value || chosen.value.length) && (!local.value || confirmed.value)))
+const local = computed<boolean>(() => looksLocal(url.value.replace(/^smtps?:/, 'https:')))
+const recipientList = computed<string[]>(() => recipients.value.split(',').map((item) => item.trim()).filter(Boolean))
+const ready = computed<boolean>(() => Boolean(
+  name.value.trim() && url.value.trim() && events.value.length && (everyVault.value || chosen.value.length) && (!local.value || confirmed.value)
+  && (format.value !== 'email' || recipientList.value.length),
+))
 
 onMounted(async () => {
   try {
@@ -68,6 +77,7 @@ async function submit(): Promise<void> {
       name:            name.value.trim(),
       url:             url.value.trim(),
       format:          format.value,
+      ...(format.value === 'email' ? { email_to: recipientList.value, smtp_username: smtpUser.value.trim() || null, smtp_password: smtpPassword.value || null } : {}),
       events:          events.value,
       vault_ids:       everyVault.value ? null : chosen.value,
       local_confirmed: local.value && confirmed.value,
@@ -96,6 +106,18 @@ async function submit(): Promise<void> {
     <PFormField :label="t('settings.webhooks.format')" :hint="t('settings.webhooks.formatHint')">
       <PSelect :model-value="format" :options="FORMATS" size="sm" @update:model-value="(value) => (format = value as WebhookFormat)" />
     </PFormField>
+
+    <template v-if="format === 'email'">
+      <PFormField label="Recipients" hint="Comma separated; up to ten">
+        <PInput v-model="recipients" placeholder="security@example.com" />
+      </PFormField>
+      <PFormField label="SMTP user and password" hint="The URL above is smtps://host:465 or smtp://host:587 (STARTTLS)">
+        <div class="p-webhook-form__pair">
+          <PInput v-model="smtpUser" placeholder="alerts@example.com" />
+          <PInput v-model="smtpPassword" type="password" />
+        </div>
+      </PFormField>
+    </template>
 
     <label v-if="local" class="p-webhook-form__check">
       <input v-model="confirmed" type="checkbox" />
@@ -176,6 +198,12 @@ async function submit(): Promise<void> {
   flex-direction: column;
   gap: 4px;
   padding-left: 22px;
+}
+
+.p-webhook-form__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .p-webhook-form__actions {

@@ -19,6 +19,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
+import re
+
 from app.core.agents.egress import LOCAL_CLASSES, classify, literal_address
 from app.core.config_key import config_fernet
 from app.core.exceptions import InvalidValueError, NotFoundError
@@ -27,7 +29,10 @@ from app.mcp.guards import is_loopback
 from app.models.webhook import Webhook, WebhookDelivery
 from app.schemas.webhook import DeliveryRead, WebhookCreate, WebhookRead, WebhookSecret, WebhookUpdate
 from app.services.providers.validation import Authorised, checked_endpoint
+from app.services.webhooks.email import smtp_endpoint
 
+
+EMAIL = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
 KEPT_DELIVERIES = 200
 
@@ -113,6 +118,7 @@ class WebhookService:
             url        = webhook.url,
             mode       = webhook.mode,
             format     = webhook.format or 'phantom',
+            email_to   = webhook.email_to,
             events     = list(webhook.events or []),
             vault_ids  = webhook.vault_ids,
             enabled    = webhook.enabled,
@@ -149,8 +155,35 @@ class WebhookService:
     def opened(self, webhook: Webhook) -> str:
         return cipher(self.settings).decrypt(webhook.secret.encode('ascii')).decode('utf-8')
 
+    def email_endpoint(self, payload: WebhookCreate) -> Authorised:
+        """
+        An SMTP address, checked like any destination; recipients needed.
+
+        Raises:
+            InvalidValueError: Refused, with the reason.
+        """
+
+        scheme, host, port = smtp_endpoint(payload.url)
+        local = is_local(host)
+
+        if not payload.email_to or any(not EMAIL.match(item.strip()) for item in payload.email_to):
+            raise InvalidValueError('An email webhook needs up to ten valid recipient addresses', details={'field': 'email_to'})
+
+        if local and not payload.local_confirmed:
+            raise InvalidValueError(f'Confirm that Phantom may connect to {host}:{port}', details={'field': 'local_confirmed', 'host': host, 'port': port})
+
+        if local and port in self.refused_ports:
+            raise InvalidValueError("A webhook cannot use Phantom's own API or proxy port", details={'field': 'url', 'reason': 'own_port'})
+
+        literal = literal_address(host)
+
+        if literal is not None and classify(literal) not in LOCAL_CLASSES | {'public'}:
+            raise InvalidValueError(f'{host} is not an address a webhook may reach', details={'field': 'url'})
+
+        return Authorised(f'{scheme}://{host}:{port}', 'local' if local else 'remote', host if local else None, port if local else None)
+
     async def create(self, payload: WebhookCreate) -> WebhookSecret:
-        endpoint = checked_url(payload.url, payload.local_confirmed, self.refused_ports)
+        endpoint = self.email_endpoint(payload) if payload.format == 'email' else checked_url(payload.url, payload.local_confirmed, self.refused_ports)
         secret = new_secret()
 
         webhook = Webhook(
@@ -163,6 +196,9 @@ class WebhookService:
             events    = self.events(payload.events),
             vault_ids = sorted(set(payload.vault_ids)) if payload.vault_ids is not None else None,
             secret    = self.sealed(secret),
+            email_to  = [item.strip() for item in payload.email_to] if payload.format == 'email' else None,
+            smtp_username = (payload.smtp_username or '').strip() or None if payload.format == 'email' else None,
+            smtp_password = self.sealed(payload.smtp_password) if payload.format == 'email' and payload.smtp_password else None,
         )
 
         self.session.add(webhook)
@@ -173,6 +209,12 @@ class WebhookService:
 
     async def update(self, webhook_id: int, payload: WebhookUpdate) -> WebhookRead:
         webhook = await self.get(webhook_id)
+
+        if payload.format is not None and payload.format != webhook.format and 'email' in (payload.format, webhook.format):
+            raise InvalidValueError('An email webhook cannot become an HTTP one or the other way round; create a new webhook', details={'field': 'format'})
+
+        if payload.url is not None and webhook.format == 'email':
+            raise InvalidValueError('To change the SMTP server, create a new email webhook', details={'field': 'url'})
 
         if payload.url is not None:
             current = Authorised(webhook.url, webhook.mode, webhook.host, webhook.port)

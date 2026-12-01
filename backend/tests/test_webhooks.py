@@ -9,6 +9,9 @@ import json
 import threading
 import time
 
+from email import message_from_string
+from email.policy import default
+
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any, Dict, Iterator, List
@@ -230,3 +233,51 @@ def test_a_chat_webhook_posts_one_masked_line(client: TestClient, receiver: Rece
     assert '(severity high' in body['text'] and JWT not in body['text']
     assert body_for('discord', {'type': 'ping', 'vault_id': None, 'data': {}}) == {'content': 'Phantom · ping'}
     assert client.get(API).json()[0]['format'] == 'slack'
+
+
+def test_an_email_webhook_sends_one_masked_message(client: TestClient) -> None:
+    """
+    An email webhook to a confirmed local SMTP server sends the event as
+    one message with its line as the subject and the masked payload.
+    """
+
+    from tests.smtp_support import Mailbox
+
+    mailbox = Mailbox()
+
+    try:
+        refused = client.post(API, json={'name': 'Mail', 'url': f'smtp://127.0.0.1:{mailbox.port}', 'format': 'email', 'events': ['finding.created'], 'email_to': ['sec@acme.test']})
+
+        assert refused.status_code == 422 and 'Confirm' in refused.json()['error']['message']
+
+        created = client.post(API, json={'name': 'Mail', 'url': f'smtp://127.0.0.1:{mailbox.port}', 'format': 'email', 'events': ['finding.created'], 'email_to': ['sec@acme.test'], 'local_confirmed': True})
+
+        assert created.status_code == 201, created.text
+        assert created.json()['webhook']['email_to'] == ['sec@acme.test']
+
+        vault_id = vault_of(client)
+        finding(client, vault_id, target(client, vault_id, 'app.lab.test')['id'], title=f'Token {JWT} leaks', severity='high')
+
+        wait_for(lambda: mailbox.messages, timeout=15)
+        mail = mailbox.messages[0]
+
+        parsed = message_from_string(mail['data'], policy=default)
+
+        assert mail['to'] == ['sec@acme.test'] and parsed['Subject'].startswith(f'Phantom · finding.created in vault {vault_id}: Token')
+        assert parsed['X-Phantom-Event'] == 'finding.created'
+        assert JWT not in parsed.get_content() and '"type": "finding.created"' in parsed.get_content()
+
+        log = wait_for(lambda: [row for row in deliveries(client, created.json()['webhook']['id']) if row['status'] == 'delivered'])
+
+        assert log[0]['attempts'] == 1
+
+    finally:
+        mailbox.close()
+
+
+def test_email_webhooks_need_recipients_and_an_smtp_address(client: TestClient) -> None:
+    no_one = client.post(API, json={'name': 'Mail', 'url': 'smtps://smtp.example.com', 'format': 'email', 'events': ['finding.created'], 'email_to': []})
+    http = client.post(API, json={'name': 'Mail', 'url': 'https://smtp.example.com', 'format': 'email', 'events': ['finding.created'], 'email_to': ['a@b.test']})
+
+    assert no_one.status_code == 422 and 'recipient' in no_one.json()['error']['message']
+    assert http.status_code == 422 and 'smtps://' in http.json()['error']['message']

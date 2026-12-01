@@ -4276,8 +4276,11 @@ export interface ViewUpdate {
 export interface WebhookCreate {
   name: string
   url: string
-  format?: 'phantom' | 'slack' | 'teams' | 'discord'
+  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email'
   events: string[]
+  email_to?: string[] | null
+  smtp_username?: string | null
+  smtp_password?: string | null
   vault_ids?: number[] | null
   local_confirmed?: boolean
 }
@@ -4292,7 +4295,8 @@ export interface WebhookRead {
   name: string
   url: string
   mode: 'remote' | 'local'
-  format?: 'phantom' | 'slack' | 'teams' | 'discord'
+  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email'
+  email_to?: string[] | null
   events: string[]
   vault_ids?: number[] | null
   enabled: boolean
@@ -4310,7 +4314,7 @@ export interface WebhookSecret {
 export interface WebhookUpdate {
   name?: string | null
   url?: string | null
-  format?: 'phantom' | 'slack' | 'teams' | 'discord' | null
+  format?: 'phantom' | 'slack' | 'teams' | 'discord' | 'email' | null
   events?: string[] | null
   vault_ids?: number[] | null
   all_vaults?: boolean | null

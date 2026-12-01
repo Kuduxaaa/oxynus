@@ -28,6 +28,7 @@ from app.core.events import Event
 from app.core.exceptions import EgressRefusedError
 from app.core.webhooks import body_for, payload, signed, webhook_event
 from app.models.webhook import Webhook, WebhookDelivery
+from app.services.webhooks.email import send_email
 from app.services.webhooks.service import KEPT_DELIVERIES, cipher
 
 
@@ -115,14 +116,21 @@ async def attempt(delivery: WebhookDelivery, webhook: Webhook, settings: Setting
     Send one delivery and record the outcome on it.
     """
 
-    body = json.dumps(body_for(webhook.format or 'phantom', delivery.payload), separators=(',', ':'), sort_keys=True).encode('utf-8')
-    secret = cipher(settings).decrypt(webhook.secret.encode('ascii')).decode('utf-8')
-    headers, _ = signed(secret, body, delivery.event, delivery.delivery_id)
     now = datetime.now(timezone.utc)
 
     delivery.attempts += 1
     code: Optional[int] = None
     error: Optional[str] = None
+
+    if webhook.format == 'email':
+        password = cipher(settings).decrypt(webhook.smtp_password.encode('ascii')).decode('utf-8') if webhook.smtp_password else None
+        error = await send_email(webhook.url, webhook.mode, rule_of(webhook, refused_ports), webhook.smtp_username, password, list(webhook.email_to or []), delivery.payload)
+
+        return finish(delivery, None, error, now)
+
+    body = json.dumps(body_for(webhook.format or 'phantom', delivery.payload), separators=(',', ':'), sort_keys=True).encode('utf-8')
+    secret = cipher(settings).decrypt(webhook.secret.encode('ascii')).decode('utf-8')
+    headers, _ = signed(secret, body, delivery.event, delivery.delivery_id)
 
     try:
         if transport is not None:
@@ -143,6 +151,14 @@ async def attempt(delivery: WebhookDelivery, webhook: Webhook, settings: Setting
 
     except httpx.HTTPError as failure:
         error = f'{type(failure).__name__}: {failure}'[:300]
+
+    finish(delivery, code, error, now)
+
+
+def finish(delivery: WebhookDelivery, code: Optional[int], error: Optional[str], now: datetime) -> None:
+    """
+    Record an attempt: delivered, retried later, or failed for good.
+    """
 
     delivery.response_code = code
 

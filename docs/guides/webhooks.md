@@ -49,6 +49,22 @@ medium)`, with credentials masked. Slack and Teams receive
 signature headers; the delivery log, retries and **Send again** work the
 same.
 
+## Email
+
+Choose **Email through my SMTP server** to receive events by email:
+
+- the URL is `smtps://host:465` (TLS from the start) or
+  `smtp://host:587`, where STARTTLS is required unless the server is on
+  this machine or your network;
+- up to ten recipients, and the SMTP user and password (the password is
+  encrypted with the configuration key);
+- each event is one message: the subject is its line, the body adds the
+  masked payload as JSON, with `X-Phantom-Event` and `X-Phantom-Delivery`
+  headers.
+
+The server's address is checked like any destination, and deliveries
+are retried and logged like the other formats.
+
 ## Verifying a delivery
 
 Each webhook has a signing secret (`whsec_…`), shown once when you create
