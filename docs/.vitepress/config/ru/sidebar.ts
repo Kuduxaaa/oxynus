@@ -57,6 +57,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Сканирования',                link: '/ru/guides/scans' },
       { text: 'Уведомления',               link: '/ru/guides/notifications' },
       { text: 'Вебхуки',                   link: '/ru/guides/webhooks' },
+      { text: 'Трекеры задач',             link: '/ru/guides/trackers' },
       { text: 'Одобрение агентов',         link: '/ru/guides/agent-approvals' },
       { text: 'Рабочие процессы',          link: '/ru/guides/workflows' },
     ],

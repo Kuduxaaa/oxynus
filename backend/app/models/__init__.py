@@ -49,6 +49,7 @@ from app.models.cve_record import CveRecord
 from app.models.plugin import InstalledPlugin
 from app.models.audit_seal import AuditSeal
 from app.models.testing_approval import TestingApproval
+from app.models.tracker import FindingTicket, Tracker
 from app.models.webhook import Webhook, WebhookDelivery
 from app.models.vault_avatar import VaultAvatar
 from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
@@ -79,6 +80,8 @@ __all__ = [
     'InstalledPlugin',
     'AuditSeal',
     'TestingApproval',
+    'Tracker',
+    'FindingTicket',
     'Webhook',
     'WebhookDelivery',
     'VaultAvatar',

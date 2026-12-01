@@ -569,7 +569,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         policy = 'User only; documented events only, payloads masked; HMAC-SHA256 signature with a timestamp and delivery id; https to other machines, local receivers confirmed by host and port, metadata and Phantom ports refused, no redirects; retried with backoff, newest 200 deliveries kept',
         notes  = (
             ('mcp', 'not exposed: a webhook sends workspace events off the machine, which is the user\'s decision'),
-            ('gui', 'Settings > Webhooks: add with events and vaults, secret shown once, ping, delivery log with send again, rotate, turn off, delete'),
+            ('gui', 'Settings > Integrations: webhooks with events and vaults, secret shown once, ping, delivery log with send again, rotate, turn off, delete'),
         ),
     ),
     Capability(
@@ -811,6 +811,28 @@ CAPABILITIES: Tuple[Capability, ...] = (
         tests  = ('test_notifications.py',),
         policy = 'User only; agents refused; repeats within an hour fold into one; held during quiet hours; read kept 30 days, unread 90',
         notes  = (('mcp', 'not exposed: notifications are for the user'),),
+    ),
+    Capability(
+        name   = 'Issue trackers',
+        rest   = (
+            'GET /trackers',
+            'POST /trackers',
+            'DELETE /trackers/{tracker_id}',
+            'GET /vaults/{vault_id}/findings/{finding_id}/tickets',
+            'GET /vaults/{vault_id}/findings/{finding_id}/tickets/draft',
+            'POST /vaults/{vault_id}/findings/{finding_id}/tickets',
+            'POST /vaults/{vault_id}/findings/{finding_id}/tickets/{ticket_id}/sync',
+        ),
+        gui    = (
+            'trackersApi.list', 'trackersApi.create', 'trackersApi.remove', 'trackersApi.tickets',
+            'trackersApi.draft', 'trackersApi.createTicket', 'trackersApi.sync',
+        ),
+        tests  = ('test_trackers.py', 'tickets.spec.ts'),
+        policy = 'User only; GitHub, GitLab, Jira and Linear; tokens encrypted, never returned; a ticket is drafted masked, created only on confirm and masked again when sent; GitHub and GitLab state synced on request; a tracker never changes the finding',
+        notes  = (
+            ('mcp', 'not exposed: a ticket leaves the machine, which is the user\'s decision'),
+            ('gui', 'Settings > Integrations > Issue trackers; finding Fix tab > Tickets with draft, create and sync'),
+        ),
     ),
     Capability(
         name   = 'Executive summary',

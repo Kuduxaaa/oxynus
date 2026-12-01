@@ -12,6 +12,7 @@ import type { FindingInspectorState } from '@/composables/useFindingInspector'
 import type { Finding } from '@/types'
 import { findingReferences } from '@/utils/findingView'
 import PFindingRemediation from './PFindingRemediation.vue'
+import PFindingTickets from './PFindingTickets.vue'
 
 interface Props {
   finding: Finding
@@ -26,6 +27,8 @@ const references = computed(() => findingReferences(props.finding))
 <template>
   <div class="p-finding-fix">
     <PFindingRemediation :finding="finding" :state="state" />
+
+    <PFindingTickets :finding="finding" />
 
     <section>
       <h3>Suggested fix</h3>

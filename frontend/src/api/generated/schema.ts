@@ -3980,6 +3980,25 @@ export interface TextMatcher {
   negate?: boolean
 }
 
+export interface TicketDraft {
+  tracker_id: number
+  title: string
+  body: string
+  labels?: string[]
+}
+
+export interface TicketRead {
+  id: number
+  finding_id: number
+  tracker_id?: number | null
+  tracker_kind: 'github' | 'gitlab' | 'jira' | 'linear'
+  key: string
+  url: string
+  closed: boolean
+  synced_at?: string | null
+  created_at: string
+}
+
 export interface TimeMatcher {
   kind: 'time'
   id?: string | null
@@ -4029,6 +4048,31 @@ export interface TokenUpdate {
   all_vaults?: boolean | null
   vault_ids?: number[] | null
   expires_at?: string | null
+}
+
+export interface TrackerCreate {
+  name: string
+  kind: 'github' | 'gitlab' | 'jira' | 'linear'
+  base_url?: string | null
+  project: string
+  account?: string | null
+  issue_type?: string | null
+  labels?: string[]
+  token: string
+  local_confirmed?: boolean
+}
+
+export interface TrackerRead {
+  id: number
+  name: string
+  kind: 'github' | 'gitlab' | 'jira' | 'linear'
+  base_url: string
+  project: string
+  account?: string | null
+  issue_type?: string | null
+  labels: string[]
+  token_hint: string
+  created_at: string
 }
 
 export interface Trigger {

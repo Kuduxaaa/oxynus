@@ -19,6 +19,7 @@ import { useUiStore } from '@/stores/ui'
 import { onMenuKey } from '@/utils/menuKey'
 import { webhookMenu, type WebhookAction } from '@/utils/menus/webhook'
 import PWebhookDeliveries from './PWebhookDeliveries.vue'
+import PSettingsTrackers from './PSettingsTrackers.vue'
 import PWebhookForm from './PWebhookForm.vue'
 
 const ui = useUiStore()
@@ -125,9 +126,15 @@ async function act(action: WebhookAction, hook: Webhook): Promise<void> {
       </li>
     </ul>
   </PSettingsCard>
+
+  <PSettingsTrackers class="p-webhooks__trackers" />
 </template>
 
 <style scoped>
+.p-webhooks__trackers {
+  margin-top: 16px;
+}
+
 .p-webhooks__bar {
   display: flex;
   justify-content: flex-end;

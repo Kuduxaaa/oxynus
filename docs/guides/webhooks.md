@@ -2,7 +2,7 @@
 
 A webhook sends selected Phantom events to a URL as they happen: a new
 finding into your tracker, a finished scan into a pipeline, a report
-status into chat. Set them up in **Settings › Webhooks**.
+status into chat. Set them up in **Settings › Integrations**.
 
 ## Events
 

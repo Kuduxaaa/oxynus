@@ -6,6 +6,7 @@ import type { ApprovalMode, TestingApproval } from './approvalTypes'
 import type { Plugin, PluginContribution, PluginKind, PluginPermissionId, PluginRender } from './pluginTypes'
 import type { Webhook, WebhookDelivery, WebhookEvent, WebhookInput, WebhookSecret } from './webhookTypes'
 import type { ExecutiveSummary } from './executiveTypes'
+import type { FindingTicket, TicketDraft, Tracker, TrackerInput } from './trackerTypes'
 import type { NodeSpec, Workflow, WorkflowProblem, WorkflowRun, WorkflowTemplate, WorkflowVersion, WorkflowWrite } from './workflowTypes'
 
 import { http } from './http'
@@ -741,4 +742,14 @@ export const webhooksApi = {
   deliveries: (id: number) => http.get<WebhookDelivery[]>(`/webhooks/${id}/deliveries`),
   redeliver: (id: number, deliveryId: number) => http.post<WebhookDelivery>(`/webhooks/${id}/deliveries/${deliveryId}/redeliver`),
   ping: (id: number) => http.post<WebhookDelivery>(`/webhooks/${id}/ping`),
+}
+
+export const trackersApi = {
+  list: () => http.get<Tracker[]>('/trackers'),
+  create: (input: TrackerInput) => http.post<Tracker>('/trackers', input),
+  remove: (id: number) => http.delete(`/trackers/${id}`),
+  tickets: (vaultId: number, findingId: number) => http.get<FindingTicket[]>(`/vaults/${vaultId}/findings/${findingId}/tickets`),
+  draft: (vaultId: number, findingId: number, trackerId: number) => http.get<TicketDraft>(`/vaults/${vaultId}/findings/${findingId}/tickets/draft`, { tracker_id: trackerId }),
+  createTicket: (vaultId: number, findingId: number, draft: TicketDraft) => http.post<FindingTicket>(`/vaults/${vaultId}/findings/${findingId}/tickets`, draft),
+  sync: (vaultId: number, findingId: number, ticketId: number) => http.post<FindingTicket>(`/vaults/${vaultId}/findings/${findingId}/tickets/${ticketId}/sync`),
 }

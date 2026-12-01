@@ -18,7 +18,7 @@ resume.
 | An agent token may be exposed | Settings › AI & Agents › Access: revoke the token; its running attacks pause and its scans are cancelled |
 | A model provider key may be exposed | rotate it at the provider, then replace it in Settings › AI & Agents |
 | The server's access token may be exposed | edit `PHANTOM_ACCESS_TOKEN` in `/opt/phantom/.env`, then `phantom update` (every session signs in again) |
-| A webhook secret may be exposed | Settings › Webhooks: New secret |
+| A webhook secret may be exposed | Settings › Integrations: New secret |
 | A plugin misbehaves | Settings › Plugins: Disable, then Uninstall |
 | The configuration key may be exposed | rotate every stored secret above; the key protects them |
 
