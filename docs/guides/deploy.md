@@ -1,0 +1,122 @@
+# Self-hosting
+
+Phantom runs on a Linux server of your own with one command. The
+installer sets up everything: Docker when it is missing, PostgreSQL,
+the backend, the interface, and Caddy for HTTPS with a certificate for
+your domain.
+
+## What you need
+
+- A Linux server (Ubuntu, Debian, Fedora or similar) with root access,
+  2 CPU cores and 2 GB of memory or more.
+- Ports 80 and 443 reachable from the internet.
+- Optionally a domain whose A record points at the server. Without one,
+  Phantom answers on the server's address with a certificate it signs
+  itself, which the browser asks you to accept once.
+
+## Install
+
+On the server, as root:
+
+```
+curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
+```
+
+It asks for the domain, then:
+
+1. installs Docker if it is missing (with Docker's official script, after
+   asking);
+2. writes the configuration to `/opt/phantom/.env`, readable by root
+   only, with a new database password, sign-in token and encryption key;
+3. opens ports 80 and 443 in an active `ufw` or `firewalld`;
+4. pulls the images and starts Phantom;
+5. prints the address and the sign-in token.
+
+Open the address and sign in with the token. For an install without
+questions, pass `--domain phantom.example.com --yes`.
+
+Running the installer again keeps the configuration and the data.
+
+::: warning Keep the encryption key
+`PHANTOM_CONFIG_KEY` in `/opt/phantom/.env` encrypts the secrets Phantom
+stores (provider keys, bug bounty tokens). Keep a copy somewhere safe:
+without it those values cannot be read again.
+:::
+
+## Managing it
+
+The installer adds a `phantom` command:
+
+| Command | Does |
+|---|---|
+| `phantom update` | pulls the newest images and restarts |
+| `phantom status` | lists the containers and their health |
+| `phantom logs` | follows the logs |
+| `phantom token` | prints the sign-in token |
+| `phantom uninstall` | removes the containers and keeps the data; `--purge` deletes the data too, after asking |
+
+## The intercepting proxy
+
+The proxy listens on port 8080 of the server itself. From your
+computer, reach it through SSH:
+
+```
+ssh -L 8080:127.0.0.1:8080 root@your-server
+```
+
+and point your browser's proxy at `127.0.0.1:8080`. To publish it
+instead, install with `--proxy-public` (or set `PHANTOM_PROXY_BIND=0.0.0.0`
+in `.env`) and open port 8080 in the firewall yourself: other machines
+must then send the proxy password (user `phantom`, shown in Proxy
+settings), so it never relays for strangers.
+
+## What runs
+
+| Service | Role | Published |
+|---|---|---|
+| `caddy` | HTTPS for the domain, certificates renewed by itself | 80, 443 |
+| `frontend` | the interface; forwards `/api` and `/mcp` to the backend | no |
+| `backend` | API, scans, proxy, migrations on start | 8080 (proxy, see above) |
+| `db` | PostgreSQL 16 | no |
+
+Data lives in Docker volumes: `pgdata` (database), `files` (vault
+files), `ca` (the proxy's certificate authority) and `caddy_data`
+(certificates). Back them up with the database dump of your choice and
+a copy of `.env`.
+
+## Deploying from GitHub
+
+A fork of Phantom, or your own copy, can deploy itself on every push.
+After CI passes on `main`, the Deploy workflow builds both images,
+pushes them to GitHub Container Registry as
+`ghcr.io/<owner>/phantom-backend` and `phantom-frontend` (tagged with
+the commit and `latest`), copies the compose files to the server over
+SSH, and restarts Phantom on that commit. The server logs in to the
+registry with the run's short-lived token and logs out again; no GitHub
+credential stays on it.
+
+To set it up:
+
+1. Install Phantom on the server with the installer, and set
+   `PHANTOM_IMAGE_OWNER` in `/opt/phantom/.env` to your GitHub name, in
+   lowercase.
+2. Create a deploy user that may run Docker, and an SSH key pair for it;
+   put the public key in its `~/.ssh/authorized_keys` and give it write
+   access to `/opt/phantom`.
+3. In the repository's settings, under Secrets and variables, Actions:
+   - variables `DEPLOY_HOST` (the server), `DEPLOY_USER`, and optionally
+     `DEPLOY_PATH` (default `/opt/phantom`) and `DEPLOY_PORT` (default 22);
+   - secrets `DEPLOY_SSH_KEY` (the private key) and `DEPLOY_KNOWN_HOSTS`
+     (the output of `ssh-keyscan -t ed25519 your-server`, so the workflow
+     never trusts an unknown host key).
+4. Optionally add protection rules to the `production` environment the
+   workflow uses, for example a required reviewer.
+
+Without `DEPLOY_HOST` the workflow only publishes the images. For other
+people to install from your images, make both packages public on GitHub
+(Package settings, Change visibility).
+
+CI checks the same stack on every change: it builds the images, starts
+PostgreSQL, the backend, the interface and Caddy from `deploy/`, and
+checks that HTTPS answers, that the API asks for the sign-in token and
+works with it, and that the migrations run on PostgreSQL.

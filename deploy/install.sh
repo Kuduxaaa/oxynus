@@ -1,0 +1,307 @@
+#!/usr/bin/env bash
+#
+# Phantom installer for a Linux server (docs/guides/deploy.md).
+#
+#   curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
+#
+# It installs Docker when it is missing, asks for a domain (or uses the
+# server's address), generates every secret, writes the configuration to
+# /opt/phantom, opens the web ports in an active firewall, starts Phantom
+# (PostgreSQL, backend, interface, and Caddy for HTTPS) and prints the
+# address and the sign-in token. Running it again keeps the existing
+# configuration and data. Afterwards the `phantom` command manages it:
+#
+#   phantom update      pull the newest images and restart
+#   phantom status      containers and health
+#   phantom logs        follow the logs
+#   phantom token       print the sign-in token
+#   phantom uninstall   stop and remove the containers (data is kept;
+#                       add --purge to delete the data too)
+#
+# Options for the first install: --domain <name>, --dir <path>, --proxy-public (publish the intercepting proxy, which then
+# asks for its password), --yes (no questions; without --domain the
+# server's address is used).
+
+set -euo pipefail
+
+REPO="${PHANTOM_REPO:-Kuduxaaa/phantom-framework}"
+REF="${PHANTOM_REF:-main}"
+OWNER="${PHANTOM_IMAGE_OWNER:-kuduxaaa}"
+RAW="https://raw.githubusercontent.com/${REPO}/${REF}/deploy"
+
+DIR="/opt/phantom"
+DOMAIN=""
+PROXY_BIND="127.0.0.1"
+ASSUME_YES=0
+COMMAND="install"
+PURGE=0
+
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+info() { printf '  %s\n' "$*"; }
+warn() { printf '\033[33m  ! %s\033[0m\n' "$*" >&2; }
+fail() { printf '\033[31m  x %s\033[0m\n' "$*" >&2; exit 1; }
+
+ask() {
+    local prompt="$1" default="${2:-}" answer=""
+
+    if [ "$ASSUME_YES" = 1 ] || [ ! -r /dev/tty ]; then
+        printf '%s' "$default"
+        return
+    fi
+
+    printf '  %s%s: ' "$prompt" "${default:+ [$default]}" > /dev/tty
+    read -r answer < /dev/tty || true
+    printf '%s' "${answer:-$default}"
+}
+
+confirm() {
+    [ "$ASSUME_YES" = 1 ] && return 0
+    [ -r /dev/tty ] || return 0
+
+    local answer
+    printf '  %s [Y/n]: ' "$1" > /dev/tty
+    read -r answer < /dev/tty || true
+    case "$answer" in [nN]*) return 1 ;; *) return 0 ;; esac
+}
+
+parse() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            install|update|status|logs|token|uninstall) COMMAND="$1" ;;
+            --domain) DOMAIN="${2:-}"; shift ;;
+            --dir) DIR="${2:-}"; shift ;;
+            --proxy-public) PROXY_BIND="0.0.0.0" ;;
+            --yes|-y) ASSUME_YES=1 ;;
+            --purge) PURGE=1 ;;
+            -h|--help) sed -n '2,30p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+            *) fail "Unknown option: $1" ;;
+        esac
+        shift
+    done
+}
+
+need_root() {
+    [ "$(id -u)" -eq 0 ] || fail "Run it as root, for example with sudo."
+}
+
+secret() {
+    openssl rand -hex 32
+}
+
+fernet_key() {
+    openssl rand -base64 32 | tr '+/' '-_'
+}
+
+public_address() {
+    local found
+    found="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}' | head -n 1)"
+    printf '%s' "${found:-127.0.0.1}"
+}
+
+packages() {
+    if command -v apt-get > /dev/null; then
+        apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$@" > /dev/null
+    elif command -v dnf > /dev/null; then
+        dnf install -y -q "$@" > /dev/null
+    elif command -v yum > /dev/null; then
+        yum install -y -q "$@" > /dev/null
+    else
+        fail "Install these first: $*"
+    fi
+}
+
+prerequisites() {
+    local missing=()
+
+    for tool in curl openssl; do
+        command -v "$tool" > /dev/null || missing+=("$tool")
+    done
+
+    if [ "${#missing[@]}" -gt 0 ]; then
+        info "Installing ${missing[*]}"
+        packages "${missing[@]}"
+    fi
+
+    if ! command -v docker > /dev/null; then
+        confirm "Docker is not installed. Install it now with Docker's official script?" || fail "Phantom runs in Docker; install it and run this again."
+        info "Installing Docker"
+        curl -fsSL https://get.docker.com | sh > /dev/null
+        systemctl enable --now docker > /dev/null 2>&1 || true
+    fi
+
+    docker compose version > /dev/null 2>&1 || fail "Docker Compose v2 is missing; install the docker-compose-plugin package."
+    docker info > /dev/null 2>&1 || fail "Docker is installed but not running."
+}
+
+fetch() {
+    curl -fsSL "${RAW}/$1" -o "${DIR}/$1.new" || fail "Could not download $1 from ${RAW}"
+    mv "${DIR}/$1.new" "${DIR}/$1"
+}
+
+download() {
+    install -d -m 755 "$DIR"
+    fetch docker-compose.yml
+    fetch Caddyfile
+    fetch Caddyfile.ip
+    fetch .env.example
+    fetch install.sh
+    chmod 755 "${DIR}/install.sh"
+    ln -sf "${DIR}/install.sh" /usr/local/bin/phantom
+}
+
+configure() {
+    if [ -f "${DIR}/.env" ]; then
+        info "Keeping the existing configuration in ${DIR}/.env"
+        return
+    fi
+
+    local address caddyfile
+    address="$(public_address)"
+
+    if [ -z "$DOMAIN" ]; then
+        DOMAIN="$(ask "Domain for Phantom (leave empty to use ${address})" "")"
+    fi
+
+    if [ -n "$DOMAIN" ]; then
+        caddyfile="Caddyfile"
+
+        local resolved
+        resolved="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR == 1 {print $1}')"
+
+        if [ -z "$resolved" ]; then
+            warn "${DOMAIN} does not resolve yet. Point its A record at ${address}; HTTPS starts working once it does."
+        elif [ "$resolved" != "$address" ]; then
+            warn "${DOMAIN} points at ${resolved}, this server looks like ${address}. Check the A record if HTTPS does not start."
+        fi
+    else
+        DOMAIN="$address"
+        caddyfile="Caddyfile.ip"
+        warn "No domain: Phantom will use https://${address} with a self-signed certificate (the browser asks you to accept it)."
+    fi
+
+    umask 077
+    cat > "${DIR}/.env" <<EOF
+PHANTOM_DOMAIN=${DOMAIN}
+PHANTOM_CADDYFILE=${caddyfile}
+PHANTOM_IMAGE_OWNER=${OWNER}
+PHANTOM_TAG=latest
+POSTGRES_PASSWORD=$(secret)
+PHANTOM_ACCESS_TOKEN=$(secret)
+PHANTOM_CONFIG_KEY=$(fernet_key)
+PHANTOM_PROXY_BIND=${PROXY_BIND}
+PHANTOM_PROXY_PORT=8080
+EOF
+    chmod 600 "${DIR}/.env"
+    info "Wrote ${DIR}/.env with new secrets (readable by root only). Keep a copy of PHANTOM_CONFIG_KEY somewhere safe."
+}
+
+firewall() {
+    if command -v ufw > /dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then
+        ufw allow 80/tcp > /dev/null
+        ufw allow 443/tcp > /dev/null
+        ufw allow 443/udp > /dev/null
+        info "Opened ports 80 and 443 in ufw"
+    elif command -v firewall-cmd > /dev/null && firewall-cmd --state > /dev/null 2>&1; then
+        firewall-cmd --permanent --add-service=http --add-service=https > /dev/null
+        firewall-cmd --reload > /dev/null
+        info "Opened http and https in firewalld"
+    fi
+
+    if grep -q '^PHANTOM_PROXY_BIND=0.0.0.0' "${DIR}/.env"; then
+        warn "The intercepting proxy is published on port 8080; it asks for its password (user phantom, shown in Proxy settings). Open the port in your firewall yourself if you want it reachable."
+    fi
+}
+
+compose() {
+    docker compose --project-directory "$DIR" -f "${DIR}/docker-compose.yml" --env-file "${DIR}/.env" "$@"
+}
+
+wait_healthy() {
+    local state=""
+
+    for _ in $(seq 1 60); do
+        state="$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q backend)" 2>/dev/null || true)"
+        [ "$state" = "healthy" ] && return 0
+        sleep 5
+    done
+
+    compose logs --tail 60 backend >&2 || true
+    fail "The backend did not become healthy within 5 minutes; the log is above."
+}
+
+value() {
+    grep "^$1=" "${DIR}/.env" | head -n 1 | cut -d= -f2-
+}
+
+start() {
+    info "Pulling images"
+    compose pull --quiet
+    info "Starting Phantom"
+    compose up -d --remove-orphans
+    wait_healthy
+}
+
+summary() {
+    printf '\n'
+    bold "Phantom is running."
+    info "Open:        https://$(value PHANTOM_DOMAIN)"
+    info "Sign in with this token (also: phantom token):"
+    info "             $(value PHANTOM_ACCESS_TOKEN)"
+    info "Proxy:       $(value PHANTOM_PROXY_BIND):$(value PHANTOM_PROXY_PORT) (from your computer: ssh -L 8080:127.0.0.1:8080 <this server>)"
+    info "Manage:      phantom update | status | logs | token | uninstall"
+}
+
+main() {
+    parse "$@"
+
+    case "$COMMAND" in
+        install)
+            need_root
+            bold "Installing Phantom into ${DIR}"
+            prerequisites
+            download
+            configure
+            firewall
+            start
+            summary
+            ;;
+        update)
+            need_root
+            [ -f "${DIR}/.env" ] || fail "Phantom is not installed in ${DIR}."
+            bold "Updating Phantom"
+            download
+            sed -i 's/^PHANTOM_TAG=.*/PHANTOM_TAG=latest/' "${DIR}/.env"
+            start
+            docker image prune -f > /dev/null
+            info "Updated."
+            ;;
+        status)
+            compose ps
+            ;;
+        logs)
+            compose logs -f --tail 100
+            ;;
+        token)
+            need_root
+            value PHANTOM_ACCESS_TOKEN
+            ;;
+        uninstall)
+            need_root
+            confirm "Stop and remove Phantom's containers?" || exit 0
+
+            if [ "$PURGE" = 1 ]; then
+                confirm "Also delete ALL Phantom data (database, files, certificates)? This cannot be undone." || exit 0
+                compose down --volumes
+                rm -rf "$DIR"
+                info "Phantom and its data are removed."
+            else
+                compose down
+                info "Containers removed; data and ${DIR}/.env are kept. Run the installer again to start it."
+            fi
+
+            rm -f /usr/local/bin/phantom
+            ;;
+    esac
+}
+
+main "$@"

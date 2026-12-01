@@ -8,8 +8,13 @@
 #   migrations  Alembic round trip (upgrade, downgrade to base, upgrade) on a
 #               throwaway SQLite database, then `alembic check` to prove the
 #               models and the migrations agree.
+#   postgres    the same Alembic round trip on PostgreSQL 16, the database
+#               the server stack runs on.
 #   frontend    vue-tsc, Vitest and a production Vite build.
-#   docker      both images build (no push), on main only.
+#   stack       the server stack of deploy/ (PostgreSQL, backend, interface,
+#               Caddy) built from this commit and started: HTTPS answers,
+#               the API asks for the sign-in token and works with it; the
+#               installer passes shellcheck.
 #
 # Tests use a temporary SQLite database per test and bind only loopback
 # ports (proxy listeners, a real uvicorn in a few tests); no service
@@ -147,28 +152,124 @@ jobs:
       - name: Build
         run: npm run build-only
 
-  docker:
-    name: Docker images
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, frontend]
+  postgres:
+    name: Migrations (PostgreSQL)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
 
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [backend, frontend]
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: phantom
+          POSTGRES_USER: phantom
+          POSTGRES_PASSWORD: phantom
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U phantom -d phantom"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://phantom:phantom@127.0.0.1:5432/phantom
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
 
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Upgrade to head
+        run: python -m alembic upgrade head
+
+      - name: Downgrade to base
+        run: python -m alembic downgrade base
+
+      - name: Upgrade to head again
+        run: python -m alembic upgrade head
+
+  stack:
+    name: Server stack
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the installer
+        run: |
+          bash -n deploy/install.sh
+          shellcheck -S warning deploy/install.sh
+
       - uses: docker/setup-buildx-action@v4
 
-      - name: Build ${{ matrix.image }}
+      - name: Build backend
         uses: docker/build-push-action@v7
         with:
-          context: ${{ matrix.image }}
-          push: false
-          tags: phantom-${{ matrix.image }}:ci
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          context: backend
+          load: true
+          tags: ghcr.io/ci/phantom-backend:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build frontend
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend
+          load: true
+          tags: ghcr.io/ci/phantom-frontend:ci
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Start the stack
+        working-directory: deploy
+        run: |
+          cat > .env <<EOF
+          PHANTOM_DOMAIN=localhost
+          PHANTOM_CADDYFILE=Caddyfile.ip
+          PHANTOM_IMAGE_OWNER=ci
+          PHANTOM_TAG=ci
+          POSTGRES_PASSWORD=$(openssl rand -hex 16)
+          PHANTOM_ACCESS_TOKEN=ci-access-token-for-the-stack-test
+          PHANTOM_CONFIG_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
+          PHANTOM_PROXY_BIND=127.0.0.1
+          PHANTOM_PROXY_PORT=8080
+          EOF
+          docker compose up -d --pull never
+
+      - name: Wait for the backend
+        working-directory: deploy
+        run: |
+          for attempt in $(seq 1 60); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q backend)" 2>/dev/null || true)
+            [ "$state" = healthy ] && exit 0
+            sleep 5
+          done
+          docker compose logs backend
+          exit 1
+
+      - name: HTTPS, sign-in and the database
+        run: |
+          curl -fsSk --retry 10 --retry-delay 3 --retry-all-errors https://localhost/api/v1/system/health
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/v1/vaults)" = 401
+          curl -fsSk -H 'Authorization: Bearer ci-access-token-for-the-stack-test' https://localhost/api/v1/vaults
+          curl -fsSk https://localhost/ | grep -qi '<div id="app"'
+
+      - name: Logs on failure
+        if: failure()
+        working-directory: deploy
+        run: docker compose logs --tail 200

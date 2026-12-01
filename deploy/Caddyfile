@@ -1,0 +1,14 @@
+# HTTPS in front of Phantom (docs/guides/deploy.md). Caddy obtains and
+# renews the certificate for PHANTOM_DOMAIN by itself once the domain's
+# DNS points at this server and ports 80 and 443 are open.
+
+{$PHANTOM_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy frontend:80
+}

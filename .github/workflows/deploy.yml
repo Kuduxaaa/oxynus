@@ -1,0 +1,151 @@
+# Deploy (docs/guides/deploy.md).
+#
+# After CI passes on a push to main (or when started by hand):
+#   images   build the backend and frontend images and push them to
+#            GitHub Container Registry as ghcr.io/<owner>/phantom-<image>,
+#            tagged with the commit SHA and `latest`.
+#   server   copy deploy/docker-compose.yml and deploy/Caddyfile to the
+#            server over SSH, set PHANTOM_TAG to the commit, pull and
+#            restart. The server logs in to the registry with this run's
+#            short-lived token and logs out again, so no GitHub credential
+#            stays on it. Runs only when the DEPLOY_HOST variable is set.
+#
+# Repository settings it reads:
+#   variables  DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH (default /opt/phantom),
+#              DEPLOY_PORT (default 22)
+#   secrets    DEPLOY_SSH_KEY (private key of the deploy user),
+#              DEPLOY_KNOWN_HOSTS (the server's host key line, so the
+#              connection never trusts an unknown key)
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Image ${{ matrix.image }}
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [backend, frontend]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Registry names
+        run: |
+          echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "SHA=${{ github.event.workflow_run.head_sha || github.sha }}" >> "$GITHUB_ENV"
+
+      - name: Sign in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Build and push ${{ matrix.image }}
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.image }}
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/phantom-${{ matrix.image }}:${{ env.SHA }}
+            ghcr.io/${{ env.OWNER }}/phantom-${{ matrix.image }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.SHA }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  server:
+    name: Server
+    needs: images
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+
+    permissions:
+      contents: read
+      packages: read
+
+    env:
+      HOST: ${{ vars.DEPLOY_HOST }}
+      USER_NAME: ${{ vars.DEPLOY_USER }}
+      PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      TARGET: ${{ vars.DEPLOY_PATH || '/opt/phantom' }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          sparse-checkout: deploy
+
+      - name: SSH key and known host
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Copy the compose files
+        run: scp -P "$PORT" -i ~/.ssh/deploy -o StrictHostKeyChecking=yes deploy/docker-compose.yml deploy/Caddyfile deploy/Caddyfile.ip "$USER_NAME@$HOST:$TARGET/"
+
+      - name: Pull and restart
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | ssh -p "$PORT" -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "
+            set -eu
+            cd '$TARGET'
+            test -f .env || { echo 'Missing $TARGET/.env (copy .env.example and fill it in)'; exit 1; }
+            sed -i 's/^PHANTOM_TAG=.*/PHANTOM_TAG=$SHA/' .env
+            grep -q '^PHANTOM_TAG=' .env || echo 'PHANTOM_TAG=$SHA' >> .env
+            docker login ghcr.io --username '${{ github.actor }}' --password-stdin
+            docker compose pull
+            docker logout ghcr.io
+            docker compose up -d --remove-orphans
+            docker image prune -f
+          "
+
+      - name: Health
+        run: |
+          ssh -p "$PORT" -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "
+            cd '$TARGET'
+            for attempt in \$(seq 1 30); do
+              state=\$(docker inspect --format '{{.State.Health.Status}}' \$(docker compose ps -q backend) 2>/dev/null || true)
+              [ \"\$state\" = healthy ] && { echo 'Phantom is healthy'; exit 0; }
+              sleep 10
+            done
+            docker compose logs --tail 80 backend
+            echo 'The backend did not become healthy within 5 minutes'
+            exit 1
+          "
+
+      - name: Forget the key
+        if: always()
+        run: rm -f ~/.ssh/deploy

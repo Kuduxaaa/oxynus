@@ -84,6 +84,16 @@ tests; what is partial or planned is marked, and the full list is on the
 
 ## Quick start
 
+### On a server
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
+```
+
+The installer sets up Docker, PostgreSQL, the backend, the interface and
+HTTPS for your domain, generates every secret and prints the address and
+the sign-in token. See [Self-hosting](docs/guides/deploy.md).
+
 ### Docker
 
 ```bash

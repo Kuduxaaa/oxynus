@@ -21,6 +21,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     text  : 'Введение',
     items : [
       { text: 'Начало работы',      link: '/ru/getting-started' },
+      { text: 'Размещение на сервере', link: '/ru/guides/deploy' },
       { text: 'Основные понятия',   link: '/ru/concepts' },
       { text: 'Архитектура',        link: '/ru/architecture' },
       { text: 'Карта документации', link: '/ru/README' },

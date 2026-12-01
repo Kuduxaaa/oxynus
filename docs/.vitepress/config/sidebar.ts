@@ -11,6 +11,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text  : 'Introduction',
     items : [
       { text: 'Getting started',   link: '/en/getting-started' },
+      { text: 'Self-hosting',      link: '/en/guides/deploy' },
       { text: 'Concepts',          link: '/en/concepts' },
       { text: 'Architecture',      link: '/en/architecture' },
       { text: 'Documentation map', link: '/en/README' },
