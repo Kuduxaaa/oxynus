@@ -46,6 +46,7 @@ from app.models.notification import Notification
 from app.models.asset_graph_view import AssetGraphView
 from app.models.template_repository import TemplateRepository
 from app.models.cve_record import CveRecord
+from app.models.testing_approval import TestingApproval
 
 __all__ = [
     'BaseModel',
@@ -70,6 +71,7 @@ __all__ = [
     'SignatureLanguage',
     'SignatureSource',
     'Workflow',
+    'TestingApproval',
     'WorkflowStatus',
     'Note',
     'NoteFolder',

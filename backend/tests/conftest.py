@@ -71,6 +71,7 @@ def settings(tmp_path: Path) -> Settings:
         PROXY_CA_DIR    = tmp_path / 'ca',
         CONFIG_KEY_FILE = tmp_path / 'config.key',
         FILES_DIR       = tmp_path / 'files',
+        AGENT_APPROVALS = 'allowed',
     )
 
 

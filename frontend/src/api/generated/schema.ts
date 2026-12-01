@@ -42,6 +42,20 @@ export interface AffixStep {
   value: string
 }
 
+export interface AgentApprovalRead {
+  id: number
+  vault_id: number
+  operation: string
+  host: string
+  agent_id?: number | null
+  agent_label?: string | null
+  status: string
+  created_at: string
+  decided_at?: string | null
+  used_at?: string | null
+  expires_at: string
+}
+
 export interface AgentRead {
   id: string
   display_name: string
@@ -128,9 +142,8 @@ export interface ApprovalCreate {
   expires_in?: number | null
 }
 
-export interface ApprovalDecision {
-  decision: 'approve' | 'deny'
-  note?: string | null
+export interface ApprovalMode {
+  mode: 'ask' | 'allowed'
 }
 
 export interface ApprovalRead {
@@ -4077,6 +4090,10 @@ export interface WsSessionSummary {
   error?: string | null
 }
 
+export interface app__schemas__agent_approval__ApprovalDecision {
+  approve: boolean
+}
+
 export interface app__schemas__assets__asset__EventRead {
   id: number
   kind: string
@@ -4188,6 +4205,11 @@ export interface app__schemas__bridge__events__EventRead {
   conversation_id: number | null
   created_at: string | null
   data: Record<string, unknown>
+}
+
+export interface app__schemas__bridge__tasks__ApprovalDecision {
+  decision: 'approve' | 'deny'
+  note?: string | null
 }
 
 export interface app__schemas__collections__CollectionCreate {

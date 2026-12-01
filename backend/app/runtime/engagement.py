@@ -13,7 +13,7 @@ the middle of a day keeps counting from where it was.
 import asyncio
 
 from datetime import date, datetime, timezone
-from typing import Callable, Dict, Optional, Set, Tuple
+from typing import Any, Callable, Dict, Optional, Set, Tuple
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -24,6 +24,7 @@ from app.core.exceptions import EngagementRefusedError
 from app.core.scope import extract_host
 from app.models import AuthorizationDecision, EngagementUsage, Vault
 from app.runtime.safety import EngagementHaltedError, SafetyRuntime
+from app.services.agent_approvals import gate
 from app.utils.logger import logger
 
 
@@ -41,7 +42,7 @@ class EngagementRuntime:
     Daily request counts and admission.
     """
 
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession], safety: SafetyRuntime, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)):
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession], safety: SafetyRuntime, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc), bus: Any = None, approvals: str = 'ask'):
         self._session_factory = session_factory
         self._safety = safety
         self._clock = clock
@@ -49,6 +50,8 @@ class EngagementRuntime:
         self._dirty: Set[Key] = set()
         self._task: Optional[asyncio.Task] = None
         self._recorded = 0
+        self._bus = bus
+        self._approvals = approvals
 
     def now(self) -> datetime:
         return self._clock()
@@ -130,6 +133,8 @@ class EngagementRuntime:
         Raises:
             EngagementHaltedError: The emergency stop is on.
             EngagementRefusedError: The rules refuse it now.
+            ApprovalRequiredError: An agent's scan or attack waits for the
+                user (`app/services/agent_approvals.py`).
         """
 
         rules = rules_from(vault.engagement)
@@ -141,6 +146,8 @@ class EngagementRuntime:
         await self.record(vault, operation, host, refused)
 
         if refused is None:
+            await gate(self._session_factory, self._bus, self._approvals, vault.id, operation, extract_host(host) if host else None)
+
             return rules
 
         details = {'reason': refused.code, 'operation': operation, 'policy_version': vault.policy_version}

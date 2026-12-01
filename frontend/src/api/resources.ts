@@ -2,6 +2,8 @@
  * Typed endpoint functions, one group per backend resource.
  */
 
+import type { ApprovalMode, TestingApproval } from './approvalTypes'
+
 import { http } from './http'
 import type {
   Attack, AttackCreate, AttackEstimate, AttackSummary, AttackResultDetail, AttackUpdate, IntruderSettings,
@@ -672,4 +674,11 @@ export const assetProvidersApi = {
   list: () => http.get<AssetProvider[]>('/asset-providers'),
   setKey: (name: string, key: string | null) => http.put<AssetProvider>(`/asset-providers/${name}/key`, { key }),
   lookup: (vaultId: number, input: { provider: string; domain: string }) => http.post<ProviderLookupResult>(`/vaults/${vaultId}/assets/providers/lookup`, input),
+}
+
+export const approvalsApi = {
+  mode: () => http.get<{ mode: ApprovalMode }>('/agent-approvals/mode'),
+  saveMode: (mode: ApprovalMode) => http.put<{ mode: ApprovalMode }>('/agent-approvals/mode', { mode }),
+  list: (status?: string) => http.get<TestingApproval[]>('/agent-approvals', status ? { status } : {}),
+  decide: (id: number, approve: boolean) => http.post<TestingApproval>(`/agent-approvals/${id}/decision`, { approve }),
 }

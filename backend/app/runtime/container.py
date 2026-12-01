@@ -122,7 +122,7 @@ class Container:
         bridge = BridgeRuntime(session_factory, bus, agents)
         safety = SafetyRuntime(session_factory, bus)
         repeater = RepeaterRuntime(settings.API_V1_PREFIX)
-        engagement = EngagementRuntime(session_factory, safety)
+        engagement = EngagementRuntime(session_factory, safety, bus=bus, approvals=settings.AGENT_APPROVALS)
 
         runner.halted = lambda: safety.halted
         runner.safety = safety

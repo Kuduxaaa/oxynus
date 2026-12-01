@@ -146,6 +146,10 @@ def register(toolkit: Toolkit) -> None:
         is checked again before it is sent; refused ones are recorded as
         errors. Follow progress with attack_get and attack_results.
 
+        When the user has agent approvals on, the first call answers
+        "approval_required" with `approval_id`; call again once the user has
+        approved it (one start per approval).
+
         Returns:
             The running attack.
         """

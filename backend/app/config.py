@@ -82,6 +82,8 @@ class Settings(BaseSettings):
             leases, deadlines and approvals, event retention, context
             persistence).
         BRIDGE_LEASE_SECONDS: Default task lease of a claim.
+        AGENT_APPROVALS: Whether agents ask before starting scans and
+            attacks (`ask`) until the user changes it in Settings > Privacy.
         BRIDGE_APPROVAL_MINUTES: Default lifetime of an approval request.
         BRIDGE_EVENT_RETENTION: Newest Bridge events kept.
         BRIDGE_EVENT_MAX_DAYS: Bridge events older than this are deleted.
@@ -141,6 +143,7 @@ class Settings(BaseSettings):
     API_PORT: int = Field(default=8000, ge=1, le=65535)
     MCP_AUTH: Literal['token', 'dev'] = Field(default='token', validation_alias=AliasChoices('PHANTOM_MCP_AUTH', 'MCP_AUTH'))
     AGENT_INACTIVE_SECONDS: int = Field(default=300, ge=10, le=86_400)
+    AGENT_APPROVALS: Literal['ask', 'allowed'] = 'ask'
 
     BRIDGE_HEARTBEAT_SECONDS: float = Field(default=15.0, gt=0, le=300)
     BRIDGE_SWEEP_SECONDS: float = Field(default=5.0, gt=0, le=300)

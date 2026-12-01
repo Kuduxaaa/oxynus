@@ -127,6 +127,15 @@ class EngagementRefusedError(PermissionDeniedError):
     code = 'engagement_refused'
 
 
+class ApprovalRequiredError(PermissionDeniedError):
+    """
+    Raised when an agent's active testing waits for the user's approval
+    (`docs/guides/agent-approvals.md`).
+    """
+
+    code = 'approval_required'
+
+
 class EgressRefusedError(PermissionDeniedError):
     """
     Raised when a provider request would go somewhere the egress guard

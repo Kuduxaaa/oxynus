@@ -80,6 +80,10 @@ def register(toolkit: Toolkit) -> None:
         too. Follow it with scan_get / scan_logs; findings appear in
         finding_list as they are found.
 
+        When the user has agent approvals on, the first call answers
+        "approval_required" with `approval_id`; call again once the user has
+        approved it (one start per approval).
+
         Returns:
             The queued scan (status "queued").
         """

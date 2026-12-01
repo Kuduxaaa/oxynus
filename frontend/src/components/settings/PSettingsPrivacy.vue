@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
  * The Privacy section of Settings: what AI agents, downloads and exports
- * receive of captured secrets, and what agents may do with Intruder.
+ * receive of captured secrets, whether agents ask before active testing,
+ * and what agents may do with Intruder.
  */
 
 import { onMounted } from 'vue'
 import { t } from '@/i18n'
 import { useRedactionStore } from '@/stores/redaction'
 import PSettingsAgents from './PSettingsAgents.vue'
+import PSettingsApprovals from './PSettingsApprovals.vue'
 import PSettingsExports from './PSettingsExports.vue'
 import PSettingsIntruder from './PSettingsIntruder.vue'
 
@@ -22,6 +24,7 @@ onMounted(() => {
   <template v-if="redaction.policy">
     <PSettingsAgents />
     <PSettingsExports />
+    <PSettingsApprovals />
     <PSettingsIntruder />
   </template>
 

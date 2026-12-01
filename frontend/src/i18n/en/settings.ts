@@ -91,6 +91,27 @@ const settings = {
     savedReveal: 'Downloads now keep captured secrets',
   },
 
+  approvals: {
+    title:       'Agent approvals',
+    text:        'Decide whether an agent may start a scan or an Intruder attack on its own, or must ask you first. An approval lets that agent start that one operation against that host, once, within an hour.',
+    label:       'When an agent starts active testing',
+    ask:         'Ask me each time',
+    askText:     'The agent is told to wait; the request appears here and in notifications.',
+    allowed:     'Let agents start',
+    allowedText: 'Agents start scans and attacks within the scope, the engagement rules and their quotas.',
+    waiting:     'Waiting for you',
+    none:        'No requests are waiting.',
+    recent:      'Recent decisions',
+    agent:       'An agent',
+    scan:        'Scan {host}',
+    attack:      'Intruder attack against {host}',
+    approve:     'Approve once',
+    deny:        'Deny',
+    approved:    'Approved: the agent may start it once within an hour',
+    denied:      'Denied',
+    status: { pending: 'waiting', approved: 'approved', denied: 'denied', used: 'started', expired: 'lapsed' },
+  },
+
   intruder: {
     title:       'Agents and Intruder',
     text:        'Agents can build Intruder attacks over MCP. Decide whether they may also send them; agent attacks are capped at {requests} requests and {rate} per second, inside the vault scope.',

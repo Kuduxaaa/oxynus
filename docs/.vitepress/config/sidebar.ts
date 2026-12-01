@@ -44,6 +44,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Research browser',    link: '/en/guides/research-browser' },
       { text: 'Scans',               link: '/en/guides/scans' },
       { text: 'Notifications',       link: '/en/guides/notifications' },
+      { text: 'Agent approvals',     link: '/en/guides/agent-approvals' },
     ],
   },
   {

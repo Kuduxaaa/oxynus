@@ -493,6 +493,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Agent approvals',
+        rest   = ('GET /agent-approvals/mode', 'PUT /agent-approvals/mode', 'GET /agent-approvals', 'POST /agent-approvals/{approval_id}/decision'),
+        gui    = ('approvalsApi.mode', 'approvalsApi.saveMode', 'approvalsApi.list', 'approvalsApi.decide'),
+        tests  = ('test_agent_approvals.py', 'approvals.spec.ts'),
+        policy = 'User only; an agent scan or attack waits for a one-time approval per token, operation and host',
+        notes  = (
+            ('mcp', 'scan_start and attack_start answer approval_required with the request id; agents cannot decide or change the mode'),
+            ('gui', 'Settings > Privacy > Agent approvals, with a notification per request'),
+        ),
+    ),
+    Capability(
         name   = 'Intercept',
         rest   = (
             'GET /proxy/intercept',
@@ -1178,9 +1189,9 @@ CAPABILITIES: Tuple[Capability, ...] = (
     ),
     Capability(
         name   = 'External report submission',
-        policy = 'Explicit approval',
+        policy = 'Never by an agent; the user hands a checked draft off on the platform (report drafts, user-only hand-off with confirmation)',
         status = 'planned',
-        notes  = (('mcp', 'human handoff'),),
+        notes  = (('mcp', 'human handoff; agents may prepare drafts but the hand-off is user only'),),
     ),
 )
 
