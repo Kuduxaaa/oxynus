@@ -251,7 +251,7 @@ jobs:
           PHANTOM_PROXY_BIND=127.0.0.1
           PHANTOM_PROXY_PORT=8080
           EOF
-          docker compose up -d --pull never
+          docker compose up -d --pull missing
 
       - name: Wait for the backend
         working-directory: deploy
