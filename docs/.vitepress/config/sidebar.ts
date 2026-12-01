@@ -154,6 +154,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Data handling', link: '/en/reference/data-handling' },
       { text: 'Incident runbook', link: '/en/reference/incident-runbook' },
       { text: 'Releases and supply chain', link: '/en/reference/releases' },
+      { text: 'Changelog',         link: '/en/reference/changelog' },
       { text: 'Data and backups', link: '/en/reference/backup' },
       { text: 'API conventions', link: '/en/reference/api-conventions' },
       { text: 'License',       link: '/en/reference/license' },

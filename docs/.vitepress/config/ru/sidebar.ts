@@ -164,6 +164,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Обращение с данными',  link: '/ru/reference/data-handling' },
       { text: 'Действия при инцидентах', link: '/ru/reference/incident-runbook' },
       { text: 'Выпуски и цепочка поставки', link: '/ru/reference/releases' },
+      { text: 'Журнал изменений',  link: '/ru/reference/changelog' },
       { text: 'Данные и резервные копии', link: '/ru/reference/backup' },
       { text: 'Соглашения API',       link: '/ru/reference/api-conventions' },
       { text: 'Лицензия',             link: '/ru/reference/license' },

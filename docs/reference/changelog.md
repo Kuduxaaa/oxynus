@@ -1,0 +1,101 @@
+# Changelog
+
+Phantom has no numbered releases yet: the server installs and updates
+from a commit (`phantom version` shows which). This page records what
+changed for people running it, newest work first within each area.
+Each update applies its database migrations by itself; see
+[Upgrades and rollback](../guides/deploy.md#upgrades-and-rollback) and
+the [release process](./releases.md).
+
+## Unreleased (since `edfb9b9`, 28 November 2026)
+
+### Licence
+
+- From `c1138dd` the core is source-available under PCL-1.0; versions up
+  to that commit stay MIT.
+
+### Integrations
+
+- Webhooks with signed deliveries, retries, replay protection and a
+  delivery log; Slack, Microsoft Teams and Discord formats; email
+  through your SMTP server; Splunk HTTP Event Collector.
+- Issue trackers: GitHub, GitLab, Jira, Linear and DefectDojo, plus any
+  service through a plugin service adapter. Every ticket is reviewed
+  before it is created.
+- A regression gate for CI pipelines (`GET /findings/gate`).
+- Asset inventory export as a CycloneDX 1.6 BOM.
+
+### Plugins
+
+- SDK 1: report formats, importers, body views and service adapters,
+  each behind a permission you grant, run in a separate process with the
+  standard library only.
+- Signed packages from publishers you trust, an option to require
+  signatures, and updates only from the same publisher.
+- Catalogs you add by address, with licence, source, security contact
+  and trust marks; installs are checked against the published SHA-256.
+
+### Findings and reports
+
+- CVSS v3.1 and v4.0, CVE enrichment (NVD, EPSS, CISA KEV), OWASP Top
+  10:2021 and PCI DSS 6.2.4 references from the CWE.
+- Remediation due dates by severity, overdue findings and risk
+  acceptance; an executive summary per vault.
+- Duplicate detection with merge and split, assignment, change history,
+  suspected and reopened states.
+- Evidence: linked requests with captions, provenance and integrity
+  hashes, attached files, and a downloadable evidence bundle.
+- Import and export as JSON, CSV and SARIF; Nuclei and ZAP import.
+- Report section revisions, approval history and platform report drafts.
+
+### Agents and AI
+
+- Agent identity with MCP tokens and per-vault grants, the Agent Bridge,
+  model providers with controlled function calling, and Claude Code and
+  Codex setup.
+- Human approval before an agent starts a scan or an Intruder attack;
+  captured content is marked as untrusted data.
+- Cited evidence checked against the vault, task plans, and research
+  tasks for triage, explanation, drafting and summaries.
+- Skills, the Agent page and panel.
+
+### Research
+
+- Asset Intelligence: inventory, graph with saved views, imports
+  (OpenAPI, GraphQL, DNS, Nmap), passive providers, ownership and
+  change history.
+- Programs: HackerOne and Bugcrowd accounts, scope snapshots and inbox,
+  private engagements with authorization records.
+- History search, filters and sources; collections, payloads, sequencer,
+  session labels, test accounts and login recipes; a research browser
+  per vault.
+- Scans: schedules that recheck authorization, comparison with the last
+  run, retention, and a fair queue across vaults.
+- Governed workflows with a canvas, triggers, approvals and templates.
+- Vault Files with notes as files and redacted copies.
+
+### Security and operations
+
+- Engagement rules with a decision log, an emergency stop, strict scope
+  in the proxy, a password for exposed proxy listeners and an access
+  token for an exposed workstation.
+- A tamper-evident audit trail with seals, verification and export.
+- The server installer with PostgreSQL and HTTPS, backup, verify,
+  restore, version and rollback; signed images with SBOM and provenance;
+  a lock file for backend dependencies.
+- Prometheus metrics, W3C trace context on every API request,
+  diagnostics, and per-vault data policies with secure deletion.
+
+### Interface
+
+- Light theme and Russian; onboarding with a sample lab vault.
+- Right-click menus on every object row, one shortcut registry, keyboard
+  moves for tables and tabs, and an accessibility pass in both themes.
+
+### Fixes worth knowing
+
+- Shutdown no longer waits on stuck background tasks (`72cd246`).
+- The proxy negotiates HTTP/1.1 by ALPN, accepts large plain-HTTP
+  bodies, and never forwards requests addressed to itself.
+- Intruder keeps every result when its writer stops.
+- Shortcuts work with non-Latin keyboard layouts.
