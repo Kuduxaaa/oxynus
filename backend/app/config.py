@@ -96,6 +96,7 @@ class Settings(BaseSettings):
             one folder per plugin and version.
         FILES_MAX_BYTES: Largest file one upload or save may store.
         API_MAX_BODY_BYTES: Largest request body any other route reads.
+        TRACE_SLOW_MS: Requests slower than this are logged with their trace ID.
         FILES_VAULT_QUOTA: Bytes of file contents one vault may keep.
         FILES_REVISIONS_KEPT: Newest revisions kept per file.
         FILES_REVISION_BYTES: Bytes the revisions of one file may keep;
@@ -167,6 +168,7 @@ class Settings(BaseSettings):
     PLUGINS_DIR: Path = Field(default=Path.home() / '.phantom' / 'plugins', validation_alias=AliasChoices('PHANTOM_PLUGINS_DIR', 'PLUGINS_DIR'))
     FILES_MAX_BYTES: int = Field(default=100 * 1_048_576, ge=1)
     API_MAX_BODY_BYTES: int = Field(default=32 * 1_048_576, ge=1024)
+    TRACE_SLOW_MS: int = Field(default=2000, ge=1)
     FILES_VAULT_QUOTA: int = Field(default=5 * 1_073_741_824, ge=1)
     FILES_REVISIONS_KEPT: int = Field(default=50, ge=1, le=10_000)
     FILES_REVISION_BYTES: int = Field(default=1_073_741_824, ge=1)

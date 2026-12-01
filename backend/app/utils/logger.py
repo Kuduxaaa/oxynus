@@ -2,6 +2,7 @@ import logging
 import sys
 
 from app.config import settings
+from app.core.tracing import TraceFilter
 
 
 def setup_logger(name: str) -> logging.Logger:
@@ -27,10 +28,11 @@ def setup_logger(name: str) -> logging.Logger:
     handler.setLevel(logging.DEBUG if settings.DEBUG else logging.INFO)
     
     formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        '%(asctime)s - %(name)s - %(levelname)s - [%(trace_id)s] %(message)s'
     )
     
     handler.setFormatter(formatter)
+    handler.addFilter(TraceFilter())
     logger.addHandler(handler)
 
     logger.propagate = False

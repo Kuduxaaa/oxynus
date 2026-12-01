@@ -81,6 +81,19 @@ scrape_configs:
       - targets: ['phantom.example.com']
 ```
 
+### Tracing
+
+Each API request runs in a W3C Trace Context trace. When the reverse
+proxy or a client sends a `traceparent` header, Phantom continues that
+trace with a span of its own; otherwise it starts a new one. Every
+response carries the `traceparent` of Phantom's span and a
+`Server-Timing` header with the time it took, and every log line written
+during the request shows the trace ID in brackets, so a request can be
+followed from the proxy's access log into Phantom's log. Requests slower
+than `TRACE_SLOW_MS` (2000 by default) are logged with their method,
+path, status and duration. Traffic Phantom sends to targets never gets a
+trace header.
+
 ### Upgrades and rollback
 
 `phantom update` takes a backup first, then runs the newest images; the

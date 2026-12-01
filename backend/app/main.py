@@ -29,6 +29,7 @@ from app.api.trusted_hosts import TrustedHosts
 from app.api.v1 import api_router
 from app.config import Settings, settings as default_settings
 from app.core.har.limits import MAX_HAR_BYTES
+from app.core.tracing import TraceMiddleware
 from app.database import SessionFactory
 from app.mcp.server import build_server as build_mcp_server, mount as mount_mcp
 from app.runtime.container import Container
@@ -160,8 +161,10 @@ def create_app(
         allow_origins     = settings.CORS_ORIGINS,
         allow_credentials = False,
         allow_methods     = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-        allow_headers     = ['Content-Type', 'Idempotency-Key', 'Last-Event-ID'],
+        allow_headers     = ['Content-Type', 'Idempotency-Key', 'Last-Event-ID', 'traceparent'],
+        expose_headers    = ['traceparent', 'Server-Timing'],
     )
+    app.add_middleware(TraceMiddleware, slow_ms=settings.TRACE_SLOW_MS)
 
     register_error_handlers(app)
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
