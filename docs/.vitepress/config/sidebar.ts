@@ -76,6 +76,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Bridge routes',            link: '/en/agents/bridge-routes' },
       { text: 'Interface control',        link: '/en/agents/ui-control' },
       { text: 'Model providers',          link: '/en/agents/model-providers' },
+      { text: 'Evidence and evaluation',  link: '/en/agents/ai-evaluation' },
     ],
   },
   {

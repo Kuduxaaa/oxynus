@@ -7,10 +7,12 @@
  * highlighted code with Copy in its own scrolling box, reference chips
  * that open their module; a bold-only line becomes a section heading,
  * `replyBlocks.ts`), streaming with a thin vermillion caret that never
- * shifts the layout, and errors with what went wrong.
+ * shifts the layout, and errors with what went wrong. A complete reply
+ * gets its evidence line (`PAgentEvidence`): the references it cites,
+ * checked against the vault, also label the chips in its text.
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PNoteMarkdown from '@/components/notes/PNoteMarkdown.vue'
 import type { NoteLink } from '@/api/notesTypes'
 import type { BridgeRef, Message } from '@/api/bridgeTypes'
@@ -20,6 +22,7 @@ import { deliveryLabel, messageShape } from '@/utils/agent/activity'
 import { replyBlocks } from '@/utils/agent/replyBlocks'
 import { parseMarkdown } from '@/utils/notes/markdown'
 import { maskText } from '@/utils/secrets'
+import PAgentEvidence from './PAgentEvidence.vue'
 import PAgentRefChip from './PAgentRefChip.vue'
 import './agent-prose.css'
 import './agent-turn.css'
@@ -37,7 +40,11 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{ retry: [] }>()
 
-const LINKS = new Map<string, NoteLink>()
+const links = ref(new Map<string, NoteLink>())
+
+function checked(found: NoteLink[]): void {
+  links.value = new Map(found.map((link) => [`${link.kind}:${link.id}`, link]))
+}
 
 const shape = computed(() => messageShape(props.message))
 const blocks = computed(() => replyBlocks(parseMarkdown(props.text)))
@@ -75,11 +82,13 @@ const time = computed<string>(() => {
 
   <article v-else class="p-turn p-turn--agent" :aria-busy="message.streaming">
     <div class="p-turn__md" :class="{ 'is-streaming': message.streaming }">
-      <PNoteMarkdown v-if="text.trim()" :blocks="blocks" :reveal="false" :links="LINKS" readonly />
+      <PNoteMarkdown v-if="text.trim()" :blocks="blocks" :reveal="false" :links="links" readonly />
       <span v-else-if="message.streaming" class="p-turn__caret" :aria-label="t('agent.turn.writing')" />
     </div>
 
     <p v-if="gap" class="p-turn__gap">{{ t('agent.turn.gap') }}</p>
+
+    <PAgentEvidence v-if="!message.streaming && message.type === 'text' && text.trim()" :vault-id="message.vault_id" :message-id="message.id" :text="text" @links="checked" />
 
     <div v-if="refs.length" class="p-turn__refs">
       <PAgentRefChip v-for="item in refs" :key="`${item.kind}:${item.id}`" :item="item" />

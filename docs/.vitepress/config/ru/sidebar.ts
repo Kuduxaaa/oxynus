@@ -86,6 +86,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Маршруты Bridge',                   link: '/ru/agents/bridge-routes' },
       { text: 'Управление интерфейсом',            link: '/ru/agents/ui-control' },
       { text: 'Провайдеры моделей',                link: '/ru/agents/model-providers' },
+      { text: 'Доказательства и оценка',           link: '/ru/agents/ai-evaluation' },
     ],
   },
   {

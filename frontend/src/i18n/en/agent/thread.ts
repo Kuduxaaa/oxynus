@@ -17,6 +17,15 @@ const thread = {
     gap:        'Part of this reply was missed; the full text appears when it completes.',
   },
 
+  evidence: {
+    label:    'Evidence check',
+    checking: 'Checking cited evidence…',
+    found:    '{count} cited, found in this vault',
+    missing:  '{count} cited, not found in this vault: treat as unverified',
+    none:     'No evidence cited: this is the model’s reading, not an observation',
+    failed:   'Cited evidence could not be checked',
+  },
+
   pending: {
     label:   'Your message, not stored yet',
     sending: 'Sending…',

@@ -95,6 +95,17 @@ class NoteLinkService(NoteAccess):
             for (kind, object_id), alias in aliases.items()
         ]
 
+    async def resolve_many(self, vault_id: int, bodies: List[str]) -> List[List[NoteLinkRead]]:
+        """
+        The references of several texts, resolved with one query per
+        kind: how answers and messages are checked against the vault.
+        """
+
+        found = [{(match.kind, match.object_id): match.alias for match in find_links(body)} for body in bodies]
+        labels = await self.labels(vault_id, {pair for refs in found for pair in refs})
+
+        return [[self.link(kind, object_id, labels.get((kind, object_id)), alias) for (kind, object_id), alias in refs.items()] for refs in found]
+
     @staticmethod
     def link(kind: LinkKind, object_id: int, label: Optional[str], alias: Optional[str] = None) -> NoteLinkRead:
         """

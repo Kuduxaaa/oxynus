@@ -2735,12 +2735,20 @@ export interface Ref {
   revision_id?: number | null
 }
 
+export interface ReferenceCheck {
+  texts: string[]
+}
+
 export interface ReferenceRead {
   kind: string
   id: string
   label?: string | null
   exists?: boolean | null
   visible?: boolean
+}
+
+export interface ReferenceResults {
+  results: NoteLinkRead[][]
 }
 
 export interface RelationRead {

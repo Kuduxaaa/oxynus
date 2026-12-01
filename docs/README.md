@@ -57,7 +57,8 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | [Agent Bridge](agents/bridge.md) | Conversations, tasks and approvals for agents; components and phases |
 | [Bridge protocol](agents/bridge-protocol.md) | Handshake, messages and delivery, streaming, tasks, approvals, events, errors |
 | [Bridge routes](agents/bridge-routes.md) | Every Bridge route with its body and answer |
-| [Model providers](agents/model-providers.md) | Planned direct integration of cloud and local model providers |
+| [Model providers](agents/model-providers.md) | Cloud and local model providers: setup, sharing, grants, budgets and usage |
+| [Evidence and evaluation](agents/ai-evaluation.md) | Evidence citations checked against the vault, and the fixtures that test injection and permissions |
 | [Reference client](examples/bridge_client.py) | A small Bridge client: hello, events with resume, replies, tasks |
 
 ## Plugins

@@ -19,7 +19,7 @@ import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, E
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult } from './proxyTypes'
-import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
+import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteLink, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
 import type {
   Report, ReportComment, ReportCreate, ReportRender, ReportSection, ReportSummary, ReportTemplate, ReportUpdate,
   ReportValidation, ReportView, SectionCreate, SectionUpdate, Snapshot, ReportStatusEvent, SectionRevision, SnapshotSummary,
@@ -717,4 +717,8 @@ export const workflowsApi = {
   approve: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/approve`, {}),
   cancel: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/cancel`, {}),
   resume: (vaultId: number, runId: number) => http.post<WorkflowRun>(`/vaults/${vaultId}/workflow-runs/${runId}/resume`, {}),
+}
+
+export const referencesApi = {
+  resolve: (vaultId: number, texts: string[]) => http.post<{ results: NoteLink[][] }>(`/vaults/${vaultId}/references/resolve`, { texts }),
 }

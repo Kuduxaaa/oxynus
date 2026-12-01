@@ -538,6 +538,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Evidence check',
+        rest   = ('POST /vaults/{vault_id}/references/resolve',),
+        gui    = ('referencesApi.resolve',),
+        tests  = ('test_ai_evaluation.py', 'evidence.spec.ts'),
+        policy = 'User only; resolves [[kind:id]] references of replies in one vault, stores nothing',
+        notes  = (
+            ('mcp', 'not exposed: agents read objects through their own grants; the check is for the user reading their answers'),
+            ('gui', 'Agent page: evidence line under each complete reply, labels and missing state on its references'),
+        ),
+    ),
+    Capability(
         name   = 'Plugins',
         rest   = (
             'GET /plugins',
