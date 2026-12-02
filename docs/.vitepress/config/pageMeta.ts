@@ -22,7 +22,7 @@ export const pageMeta = new Map<string, PageMeta>()
 /**
  * Published site URL, with a trailing slash.
  */
-export const siteUrl = 'https://kuduxaaa.github.io/phantom-framework/'
+export const siteUrl = 'https://docs.oxynus.io/'
 
 /**
  * English page paths with a Russian counterpart, filled by the config
