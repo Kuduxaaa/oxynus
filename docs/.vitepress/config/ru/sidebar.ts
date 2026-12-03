@@ -21,6 +21,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     text  : 'Введение',
     items : [
       { text: 'Начало работы',      link: '/ru/getting-started' },
+      { text: 'Зачем Phantom',      link: '/ru/why-phantom' },
       { text: 'Размещение на сервере', link: '/ru/guides/deploy' },
       { text: 'Варианты развёртывания', link: '/ru/guides/deployment-models' },
       { text: 'Основные понятия',   link: '/ru/concepts' },

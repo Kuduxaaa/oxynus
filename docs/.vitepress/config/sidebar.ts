@@ -11,6 +11,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     text  : 'Introduction',
     items : [
       { text: 'Getting started',   link: '/en/getting-started' },
+      { text: 'Why Phantom',       link: '/en/why-phantom' },
       { text: 'Self-hosting',      link: '/en/guides/deploy' },
       { text: 'Deployment models', link: '/en/guides/deployment-models' },
       { text: 'Concepts',          link: '/en/concepts' },

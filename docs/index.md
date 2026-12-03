@@ -12,6 +12,9 @@ hero:
       text: Get started
       link: /en/getting-started
     - theme: alt
+      text: Why Phantom
+      link: /en/why-phantom
+    - theme: alt
       text: Concepts
       link: /en/concepts
     - theme: alt

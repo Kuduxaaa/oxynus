@@ -5,7 +5,7 @@ import type { DefaultTheme } from 'vitepress'
  * overview is translated; the pages behind it open in English.
  */
 export const ruNav: DefaultTheme.NavItem[] = [
-  { text: 'Введение',       link: '/ru/getting-started',   activeMatch: '^/ru/(getting-started|concepts|architecture|README)' },
+  { text: 'Введение',       link: '/ru/getting-started',   activeMatch: '^/ru/(getting-started|why-phantom|concepts|architecture|README)' },
   { text: 'Руководства',    link: '/ru/guides/vaults',     activeMatch: '^/ru/guides/' },
   { text: 'Агенты',         link: '/ru/agents/mcp',        activeMatch: '^/ru/agents/' },
   { text: 'Справочник',     link: '/ru/reference/models/', activeMatch: '^/ru/(reference|files|skills)/' },

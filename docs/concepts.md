@@ -21,7 +21,8 @@ sees either nothing or far too much.
 
 Phantom keeps all of it in one place, as connected objects inside one
 vault, and enforces scope and permissions in the backend for every person
-and every agent that touches it.
+and every agent that touches it. [Why Phantom](./why-phantom.md) sets
+these choices against published research on LLM-assisted testing.
 
 ## Vault
 

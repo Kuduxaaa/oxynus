@@ -5,7 +5,7 @@ import type { DefaultTheme } from 'vitepress'
  * session, agents, the reference, the roadmap and how to support Phantom.
  */
 export const nav: DefaultTheme.NavItem[] = [
-  { text: 'Introduction', link: '/en/getting-started',   activeMatch: '^/en/(getting-started|concepts|architecture|README)' },
+  { text: 'Introduction', link: '/en/getting-started',   activeMatch: '^/en/(getting-started|why-phantom|concepts|architecture|README)' },
   { text: 'Guides',       link: '/en/guides/vaults',     activeMatch: '^/en/guides/' },
   { text: 'Agents',       link: '/en/agents/mcp',        activeMatch: '^/en/agents/' },
   { text: 'Reference',    link: '/en/reference/models/', activeMatch: '^/en/(reference|files|design)/' },

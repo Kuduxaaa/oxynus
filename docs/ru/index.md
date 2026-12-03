@@ -13,6 +13,9 @@ hero:
       text: Начало работы
       link: /ru/getting-started
     - theme: alt
+      text: Зачем Phantom
+      link: /ru/why-phantom
+    - theme: alt
       text: Основные понятия
       link: /ru/concepts
     - theme: alt

@@ -10,6 +10,7 @@ published site is at <https://kuduxaaa.github.io/phantom-framework/>.
 | Page | Covers |
 |---|---|
 | [Getting started](getting-started.md) | Requirements, running with Docker or locally, connecting an agent, running the tests |
+| [Why Phantom](why-phantom.md) | What published research on LLM-assisted penetration testing found, and the Phantom mechanism that answers each finding |
 | [Concepts](concepts.md) | What Phantom is and who it is for; vaults, scope, research objects, evidence, provenance, redaction, agents; a research session end to end; our principles |
 | [Architecture](architecture.md) | Processes, backend layers, the proxy, realtime events, MCP and the Agent Bridge, the interface, the stack |
 
