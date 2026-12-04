@@ -6,8 +6,8 @@ import type { AgentComposerMessages } from '../../en/agent/composer'
 
 const composer: AgentComposerMessages = {
   composer: {
-    placeholder:    'Сообщение для {name}…  [[ — упомянуть',
-    placeholderAny: 'Сообщение агенту…  [[ — упомянуть',
+    placeholder:    'Сообщение для {name}',
+    placeholderAny: 'Сообщение агенту',
     attached:       'Вложения',
     mention:        'Упомянуть запрос, находку, заметку или цель ([[)',
     mentionLabel:   'Упомянуть объект',

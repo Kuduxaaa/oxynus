@@ -24,7 +24,7 @@ const locked = computed<boolean>(() => conversations.active !== null)
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child :disabled="locked">
-      <button type="button" class="p-picker" :class="{ 'is-locked': locked }">
+      <button type="button" class="p-picker" :class="{ 'is-locked': locked }" :title="agent?.display_name ?? t('agent.picker.none')">
         <span aria-hidden="true" class="p-picker__mark"><PAgentMonogram :name="agent?.display_name ?? '?'" :status="agent?.status ?? 'disconnected'" :size="18" /></span>
         <span class="p-picker__name">{{ agent?.display_name ?? t('agent.picker.none') }}</span>
         <span class="sr-only">, {{ t('agent.picker.choose') }}</span>

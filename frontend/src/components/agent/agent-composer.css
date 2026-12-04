@@ -7,6 +7,10 @@
  * vermillion only for Send. A faint hint under it on the page. In the
  * panel the field sits on the sheet's bottom edge with a 12px inset and
  * the agent shows as its monogram when room is short.
+ *
+ * The field holds only what a message needs: + for a mention, Skills
+ * and the agent as icons (their names in the tooltip and menus), and
+ * Send. The page header already names the agent.
  */
 
 .p-composer-wrap {
@@ -159,12 +163,17 @@
   color: var(--fg-faint);
 }
 
+.p-composer .p-picker__name,
+.p-composer .p-picker > svg {
+  display: none;
+}
+
 @container (max-width: 420px) {
   .p-composer .p-picker__name {
     display: none;
   }
 
-  .p-composer .p-model {
+  .p-composer .p-composer__tools .p-model {
     max-width: 120px;
   }
 }
@@ -192,14 +201,25 @@
   }
 
   .p-composer__editor {
-    order: -1;
-    flex-basis: 100%;
-    padding: 4px 6px;
-    font-size: 15px;
+    flex-basis: 120px;
   }
+}
 
-  .p-composer-wrap.is-compact .p-composer__editor {
-    order: 0;
-    flex-basis: 160px;
+.p-composer__editor .cm-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-composer .p-composer__tools .p-model {
+  max-width: 150px;
+}
+
+.p-composer .p-model > svg {
+  display: none;
+}
+
+@media (max-width: 639.98px) {
+  .p-composer .p-composer__tools .p-model {
+    max-width: 96px;
   }
 }

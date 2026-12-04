@@ -7,8 +7,8 @@
 
 const composer = {
   composer: {
-    placeholder:    'Message {name}…  [[ to mention',
-    placeholderAny: 'Message the agent…  [[ to mention',
+    placeholder:    'Message {name}',
+    placeholderAny: 'Message the agent',
     attached:       'Attached',
     mention:        'Mention a request, finding, note or target ([[)',
     mentionLabel:   'Mention an object',

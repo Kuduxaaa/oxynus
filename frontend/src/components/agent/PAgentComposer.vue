@@ -102,7 +102,7 @@ defineExpose({ focus: () => editor.value?.focus() })
         <PAgentComposerEditor :key="`${composer.key}-${agentName}-${activeLocale()}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
 
         <span class="p-composer__tools">
-          <PAgentSkillPick :compact="compact" />
+          <PAgentSkillPick compact />
           <PAgentPicker />
           <PAgentModelPick v-if="provider && agent" :agent="agent" />
 

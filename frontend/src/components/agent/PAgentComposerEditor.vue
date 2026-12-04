@@ -41,7 +41,7 @@ let editor: NoteEditor | null = null
 
 const compact = Prec.highest(EditorView.theme({
   '&':            { fontSize: '14px', color: 'var(--fg)' },
-  '.cm-scroller': { fontFamily: 'var(--font-sans)', lineHeight: '1.6', maxHeight: '40vh', overflow: 'auto' },
+  '.cm-scroller': { fontFamily: 'var(--font-sans)', lineHeight: '1.6', maxHeight: '40vh', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none' },
   '.cm-content':  { padding: '0', minHeight: '22px', fontFamily: 'var(--font-sans)' },
 }))
 
