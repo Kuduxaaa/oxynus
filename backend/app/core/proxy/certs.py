@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from app.core.proxy.ca_store import CA_CERT_FILE, CA_DIR, CA_KEY_FILE, load_or_create_ca, load_or_create_leaf_key, spki_pin
+from app.core.proxy.ca_store import CA_CERT_FILE, CA_DIR, CA_KEY_FILE, CaInfo, ca_info, generate_ca, load_or_create_ca, load_or_create_leaf_key, spki_pin, write_ca
 
 
 logger = logging.getLogger('ph-proxy.certs')
@@ -79,6 +79,33 @@ class CertManager:
 
         self._ca_key, self._ca_cert = load_or_create_ca(ca_dir)
         self._leaf_key = load_or_create_leaf_key(ca_dir)
+
+    def info(self) -> CaInfo:
+        """
+        Fingerprint, validity and renewal advice of the current CA.
+        """
+
+        return ca_info(self._ca_cert)
+
+    def regenerate(self) -> CaInfo:
+        """
+        Replace the CA with a new one.
+
+        Certificates for sites are signed by the new CA from the next
+        connection on; browsers must trust the new certificate, and the
+        old one should be removed from their stores.
+
+        Returns:
+            The new CA's information.
+        """
+
+        key, cert = generate_ca()
+        write_ca(self._ca_dir, key, cert)
+
+        self._ca_key, self._ca_cert = key, cert
+        self._ctx_cache.clear()
+
+        return self.info()
 
     @property
     def leaf_pin(self) -> str:

@@ -28,6 +28,7 @@ from app.services.files import FileServices
 from app.services.finding_service import FindingService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
+from app.services.rewrite_service import RewriteService
 from app.services.intruder import IntruderServices
 from app.services.notes import NoteServices
 from app.services.reports import ReportServices
@@ -135,6 +136,14 @@ def intercept_service(session: SessionDep, container: ContainerDep) -> Intercept
     """
 
     return InterceptService(session, container.bus, container.proxy.intercept)
+
+
+def rewrite_service(session: SessionDep, container: ContainerDep) -> RewriteService:
+    """
+    Provide a RewriteService.
+    """
+
+    return RewriteService(session, container.bus, container.proxy.intercept)
 
 
 def setting_service(session: SessionDep, container: ContainerDep) -> SettingService:
@@ -352,6 +361,7 @@ Signatures = Annotated[SignatureService, Depends(signature_service)]
 Scans = Annotated[ScanService, Depends(scan_service)]
 Proxy = Annotated[ProxyService, Depends(proxy_service)]
 Intercept = Annotated[InterceptService, Depends(intercept_service)]
+Rewrites = Annotated[RewriteService, Depends(rewrite_service)]
 AppSettings = Annotated[SettingService, Depends(setting_service)]
 Setup = Annotated[SetupService, Depends(setup_service)]
 Payloads = Annotated[PayloadServices, Depends(payload_services)]

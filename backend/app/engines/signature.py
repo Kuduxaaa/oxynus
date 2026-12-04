@@ -83,7 +83,7 @@ class SignatureEngine(Engine):
 
             async with semaphore:
                 definition = expand_injection_paths(copy.deepcopy(entry['definition']), endpoints)
-                scanner = SignatureScanner(http_client=context.http, concurrency=concurrency)
+                scanner = SignatureScanner(http_client=context.http, concurrency=concurrency, oob=context.inputs.get('oob'))
 
                 try:
                     result = await scanner.scan_with_signature(definition, context.base_url)

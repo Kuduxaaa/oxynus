@@ -75,8 +75,10 @@ describe('finding menu', () => {
 })
 
 describe('scan menu', () => {
-  it('cancels live scans and deletes only finished ones', () => {
-    expect(menuIds(scanMenu(scan({ status: 'RUNNING' })))).toEqual(['open', 'cancel', 'again', 'target', 'link', 'attach'])
+  it('pauses, resumes and cancels live scans and deletes only finished ones', () => {
+    expect(menuIds(scanMenu(scan({ status: 'RUNNING' })))).toEqual(['open', 'pause', 'cancel', 'again', 'target', 'link', 'attach'])
+    expect(menuIds(scanMenu(scan({ status: 'PAUSED' })))).toEqual(['open', 'resume', 'cancel', 'again', 'target', 'link', 'attach'])
+    expect(menuIds(scanMenu(scan({ status: 'QUEUED' })))).not.toContain('pause')
     expect(menuIds(scanMenu(scan()))).toContain('delete')
     expect(menuIds(scanMenu(scan()))).toContain('rerun')
     expect(scanFinished('PAUSED')).toBe(false)

@@ -32,6 +32,8 @@ from app.core.intruder.limits import MAX_REDIRECTS
 from app.core.proxy.capture import BodyBuffer, header_pairs
 from app.core.proxy.capture_budget import MemoryBudget
 from app.core.tls import UpstreamTLSPolicy, tls_failure_message
+from app.core.upstream_proxy import current_upstream
+from app.core.upstream_transport import upstream_transport
 
 
 Check = Callable[[str, str], Optional[str]]
@@ -121,8 +123,12 @@ class Sender:
         if verified not in self._clients:
             limits = httpx.Limits(max_connections=self._options.concurrency, max_keepalive_connections=self._options.concurrency)
 
+            verify = self._tls.context(host)
+            transport = upstream_transport(current_upstream(), verify, limits)
+
             client = httpx.AsyncClient(
-                verify           = self._tls.context(host),
+                **({'transport': transport} if transport is not None else {}),
+                verify           = verify,
                 follow_redirects = self._options.follow_redirects,
                 max_redirects    = MAX_REDIRECTS,
                 timeout          = self._options.timeout,

@@ -11,10 +11,11 @@ Run options of an attack.
 | `follow_redirects` | follow up to 5 redirects, each checked against the scope | off |
 | `update_content_length` | replace Content-Length with the real body length | on |
 | `auth_failures` | 0-1,000 consecutive 401 / 407 / 419 / 440 answers that pause the attack (0: never) | 20 |
+| `session_profile_id` | a session account of the vault every request signs in as | none |
 """
 
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, Mapping
+from typing import Any, Dict, Mapping, Optional
 
 from app.core.intruder.limits import (
     DEFAULT_CONCURRENCY,
@@ -62,6 +63,7 @@ class RunOptions:
     follow_redirects:      bool = False
     update_content_length: bool = True
     auth_failures:         int = 20
+    session_profile_id:    Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """
@@ -111,4 +113,22 @@ def build_options(spec: Mapping[str, Any]) -> RunOptions:
         follow_redirects      = bool(spec.get('follow_redirects', False)),
         update_content_length = bool(spec.get('update_content_length', True)),
         auth_failures         = bounded(spec.get('auth_failures', defaults.auth_failures), 'auth_failures', 0, 1000, int),
+        session_profile_id    = profile_of(spec.get('session_profile_id')),
     )
+
+
+def profile_of(value: Any) -> Optional[int]:
+    """
+    Check the session account option.
+
+    Raises:
+        OptionsError: Not a positive id.
+    """
+
+    if value is None:
+        return None
+
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise OptionsError('session_profile_id', 'must be the id of a session account')
+
+    return value

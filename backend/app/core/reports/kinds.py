@@ -73,11 +73,13 @@ class SectionKind(str, enum.Enum):
 class RenderFormat(str, enum.Enum):
     """
     Formats a report renders to. PDF is printed by the interface from
-    the HTML page (`docs/guides/reports.md`).
+    the HTML page; DOCX is built from the Markdown and is a download only
+    (`docs/guides/reports.md`).
     """
 
     MARKDOWN = 'markdown'
     HTML     = 'html'
+    DOCX     = 'docx'
 
 
 EXECUTIVE_KINDS: FrozenSet[SectionKind] = frozenset({SectionKind.SUMMARY, SectionKind.FINDINGS})

@@ -18,6 +18,7 @@ from app.repositories import PayloadCollectionRepository
 from app.schemas.intruder import EstimateRead
 from app.services.base import BaseService
 from app.services.payloads import PayloadScope
+from app.models.session_profile import SessionProfile
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,7 @@ class AttackCompiler(BaseService):
         Raises:
             InvalidValueError: The configuration is not acceptable.
             NotFoundError: A collection does not exist or is not reachable.
+            InvalidValueError: The session account is not one of the vault's.
         """
 
         plan = plan_of(config)
@@ -111,6 +113,14 @@ class AttackCompiler(BaseService):
 
             sizes[collection_id] = collection.item_count or 0
             names[collection_id] = collection.name
+
+        profile_id = plan.options.session_profile_id
+
+        if profile_id is not None:
+            profile = await self.session.get(SessionProfile, profile_id)
+
+            if profile is None or profile.vault_id != vault_id:
+                raise InvalidValueError('Choose a session account of this vault', details={'field': 'options.session_profile_id'})
 
         return Compiled(plan, plan.counts(sizes), names)
 

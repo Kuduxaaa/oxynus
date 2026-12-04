@@ -33,4 +33,4 @@ CommentText = Annotated[str, Field(description='Reviewer comment, up to 10,000 c
 
 View = Annotated[Optional[ReportView], Field(description='technical (every section) or executive (summary and severity tables); default: the report\'s.')]
 
-Format = Annotated[RenderFormat, Field(description='markdown or html (a standalone page).')]
+Format = Annotated[RenderFormat, Field(description='markdown or html (a standalone page); docx is a download from the interface only.')]

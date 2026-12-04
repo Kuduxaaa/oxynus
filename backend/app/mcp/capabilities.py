@@ -253,6 +253,28 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('gui', 'CA download via `ca_cert_url`'),),
     ),
     Capability(
+        name   = 'Proxy CA',
+        rest   = ('GET /proxy/ca', 'POST /proxy/ca/regenerate'),
+        gui    = ('proxyApi.ca', 'proxyApi.regenerateCa'),
+        tests  = ('test_proxy_ca.py',),
+        policy = 'Regenerating is user only: every browser must trust the new certificate',
+        notes  = (
+            ('mcp', 'not exposed: the public certificate is `proxy_ca_certificate`; replacing the CA is for the user alone'),
+            ('gui', 'Proxy > Settings > CA certificate'),
+        ),
+    ),
+    Capability(
+        name   = 'Upstream proxy',
+        rest   = ('GET /proxy/upstream', 'PUT /proxy/upstream', 'POST /proxy/upstream/test'),
+        gui    = ('proxyApi.upstream', 'proxyApi.saveUpstream', 'proxyApi.testUpstream'),
+        tests  = ('test_upstream_proxy.py',),
+        policy = 'Saving and testing are user only; the password is encrypted at rest and never returned',
+        notes  = (
+            ('mcp', 'not exposed: the user alone decides where research traffic goes'),
+            ('gui', 'Proxy > Settings > Upstream proxy'),
+        ),
+    ),
+    Capability(
         name   = 'Upstream TLS verification',
         rest   = ('GET /proxy/tls', 'PUT /proxy/tls'),
         gui    = ('proxyApi.tls', 'proxyApi.saveTls'),
@@ -465,7 +487,7 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
         mcp    = ('attack_start', 'attack_pause', 'attack_cancel'),
         gui    = ('intruderApi.start', 'intruderApi.pause', 'intruderApi.resume', 'intruderApi.cancel'),
-        tests  = ('test_intruder_executor.py', 'test_intruder_control.py', 'test_intruder_payloads.py', 'test_mcp_intruder.py'),
+        tests  = ('test_intruder_executor.py', 'test_intruder_accounts.py', 'test_intruder_control.py', 'test_intruder_payloads.py', 'test_mcp_intruder.py'),
         policy = 'Scope checked per request; upstream TLS policy; quotas and rate limits on backend; agent quotas',
         notes  = (
             ('mcp', 'agent quotas (10,000 requests, 10/s); refused in preview mode; resume is a user action'),
@@ -681,6 +703,29 @@ CAPABILITIES: Tuple[Capability, ...] = (
         notes  = (('mcp', 'redacted, masked values restored on forward'), ('gui', 'rule tester not wired')),
     ),
     Capability(
+        name   = 'Match and replace',
+        rest   = ('GET /proxy/match-replace', 'PUT /proxy/match-replace', 'POST /proxy/match-replace/test'),
+        mcp    = ('match_replace_get', 'match_replace_test'),
+        gui    = ('matchReplaceApi.rules', 'matchReplaceApi.save', 'matchReplaceApi.test'),
+        tests  = ('test_proxy_rewrite.py',),
+        policy = 'Changing the rules is user only: they rewrite every message the browser sends and receives; agents read and test them',
+        notes  = (
+            ('mcp', 'read and test only; saving rules is for the user alone'),
+            ('gui', 'Proxy > Settings > Match and replace'),
+        ),
+    ),
+    Capability(
+        name   = 'Out-of-band callbacks',
+        rest   = ('GET /oob-status', 'POST /oob-tokens', 'GET /oob-tokens', 'GET /oob-tokens/{token}', 'DELETE /oob-tokens/{token}'),
+        gui    = ('oobApi.status', 'oobApi.mint', 'oobApi.list', 'oobApi.get', 'oobApi.forget'),
+        tests  = ('test_oob.py',),
+        policy = 'Needs PHANTOM_OOB_URL; only minted tokens are recorded, in memory, with limits; managing URLs is user only',
+        notes  = (
+            ('mcp', 'not exposed: signatures use callbacks during scans; agents read the findings'),
+            ('gui', 'Proxy > OOB'),
+        ),
+    ),
+    Capability(
         name   = 'Manual request workspace (replay)',
         rest   = ('POST /vaults/{vault_id}/replay',),
         mcp    = ('flow_replay',),
@@ -829,6 +874,8 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'POST /vaults/{vault_id}/scans/{scan_id}/cancel',
             'DELETE /vaults/{vault_id}/scans/{scan_id}',
             'GET /vaults/{vault_id}/scans/{scan_id}/compare',
+            'POST /vaults/{vault_id}/scans/{scan_id}/pause',
+            'POST /vaults/{vault_id}/scans/{scan_id}/resume',
             'POST /vaults/{vault_id}/scans/{scan_id}/rerun',
             'GET /vaults/{vault_id}/scans/{scan_id}/diagnostics',
             'GET /vaults/{vault_id}/scan-schedules',
@@ -838,13 +885,15 @@ CAPABILITIES: Tuple[Capability, ...] = (
             'DELETE /vaults/{vault_id}/scan-schedules/{schedule_id}',
             'GET /scan-retention',
             'PUT /scan-retention',
+            'GET /scan-defaults',
+            'PUT /scan-defaults',
         ),
         mcp    = (
-            'engine_list', 'scan_list', 'scan_start', 'scan_get', 'scan_logs', 'scan_cancel', 'scan_delete',
+            'engine_list', 'scan_list', 'scan_start', 'scan_get', 'scan_logs', 'scan_pause', 'scan_resume', 'scan_cancel', 'scan_delete',
             'phantom://vault/{vault_id}/scan/{scan_id}',
         ),
-        gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.cancel', 'scansApi.remove', 'scansApi.compare', 'scansApi.rerun', 'scansApi.schedules', 'scansApi.createSchedule', 'scansApi.updateSchedule', 'scansApi.runSchedule', 'scansApi.deleteSchedule', 'scansApi.retention', 'scansApi.setRetention', 'link:PScanHero:/vaults/{}/scans/{}/diagnostics'),
-        tests  = ('test_lifecycle_e2e.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py'),
+        gui    = ('scansApi.engines', 'scansApi.list', 'scansApi.get', 'scansApi.create', 'scansApi.pause', 'scansApi.resume', 'scansApi.cancel', 'scansApi.remove', 'scansApi.compare', 'scansApi.rerun', 'scansApi.schedules', 'scansApi.createSchedule', 'scansApi.updateSchedule', 'scansApi.runSchedule', 'scansApi.deleteSchedule', 'scansApi.retention', 'scansApi.setRetention', 'scansApi.defaults', 'scansApi.setDefaults', 'link:PScanHero:/vaults/{}/scans/{}/diagnostics'),
+        tests  = ('test_lifecycle_e2e.py', 'test_engines.py', 'test_mcp.py', 'test_scan_compare.py', 'test_scan_benchmark.py', 'test_scan_schedules.py', 'test_scan_retention.py', 'test_scan_pause.py', 'test_scan_accounts.py', 'test_scan_defaults.py'),
         policy = 'Scope-checked',
         notes  = (('mcp', 'headers and logs redacted; comparing, re-running, diagnostics and schedules are in the interface (scan_start re-runs through the same checks; agents never set up repeated testing)'),),
     ),
@@ -1279,6 +1328,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'DNS resolution and GraphQL introspection of assets',
+        rest   = ('POST /vaults/{vault_id}/assets/resolve', 'POST /vaults/{vault_id}/assets/graphql-introspection'),
+        gui    = ('assetsApi.resolve', 'assetsApi.introspect'),
+        tests  = ('test_assets_resolve.py', 'test_assets_introspect.py'),
+        policy = 'User only; resolution asks only the system resolver for in-scope names (200 a run); introspection is one scope-checked, engagement-admitted replay kept in history',
+        notes  = (
+            ('mcp', 'not exposed: agents read the resulting assets'),
+            ('gui', 'Assets page: Resolve names'),
+        ),
+    ),
+    Capability(
         name   = 'Passive data providers',
         rest   = (
             'GET /asset-providers',
@@ -1410,6 +1470,18 @@ CAPABILITIES: Tuple[Capability, ...] = (
 
 
 EXEMPT_REST: Dict[str, str] = {
+    'GET /oob/{token}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'GET /oob/{token}/{rest:path}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'POST /oob/{token}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'POST /oob/{token}/{rest:path}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'PUT /oob/{token}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'PUT /oob/{token}/{rest:path}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'PATCH /oob/{token}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'PATCH /oob/{token}/{rest:path}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'DELETE /oob/{token}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'DELETE /oob/{token}/{rest:path}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'OPTIONS /oob/{token}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
+    'OPTIONS /oob/{token}/{rest:path}': 'The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability.',
     'GET /system/health': 'Liveness probe for the launcher and Docker health checks; not a user capability.',
     'GET /system/metrics': 'Prometheus metrics for monitoring by the operator (totals only, behind the access token on a server); not a user capability.',
     'POST /workers/claim': 'The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability.',

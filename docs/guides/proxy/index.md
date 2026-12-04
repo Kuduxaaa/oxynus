@@ -56,6 +56,16 @@ safest place to trust the CA.
 The CA is a 2048-bit RSA certificate with the common name `PhProxy CA`,
 valid for ten years. Per-host certificates are valid for one year.
 
+**Proxy › Settings › CA certificate** shows the CA's SHA-256 fingerprint
+(compare it with what your browser lists) and its validity. It warns
+when the CA should be replaced: when it was made by an older version
+without a Subject Key Identifier, which strict clients such as Python
+3.13 and later refuse, or when it expires within 30 days.
+**Regenerate CA…** creates a new one after a confirmation. Sites are
+signed by the new CA from the next connection on, so download it and
+trust it again in every browser, and remove the old one from their
+stores. Only you can regenerate the CA; agents cannot.
+
 ## Control the proxy
 
 | Action | REST | Notes |
@@ -65,6 +75,8 @@ valid for ten years. Per-host certificates are valid for one year.
 | Switch vault | `PUT /api/v1/proxy/vault` | Sends future traffic to another vault without a restart |
 | Status | `GET /api/v1/proxy/status` | `running`, the address to configure (`host`, `port`), the bind address (`bind_host`, `bind_port`), `vault_id`, `ca_cert_url`, the last bind `error`, `intercepting` and the number of `held` messages |
 | CA | `GET /api/v1/proxy/ca.pem` | The public CA certificate as `phantom-ca.pem` |
+| CA status | `GET /api/v1/proxy/ca` | `fingerprint`, `not_before`, `not_after`, `has_key_identifier`, and `renew` (why to replace it, or null) |
+| Regenerate CA | `POST /api/v1/proxy/ca/regenerate` | Creates a new CA (user only) |
 
 The same operations are available to agents through MCP tools, under the
 `testing` grant.

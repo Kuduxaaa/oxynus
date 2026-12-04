@@ -121,6 +121,7 @@ is matched with content codings removed.
 | `follow_redirects` | up to 5 hops, each checked | off |
 | `update_content_length` | | on |
 | `auth_failures` | 0 to 1,000 | 20 |
+| `session_profile_id` | a [session account](session-profiles.md) of the vault | none |
 
 `auth_failures` pauses the attack when that many answers in a row are
 401, 407, 419 or 440, the answers that say the session is not (or no
@@ -128,6 +129,13 @@ longer) accepted; 403 does not count, since a probe is often forbidden
 on purpose. The attack is paused with the reason, and the requests not
 sent yet wait: renew the session in the template or its account, then
 resume. 0 never pauses.
+
+`session_profile_id` (**Sign in as** in the attack options) signs every
+request in as one of the vault's session accounts: its headers and the
+cookies of its jar that match the request replace the template's own,
+like a Repeater send. Results keep the template's request, without the
+account's values. When `auth_failures` pauses an attack that signs in,
+the account is also marked expired.
 
 Quotas (`app/core/intruder/limits.py`): 100,000 requests per attack; 2
 running attacks per vault; 100 requests/s across the workstation; 1,000

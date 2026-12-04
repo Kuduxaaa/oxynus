@@ -17,6 +17,8 @@ from app.core.exceptions import InvalidStateError, InvalidValueError, NotFoundEr
 from app.core.scope import extract_host
 from app.engines.registry import EngineRegistry
 from app.models import ExecutionEnvironment, Scan, ScanStatus, ScanType
+from app.models.session_profile import SessionProfile
+from app.services.scan_defaults import defaults as scan_defaults
 from app.repositories import ScanRepository
 from app.runtime.safety import refuse_if_halted
 from app.schemas.scan import EngineInfo, ScanCreate, ScanDetail, ScanLogLine, ScanRead
@@ -142,7 +144,8 @@ class ScanService(BaseService):
 
     async def create(self, vault_id: int, payload: ScanCreate) -> ScanRead:
         """
-        Validate and queue a scan.
+        Validate and queue a scan; without a `config` it uses the saved
+        scan defaults.
 
         Args:
             vault_id: Owning vault.
@@ -160,6 +163,9 @@ class ScanService(BaseService):
         """
 
         refuse_if_halted(getattr(self.runner, 'safety', None), 'scan')
+
+        if 'config' not in payload.model_fields_set:
+            payload = payload.model_copy(update={'config': await scan_defaults(self.session)})
 
         target = await TargetService(self.session, self.bus).get(vault_id, payload.target_id)
         vault = await VaultService(self.session, self.bus).get(vault_id)
@@ -192,6 +198,17 @@ class ScanService(BaseService):
 
             if environment is None or not environment.enabled or vault_id not in (environment.vault_ids or []):
                 raise InvalidValueError('Choose an enabled execution environment approved for this vault', details={'field': 'environment_id'})
+
+        profile_id = payload.config.http.session_profile_id
+
+        if profile_id is not None:
+            if payload.environment_id is not None:
+                raise InvalidValueError('A scan on an execution environment cannot sign in with a session account; run it here or pass headers', details={'field': 'config.http.session_profile_id'})
+
+            profile = await self.session.get(SessionProfile, profile_id)
+
+            if profile is None or profile.vault_id != vault_id:
+                raise InvalidValueError('Choose a session account of this vault', details={'field': 'config.http.session_profile_id'})
 
         scan = await self.scans.create({
             'target_id':    target.id,
@@ -236,6 +253,42 @@ class ScanService(BaseService):
 
         if not await self.runner.cancel(scan_id):
             raise InvalidStateError(f'Scan {scan_id} is finishing and can no longer be cancelled')
+
+        await self.session.refresh(scan)
+
+        return ScanRead.from_entity(scan)
+
+    async def pause(self, vault_id: int, scan_id: int) -> ScanRead:
+        """
+        Pause a running scan before its next request.
+
+        Raises:
+            InvalidStateError: When the scan is not running here (queued,
+                finished, cancelling, or running on an execution
+                environment's worker).
+        """
+
+        scan = await self.get(vault_id, scan_id)
+
+        if scan.status not in (ScanStatus.RUNNING, ScanStatus.PAUSED) or not await self.runner.pause(scan_id):
+            raise InvalidStateError(f'Scan {scan_id} is {scan.status.value} and cannot be paused; only a scan running in Phantom can')
+
+        await self.session.refresh(scan)
+
+        return ScanRead.from_entity(scan)
+
+    async def resume(self, vault_id: int, scan_id: int) -> ScanRead:
+        """
+        Resume a paused scan.
+
+        Raises:
+            InvalidStateError: When the scan is not paused.
+        """
+
+        scan = await self.get(vault_id, scan_id)
+
+        if scan.status not in (ScanStatus.RUNNING, ScanStatus.PAUSED) or not await self.runner.resume(scan_id):
+            raise InvalidStateError(f'Scan {scan_id} is {scan.status.value} and cannot be resumed')
 
         await self.session.refresh(scan)
 

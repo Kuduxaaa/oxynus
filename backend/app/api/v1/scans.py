@@ -11,9 +11,10 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import Scans
 from app.api.v1.connections.guard import UserOnly
 from app.models import ScanStatus
-from app.schemas.scan import EngineInfo, ScanComparison, ScanCreate, ScanDetail, ScanRead, ScanRetention, ScheduleCreate, ScheduleRead, ScheduleUpdate
+from app.schemas.scan import EngineInfo, ScanComparison, ScanConfig, ScanCreate, ScanDetail, ScanRead, ScanRetention, ScheduleCreate, ScheduleRead, ScheduleUpdate
 from app.services.scan_compare import ScanCompareService
 from app.services.scan_schedules import ScanScheduleService
+from app.services.scan_defaults import defaults as scan_defaults, set_defaults as set_scan_defaults
 from app.services.scan_retention import policy as retention_policy, prune_in, set_policy
 
 
@@ -50,6 +51,24 @@ async def create_scan(vault_id: int, payload: ScanCreate, scans: Scans) -> ScanR
     """
 
     return await scans.create(vault_id, payload)
+
+
+@router.get('/scan-defaults', response_model=ScanConfig)
+async def get_scan_defaults(scans: Scans) -> ScanConfig:
+    """
+    The configuration a new scan starts from.
+    """
+
+    return await scan_defaults(scans.session)
+
+
+@router.put('/scan-defaults', response_model=ScanConfig, dependencies=UserOnly)
+async def put_scan_defaults(payload: ScanConfig, scans: Scans) -> ScanConfig:
+    """
+    Set the configuration a new scan starts from.
+    """
+
+    return await set_scan_defaults(scans.session, scans.bus, payload)
 
 
 @router.get('/scan-retention', response_model=ScanRetention)
@@ -162,6 +181,24 @@ async def scan_diagnostics(vault_id: int, scan_id: int, scans: Scans) -> Respons
         media_type = 'application/json',
         headers    = {'Content-Disposition': f'attachment; filename="scan-{scan_id}-diagnostics.json"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'},
     )
+
+
+@router.post('/vaults/{vault_id}/scans/{scan_id}/pause', response_model=ScanRead)
+async def pause_scan(vault_id: int, scan_id: int, scans: Scans) -> ScanRead:
+    """
+    Pause a running scan before its next request; it keeps its place.
+    """
+
+    return await scans.pause(vault_id, scan_id)
+
+
+@router.post('/vaults/{vault_id}/scans/{scan_id}/resume', response_model=ScanRead)
+async def resume_scan(vault_id: int, scan_id: int, scans: Scans) -> ScanRead:
+    """
+    Resume a paused scan.
+    """
+
+    return await scans.resume(vault_id, scan_id)
 
 
 @router.post('/vaults/{vault_id}/scans/{scan_id}/cancel', response_model=ScanRead)

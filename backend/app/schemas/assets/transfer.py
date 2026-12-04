@@ -4,12 +4,12 @@ Sync, import and graph schemas of the asset inventory.
 
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 from typing_extensions import Annotated
 
 from app.core.assets.limits import MAX_IMPORT_BYTES
 from app.schemas.assets.fields import ImportFormat
-from app.schemas.common import Schema, UTCDateTime
+from app.schemas.common import ReadSchema, Schema, UTCDateTime
 
 
 class SyncResult(BaseModel):
@@ -182,3 +182,55 @@ class GraphRead(BaseModel):
     truncated:     bool = False
     omitted_edges: int = 0
     node_limit:    int
+
+
+class ResolveRequest(Schema):
+    """
+    Names to resolve; omit `names` to resolve every in-scope domain and
+    subdomain of the vault (at most 200).
+    """
+
+    names: Optional[List[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]]] = Field(default=None, max_length=200)
+
+
+class ResolveResult(ReadSchema):
+    """
+    What a resolution found.
+
+    Attributes:
+        resolved: Names with at least one address.
+        failed: Names that did not resolve.
+        records: Zone records written from the answers.
+        imported: The import of those records, or None when nothing
+            resolved.
+    """
+
+    resolved: List[str]
+    failed:   List[str]
+    records:  List[str]
+    imported: Optional[ImportResult] = None
+
+
+class IntrospectRequest(Schema):
+    """
+    The GraphQL endpoint to ask for its schema.
+    """
+
+    url: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)]
+
+
+class IntrospectResult(ReadSchema):
+    """
+    What introspection found.
+
+    Attributes:
+        flow_id: The recorded exchange.
+        status_code: The answer's status.
+        imported: The schema's import, or None.
+        reason: Why nothing was imported, or None.
+    """
+
+    flow_id:     int
+    status_code: Optional[int] = None
+    imported:    Optional[ImportResult] = None
+    reason:      Optional[str] = None

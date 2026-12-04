@@ -118,4 +118,4 @@ of its own or split a request.
 
 ## Not yet
 
-Using accounts in Intruder and scans is planned.
+Scans can sign in as an account (**Sign in as** in the new-scan form, `http.session_profile_id`, see [Scans](scans.md)). Intruder attacks can too (**Sign in as** in the attack options, see [Intruder](intruder.md)).

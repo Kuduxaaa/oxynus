@@ -9,6 +9,57 @@ the [release process](./releases.md).
 
 ## Unreleased (since `edfb9b9`, 28 November 2026)
 
+### Proxy
+
+- Match and replace: rules that rewrite the request or status line,
+  headers and bodies of traffic passing through the proxy, with a tester
+  ([Match and replace](../guides/proxy/match-replace.md)).
+
+### Reports
+
+- Export a report as a Word document (.docx), masked like every export.
+
+### Assets
+
+- Resolve names: the vault's in-scope names are resolved through the
+  system resolver and their addresses join the inventory.
+- GraphQL introspection: ask an endpoint for its schema (a recorded,
+  scope-checked replay) and import it.
+
+### Out-of-band callbacks
+
+- Callback URLs on Phantom's public address catch blind SSRF, XXE and
+  injection: signatures use `{{interactsh-url}}`, a built-in blind SSRF
+  signature, and Proxy › OOB to make URLs by hand
+  ([Out-of-band callbacks](../guides/oob.md)).
+
+### Upstream proxy
+
+- Research traffic can go through an HTTP(S) or SOCKS5 upstream proxy,
+  with credentials kept encrypted and hosts that go directly
+  ([Upstream proxy](../guides/proxy/upstream.md)).
+
+### Proxy CA
+
+- The CA card shows the fingerprint and validity, warns when the CA
+  should be replaced, and can regenerate it.
+
+### Scans
+
+- Pause and resume a running scan; it stops before its next request and
+  keeps its place.
+- Settings › Scans sets the defaults new scans start from; Run again…
+  keeps the engines of the scan it repeats.
+- A scan or an Intruder attack can sign in as a session account; when
+  the site keeps refusing it, the scan stops (the attack pauses) and the
+  account is marked expired.
+
+### Interface
+
+- Works on phones and tablets: below 900 px the vault column and channel
+  list open as a drawer from a top bar; below 640 px pages, panels and
+  the agent fill the screen.
+
 ### Licence
 
 - From `c1138dd` the core is source-available under PCL-1.0; versions up

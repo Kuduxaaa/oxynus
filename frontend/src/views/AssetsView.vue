@@ -32,6 +32,7 @@ import type { AssetQuery, AssetReview, AssetScope, AssetSort, AssetSummary, Asse
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useAssetsStore } from '@/stores/assets'
 import { useUiStore } from '@/stores/ui'
+import { assetsApi } from '@/api/resources'
 import { useVaultsStore } from '@/stores/vaults'
 import { clicked, emptySelection, type SelectionState } from '@/utils/findingSelection'
 import type { AssetAction } from '@/utils/menus/asset'
@@ -61,6 +62,7 @@ const search = ref<string>('')
 const typed = ref<string>('')
 const picked = ref<SelectionState>(emptySelection())
 const syncing = ref<boolean>(false)
+const resolving = ref<boolean>(false)
 const mode = ref<'list' | 'graph'>('list')
 const importing = ref<boolean>(false)
 const looking = ref<boolean>(false)
@@ -111,6 +113,31 @@ async function attempt(action: () => Promise<unknown>): Promise<void> {
   } catch (error) {
     ui.fail(error)
   }
+}
+
+/**
+ * Resolve the vault's in-scope names and import their addresses.
+ */
+function resolveNames(): Promise<void> {
+  const vaultId = vaults.activeId
+
+  if (vaultId === null) {
+    return Promise.resolve()
+  }
+
+  resolving.value = true
+
+  return attempt(async () => {
+    const result = await assetsApi.resolve(vaultId)
+
+    await assets.load()
+
+    if (!result.resolved.length && !result.failed.length) {
+      ui.notify('No in-scope domain or subdomain to resolve')
+    } else {
+      ui.notify(`Resolved ${result.resolved.length} of ${result.resolved.length + result.failed.length} names · ${result.imported?.assets ?? 0} assets from the answers`)
+    }
+  }).finally(() => (resolving.value = false))
 }
 
 function sync(): Promise<void> {
@@ -182,6 +209,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
                 <DropdownMenuItem v-if="transfer.canReveal.value" @select="transfer.exportAs('csv', true)">CSV as recorded</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <PButton variant="ghost" size="sm" :disabled="resolving || !vaults.active" title="Ask the system resolver for the addresses of the in-scope names" @click="resolveNames">{{ resolving ? 'Resolving…' : 'Resolve names' }}</PButton>
             <PButton variant="ghost" size="sm" :disabled="syncing || !vaults.active" @click="sync">{{ syncing ? 'Syncing…' : 'Sync' }}</PButton>
           </div>
         </header>

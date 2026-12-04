@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /**
- * Bytes view of the Comparer: offset, then A and B as 16 hex bytes and
- * their ASCII each, bytes that differ at the same offset highlighted.
+ * Bytes view of the Comparer: A and B side by side, each with its own
+ * offset, 16 hex bytes and their ASCII per row. The sides are aligned, so
+ * an inserted byte shows as a gap on the other side and only that byte
+ * is highlighted (`utils/byteAlign`); messages too different to align
+ * quickly are compared position by position, and the view says so.
  *
  * The list is virtualized, so only the rows in view are built, whatever
  * the message size (up to the compared limit). Credential bytes show as
@@ -10,7 +13,7 @@
 
 import { computed, ref } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
-import { BYTE_LIMIT, byteRow, byteRowCount, hexOffset, type ByteRow, type MessageBytes } from '@/utils/comparerBytes'
+import { BYTE_LIMIT, alignment, byteRow, byteRowCount, hexOffset, type ByteRow, type MessageBytes } from '@/utils/comparerBytes'
 
 interface Props {
   a:      MessageBytes
@@ -42,6 +45,8 @@ const rows = computed<{ key: number; start: number; row: ByteRow }[]>(() =>
 
 const truncated = computed<boolean>(() => props.a.truncated || props.b.truncated)
 
+const positional = computed<boolean>(() => !alignment(props.a, props.b).aligned)
+
 function scrollToRow(index: number): void {
   virtualizer.value.scrollToIndex(index, { align: 'center' })
 }
@@ -52,10 +57,12 @@ defineExpose({ scrollToRow })
 <template>
   <div ref="scroller" class="p-bytes" role="table" aria-label="Byte diff">
     <p v-if="truncated" class="p-bytes__note">Only the first {{ BYTE_LIMIT / 1024 / 1024 }} MiB of each message are compared.</p>
+    <p v-if="positional" class="p-bytes__note">These messages differ too much to align; bytes are compared position by position.</p>
 
     <div class="p-bytes__head" role="row">
       <span>Offset</span>
       <span>A · {{ a.bytes.length.toLocaleString() }} bytes</span>
+      <span>Offset</span>
       <span>B · {{ b.bytes.length.toLocaleString() }} bytes</span>
     </div>
 
@@ -68,21 +75,23 @@ defineExpose({ scrollToRow })
         :style="{ transform: `translateY(${item.start}px)` }"
         role="row"
       >
-        <span class="p-bytes__offset">{{ hexOffset(item.row.offset) }}</span>
+        <template v-for="side in SIDES" :key="side">
+        <span class="p-bytes__offset">{{ hexOffset(side === 'left' ? item.row.offset : item.row.offsetB) }}</span>
 
-        <span v-for="side in SIDES" :key="side" class="p-bytes__side">
+        <span class="p-bytes__side">
           <span class="p-bytes__hex">
             <span
               v-for="(cell, k) in item.row[side]"
               :key="k"
               class="p-bytes__cell"
-              :class="{ 'is-diff': cell.differs && cell.present, 'is-masked': cell.masked, 'is-gap': k === 7 }"
-            >{{ cell.present ? cell.hex : '  ' }}</span>
+              :class="{ 'is-diff': cell.differs && cell.present, 'is-hole': cell.differs && !cell.present, 'is-masked': cell.masked, 'is-gap': k === 7 }"
+            >{{ cell.present ? cell.hex : cell.differs ? '--' : '  ' }}</span>
           </span>
           <span class="p-bytes__ascii">
-            <span v-for="(cell, k) in item.row[side]" :key="k" :class="{ 'is-diff': cell.differs && cell.present, 'is-masked': cell.masked }">{{ cell.present ? cell.ascii : ' ' }}</span>
+            <span v-for="(cell, k) in item.row[side]" :key="k" :class="{ 'is-diff': cell.differs && cell.present, 'is-hole': cell.differs && !cell.present, 'is-masked': cell.masked }">{{ cell.present ? cell.ascii : cell.differs ? '-' : ' ' }}</span>
           </span>
         </span>
+        </template>
       </div>
     </div>
   </div>
@@ -109,7 +118,7 @@ defineExpose({ scrollToRow })
 .p-bytes__head,
 .p-bytes__row {
   display: grid;
-  grid-template-columns: 92px repeat(2, max-content);
+  grid-template-columns: repeat(2, 72px max-content);
   column-gap: 20px;
   padding: 0 16px;
   min-width: max-content;
@@ -198,6 +207,10 @@ defineExpose({ scrollToRow })
 }
 
 .p-bytes .is-masked {
+  color: var(--fg-faint);
+}
+
+.p-bytes .is-hole {
   color: var(--fg-faint);
 }
 </style>

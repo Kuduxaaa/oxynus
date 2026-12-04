@@ -11,10 +11,13 @@ from typing import Optional
 
 from fastapi import APIRouter, Query, Response
 
-from app.api.deps import Assets
+from app.api.deps import Assets, Proxy
 from app.api.v1.assets.params import Filter
 from app.core.assets.limits import DEFAULT_GRAPH_NODES, MAX_GRAPH_DEPTH, MAX_GRAPH_NODES
-from app.schemas.assets import GraphRead, ImportRequest, ImportResult, SyncResult
+from app.api.v1.connections.guard import UserOnly
+from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, ResolveRequest, ResolveResult, SyncResult
+from app.services.assets.introspect import introspect
+from app.services.assets.resolve import resolve_vault
 from app.schemas.assets.fields import ExportFormat
 
 
@@ -50,6 +53,31 @@ async def import_assets(vault_id: int, payload: ImportRequest, assets: Assets) -
     """
 
     return await assets.imports.run(vault_id, payload)
+
+
+@router.post('/resolve', response_model=ResolveResult, dependencies=UserOnly)
+async def resolve_assets(vault_id: int, payload: ResolveRequest, assets: Assets) -> ResolveResult:
+    """
+    Resolve the vault's in-scope names through the system resolver and
+    import the addresses as discovered assets linked to their names.
+    """
+
+    await assets.inventory.vault(vault_id)
+    resolution, imported = await resolve_vault(assets, vault_id, payload.names)
+
+    return ResolveResult(resolved=resolution.resolved, failed=resolution.failed, records=resolution.zone, imported=imported)
+
+
+@router.post('/graphql-introspection', response_model=IntrospectResult, dependencies=UserOnly)
+async def introspect_graphql(vault_id: int, payload: IntrospectRequest, assets: Assets, proxy: Proxy) -> IntrospectResult:
+    """
+    Ask a GraphQL endpoint for its schema (a scope-checked replay, kept in
+    history) and import it as a GraphQL inventory.
+    """
+
+    outcome = await introspect(proxy, assets, vault_id, payload.url)
+
+    return IntrospectResult(flow_id=outcome.flow.id, status_code=outcome.flow.status_code, imported=outcome.imported, reason=outcome.reason)
 
 
 @router.get('/export')

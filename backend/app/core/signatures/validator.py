@@ -10,7 +10,7 @@ class SignatureValidator:
     VALID_SEVERITIES = ['info', 'low', 'medium', 'high', 'critical']
     VALID_MATCHER_TYPES = ['word', 'regex', 'status', 'size', 'binary', 'dsl']
     VALID_EXTRACTOR_TYPES = ['regex', 'kval', 'json', 'xpath', 'dsl']
-    VALID_PARTS = ['body', 'header', 'all', 'raw', 'request', 'response', 'interactsh_protocol']
+    VALID_PARTS = ['body', 'header', 'all', 'raw', 'request', 'response', 'interactsh_protocol', 'interactsh_request']
     VALID_CONDITIONS = ['and', 'or']
     VALID_ATTACK_TYPES = ['batteringram', 'pitchfork', 'clusterbomb']
     

@@ -14,11 +14,15 @@ an exception, does not. A verification failure is returned with the
 shared failure message and remembered per host in `tls_failures`.
 """
 
+import ssl
+
 from typing import Any, Dict, Optional
 
 import httpx
 
 from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy, insecure_context, tls_failure_message
+from app.core.upstream_proxy import current_upstream
+from app.core.upstream_transport import upstream_transport
 
 
 DEFAULT_MAX_BODY = 5 * 1024 * 1024
@@ -62,11 +66,13 @@ class HTTPClient:
 
         self._insecure: Optional[httpx.AsyncClient] = None
 
+        self._upstream = None if proxy else current_upstream()
+
         if tls.allow_insecure:
             self.client = self._insecure = self._insecure_client()
 
         else:
-            self.client = httpx.AsyncClient(verify=tls.verifying_context(), **self._options)
+            self.client = self._make(tls.verifying_context())
 
     def _insecure_client(self) -> httpx.AsyncClient:
         """
@@ -76,7 +82,17 @@ class HTTPClient:
             New httpx client sharing the other options.
         """
 
-        return httpx.AsyncClient(verify=insecure_context(), **self._options)
+        return self._make(insecure_context())
+
+    def _make(self, verify: ssl.SSLContext) -> httpx.AsyncClient:
+        """
+        A client with the shared options, sent through the upstream proxy
+        when one is set (and no explicit `proxy` was given).
+        """
+
+        transport = upstream_transport(self._upstream, verify, self._options['limits'])
+
+        return httpx.AsyncClient(verify=verify, **self._options, **({'transport': transport} if transport is not None else {}))
 
     def _client_for(self, url: str) -> httpx.AsyncClient:
         """

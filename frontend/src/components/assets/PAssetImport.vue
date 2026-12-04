@@ -5,9 +5,16 @@
  * already, skipped rows with reasons, the first assets), then import.
  * Nothing is saved until Import; imported assets are accepted, since
  * the user brought them, and get scope from the vault as usual.
+ *
+ * For GraphQL, "Ask the endpoint" sends the introspection query to the
+ * endpoint URL as a recorded replay (scope and engagement rules apply)
+ * and imports the schema it answers with; a server with introspection
+ * off gives its reason instead.
  */
 
 import { ref } from 'vue'
+import { assetsApi } from '@/api/resources'
+import { useVaultsStore } from '@/stores/vaults'
 import PButton from '@/components/atoms/PButton.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import type { ImportFormat, ImportResult } from '@/composables/useAssetTransfer'
@@ -32,6 +39,37 @@ const content = ref<string>('')
 const baseUrl = ref<string>('')
 const preview = ref<ImportResult | null>(null)
 const working = ref<boolean>(false)
+const asked = ref<string | null>(null)
+
+const vaults = useVaultsStore()
+
+/**
+ * Ask the GraphQL endpoint for its schema and import it.
+ */
+async function ask(): Promise<void> {
+  const vaultId = vaults.activeId
+
+  if (vaultId === null || !baseUrl.value.trim()) {
+    return
+  }
+
+  working.value = true
+  asked.value = null
+
+  try {
+    const result = await assetsApi.introspect(vaultId, baseUrl.value.trim())
+
+    if (result.imported) {
+      emit('done', result.imported.created ?? result.imported.assets)
+    } else {
+      asked.value = result.reason ?? 'No schema in the answer'
+    }
+  } catch (error) {
+    asked.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    working.value = false
+  }
+}
 
 /**
  * The format of a chosen file, from its name and first bytes.
@@ -75,7 +113,10 @@ async function check(dryRun: boolean): Promise<void> {
       <PSegmented v-model="format" :options="FORMATS" label="Inventory format" />
       <label class="p-asset-import__file">Open file…<input type="file" accept=".csv,.json,.yaml,.yml,.zone,.db,.txt,.xml,text/csv,application/json,text/xml" @change="readFile" /></label>
       <input v-if="format === 'openapi' || format === 'graphql'" v-model="baseUrl" type="url" :placeholder="format === 'graphql' ? 'GraphQL endpoint URL' : 'Base URL when the description has none'" aria-label="API base URL" />
+      <PButton v-if="format === 'graphql'" variant="ghost" size="sm" :disabled="!baseUrl.trim() || working" title="Send the introspection query to this endpoint (recorded in history) and import the schema" @click="ask">Ask the endpoint</PButton>
     </div>
+
+    <p v-if="asked" class="p-asset-import__asked" role="status">{{ asked }}</p>
 
     <textarea v-model="content" rows="8" spellcheck="false" aria-label="Inventory text" placeholder="type,value&#10;subdomain,api.example.com" @input="preview = null" />
 
@@ -181,5 +222,11 @@ async function check(dryRun: boolean): Promise<void> {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.p-asset-import__asked {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--warn);
 }
 </style>

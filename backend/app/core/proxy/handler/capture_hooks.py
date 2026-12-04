@@ -18,6 +18,7 @@ from app.core.proxy.intercept import (
     Decision,
     Direction,
     InterceptPlan,
+    Message,
     ReleaseReason,
     RequestMessage,
     ResponseMessage,
@@ -130,8 +131,11 @@ class CaptureMixin(HandlerBase):
         """
         Hold a message and wait for its decision.
 
-        Messages the interceptor does not select (filter rules) are
-        forwarded unchanged without being held or flagged as intercepted.
+        Match and replace rules run first: a rewritten message is what the
+        intercept shows and what is sent unless the user edits it again.
+        Messages the interceptor does not select (filter rules, or a side
+        read only for rewriting) are forwarded, rewritten or unchanged,
+        without being held or flagged as intercepted.
         While waiting, `gone` is asked twice a second whether the client
         disconnected; then the hold is cancelled, which releases the
         message with reason `cancelled`, and the relay stops.
@@ -147,6 +151,20 @@ class CaptureMixin(HandlerBase):
             The decision; an interceptor failure forwards unchanged.
         """
 
+        rewritten = self._rewrite(direction, plan, exchange, request, response)
+
+        if rewritten is not None:
+            exchange.edited = True
+
+            if isinstance(rewritten, ResponseMessage):
+                response = rewritten
+
+            else:
+                request = rewritten
+
+        if not (plan.hold_requests if direction == 'request' else plan.hold_responses):
+            return Decision(Action.FORWARD, ReleaseReason.FILTERED, rewritten)
+
         try:
             selected = self._interceptor.selects(direction, plan, request, response)
 
@@ -155,7 +173,7 @@ class CaptureMixin(HandlerBase):
             selected = True
 
         if not selected:
-            return Decision(Action.FORWARD, ReleaseReason.FILTERED)
+            return Decision(Action.FORWARD, ReleaseReason.FILTERED, rewritten)
 
         exchange.intercepted = True
 
@@ -169,10 +187,42 @@ class CaptureMixin(HandlerBase):
             logger.exception('Interceptor failed to hold %s', exchange.url)
             decision = Decision(Action.FORWARD, ReleaseReason.RELEASE)
 
+        if decision.action is Action.FORWARD and decision.message is None and rewritten is not None:
+            decision = Decision(decision.action, decision.reason, rewritten)
+
         if decision.edited:
             exchange.edited = True
 
         return decision
+
+    def _rewrite(
+        self,
+        direction: Direction,
+        plan:      InterceptPlan,
+        exchange:  CapturedExchange,
+        request:   RequestMessage,
+        response:  Optional[ResponseMessage],
+    ) -> Optional[Message]:
+        """
+        Ask the interceptor to apply match and replace rules.
+
+        Returns:
+            The rewritten message, or None when nothing changed or the
+            rules failed (the message then goes on unchanged).
+        """
+
+        rewrite = getattr(self._interceptor, 'rewrite', None)
+
+        if rewrite is None:
+            return None
+
+        try:
+            return rewrite(direction, plan, request, response)
+
+        except Exception:
+            logger.exception('Match and replace failed on %s; sending it unchanged', exchange.url)
+
+            return None
 
     @staticmethod
     async def _watch(waiting: Awaitable[Decision], gone: Optional[Callable[[], bool]]) -> Decision:

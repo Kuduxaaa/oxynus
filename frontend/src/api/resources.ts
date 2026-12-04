@@ -21,7 +21,9 @@ import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, B
 import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, PolicyVersion, ProgramPage, SavedProgramView, ScopeSnapshot, SyncResult, SyncRun, EngagementInput, ProgramDashboard, ResearchOverviewRow, BountyAnalytics, DisclosedReport, AccountEarnings, ReportActivity } from './bountyTypes'
 import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
-import type { FlowDeleteResult } from './proxyTypes'
+import type { FlowDeleteResult, ProxyCaInfo, UpstreamProxyInput, UpstreamProxySettings, UpstreamProxyTest } from './proxyTypes'
+import type { ReplaceRule, ReplaceRulesState, ReplaceSample, ReplaceTestResult } from './rewriteTypes'
+import type { OobStatus, OobToken, OobTokenDetail } from './oobTypes'
 import type { Note, NoteBacklinks, NoteFolder, NoteFolderInput, NoteGraph, NoteInput, NoteLink, NoteListQuery, NotePage, NoteRevision, NoteRevisionSummary, NoteTemplate } from './notesTypes'
 import type {
   Report, ReportComment, ReportCreate, ReportRender, ReportSection, ReportSummary, ReportTemplate, ReportUpdate,
@@ -57,7 +59,7 @@ import type {
   PayloadItemPage, PayloadNormalizeInput, PayloadSelection,
 } from './payloadTypes'
 import type {
-  EngineInfo, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
+  EngineInfo, ScanConfig, Finding, FindingInput, DuplicateGroup, ExportReview, FindingChange, ScanComparison, ScanSchedule, AppNotification, QuietHours, TemplateRepository, RepositoryPending, CveData, SignatureRevision, FindingImportInput, FindingImportResult, FindingPatch, FindingRequestItem, FlowDetail, FlowSummary, HostSummary,
   InterceptEdit, InterceptItemDetail, InterceptReleased, InterceptRule, InterceptState, ProxySettings,
   ProxySettingsInput, RedactionSettings, RedactionSettingsInput, UpstreamTls, UpstreamTlsInput, ProxyStatus, McpSwitch,
   ReplayInput, Scan, ScanDetail, ScanInput, Signature, SignatureDetail,
@@ -163,6 +165,8 @@ export const assetsApi = {
   updateGraphView: (vaultId: number, id: number, input: { name?: string; state?: GraphViewState }) => http.patch<GraphView>(`/vaults/${vaultId}/assets/graph/views/${id}`, input),
   deleteGraphView: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/graph/views/${id}`),
   importInventory: (vaultId: number, input: AssetImportInput) => http.post<AssetImportResult>(`/vaults/${vaultId}/assets/import`, input),
+  introspect: (vaultId: number, url: string) => http.post<{ flow_id: number; status_code: number | null; imported: AssetImportResult | null; reason: string | null }>(`/vaults/${vaultId}/assets/graphql-introspection`, { url }),
+  resolve: (vaultId: number, names?: string[]) => http.post<{ resolved: string[]; failed: string[]; records: string[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/resolve`, names ? { names } : {}),
 }
 
 /**
@@ -233,6 +237,8 @@ export const scansApi = {
   list: (vaultId: number) => http.get<Scan[]>(`/vaults/${vaultId}/scans`),
   get: (vaultId: number, id: number) => http.get<ScanDetail>(`/vaults/${vaultId}/scans/${id}`),
   create: (vaultId: number, input: ScanInput) => http.post<Scan>(`/vaults/${vaultId}/scans`, input),
+  pause: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/pause`),
+  resume: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/resume`),
   cancel: (vaultId: number, id: number) => http.post<Scan>(`/vaults/${vaultId}/scans/${id}/cancel`),
   remove: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/scans/${id}`),
   compare: (vaultId: number, id: number) => http.get<ScanComparison>(`/vaults/${vaultId}/scans/${id}/compare`),
@@ -242,6 +248,8 @@ export const scansApi = {
     http.post<ScanSchedule>(`/vaults/${vaultId}/scan-schedules`, input),
   updateSchedule: (vaultId: number, id: number, input: { enabled?: boolean; every_hours?: number; name?: string }) =>
     http.patch<ScanSchedule>(`/vaults/${vaultId}/scan-schedules/${id}`, input),
+  defaults: () => http.get<ScanConfig>('/scan-defaults'),
+  setDefaults: (input: ScanConfig) => http.put<ScanConfig>('/scan-defaults', input),
   retention: () => http.get<{ days: number | null; keep_latest: number }>('/scan-retention'),
   setRetention: (input: { days: number | null; keep_latest: number }) => http.put<{ days: number | null; keep_latest: number }>('/scan-retention', input),
   runSchedule: (vaultId: number, id: number) => http.post<ScanSchedule>(`/vaults/${vaultId}/scan-schedules/${id}/run`),
@@ -274,6 +282,11 @@ export const proxyApi = {
   setVault: (vaultId: number) => http.put<ProxyStatus>('/proxy/vault', { vault_id: vaultId }),
   sessionLabel: (label: string | null) => http.put<ProxyStatus>('/proxy/session-label', { label }),
   settings: () => http.get<ProxySettings>('/proxy/settings'),
+  ca: () => http.get<ProxyCaInfo>('/proxy/ca'),
+  regenerateCa: () => http.post<ProxyCaInfo>('/proxy/ca/regenerate'),
+  upstream: () => http.get<UpstreamProxySettings>('/proxy/upstream'),
+  saveUpstream: (input: UpstreamProxyInput) => http.put<UpstreamProxySettings>('/proxy/upstream', input),
+  testUpstream: () => http.post<UpstreamProxyTest>('/proxy/upstream/test'),
   saveSettings: (input: ProxySettingsInput) => http.put<ProxySettings>('/proxy/settings', input),
   tls: () => http.get<UpstreamTls>('/proxy/tls'),
   saveTls: (input: UpstreamTlsInput) => http.put<UpstreamTls>('/proxy/tls', input),
@@ -298,6 +311,27 @@ export const interceptApi = {
   drop: (id: number) => http.post<InterceptReleased>(`/proxy/intercept/items/${id}/drop`),
   release: () => http.post<{ released: number }>('/proxy/intercept/release'),
   saveRules: (rules: InterceptRule[]) => http.put<InterceptState>('/proxy/intercept/rules', { rules }),
+}
+
+/**
+ * Out-of-band callback URLs and the requests that reached them.
+ */
+export const oobApi = {
+  status: () => http.get<OobStatus>('/oob-status'),
+  mint: (label: string) => http.post<OobToken>('/oob-tokens', { label }),
+  list: () => http.get<OobToken[]>('/oob-tokens'),
+  get: (token: string) => http.get<OobTokenDetail>(`/oob-tokens/${token}`),
+  forget: (token: string) => http.delete<void>(`/oob-tokens/${token}`),
+}
+
+/**
+ * Match and replace rules: read by anyone who uses the proxy, saved by
+ * the user only.
+ */
+export const matchReplaceApi = {
+  rules: () => http.get<ReplaceRulesState>('/proxy/match-replace'),
+  save: (rules: ReplaceRule[]) => http.put<ReplaceRulesState>('/proxy/match-replace', { rules }),
+  test: (rules: ReplaceRule[], sample: ReplaceSample) => http.post<ReplaceTestResult>('/proxy/match-replace/test', { rules, sample }),
 }
 
 /**

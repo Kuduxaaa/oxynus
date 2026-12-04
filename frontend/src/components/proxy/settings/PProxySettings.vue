@@ -2,8 +2,9 @@
 /**
  * Proxy settings: getting a browser connected, where the proxy listens,
  * the interception CA certificate, how upstream certificates are
- * verified, what gets recorded, memory limits for captured bodies, and
- * storage and retention of the history.
+ * verified, an upstream proxy for research traffic, match and replace rules that rewrite traffic, what gets
+ * recorded, memory limits for captured bodies, and storage and
+ * retention of the history.
  *
  * The listening interface and port are saved on the backend, which
  * restarts a running listener on the new address (and keeps the old one if
@@ -17,6 +18,8 @@ import { onMounted, watch } from 'vue'
 import PSettingsCa from './PSettingsCa.vue'
 import PSettingsConnect from './PSettingsConnect.vue'
 import PSettingsListener from './PSettingsListener.vue'
+import PSettingsMatchReplace from './PSettingsMatchReplace.vue'
+import PSettingsUpstreamProxy from './PSettingsUpstreamProxy.vue'
 import PSettingsSaveBar from './PSettingsSaveBar.vue'
 import PSettingsUpstreamTls from './PSettingsUpstreamTls.vue'
 import PSettingsMemory from './capture/PSettingsMemory.vue'
@@ -55,6 +58,10 @@ watch(() => vaults.activeId, () => void capture.loadStats())
       <PSettingsCa />
 
       <PSettingsUpstreamTls />
+
+      <PSettingsUpstreamProxy />
+
+      <PSettingsMatchReplace />
 
       <PSettingsRecording />
 

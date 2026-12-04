@@ -12,7 +12,7 @@ import { useInterceptStore } from '@/stores/intercept'
 import { useIntruderStore } from '@/stores/intruder'
 import type { HistoryScope } from '@/utils/historyQuery'
 
-export type ProxyTool = 'history' | 'intercept' | 'repeater' | 'intruder' | 'comparer' | 'decoder' | 'sequencer' | 'collections' | 'timeline' | 'settings'
+export type ProxyTool = 'history' | 'intercept' | 'repeater' | 'intruder' | 'comparer' | 'decoder' | 'sequencer' | 'oob' | 'collections' | 'timeline' | 'settings'
 
 export type ProxyScope = HistoryScope
 
@@ -41,6 +41,7 @@ export function useProxyTools(repeaterCount: () => number) {
     { id: 'comparer',  label: 'Comparer',  icon: 'layers',   count: Number(Boolean(comparer.left)) + Number(Boolean(comparer.right)) },
     { id: 'decoder',   label: 'Decoder',   icon: 'decoder' },
     { id: 'sequencer', label: 'Sequencer', icon: 'graph' },
+    { id: 'oob',       label: 'OOB',       icon: 'send' },
     { id: 'collections', label: 'Collections', icon: 'folder' },
     { id: 'timeline',  label: 'Timeline',  icon: 'scan' },
     { id: 'settings',  label: 'Settings',  icon: 'settings' },

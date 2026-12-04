@@ -65,6 +65,10 @@ class Settings(BaseSettings):
             0 turns it off). Passive: nothing is sent to targets.
         BROWSER_HEADLESS: Launch research browsers without a window
             (servers and tests).
+        OOB_URL: Public address targets can reach Phantom at, for
+            out-of-band callbacks (env PHANTOM_OOB_URL, for example
+            https://phantom.example.com). Unset: signatures that need a
+            callback are skipped and the OOB tool cannot hand out URLs.
         ACCESS_TOKEN: Shared secret (env PHANTOM_ACCESS_TOKEN) every API
             request must prove when set: a session cookie from sign-in or
             a bearer token (`docs/reference/access.md`). Unset: no
@@ -145,6 +149,7 @@ class Settings(BaseSettings):
     PHANTOM_CONFIG_KEY: Optional[SecretStr] = None
     CONFIG_KEY_FILE: Path = Path.home() / '.phantom' / 'config.key'
 
+    OOB_URL: Optional[str] = Field(default=None, validation_alias=AliasChoices('PHANTOM_OOB_URL', 'OOB_URL'))
     ACCESS_TOKEN: Optional[SecretStr] = Field(default=None, validation_alias=AliasChoices('PHANTOM_ACCESS_TOKEN', 'ACCESS_TOKEN'))
     API_HOST: str = '127.0.0.1'
     API_PORT: int = Field(default=8000, ge=1, le=65535)

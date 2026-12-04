@@ -34,6 +34,8 @@ from app.models import Report
 from app.schemas.reports import IssueRead, RenderRead, ValidationRead
 from app.services.reports.resolver import ReportResolver
 from app.services.setting_service import SettingService
+from app.core.exceptions import InvalidValueError
+from app.core.reports.docx import markdown_to_docx
 
 
 if TYPE_CHECKING:
@@ -43,6 +45,7 @@ if TYPE_CHECKING:
 MEDIA_TYPES = {
     RenderFormat.MARKDOWN: ('md', 'text/markdown; charset=utf-8'),
     RenderFormat.HTML:     ('html', 'text/html; charset=utf-8'),
+    RenderFormat.DOCX:     ('docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
 }
 
 
@@ -138,7 +141,11 @@ class ReportRenderService(ReportResolver):
 
         Raises:
             NotFoundError: The report is not in the vault.
+            InvalidValueError: DOCX was asked for; it is a download only.
         """
+
+        if format == RenderFormat.DOCX:
+            raise InvalidValueError('DOCX is a download; preview the report as Markdown or HTML', details={'field': 'format'})
 
         report = await self.owned(vault_id, report_id)
         chosen = view or ReportView(report.audience)
@@ -180,10 +187,16 @@ class ReportRenderService(ReportResolver):
         Render an export file, masked when the policy says so.
         """
 
-        text = render(redact_document(document) if redact else document, format, view)
-        text = redact_text(text) if redact and format == RenderFormat.MARKDOWN else text
+        source = RenderFormat.MARKDOWN if format == RenderFormat.DOCX else format
+        text = render(redact_document(document) if redact else document, source, view)
+        text = redact_text(text) if redact and source == RenderFormat.MARKDOWN else text
         extension, media_type = MEDIA_TYPES[format]
         suffix = '-executive' if view == ReportView.EXECUTIVE else ''
+
+        if format == RenderFormat.DOCX:
+            data = markdown_to_docx(text, stem)
+
+            return ReportExport(f'{slug(stem, "report")}{suffix}.{extension}', media_type, data, redact, hashlib.sha256(data).hexdigest())
 
         return ReportExport(f'{slug(stem, "report")}{suffix}.{extension}', media_type, text.encode('utf-8'), redact, checksum(text))
 

@@ -37,6 +37,8 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Прокси',                link: '/ru/guides/proxy/' },
       { text: 'HTTP-история',          link: '/ru/guides/proxy/history' },
       { text: 'Протоколы и Intercept', link: '/ru/guides/proxy/protocols' },
+      { text: 'Поиск и замена',        link: '/ru/guides/proxy/match-replace' },
+      { text: 'Вышестоящий прокси',    link: '/ru/guides/proxy/upstream' },
       { text: 'Перехват и хранение',   link: '/ru/guides/proxy/capture' },
       { text: 'Импорт и экспорт HAR',  link: '/ru/guides/proxy/har' },
       { text: 'Сессии WebSocket',      link: '/ru/guides/proxy/websocket' },
@@ -48,6 +50,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
     items     : [
       { text: 'Repeater',                    link: '/ru/guides/repeater' },
       { text: 'Intruder',                    link: '/ru/guides/intruder' },
+      { text: 'Внеполосные вызовы',          link: '/ru/guides/oob' },
       { text: 'Коллекции полезных нагрузок', link: '/ru/guides/payloads' },
       { text: 'Comparer',                    link: '/ru/guides/comparer' },
       { text: 'Decoder',                     link: '/ru/guides/decoder' },

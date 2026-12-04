@@ -10,7 +10,7 @@ export type ReportStatus = 'draft' | 'in_review' | 'final'
 
 export type ReportView = 'technical' | 'executive'
 
-export type ReportFormat = 'markdown' | 'html'
+export type ReportFormat = 'markdown' | 'html' | 'docx'
 
 export type SectionKind =
   | 'summary'

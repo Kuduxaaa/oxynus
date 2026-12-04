@@ -23,6 +23,7 @@ from app.services.finding_service import FindingService
 from app.services.flow_delete_service import FlowDeleteService
 from app.services.har import HarExportService, HarImportService
 from app.services.intercept_service import InterceptService
+from app.services.rewrite_service import RewriteService
 from app.services.intruder import IntruderServices
 from app.services.notes import NoteServices
 from app.services.payloads import PayloadServices
@@ -162,6 +163,14 @@ class Services:
         """
 
         return InterceptService(self.session, self.container.bus, self.container.proxy.intercept)
+
+    @property
+    def rewrites(self) -> RewriteService:
+        """
+        Match and replace rules of the proxy.
+        """
+
+        return RewriteService(self.session, self.container.bus, self.container.proxy.intercept)
 
     @property
     def settings(self) -> SettingService:

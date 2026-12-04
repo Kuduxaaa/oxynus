@@ -48,6 +48,9 @@ from app.runtime.intercept import InterceptRuntime
 from app.runtime.proxy_listen import ListenerMixin
 from app.runtime.retention import RetentionRuntime
 from app.runtime.upstream_tls import UpstreamTLSRuntime
+from app.runtime.upstream_proxy import UpstreamProxyRuntime
+from app.config import Settings
+from app.core.upstream_proxy import UpstreamProxy
 from app.runtime.ws_writer import WsWriter
 from app.schemas.proxy import ProxyStatus
 
@@ -68,6 +71,7 @@ class ProxyRuntime(ListenerMixin):
         intercept_timeout: float = HOLD_TIMEOUT,
         ca_cert_url:       str = '/api/v1/proxy/ca.pem',
         require_auth:      bool = False,
+        app_settings:      Optional[Settings] = None,
     ):
         self._session_factory = session_factory
         self._bus = bus
@@ -88,6 +92,7 @@ class ProxyRuntime(ListenerMixin):
         self.capture = CaptureRuntime(session_factory, bus, settings)
         self.retention = RetentionRuntime(session_factory, bus)
         self.tls = UpstreamTLSRuntime(session_factory, bus)
+        self.upstream = UpstreamProxyRuntime(session_factory, bus, app_settings) if app_settings is not None else None
 
         self._writer = FlowWriter(session_factory, bus, self.capture)
         self._ws = WsWriter(session_factory, bus, self.capture)
@@ -100,6 +105,13 @@ class ProxyRuntime(ListenerMixin):
         )
 
         self.intercept.on_change = self._announce
+
+    def upstream_proxy(self) -> Optional[UpstreamProxy]:
+        """
+        The upstream proxy research traffic goes through, or None.
+        """
+
+        return self.upstream.current if self.upstream is not None else None
 
     @property
     def certs(self) -> CertManager:
@@ -184,6 +196,9 @@ class ProxyRuntime(ListenerMixin):
         await self._load_listen_setting()
         await self.intercept.load()
         await self.tls.load()
+
+        if self.upstream is not None:
+            await self.upstream.load()
         await self.capture.load()
         await self.retention.load()
 
@@ -262,6 +277,7 @@ class ProxyRuntime(ListenerMixin):
             sink        = self,
             interceptor = self.intercept,
             tls         = lambda: self.tls.policy,
+            upstream    = self.upstream_proxy,
         )
 
         try:

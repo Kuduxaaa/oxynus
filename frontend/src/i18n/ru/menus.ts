@@ -167,6 +167,7 @@ const menus: MenusMessages = {
     markdown:   'Markdown (.md)',
     html:       'HTML-страница (.html)',
     pdf:        'PDF (через печать)',
+    docx:       'Документ Word (.docx)',
   },
 
   repository: {
@@ -183,6 +184,8 @@ const menus: MenusMessages = {
   },
 
   scan: {
+    pause:  'Приостановить',
+    resume: 'Продолжить',
     cancel: 'Отменить сканирование',
     rerun:  'Повторить с теми же настройками',
     again:  'Запустить снова…',
@@ -262,6 +265,21 @@ const menus: MenusMessages = {
     moveDown: 'Ниже',
     copy:     'Копировать запрос',
     remove:   'Удалить',
+  },
+
+  replaceRule: {
+    enable:    'Включить',
+    disable:   'Выключить',
+    duplicate: 'Дублировать',
+    moveUp:    'Выше',
+    moveDown:  'Ниже',
+    remove:    'Удалить',
+  },
+
+  oobToken: {
+    copy:   'Копировать URL',
+    open:   'Показать запросы',
+    forget: 'Забыть',
   },
 
   colours: {

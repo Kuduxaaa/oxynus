@@ -43,12 +43,10 @@ class ScanStatus(str, enum.Enum):
     """
     Enumeration of scan execution status.
 
-    `PAUSED` is reserved and unreachable: the runner cannot pause a scan
-    (pausing needs checkpointing in the signature engine, see the roadmap),
-    so no transition leads into it and it cannot resume to running. It stays
-    in the enum for the stored column type and counts as active; a legacy row
-    in that state can only be cancelled or failed, which the runner's
-    recovery does on startup.
+    A running scan can be paused: it keeps its worker and stops before its
+    next request until it is resumed (back to running) or cancelled. A
+    pause lives in memory; when Phantom stops, a paused scan is failed as
+    interrupted like a running one, by the runner's recovery on startup.
     """
 
     QUEUED    = 'queued'
@@ -73,8 +71,8 @@ TERMINAL_STATUSES: FrozenSet[ScanStatus] = frozenset({
 
 TRANSITIONS: Dict[ScanStatus, FrozenSet[ScanStatus]] = {
     ScanStatus.QUEUED:  frozenset({ScanStatus.RUNNING, ScanStatus.CANCELLED, ScanStatus.FAILED}),
-    ScanStatus.RUNNING: frozenset({ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED}),
-    ScanStatus.PAUSED:  frozenset({ScanStatus.CANCELLED, ScanStatus.FAILED}),
+    ScanStatus.RUNNING: frozenset({ScanStatus.PAUSED, ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED}),
+    ScanStatus.PAUSED:  frozenset({ScanStatus.RUNNING, ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED}),
 }
 
 
@@ -94,9 +92,9 @@ class Scan(BaseModel):
     One execution of an engine pipeline against a target.
 
     The lifecycle is an explicit state machine (see TRANSITIONS):
-    queued -> running -> completed | failed | cancelled. Any other transition
-    raises InvalidStateError, so the stored status always reflects reality.
-    There is no pause: `PAUSED` is reserved (see ScanStatus).
+    queued -> running <-> paused -> completed | failed | cancelled. Any
+    other transition raises InvalidStateError, so the stored status always
+    reflects reality.
     """
 
     __tablename__ = 'scans'
@@ -193,6 +191,20 @@ class Scan(BaseModel):
 
         self._transition(ScanStatus.RUNNING)
         self.started_at = _utcnow()
+
+    def pause(self) -> None:
+        """
+        Mark a running scan as paused.
+        """
+
+        self._transition(ScanStatus.PAUSED)
+
+    def resume(self) -> None:
+        """
+        Mark a paused scan as running again.
+        """
+
+        self._transition(ScanStatus.RUNNING)
 
     def complete(self) -> None:
         """

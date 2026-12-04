@@ -2,11 +2,16 @@
 /**
  * How fast and how carefully requests go out: concurrency, rate, jitter,
  * timeout, retries on network errors, how many answers in a row refusing
- * the session pause the attack (0: never), redirects and Content-Length. The
- * ranges mirror the backend; values outside them are clamped.
+ * the session pause the attack (0: never), the session account every
+ * request signs in as, redirects and Content-Length. The ranges mirror
+ * the backend; values outside them are clamped.
  */
 
+import { onMounted, ref } from 'vue'
 import PToggle from '@/components/atoms/PToggle.vue'
+import { sessionProfilesApi } from '@/api/resources'
+import type { SessionProfile } from '@/api/sessionProfileTypes'
+import { useVaultsStore } from '@/stores/vaults'
 import type { AttackOptions } from '@/api/intruderTypes'
 import type { AttackDraftState } from '@/composables/useAttackDraft'
 
@@ -15,6 +20,21 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const vaults = useVaultsStore()
+const accounts = ref<SessionProfile[]>([])
+
+onMounted(async () => {
+  try {
+    accounts.value = vaults.activeId === null ? [] : await sessionProfilesApi.list(vaults.activeId)
+  } catch {
+    accounts.value = []
+  }
+})
+
+function setAccount(value: string): void {
+  props.state.draft.options = { ...props.state.draft.options, session_profile_id: value ? Number(value) : null }
+}
 
 interface NumberField {
   key:  'concurrency' | 'rate' | 'jitter_ms' | 'timeout' | 'retries' | 'auth_failures'
@@ -70,6 +90,19 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
         <small>{{ field.unit }}</small>
       </label>
     </div>
+
+    <label v-if="accounts.length" class="p-attack-options__account">
+      <span>Sign in as</span>
+      <select
+        :value="state.draft.options.session_profile_id ? String(state.draft.options.session_profile_id) : ''"
+        :disabled="!state.editable.value"
+        @change="setAccount(($event.target as HTMLSelectElement).value)"
+      >
+        <option value="">No account</option>
+        <option v-for="item in accounts" :key="item.id" :value="String(item.id)">{{ item.role ? `${item.name} · ${item.role}` : item.name }}</option>
+      </select>
+      <small>Each request carries the headers and cookies of the account; a target that keeps refusing it pauses the attack and marks the account expired.</small>
+    </label>
 
     <div class="p-attack-options__flags">
       <label><PToggle :model-value="state.draft.options.follow_redirects" :disabled="!state.editable.value" @update:model-value="(value: boolean) => setFlag('follow_redirects', value)" /> Follow redirects (each hop checked against scope)</label>
@@ -138,5 +171,30 @@ function setFlag(key: keyof Pick<AttackOptions, 'follow_redirects' | 'update_con
   gap: 10px;
   font-size: 12.5px;
   color: var(--fg-muted);
+}
+
+.p-attack-options__account {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--fg-subtle);
+}
+
+.p-attack-options__account select {
+  height: 32px;
+  max-width: 360px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.p-attack-options__account small {
+  font-size: 11.5px;
+  color: var(--fg-faint);
 }
 </style>

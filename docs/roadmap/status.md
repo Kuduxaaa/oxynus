@@ -292,16 +292,20 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 
 ## Known limitations
 
-- [ ] Scope is checked by host name, not by resolved IP; an in-scope name
-      that resolves to 127.0.0.1 or 169.254.169.254 is still reachable.
-      Planned as an opt-in guard for scans and replay.
+- [x] Scope by resolved address: when a vault excludes IP addresses or
+      ranges (for example `127.0.0.0/8` or `169.254.0.0/16`), every
+      request Phantom originates (scans, replay, Repeater, Intruder) checks
+      what the name resolves to and is refused if any address is excluded
+      (`app/core/scope_resolve.py`). Without such an exclusion, names are
+      checked by name only.
 - [ ] The live history keeps at most 5000 rows in memory; older pages load
       on scroll. Filters run on the backend, except "Failed requests",
       which filters the loaded rows (failures have no status code).
 - [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/guides/proxy/protocols.md`.
-- [ ] Comparer byte comparison is positional (an insertion shifts later
-      bytes), and Intruder results not saved to history are compared for
-      the session only; comparisons themselves are kept by the backend
+- [ ] Comparer byte comparison aligns insertions and removals
+      (`utils/byteAlign.ts`), falling back to positions only for messages too
+      different to align quickly; Intruder results not saved to history are
+      compared for the session only; comparisons themselves are kept by the backend
       (`docs/guides/comparer.md`, `edfb9b9`).
 - [ ] Trust boundary: MCP is token-authenticated, but the REST API used
       by the interface is not: a request without a token is the user. A
@@ -313,25 +317,36 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
       match stored values, so an agent can test guesses against them.
 - [ ] MCP change notifications reach only 2026-07-28 clients
       (`subscriptions/listen`); 2025-era clients poll resources or tools.
-- [ ] The REST API and the realtime WebSocket have no authentication
-      (local, single-user, loopback only); only MCP requires tokens.
+- [ ] Without `PHANTOM_ACCESS_TOKEN` (the loopback default) the REST API
+      and the realtime WebSocket ask for no sign-in; with it set, as the
+      server stack does, every request needs the sign-in session or the
+      token (`docs/reference/access.md`). MCP always requires tokens.
       Standard OAuth for remote MCP is planned with Remote Access.
-- [ ] Docker images and the PostgreSQL path are not yet covered by CI.
+- [x] Docker images and the PostgreSQL path are covered by CI: the
+      Migrations (PostgreSQL) job and the Server stack job, which builds
+      both images, starts the stack and checks sign-in, backup and restore.
 - [ ] The CA private key is protected by file permissions only (0600 in a
       0700 directory on POSIX; the profile ACL on Windows), not encrypted
       at rest; see `docs/guides/proxy/index.md`.
-- [ ] A CA created by an older version has no Subject Key Identifier, so
-      strict verifiers (Python 3.13+ clients) behind the proxy reject its
-      leaf certificates; regenerate the CA directory to fix it.
-- [ ] Scans cannot be paused; `Scan.PAUSED` is reserved and unreachable.
+- [x] A CA created by an older version (no Subject Key Identifier) or close
+      to expiry is flagged in Proxy › Settings › CA certificate, which can
+      regenerate it (`GET /proxy/ca`, `POST /proxy/ca/regenerate`,
+      `test_proxy_ca.py`).
+- [x] Scans can be paused and resumed: a paused scan stops before its next
+      request and keeps its worker; a pause lasts until Phantom stops
+      (`test_scan_pause.py`, `docs/guides/scans.md`).
 
 ---
 
 ## Planned
 
 ### Proxy
-- [ ] Match & replace rules
-- [ ] Query language for HTTP history filtering
+- [x] Match & replace rules: request line, headers and bodies of requests
+      and responses, text or regex, optional scope limit, a tester
+      (`docs/guides/proxy/match-replace.md`, `test_proxy_rewrite.py`)
+- [x] Query language for HTTP history filtering: free words with `type:`,
+      `body:`, `since:`, `until:`, `source:` and `label:`
+      (`app/core/proxy/search_terms.py`, `docs/guides/proxy/history.md`)
 - [x] Saved filters, bookmarks and request tags (stored on the backend)
       — backend `cd904ee`, interface `5c0de7f`, targets and findings
       `3973282`, tag page `204acd8`
@@ -343,52 +358,96 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
       (`docs/guides/proxy/websocket.md`); intercept, edit and replay of messages planned
 - [x] Capture size limits, retention policy and storage quota as settings
       — backend `15ce3c5`, interface `bd08433` (Proxy → Settings, `docs/guides/proxy/capture.md`)
-- [ ] CA management: regenerate the CA, show its fingerprint and expiry in
-      the interface
-- [ ] HTTP/2 interception; HTTP/3 (QUIC) evaluation
-- [ ] Upstream proxy and SOCKS support
+- [x] CA management: fingerprint, validity and renewal warning, regenerate
+      (Proxy › Settings › CA certificate, `test_proxy_ca.py`)
+- [ ] HTTP/2 interception; HTTP/3 (QUIC) evaluation — *Progress:* both are
+      written up in `docs/guides/proxy/protocols.md`; the listener and
+      tunnels speak HTTP/1.x only.
+- [x] Upstream proxy and SOCKS support: HTTP(S) and SOCKS5 with credentials
+      and a bypass list for the proxy, replay, Repeater, Intruder and scans
+      (`docs/guides/proxy/upstream.md`, `test_upstream_proxy.py`); plain
+      `http://` browser traffic cannot use a SOCKS upstream
 
 ### Security & programmatic access
-- [ ] Server-side redaction service with independent policies for MCP
+- [x] Server-side redaction service with independent policies for MCP
       results and exports; agents cannot widen their own access
-- [ ] Generated GUI/REST/MCP parity matrix checked in CI
-- [ ] MCP resources with subscriptions and notifications; polling as the
-      fallback
+      (`app/core/redaction/policy.py`, `app/mcp/disclosure.py`,
+      `test_redaction*.py`, Settings › Privacy and Exports)
+- [x] Generated GUI/REST/MCP parity matrix checked in CI
+      (`scripts/parity.py`, the "Parity matrix is current" CI step)
+- [x] MCP resources with subscriptions and notifications; polling as the
+      fallback (`app/mcp/resources/`, `app/mcp/realtime.py`,
+      `docs/agents/mcp-realtime.md`)
 
 ### Scanning
-- [ ] Pause and resume (needs checkpointing in the signature engine)
-- [ ] Scheduled and recurring scans
-- [ ] Remote scan workers (queue-backed executor)
-- [ ] Out-of-band interaction server for blind SSRF / XXE / RCE
-- [ ] Authenticated scanning (session handling, macros)
+- [x] Pause and resume (`test_scan_pause.py`, `docs/guides/scans.md`)
+- [x] Scheduled and recurring scans (`app/services/scan_schedules.py`,
+      `test_scan_schedules.py`)
+- [x] Remote scan workers (`scripts/scan_worker.py`,
+      `docs/guides/execution-environments.md`)
+- [x] Out-of-band interaction server for blind SSRF / XXE / RCE: HTTP
+      callbacks on `PHANTOM_OOB_URL`, `{{interactsh-url}}` in signatures,
+      the `blind-ssrf-oob` built-in and Proxy › OOB (`test_oob.py`,
+      `docs/guides/oob.md`); DNS-only callbacks need a delegated zone and
+      are not built
+- [x] Authenticated scanning: a scan signs in as a session account (headers
+      and cookie jar, login recipes with refresh), stops when the site keeps
+      refusing it and marks the account expired (`test_scan_accounts.py`,
+      `docs/guides/scans.md`); Intruder attacks sign in the same way
+      (`test_intruder_accounts.py`)
 
 ### Reconnaissance modules
-- [ ] Subdomain enumeration (passive + active)
-- [ ] DNS resolution and record enumeration
-- [ ] Port scanning and service detection
+- [ ] Subdomain enumeration (passive + active) — *Progress:* passive via
+      crt.sh and SecurityTrails (`app/core/assets/providers.py`); active
+      enumeration open.
+- [ ] DNS resolution and record enumeration — *Progress:* zone import, and
+      Resolve names: A, AAAA and canonical names of in-scope names through
+      the system resolver (`test_assets_resolve.py`); other record types
+      open.
+- [ ] Port scanning and service detection — *Progress:* nmap import only.
 - [ ] Technology fingerprinting (passive header fingerprints from history done, `docs/guides/assets.md`; active probing open)
-- [ ] JavaScript analysis (endpoints, secrets)
-- [ ] API discovery (REST, GraphQL, WebSocket)
-- [ ] Asset inventory and change tracking (backend done `c58c34e`, `docs/guides/assets.md`; interface and monitoring open)
+- [ ] JavaScript analysis (endpoints, secrets) — *Progress:* the crawler
+      reads paths from scripts; secrets are caught by the credentials
+      signature; no dedicated module.
+- [ ] API discovery (REST, GraphQL, WebSocket) — *Progress:* OpenAPI paths
+      probed by the crawler, OpenAPI and GraphQL imports, passive entry
+      points from traffic, active GraphQL introspection
+      (`test_assets_introspect.py`); WebSocket probing open.
+- [ ] Asset inventory and change tracking — *Progress:* inventory,
+      interface, change history and scheduled passive sync done
+      (`AssetsView.vue`, `test_asset_changes.py`, `test_asset_schedule.py`);
+      active re-checking open.
 
 ### Research workflow
 - [ ] Research Object Model: provenance-linked assets, traffic, tests,
       evidence and findings (`docs/architecture.md`)
-- [ ] Notes interface (backend available: `docs/guides/notes.md`)
+- [x] Notes interface (`views/NotesView.vue`, `docs/guides/notes.md`)
 - [x] Skills page, composer skill picker, loaded-skills chip and the
       full built-in collection (`docs/skills/index.md`)
-- [ ] Workflows: chain engines and modules into reusable pipelines
-- [ ] Reporting interface (backend available: `docs/guides/reports.md`); platform formats and DOCX
-- [ ] Bug bounty platform integration (scope import, report submission)
-- [ ] Settings screen for scanner defaults and the rest of the app (proxy
-      settings are under Proxy → Settings)
+- [x] Workflows: chain approved steps into reusable pipelines
+      (`views/WorkflowsView.vue`, `docs/guides/workflows.md`)
+- [x] Reporting interface, platform formats (HackerOne, Bugcrowd) and DOCX
+      export (`test_reports_docx.py`, `docs/guides/reports.md`)
+- [x] Bug bounty platform integration: scope import and sync for
+      HackerOne and Bugcrowd; reports are handed off as drafts with a
+      submit link, by design Phantom never writes to a platform
+      (`docs/guides/programs.md`)
+- [x] Settings screen for scanner defaults and the rest of the app: Settings
+      › Scans (`test_scan_defaults.py`), with privacy, appearance,
+      diagnostics, plugins, webhooks, environments and AI beside it; proxy
+      settings are under Proxy › Settings
 
 ### Platform
 - [ ] Authentication and user accounts
 - [ ] Multi-user workspaces and roles
 - [x] Plugins: report formats, importers and body views, with consent,
       isolated calls and a lifecycle (`docs/plugins/index.md`)
-- [ ] Plugins for scan engines, interface panels and service adapters
-- [ ] Encrypted secrets storage
+- [ ] Plugins for scan engines, interface panels and service adapters —
+      *Progress:* service adapters done (`app/core/plugins/adapters.py`);
+      scan engine and panel plugins open.
+- [ ] Encrypted secrets storage — *Progress:* every stored secret
+      (provider keys, platform tokens, session accounts, webhooks, trackers,
+      upstream proxy) is encrypted with the configuration key; no OS
+      keychain or key rotation.
 - [ ] Licensing and editions
 - [ ] Desktop packaging

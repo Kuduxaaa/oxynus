@@ -43,6 +43,7 @@ export interface AttackOptions {
   follow_redirects:      boolean
   update_content_length: boolean
   auth_failures?:        number
+  session_profile_id?:   number | null
 }
 
 export interface AttackPosition {

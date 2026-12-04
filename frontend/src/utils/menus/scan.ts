@@ -1,6 +1,6 @@
 /**
  * The menu of a scan, for its row in the Scans sidebar and on a target's
- * page: open, cancel while it runs, run it again with the same engines,
+ * page: open, pause or resume a running scan, cancel while it is active, run it again with the same engines,
  * copy its link, attach it, and delete once it finished (asked in the
  * row; its findings are kept).
  */
@@ -9,7 +9,7 @@ import { t } from '@/i18n'
 import type { ScanRecord, ScanStatus } from '@/types'
 import { grouped, type MenuItem } from './types'
 
-export type ScanAction = 'open' | 'cancel' | 'rerun' | 'again' | 'target' | 'link' | 'attach' | 'delete'
+export type ScanAction = 'open' | 'pause' | 'resume' | 'cancel' | 'rerun' | 'again' | 'target' | 'link' | 'attach' | 'delete'
 
 const LIVE: ScanStatus[] = ['QUEUED', 'RUNNING']
 
@@ -28,7 +28,9 @@ export function scanMenu(scan: ScanRecord, context: ScanMenuContext = { inTarget
   return grouped<ScanAction>(
     [
       { id: 'open', label: t('menus.common.open'), icon: 'scan', shortcut: '↵' },
-      LIVE.includes(scan.status) && { id: 'cancel', label: t('menus.scan.cancel'), icon: 'stop' },
+      scan.status === 'RUNNING' && { id: 'pause', label: t('menus.scan.pause'), icon: 'pause' },
+      scan.status === 'PAUSED' && { id: 'resume', label: t('menus.scan.resume'), icon: 'play' },
+      (LIVE.includes(scan.status) || scan.status === 'PAUSED') && { id: 'cancel', label: t('menus.scan.cancel'), icon: 'stop' },
       scanFinished(scan.status) && { id: 'rerun', label: t('menus.scan.rerun'), icon: 'play' },
       { id: 'again', label: t('menus.scan.again'), icon: 'refresh', handoff: true },
       !context.inTarget && { id: 'target', label: t('menus.scan.target'), icon: 'target' },

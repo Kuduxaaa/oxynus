@@ -28,6 +28,8 @@ import httpx
 from app.core.proxy.capture import BodyBuffer, CapturedExchange, header_pairs
 from app.core.repeater.limits import MAX_REDIRECTS
 from app.core.tls import UpstreamTLSPolicy, tls_failure_message
+from app.core.upstream_proxy import current_upstream
+from app.core.upstream_transport import upstream_transport
 
 
 Check = Callable[[str, str], Optional[str]]
@@ -125,8 +127,12 @@ async def perform(call: ReplayCall, exchange: CapturedExchange, policy: Upstream
         if reason is not None:
             raise Refused(reason)
 
+    verify = policy.context(exchange.host)
+    transport = upstream_transport(current_upstream(), verify)
+
     client_options = {
-        'verify':           policy.context(exchange.host),
+        'verify':           verify,
+        **({'transport': transport} if transport is not None else {}),
         'follow_redirects': call.follow_redirects,
         'max_redirects':    MAX_REDIRECTS,
         'timeout':          call.timeout,

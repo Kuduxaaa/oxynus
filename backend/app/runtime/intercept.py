@@ -18,7 +18,9 @@ starts off, so a restart never silently holds browser traffic.
 
 Filter rules are kept as one immutable RuleSet that is replaced as a
 whole, so a message being evaluated always sees either the old or the new
-rules, never a mix.
+rules, never a mix. Match and replace rules (`app/runtime/rewrite.py`)
+are kept the same way in `rewrites` and run whether the switch is on or
+not.
 """
 
 import base64
@@ -50,6 +52,7 @@ from app.core.proxy.intercept import (
     RequestMessage,
     ResponseMessage,
 )
+from app.core.proxy.rewrite import RewriteSet
 from app.models import Vault
 from app.runtime.flows import present_body
 from app.schemas.intercept import (
@@ -61,6 +64,7 @@ from app.schemas.intercept import (
     InterceptState,
     RawBody,
 )
+from app.runtime.rewrite import REWRITE_SETTING, parse_rewrites
 from app.services.setting_service import SettingService
 from app.utils.logger import logger
 
@@ -118,6 +122,7 @@ class InterceptRuntime:
         self.enabled = False
         self.options = InterceptOptions()
         self.rules = RuleSet()
+        self.rewrites = RewriteSet()
         self.on_change: Optional[Callable[[], Awaitable[None]]] = None
 
     def state(self) -> InterceptState:
@@ -150,6 +155,7 @@ class InterceptRuntime:
 
                 saved = await settings.get(INTERCEPT_SETTING)
                 saved_rules = await settings.get(RULES_SETTING)
+                saved_rewrites = await settings.get(REWRITE_SETTING)
 
         except SQLAlchemyError:
             logger.warning('Cannot read saved intercept options; using defaults', exc_info=True)
@@ -162,6 +168,7 @@ class InterceptRuntime:
             self.options = options
 
         self.rules = self.parse_rules(saved_rules)
+        self.rewrites = parse_rewrites(saved_rewrites)
 
     @staticmethod
     def parse_rules(value: Any) -> RuleSet:
@@ -312,6 +319,9 @@ class InterceptRuntime:
         The vault scope is read when the switch is on, so scope changes
         apply to the next exchange.
 
+        A side is read whole when the intercept would hold it or a match
+        and replace rule runs on it; the plan says which of the two.
+
         Args:
             scheme: http or https.
             host: Upstream host.
@@ -319,17 +329,23 @@ class InterceptRuntime:
             tunnel: Whether the exchange runs inside a CONNECT tunnel.
 
         Returns:
-            A plan, or None when nothing is held.
+            A plan, or None when nothing is held or rewritten.
         """
 
-        if not self.enabled or not (self.options.requests or self.options.responses):
+        holding = self.enabled and (self.options.requests or self.options.responses)
+        rewrites = self.rewrites
+
+        if not holding and not rewrites.rules:
             return None
 
         vault_id = self._vault_id()
         in_scope = await self._in_scope(vault_id, host)
 
-        requests = self._wanted('request', in_scope)
-        responses = self._wanted('response', in_scope)
+        hold_requests = self._wanted('request', in_scope)
+        hold_responses = self._wanted('response', in_scope)
+
+        requests = hold_requests or rewrites.touches('request', in_scope)
+        responses = hold_responses or rewrites.touches('response', in_scope)
 
         if not (requests or responses):
             return None
@@ -343,7 +359,13 @@ class InterceptRuntime:
             vault_id = vault_id,
         )
 
-        return InterceptPlan(requests=requests, responses=responses, context=context)
+        return InterceptPlan(
+            requests       = requests,
+            responses      = responses,
+            context        = context,
+            hold_requests  = hold_requests,
+            hold_responses = hold_responses,
+        )
 
     async def refuses(self, host: str) -> bool:
         """
@@ -400,6 +422,30 @@ class InterceptRuntime:
         """
 
         return self.rules.holds(Sample.of(direction, request, response))
+
+    def rewrite(
+        self,
+        direction: Direction,
+        plan:      InterceptPlan,
+        request:   RequestMessage,
+        response:  Optional[ResponseMessage] = None,
+    ) -> Optional[Message]:
+        """
+        Interceptor contract: apply the match and replace rules.
+
+        Args:
+            direction: Which message was read.
+            plan: Plan of the exchange.
+            request: The request.
+            response: The response, for response items.
+
+        Returns:
+            The rewritten message, or None when nothing changed.
+        """
+
+        message = response if direction == 'response' and response is not None else request
+
+        return self.rewrites.apply(direction, message, plan.context.in_scope)
 
     async def hold(
         self,

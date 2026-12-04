@@ -10,20 +10,23 @@ import asyncio
 import logging
 import ssl
 
-from typing import Callable, Optional
+from typing import Any, Callable, Dict, Optional
 
-from aiohttp import ClientSession
+from aiohttp import BasicAuth, ClientSession
 
 from app.core.proxy.capture import FlowSink
 from app.core.proxy.certs import CertManager
 from app.core.proxy.config import ProxySettings
 from app.core.proxy.intercept import Interceptor
 from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy
+from app.core.upstream_proxy import UpstreamProxy, UpstreamProxyError
 
 
 logger = logging.getLogger('ph-proxy.handler')
 
 TLSPolicySource = Callable[[], UpstreamTLSPolicy]
+
+UpstreamSource = Callable[[], Optional[UpstreamProxy]]
 
 
 class HandlerBase:
@@ -37,6 +40,7 @@ class HandlerBase:
         _sink: Receives finished exchanges, if set.
         _interceptor: Holds messages for review, if set.
         _tls: Returns the current upstream TLS policy.
+        _upstream: Returns the upstream proxy for new connections, or None.
         _session: Upstream HTTP session of the plain path.
         _stopping: Set when the proxy stops; ends open WebSocket relays.
     """
@@ -49,6 +53,7 @@ class HandlerBase:
         sink:        Optional[FlowSink] = None,
         interceptor: Optional[Interceptor] = None,
         tls:         Optional[TLSPolicySource] = None,
+        upstream:    Optional[UpstreamSource] = None,
     ) -> None:
         self._settings = settings
         self._verbose = verbose
@@ -56,6 +61,7 @@ class HandlerBase:
         self._sink = sink
         self._interceptor = interceptor
         self._tls: TLSPolicySource = tls or (lambda: DEFAULT_POLICY)
+        self._upstream: UpstreamSource = upstream or (lambda: None)
         self._session: Optional[ClientSession] = None
         self._stopping = asyncio.Event()
 
@@ -72,3 +78,35 @@ class HandlerBase:
         """
 
         return self._tls().context(host)
+
+    def _via(self, host: str) -> Optional[UpstreamProxy]:
+        """
+        The upstream proxy a connection to a host goes through, or None
+        to connect directly.
+        """
+
+        proxy = self._upstream()
+
+        return proxy if proxy is not None and proxy.applies(host) else None
+
+    def _via_http(self, host: str) -> Dict[str, Any]:
+        """
+        aiohttp request options that send a plain request through the
+        upstream proxy: an HTTP proxy is used directly.
+
+        Raises:
+            UpstreamProxyError: The upstream proxy is SOCKS, which the
+                plain path cannot use.
+        """
+
+        proxy = self._via(host)
+
+        if proxy is None:
+            return {}
+
+        if proxy.socks:
+            raise UpstreamProxyError('Plain http:// requests cannot go through a SOCKS upstream proxy; use https://, or an HTTP upstream proxy')
+
+        auth = BasicAuth(proxy.username, proxy.password or '') if proxy.username else None
+
+        return {'proxy': proxy.url(credentials=False), 'proxy_auth': auth}

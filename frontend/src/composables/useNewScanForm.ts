@@ -1,15 +1,20 @@
 /**
  * State and submission of the new-scan form: target and start URL,
  * engines, signature severities and tags, crawl and HTTP settings, and
- * where it runs (this workstation or an approved execution environment).
- * Resets to defaults whenever the form opens; backend refusals (an
+ * which session account it signs in as (none by default), and where it
+ * runs (this workstation or an approved execution environment; a scan on
+ * an environment cannot use an account).
+ * Resets whenever the form opens and then fills in the saved scan
+ * defaults (Settings › Scans), with the engines of the scan being run
+ * again when there is one; backend refusals (an
  * out-of-scope start URL, for instance) are kept as an inline error.
  */
 
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { EngineInfo, Severity } from '@/api/types'
-import { environmentsApi } from '@/api/resources'
+import { environmentsApi, scansApi, sessionProfilesApi } from '@/api/resources'
+import type { SessionProfile } from '@/api/sessionProfileTypes'
 import type { ExecutionEnvironment } from '@/api/types'
 import { useScansStore } from '@/stores/scans'
 import { useVaultsStore } from '@/stores/vaults'
@@ -21,6 +26,7 @@ import { defaultUrl, parseHeaders, toInt } from '@/utils/scanForm'
 interface NewScanProps {
   open:      boolean
   targetId?: number
+  engines?:  string[]
 }
 
 export function useNewScanForm(props: NewScanProps, close: () => void) {
@@ -41,6 +47,7 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const depth = ref<string>('3')
   const maxPages = ref<string>('100')
   const concurrency = ref<string>('10')
+  const timeout = ref<number>(15)
   const followRedirects = ref<boolean>(false)
   const recordHistory = ref<boolean>(false)
   const headers = ref<string>('')
@@ -48,6 +55,57 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
   const submitting = ref<boolean>(false)
   const environment = ref<string>('')
   const environments = ref<ExecutionEnvironment[]>([])
+  const account = ref<string>('')
+  const accounts = ref<SessionProfile[]>([])
+
+  /**
+   * The vault's session accounts a scan can sign in as.
+   */
+  const accountOptions = computed(() => [
+    { value: '', label: 'No account' },
+    ...accounts.value.map((item) => ({ value: String(item.id), label: item.role ? `${item.name} · ${item.role}` : item.name })),
+  ])
+
+  /**
+   * Fill the form with the saved scan defaults.
+   */
+  async function loadDefaults(): Promise<void> {
+    try {
+      const config = await scansApi.defaults()
+      const names = available.value.map((engine) => engine.name)
+      const wanted = props.engines?.length ? props.engines : config.engines
+      const usable = names.length ? wanted.filter((name) => names.includes(name)) : wanted
+
+      if (usable.length) {
+        selectedEngines.value = [...usable]
+      }
+
+      severities.value = [...config.signatures.severities]
+      tags.value = config.signatures.tags.join(', ')
+      depth.value = String(config.crawl.depth)
+      maxPages.value = String(config.crawl.max_pages)
+      concurrency.value = String(config.http.concurrency)
+      timeout.value = config.http.timeout
+      followRedirects.value = config.http.follow_redirects
+      recordHistory.value = Boolean(config.http.record_history)
+    } catch {
+      return
+    }
+  }
+
+  async function loadAccounts(): Promise<void> {
+    try {
+      accounts.value = vaults.activeId === null ? [] : await sessionProfilesApi.list(vaults.activeId)
+    } catch {
+      accounts.value = []
+    }
+  }
+
+  watch(environment, (value) => {
+    if (value) {
+      account.value = ''
+    }
+  })
 
   /**
    * Where a scan can run: this workstation, or an enabled execution
@@ -101,12 +159,16 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     depth.value = '3'
     maxPages.value = '100'
     concurrency.value = '10'
+    timeout.value = 15
     followRedirects.value = false
     recordHistory.value = false
     headers.value = ''
     error.value = ''
     environment.value = ''
+    account.value = ''
     void loadEnvironments()
+    void loadAccounts()
+    void loadDefaults()
   }
 
   watch(
@@ -156,10 +218,11 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
           },
           http: {
             concurrency: toInt(concurrency.value, 10),
-            timeout: 15,
+            timeout: timeout.value,
             follow_redirects: followRedirects.value,
             record_history:   recordHistory.value,
             headers: parseHeaders(headers.value),
+            session_profile_id: account.value ? Number(account.value) : null,
           },
         },
       })
@@ -189,6 +252,8 @@ export function useNewScanForm(props: NewScanProps, close: () => void) {
     headers,
     environment,
     environmentOptions,
+    account,
+    accountOptions,
     error,
     submitting,
     available,

@@ -55,6 +55,7 @@ class IntruderRuntime:
         self._runs: Dict[int, AttackRun] = {}
         self.safety: Optional[Any] = None
         self.engagement: Optional[Any] = None
+        self.settings: Optional[Any] = None
 
         self.lock = asyncio.Lock()
         self.bucket = TokenBucket(GLOBAL_RATE)
@@ -99,6 +100,7 @@ class IntruderRuntime:
             global_bucket   = self.bucket,
             api_prefix      = self._api_prefix,
             engagement      = self.engagement,
+            settings        = self.settings,
         )
 
         self._runs[attack_id] = run

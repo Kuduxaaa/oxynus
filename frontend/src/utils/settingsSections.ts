@@ -12,7 +12,7 @@
 import type { IconName } from '@/components/icons/icon-paths'
 import { t } from '@/i18n'
 
-export type SettingsSection = 'privacy' | 'appearance' | 'diagnostics' | 'plugins' | 'webhooks' | 'environments' | 'ai'
+export type SettingsSection = 'privacy' | 'appearance' | 'diagnostics' | 'plugins' | 'webhooks' | 'scans' | 'environments' | 'ai'
 
 export type AiTab = 'overview' | 'connections' | 'access' | 'activity'
 
@@ -38,6 +38,7 @@ export const SECTIONS: SectionEntry[] = [
   { key: 'diagnostics', get label() { return t('settings.sections.diagnostics') }, get sub() { return t('settings.sections.diagnosticsSub') }, icon: 'cpu', group: 'General' },
   { key: 'plugins',    get label() { return t('settings.sections.plugins') },    get sub() { return t('settings.sections.pluginsSub') },    icon: 'plug',  group: 'General' },
   { key: 'webhooks',   get label() { return t('settings.sections.webhooks') },   get sub() { return t('settings.sections.webhooksSub') },   icon: 'send',  group: 'General' },
+  { key: 'scans',      get label() { return t('settings.sections.scans') },      get sub() { return t('settings.sections.scansSub') },      icon: 'scan',  group: 'General' },
   { key: 'environments', get label() { return t('settings.sections.environments') }, get sub() { return t('settings.sections.environmentsSub') }, icon: 'scan', group: 'General' },
   { key: 'ai',         get label() { return t('settings.sections.ai') },         get sub() { return t('settings.sections.aiSub') },         icon: 'agent', group: 'AI' },
 ]
@@ -79,7 +80,7 @@ export function placeOf(query: Record<string, unknown>): SettingsPlace {
     return { section: 'ai', tab, add }
   }
 
-  if (section === 'appearance' || section === 'diagnostics' || section === 'plugins' || section === 'webhooks' || section === 'environments') {
+  if (section === 'appearance' || section === 'diagnostics' || section === 'plugins' || section === 'webhooks' || section === 'scans' || section === 'environments') {
     return { section, tab: 'overview', add: null }
   }
 

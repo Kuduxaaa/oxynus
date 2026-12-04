@@ -22,7 +22,10 @@ Stopping:
 import asyncio
 import random
 
+import dataclasses
+
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -40,6 +43,10 @@ from app.runtime.intruder.sender import Exchange, Sender
 from app.runtime.intruder.setup import RunSetup, load_setup
 from app.runtime.intruder.writer import ResultWriter
 from app.utils.logger import logger
+from app.core.exceptions import NotFoundError
+from app.core.intruder.request import OutgoingRequest
+from app.core.sessions.profile import ProfileValues, apply_profile
+from app.services.session_profile_service import SessionProfileService
 
 
 SHUTDOWN_REASON = 'Phantom stopped while the attack was running; resume it to continue'
@@ -51,6 +58,20 @@ AUTH_STATUSES = frozenset({401, 407, 419, 440})
 Answers that say the session is not (or no longer) accepted. 403 is left
 out: a probe is often forbidden on purpose.
 """
+
+
+def signed(request: OutgoingRequest, profile: Optional[ProfileValues]) -> OutgoingRequest:
+    """
+    A request with the session account applied: its headers and the
+    cookies of its jar that match the request, over the request's own.
+    """
+
+    if profile is None:
+        return request
+
+    path = urlsplit(request.url).path or '/'
+
+    return dataclasses.replace(request, headers=apply_profile(request.headers, request.host, path, profile))
 
 
 class AttackRun:
@@ -76,8 +97,10 @@ class AttackRun:
         global_bucket:   TokenBucket,
         api_prefix:      str,
         engagement:      Optional[Any] = None,
+        settings:        Optional[Any] = None,
     ):
         self._session_factory = session_factory
+        self._settings = settings
         self._bus = bus
         self._engagement = engagement
         self._agent = agent
@@ -149,6 +172,7 @@ class AttackRun:
 
         options = setup.plan.options
         admission = None
+        profile = await self._profile(setup.attack['vault_id'], options.session_profile_id)
 
         if self._engagement is not None:
             await self._engagement.prime(setup.attack['vault_id'], setup.rules)
@@ -185,7 +209,7 @@ class AttackRun:
                     if options.jitter_ms:
                         await asyncio.sleep(random.uniform(0, options.jitter_ms / 1000))
 
-                    exchange = await sender.send(attempted.request)
+                    exchange = await sender.send(signed(attempted.request, profile))
 
                 row = result_row(setup.attack['id'], index, resolved, attempted, exchange, refusal, setup.plan.matchers, setup.body_limit)
                 writer.add(row, exchange.body if exchange is not None else None)
@@ -275,8 +299,42 @@ class AttackRun:
             message = f'Paused after {self.auth_streak} answers in a row of {self.auth_status}: the session is not accepted. Renew it, then resume.'
             await self._record(AttackStatus.PAUSED, [AttackStatus.RUNNING], 'paused', error=message, next_index=resume_at)
 
+            if setup.plan.options.session_profile_id is not None:
+                await self._expire(setup.attack['vault_id'], setup.plan.options.session_profile_id, message)
+
         else:
             await self._record(None, [], ACTIONS[self.reason], next_index=resume_at)
+
+    async def _profile(self, vault_id: int, profile_id: Optional[int]) -> Optional[ProfileValues]:
+        """
+        The decrypted session account the attack signs in with.
+
+        Raises:
+            RuntimeError: The chosen account no longer exists.
+        """
+
+        if profile_id is None or self._settings is None:
+            return None
+
+        try:
+            async with self._session_factory() as session:
+                return await SessionProfileService(session, self._bus, self._settings).values(vault_id, profile_id)
+
+        except NotFoundError as error:
+            raise RuntimeError('The session account chosen for this attack no longer exists; choose another one') from error
+
+    async def _expire(self, vault_id: int, profile_id: Optional[int], reason: str) -> None:
+        """
+        Mark the attack's session account expired after the target kept
+        refusing it.
+        """
+
+        try:
+            async with self._session_factory() as session:
+                await SessionProfileService(session, self._bus, self._settings).mark(vault_id, int(profile_id), 'expired', f'An Intruder attack was refused: {reason[:200]}')
+
+        except Exception:
+            logger.warning('Could not mark session account %s expired', profile_id, exc_info=True)
 
     def _watch_auth(self, threshold: int, exchange: Optional[Any]) -> None:
         """

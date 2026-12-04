@@ -87,7 +87,7 @@ class ConnectMixin(CaptureMixin):
         if not host:
             return web.Response(status=400, text='Invalid CONNECT target')
 
-        upstream = UpstreamConnection(host, port, self._upstream_context(host), self._settings.connect_timeout)
+        upstream = UpstreamConnection(host, port, self._upstream_context(host), self._settings.connect_timeout, via=self._via(host))
         failure = None
 
         try:

@@ -256,3 +256,26 @@ class FlowDeleteResult(ReadSchema):
 
     deleted: int
     ids:     List[int]
+
+
+class ProxyCaInfo(ReadSchema):
+    """
+    The interception CA as the interface shows it.
+
+    Attributes:
+        subject: Common name.
+        fingerprint: SHA-256 of the certificate, colon-separated hex, to
+            compare with what a browser shows.
+        not_before: Start of validity.
+        not_after: End of validity.
+        has_key_identifier: The certificate carries a Subject Key
+            Identifier.
+        renew: Why the CA should be regenerated, or None.
+    """
+
+    subject:            str
+    fingerprint:        str
+    not_before:         UTCDateTime
+    not_after:          UTCDateTime
+    has_key_identifier: bool
+    renew:              Optional[str] = None

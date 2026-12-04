@@ -1,5 +1,6 @@
 import asyncio
 import itertools
+import json
 from typing import Dict, Any, List, Optional
 from urllib.parse import urljoin, urlparse
 
@@ -11,6 +12,9 @@ from app.core.signatures.dsl import DSLEngine
 from app.core.scanners.http_client import HTTPClient
 
 
+NEWLINE = chr(10)
+
+
 class SignatureScanner:
     """
 	Advanced signature-based scanner with chain support.
@@ -18,10 +22,19 @@ class SignatureScanner:
     This class orchestrates the scanning process using declarative signatures.
     It handles parsing, validation, DSL evaluation, request execution (including
     various payload attack modes), and response matching.
+
+    A signature that uses `{{interactsh-url}}` gets one callback URL for
+    its run from the out-of-band store (`app/core/oob.py`); after its
+    requests, the scanner waits up to OOB_WAIT seconds for a callback and
+    matches the `interactsh_protocol` and `interactsh_request` parts on
+    what arrived. Without a public callback address the signature is
+    skipped, and says so.
     """
 		
     
-    def __init__(self, http_client: Optional[HTTPClient] = None, concurrency: int = 10):
+    OOB_WAIT = 5.0
+
+    def __init__(self, http_client: Optional[HTTPClient] = None, concurrency: int = 10, oob: Optional[Any] = None):
         """
 		Initializes the SignatureScanner and its dependent engines.
 
@@ -30,6 +43,7 @@ class SignatureScanner:
             concurrency: Max concurrent HTTP requests per template scan.
         """
 
+        self.oob = oob
         self.http_client = http_client or HTTPClient()
         self._owns_client = http_client is None
         self._concurrency = concurrency
@@ -92,6 +106,19 @@ class SignatureScanner:
         self.variables = signature.get('variables', {})
         for var_name, var_value in self.variables.items():
             self.dsl_engine.set_variable(var_name, var_value)
+
+        token = None
+
+        if self._uses_oob(signature):
+            if self.oob is None or not self.oob.available:
+                return {
+                    'success': False,
+                    'skipped': True,
+                    'error': 'Needs an out-of-band callback address (PHANTOM_OOB_URL); skipped',
+                }
+
+            token = self.oob.mint(str(signature.get('id') or ''))
+            self.dsl_engine.set_variable('interactsh-url', self.oob.host_form(token))
         
         requests = signature.get('requests', [])
         
@@ -119,7 +146,10 @@ class SignatureScanner:
             
             if request_config.get('stop_at_first_match') and results:
                 break
-        
+
+        if token is not None and not all_results:
+            all_results.extend(await self._oob_results(token, requests, signature, target_url))
+
         return {
             'success': True,
             'signature_id': signature.get('id'),
@@ -177,6 +207,7 @@ class SignatureScanner:
         elif raw_requests:
             for raw in raw_requests:
                 response = await self._execute_raw_request(raw, target_url, request_config)
+                self._update_context(response)
                 result = self._process_response(
                     response, 
                     request_config, 
@@ -621,6 +652,43 @@ class SignatureScanner:
             'metadata': signature.get('metadata', {}),
         }
     
+    @staticmethod
+    def _uses_oob(signature: Dict[str, Any]) -> bool:
+        """
+        Whether a signature needs a callback URL.
+        """
+
+        return 'interactsh' in json.dumps(signature.get('requests', []), default=str) or 'interactsh' in json.dumps(signature.get('matchers', []), default=str)
+
+    async def _oob_results(self, token: str, requests: List[Dict[str, Any]], signature: Dict[str, Any], target_url: str) -> List[Dict[str, Any]]:
+        """
+        Match the signature on the callbacks its requests caused.
+        """
+
+        interactions = await self.oob.wait(token, self.OOB_WAIT)
+
+        if not interactions:
+            return []
+
+        evidence = {
+            'status_code':         0,
+            'headers':             {},
+            'body':                '',
+            **getattr(self, '_last_response', {}),
+            'interactsh_protocol': NEWLINE.join(sorted({item.protocol for item in interactions})),
+            'interactsh_request':  (NEWLINE * 2).join(item.raw() for item in interactions),
+        }
+
+        for request_config in requests:
+            result = self._process_response(evidence, request_config, signature, target_url)
+
+            if result:
+                result['oob'] = [{'protocol': item.protocol, 'method': item.method, 'path': item.path, 'remote': item.remote} for item in interactions]
+
+                return [result]
+
+        return []
+
     def _setup_context(self, target_url: str) -> None:
         """
 		Sets up the initial DSL context based on the target URL.
@@ -647,6 +715,7 @@ class SignatureScanner:
             response: The HTTP response dictionary.
         """
 		
+        self._last_response = response
         self.dsl_engine.set_context('status_code', response.get('status_code', 0))
         self.dsl_engine.set_context('content_length', len(response.get('body', '')))
         self.dsl_engine.set_context('duration', response.get('elapsed', 0))

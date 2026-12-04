@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Top of a scan: engines and target, status, timing and the scanned URL,
- * with cancel, re-run with the same settings, compare with the previous
+ * with pause or resume, cancel, re-run with the same settings, compare with the previous
  * scan, diagnostics download, delete (confirmed in place, findings are
  * kept), a link to the findings and a new scan.
  */
@@ -86,7 +86,15 @@ function diagnosticsUrl(scanId: number): string {
       </div>
 
       <div v-else key="actions" class="p-scan-hero__actions">
-        <PButton v-if="state.isLive.value" variant="ghost" :disabled="state.busy.value" @click="state.cancel">
+        <PButton v-if="state.scan.value?.status === 'RUNNING'" variant="ghost" :disabled="state.busy.value" @click="state.pause">
+          <template #icon><PIcon name="pause" :size="12" /></template>
+          Pause
+        </PButton>
+        <PButton v-if="state.isPaused.value" variant="primary" :disabled="state.busy.value" @click="state.resume">
+          <template #icon><PIcon name="play" :size="12" /></template>
+          Resume
+        </PButton>
+        <PButton v-if="state.isLive.value || state.isPaused.value" variant="ghost" :disabled="state.busy.value" @click="state.cancel">
           <template #icon><PIcon name="stop" :size="12" /></template>
           Cancel
         </PButton>

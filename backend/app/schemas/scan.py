@@ -41,6 +41,10 @@ class SignatureOptions(Schema):
 class HttpOptions(Schema):
     """
     HTTP behaviour shared by all engines in a scan.
+
+    `session_profile_id` signs every request in as one of the vault's
+    session accounts (its headers and cookie jar, applied like in
+    Repeater); `headers` are added on top.
     """
 
     concurrency:      int = Field(default=10, ge=1, le=200)
@@ -48,6 +52,7 @@ class HttpOptions(Schema):
     follow_redirects: bool = False
     record_history:   bool = False
     headers:          Dict[HeaderName, HeaderValue] = Field(default_factory=dict, max_length=50)
+    session_profile_id: Optional[int] = Field(default=None, ge=1)
 
 
 class ScanConfig(Schema):

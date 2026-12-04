@@ -13,9 +13,10 @@ third-party address.
 """
 
 from typing import Any, Awaitable, Callable, Dict, Optional, Set
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from app.core.scanners.http_client import HTTPClient
+from app.core.sessions.profile import ProfileValues, apply_profile
 from app.core.scope import ScopePolicy, extract_host
 from app.core.scope_resolve import resolved_refusal
 
@@ -74,6 +75,10 @@ class ScopedHTTPClient(HTTPClient):
             redirect hop too), to keep it in the history.
         auth_streak: Answers in a row refusing the scan's session;
             reaching `SESSION_LIMIT` stops the scan (`SessionRejected`).
+        gate: Awaited before every request; a paused scan waits here
+            until it is resumed or cancelled.
+        profile: Session account every request signs in as (headers and
+            the cookies of its jar matching the request), or None.
     """
 
     def __init__(
@@ -82,6 +87,8 @@ class ScopedHTTPClient(HTTPClient):
         follow_redirects: bool = False,
         admission:        Optional[Callable[[], Optional[str]]] = None,
         recorder:         Optional[Callable[[Dict[str, Any]], Awaitable[None]]] = None,
+        gate:             Optional[Callable[[], Awaitable[None]]] = None,
+        profile:          Optional[ProfileValues] = None,
         **kwargs:         Any,
     ):
         super().__init__(follow_redirects=False, **kwargs)
@@ -92,9 +99,11 @@ class ScopedHTTPClient(HTTPClient):
         self.policy = policy
         self.follow = follow_redirects
         self.admission = admission
+        self.gate = gate
+        self.profile = profile
         self.refused = 0
         self.blocked_hosts: Set[str] = set()
-        self.with_session = any(name.lower() in ('authorization', 'cookie') for name in self.default_headers)
+        self.with_session = profile is not None or any(name.lower() in ('authorization', 'cookie') for name in self.default_headers)
         self.auth_streak = 0
 
     def _refused(self, url: str, reason: str) -> Dict[str, Any]:
@@ -111,6 +120,7 @@ class ScopedHTTPClient(HTTPClient):
         Send one request and hand the exchange to the recorder.
         """
 
+        headers = self._signed(url, headers)
         response = await super().request(method, url, headers=headers, body=body)
 
         if self.recorder is not None and not response.get('blocked'):
@@ -119,6 +129,21 @@ class ScopedHTTPClient(HTTPClient):
         self._watch_session(response.get('status_code'))
 
         return response
+
+    def _signed(self, url: str, headers: Optional[Dict[str, str]]) -> Optional[Dict[str, str]]:
+        """
+        The request's headers with the session account applied on top of
+        the scan's own headers.
+        """
+
+        if self.profile is None:
+            return headers
+
+        parts = urlsplit(url)
+        merged = {**self.default_headers, **(headers or {})}
+        signed = apply_profile(list(merged.items()), parts.hostname or '', parts.path or '/', self.profile)
+
+        return dict(signed)
 
     def _watch_session(self, status: Optional[int]) -> None:
         """
@@ -193,6 +218,9 @@ class ScopedHTTPClient(HTTPClient):
             `error` set; a redirect to an out-of-scope host returns the
             redirect response itself without following it.
         """
+
+        if self.gate is not None:
+            await self.gate()
 
         if not self.policy.allows(url):
             return self._blocked(url)

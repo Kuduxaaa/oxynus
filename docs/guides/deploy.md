@@ -142,6 +142,12 @@ password. To publish it instead, install with `--proxy-public` (or set
 `PHANTOM_PROXY_BIND=0.0.0.0` in `.env`) and open port 8080 in the
 firewall yourself; the password keeps it from relaying for strangers.
 
+### Out-of-band callbacks
+
+To catch blind vulnerabilities, add `PHANTOM_OOB_URL=https://your-domain`
+to `/opt/phantom/.env` and run `phantom update`; targets then call back to
+`https://your-domain/api/v1/oob/…` ([Out-of-band callbacks](oob.md)).
+
 ## What runs
 
 | Service | Role | Published |

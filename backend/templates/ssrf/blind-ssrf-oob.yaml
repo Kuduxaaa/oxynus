@@ -1,0 +1,47 @@
+id: blind-ssrf-oob
+name: Blind Server-Side Request Forgery (out-of-band)
+version: 1.0
+author: Phantom
+severity: high
+description: >
+  Sends a unique callback URL in common URL-taking parameters and reports
+  SSRF when the target's server requests it, even though the answer shows
+  nothing. Needs Phantom's public callback address (PHANTOM_OOB_URL); the
+  signature is skipped without it.
+
+info:
+  confidence: firm
+  limitations: >
+    Only HTTP callbacks are seen. A server that only resolves the name, or
+    that cannot reach Phantom's address, is not detected. A callback can
+    come late from a queued job; Phantom waits a few seconds after the
+    requests.
+  cwe-id: CWE-918
+
+tags:
+  - ssrf
+  - blind
+  - oob
+  - server-side
+
+references:
+  - https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
+  - https://portswigger.net/web-security/ssrf/blind
+
+requests:
+  - method: GET
+    path:
+      - "/fetch?url=http://{{interactsh-url}}/fetch"
+      - "/proxy?url=http://{{interactsh-url}}/proxy"
+      - "/load?src=http://{{interactsh-url}}/load"
+      - "/image?url=http://{{interactsh-url}}/image"
+      - "/redirect?target=http://{{interactsh-url}}/redirect"
+      - "/api/proxy?url=http://{{interactsh-url}}/api-proxy"
+      - "/webhook?callback=http://{{interactsh-url}}/webhook"
+      - "/?url=http://{{interactsh-url}}/root"
+
+    matchers:
+      - type: word
+        part: interactsh_protocol
+        words:
+          - "http"

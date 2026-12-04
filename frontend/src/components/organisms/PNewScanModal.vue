@@ -20,6 +20,7 @@ import { toggle } from '@/utils/scanForm'
 interface Props {
   open: boolean
   targetId?: number
+  engines?: string[]
 }
 
 const props = defineProps<Props>()
@@ -45,6 +46,8 @@ const {
   headers,
   environment,
   environmentOptions,
+  account,
+  accountOptions,
   error,
   submitting,
   available,
@@ -77,6 +80,14 @@ const {
 
     <PFormField label="Start URL" required hint="Where the crawler begins. Must be in scope.">
       <PInput v-model="url" placeholder="https://api.example.com/" mono type="url" />
+    </PFormField>
+
+    <PFormField
+      v-if="accountOptions.length > 1"
+      label="Sign in as"
+      :hint="environment ? 'A scan on an execution environment cannot use a session account.' : 'Every request carries the headers and cookies of the account. A scan the site keeps refusing stops and marks the account expired.'"
+    >
+      <PSelect v-model="account" :options="accountOptions" :disabled="Boolean(environment)" />
     </PFormField>
 
     <PFormField label="Engines" required>

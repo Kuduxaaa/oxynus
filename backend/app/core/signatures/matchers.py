@@ -153,6 +153,9 @@ class MatcherEngine:
             
         elif part == 'response':
             return response.get('body', '')
+
+        elif part in ('interactsh_protocol', 'interactsh_request'):
+            return response.get(part, '')
         
         return None
     

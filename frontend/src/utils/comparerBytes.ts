@@ -1,6 +1,9 @@
 /**
  * Bytes view of a Comparer diff: both messages as hex and ASCII rows of
- * 16 bytes, compared position by position.
+ * 16 slots, aligned so that an inserted or removed byte leaves a gap on
+ * the other side instead of shifting everything after it
+ * (`utils/byteAlign`). Each side has its own offsets. Messages too
+ * different to align quickly are compared position by position.
  *
  * A message is its start line and kept headers (CRLF line endings, a
  * blank line before the body) followed by the body bytes as captured
@@ -15,6 +18,7 @@
 import type { FlowDetail, MessageBody } from '@/api/types'
 import { comparerHead, type ComparerTextOptions } from '@/utils/comparer'
 import { findSecrets } from '@/utils/secrets'
+import { alignBytes, type ByteAlignment } from '@/utils/byteAlign'
 
 export const BYTES_PER_ROW = 16
 
@@ -36,6 +40,7 @@ export interface ByteCell {
 
 export interface ByteRow {
   offset:  number
+  offsetB: number
   left:    ByteCell[]
   right:   ByteCell[]
   differs: boolean
@@ -110,23 +115,54 @@ export function messageBytes(flow: FlowDetail | null, options: Pick<ComparerText
   return { bytes: truncated ? whole.slice(0, BYTE_LIMIT) : whole, masked: truncated ? flags.slice(0, BYTE_LIMIT) : flags, truncated }
 }
 
+const alignments = new WeakMap<MessageBytes, WeakMap<MessageBytes, ByteAlignment>>()
+
 /**
- * Rows needed to show the longer side.
+ * The alignment of two sides, computed once per pair.
+ */
+export function alignment(a: MessageBytes, b: MessageBytes): ByteAlignment {
+  let byB = alignments.get(a)
+
+  if (!byB) {
+    byB = new WeakMap()
+    alignments.set(a, byB)
+  }
+
+  let found = byB.get(b)
+
+  if (!found) {
+    found = alignBytes(a.bytes, b.bytes)
+    byB.set(b, found)
+  }
+
+  return found
+}
+
+/**
+ * Rows needed to show every aligned slot.
  */
 export function byteRowCount(a: MessageBytes, b: MessageBytes): number {
-  return Math.ceil(Math.max(a.bytes.length, b.bytes.length) / BYTES_PER_ROW)
+  return Math.ceil(alignment(a, b).left.length / BYTES_PER_ROW)
+}
+
+function slotDiffers(a: MessageBytes, b: MessageBytes, at: ByteAlignment, slot: number): boolean {
+  const left = at.left[slot]!
+  const right = at.right[slot]!
+
+  return left < 0 || right < 0 || a.bytes[left] !== b.bytes[right]
 }
 
 /**
  * Indexes of the rows where the two sides differ, in one pass.
  */
 export function differingRows(a: MessageBytes, b: MessageBytes): number[] {
+  const at = alignment(a, b)
   const rows: number[] = []
-  const length = Math.max(a.bytes.length, b.bytes.length)
+  const length = at.left.length
 
   for (let start = 0; start < length; start += BYTES_PER_ROW) {
-    for (let index = start; index < Math.min(start + BYTES_PER_ROW, length); index++) {
-      if (index >= a.bytes.length || index >= b.bytes.length || a.bytes[index] !== b.bytes[index]) {
+    for (let slot = start; slot < Math.min(start + BYTES_PER_ROW, length); slot++) {
+      if (slotDiffers(a, b, at, slot)) {
         rows.push(start / BYTES_PER_ROW)
 
         break
@@ -151,13 +187,12 @@ export function hexOffset(offset: number): string {
   return offset.toString(16).padStart(8, '0')
 }
 
-function cell(side: MessageBytes, other: MessageBytes, index: number, reveal: boolean): ByteCell {
-  if (index >= side.bytes.length) {
-    return { hex: '', ascii: '', present: false, differs: index < other.bytes.length, masked: false }
+function cell(side: MessageBytes, index: number, differs: boolean, reveal: boolean): ByteCell {
+  if (index < 0) {
+    return { hex: '', ascii: '', present: false, differs, masked: false }
   }
 
   const value = side.bytes[index]!
-  const differs = index >= other.bytes.length || other.bytes[index] !== value
   const masked = !reveal && side.masked[index] === 1
 
   if (masked) {
@@ -170,17 +205,48 @@ function cell(side: MessageBytes, other: MessageBytes, index: number, reveal: bo
 }
 
 /**
- * One row of both sides: offset, 16 cells each, and whether it differs.
+ * The offset a side's row starts at: its first byte in the row, or the
+ * next byte it shows after a gap.
+ */
+function rowOffset(indexes: Int32Array, start: number, length: number): number {
+  for (let slot = start; slot < indexes.length; slot++) {
+    if (indexes[slot]! >= 0) {
+      return indexes[slot]!
+    }
+  }
+
+  return length
+}
+
+/**
+ * One row of both sides: each side's offset, 16 cells each, and whether
+ * it differs.
  */
 export function byteRow(a: MessageBytes, b: MessageBytes, row: number, reveal: boolean): ByteRow {
-  const offset = row * BYTES_PER_ROW
+  const at = alignment(a, b)
+  const start = row * BYTES_PER_ROW
   const left: ByteCell[] = []
   const right: ByteCell[] = []
 
-  for (let index = offset; index < offset + BYTES_PER_ROW; index++) {
-    left.push(cell(a, b, index, reveal))
-    right.push(cell(b, a, index, reveal))
+  for (let slot = start; slot < start + BYTES_PER_ROW; slot++) {
+    if (slot >= at.left.length) {
+      left.push(cell(a, -1, false, reveal))
+      right.push(cell(b, -1, false, reveal))
+
+      continue
+    }
+
+    const differs = slotDiffers(a, b, at, slot)
+
+    left.push(cell(a, at.left[slot]!, differs, reveal))
+    right.push(cell(b, at.right[slot]!, differs, reveal))
   }
 
-  return { offset, left, right, differs: left.some((item) => item.differs) || right.some((item) => item.differs) }
+  return {
+    offset:  rowOffset(at.left, start, a.bytes.length),
+    offsetB: rowOffset(at.right, start, b.bytes.length),
+    left,
+    right,
+    differs: left.some((item) => item.differs) || right.some((item) => item.differs),
+  }
 }

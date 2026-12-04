@@ -21,6 +21,7 @@ from app.core.proxy.capture import CapturedExchange, header_pairs
 from app.core.proxy.constants import SERVER_SIGNATURE
 from app.core.proxy.errors import bad_gateway, gateway_timeout
 from app.core.proxy.framing import reframe_headers
+from app.core.upstream_proxy import UpstreamProxyError
 from app.core.proxy.handler.base import logger
 from app.core.proxy.handler.plain_hold import PlainHoldMixin
 from app.core.proxy.handler.wire import log_headers
@@ -143,6 +144,7 @@ class PlainHTTPMixin(PlainHoldMixin):
 
         try:
             upstream = await self._session.request(
+                **self._via_http(host),
                 method          = method,
                 url             = url,
                 headers         = headers,
@@ -232,6 +234,12 @@ class PlainHTTPMixin(PlainHoldMixin):
             self._emit(exchange, failure)
 
             return bad_gateway(failure)
+
+        if isinstance(error, UpstreamProxyError):
+            logger.info('%s %s -> 502 (%s)', method, url, error)
+            self._emit(exchange, str(error))
+
+            return bad_gateway(str(error))
 
         if isinstance(error, aiohttp.ClientConnectorError):
             reason = error.os_error.strerror if error.os_error and error.os_error.strerror else 'connection failed'

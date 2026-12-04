@@ -3,15 +3,18 @@ Scan runner.
 
 Executes queued scans in the API process with a bounded number of workers.
 The runner is the only component that moves a scan through its lifecycle
-(queued -> running -> completed | failed | cancelled), so the stored status
-always matches what is actually happening. Activity is streamed over the
+(queued -> running <-> paused -> completed | failed | cancelled), so the
+stored status always matches what is actually happening. A paused scan
+keeps its worker and waits before its next request (the HTTP client's
+gate) until it is resumed or cancelled. Activity is streamed over the
 event bus as it happens:
 
 - `scan.updated`  full scan representation after every status change
 - `scan.log`      one activity log line
 - `scan.progress` stage progress (throttled)
 
-The runner sits behind a small interface (submit / cancel / snapshot) so a
+The runner sits behind a small interface (submit / cancel / pause / resume /
+snapshot) so a
 queue-backed remote executor can replace it without touching the API.
 """
 
@@ -21,7 +24,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Callable, Deque, Dict, List, Optional, Set
+from typing import Any, Callable, Deque, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -34,13 +37,16 @@ from app.core.events import EventBus
 from app.core.signatures.compiler import compile_signature
 from app.core.signatures.payload_refs import MAX_VALUES as MAX_REF_VALUES, collection_refs, resolve
 from app.engines import FindingReport, ScanContext
-from app.engines.http import ScopedHTTPClient
+from app.core.exceptions import NotFoundError
+from app.core.sessions.profile import ProfileValues
+from app.engines.http import ScopedHTTPClient, SessionRejected
 from app.engines.registry import EngineRegistry
 from app.models import Scan, ScanStatus, Signature, Target, TargetStatus
 from app.models.scan import ACTIVE_STATUSES
 from app.repositories import PayloadCollectionRepository, PayloadItemRepository, ScanRepository, SignatureRepository
 from app.schemas.scan import ScanRead
 from app.services.finding_service import FindingService
+from app.services.session_profile_service import SessionProfileService
 from app.services.target_service import TargetService
 from app.services.upstream_tls_service import UpstreamTLSService
 from app.utils.logger import logger
@@ -70,6 +76,8 @@ class RunState:
         matched_signatures: Signature primary keys that produced a finding.
         observed: Every finding an engine reported (new or already known),
             for comparing scans.
+        scan: The scan row the worker holds, once it runs.
+        go: Set while the scan may send requests; cleared while paused.
     """
 
     scan_id:            int
@@ -82,6 +90,27 @@ class RunState:
     last_progress_emit: float = 0.0
     matched_signatures: Set[int] = field(default_factory=set)
     observed:           List[Dict[str, Any]] = field(default_factory=list)
+    scan:               Optional[Scan] = None
+    go:                 asyncio.Event = field(default_factory=lambda: _open_event())
+
+    @property
+    def paused(self) -> bool:
+        """
+        Whether the scan waits for a resume.
+        """
+
+        return not self.go.is_set()
+
+
+def _open_event() -> asyncio.Event:
+    """
+    An event that starts set.
+    """
+
+    event = asyncio.Event()
+    event.set()
+
+    return event
 
 
 class ScanRunner:
@@ -108,6 +137,8 @@ class ScanRunner:
         self.halted: Callable[[], bool] = lambda: False
         self.safety: Optional[Any] = None
         self.engagement: Optional[Any] = None
+        self.settings: Optional[Any] = None
+        self.oob: Optional[Any] = None
 
     async def start(self) -> None:
         """
@@ -199,6 +230,76 @@ class ScanRunner:
             await self._announce_scan(scan)
 
         return True
+
+    async def pause(self, scan_id: int) -> bool:
+        """
+        Pause a running scan before its next request.
+
+        A request already on the wire finishes first; engines that work
+        without sending requests (matching a response already received)
+        may still record findings until they ask for the next one.
+
+        Args:
+            scan_id: Scan primary key.
+
+        Returns:
+            True when the scan is now paused (or already was).
+        """
+
+        state = self._states.get(scan_id)
+
+        if state is None or state.scan is None or state.task is None or state.task.done() or state.cancel_requested:
+            return False
+
+        if state.paused:
+            return True
+
+        state.scan.pause()
+        state.go.clear()
+
+        await self._store_status(state.scan)
+        await self._log(state, 'warn', 'Scan paused')
+        await self._announce_scan(state.scan)
+
+        return True
+
+    async def resume(self, scan_id: int) -> bool:
+        """
+        Let a paused scan send requests again.
+
+        Args:
+            scan_id: Scan primary key.
+
+        Returns:
+            True when the scan is running again (or already was).
+        """
+
+        state = self._states.get(scan_id)
+
+        if state is None or state.scan is None or state.task is None or state.task.done() or state.cancel_requested:
+            return False
+
+        if not state.paused:
+            return True
+
+        state.scan.resume()
+        state.go.set()
+
+        await self._store_status(state.scan)
+        await self._log(state, 'info', 'Scan resumed')
+        await self._announce_scan(state.scan)
+
+        return True
+
+    async def _store_status(self, scan: Scan) -> None:
+        """
+        Write a scan's status at once, from a session of its own, so the
+        change is visible while the worker's session stays open.
+        """
+
+        async with self._session_factory() as session:
+            await session.execute(update(Scan).where(Scan.id == scan.id).values(status=scan.status))
+            await session.commit()
 
     async def cancel_all(self) -> int:
         """
@@ -350,6 +451,7 @@ class ScanRunner:
         http_options = config.get('http', {})
 
         state.vault_id = vault.id
+        state.scan = scan
 
         await self._announce_scan(scan)
 
@@ -360,12 +462,17 @@ class ScanRunner:
             await self.engagement.prime(vault.id, rules)
             admission = self.engagement.admitter(vault.id, rules)
 
+        profile_id = http_options.get('session_profile_id')
+        profile, missing = await self._profile(session, vault.id, profile_id)
+
         history = ScanHistoryRecorder(self._session_factory, self._bus, vault.id, vault.scope) if http_options.get('record_history') else None
 
         http = ScopedHTTPClient(
             vault.scope,
             admission        = admission,
             recorder         = history.record if history is not None else None,
+            gate             = state.go.wait,
+            profile          = profile,
             timeout          = int(http_options.get('timeout', 15)),
             follow_redirects = bool(http_options.get('follow_redirects', False)),
             headers          = dict(http_options.get('headers', {})),
@@ -386,10 +493,17 @@ class ScanRunner:
         interrupted = False
 
         try:
+            if missing:
+                raise RuntimeError('The session account chosen for this scan no longer exists; choose another one and re-run the scan')
+
+            if profile is not None:
+                await self._log(state, 'info', 'Signing in with the chosen session account')
+
             engines = self._registry.pipeline(list(config.get('engines', [])))
 
             if 'signature' in config.get('engines', []):
                 context.inputs['signatures'] = await self._prepare_signatures(session, config, state)
+                context.inputs['oob'] = self.oob
 
             for engine in engines:
                 await self._log(state, 'info', f'Stage: {engine.title}')
@@ -418,6 +532,9 @@ class ScanRunner:
             logger.exception('Scan %s failed', scan.id)
             scan.fail(str(error) or error.__class__.__name__)
             await self._log(state, 'error', f'Scan failed: {error}')
+
+            if isinstance(error, SessionRejected) and profile is not None:
+                await self._expire_profile(vault.id, profile_id, str(error))
 
         finally:
             await http.close()
@@ -451,6 +568,37 @@ class ScanRunner:
 
         if interrupted and not state.cancel_requested:
             raise asyncio.CancelledError
+
+    async def _profile(self, session: AsyncSession, vault_id: int, profile_id: Optional[int]) -> Tuple[Optional[ProfileValues], bool]:
+        """
+        The decrypted session account a scan signs in with.
+
+        Returns:
+            The account's values (None without one), and whether the
+            chosen account no longer exists.
+        """
+
+        if not profile_id or self.settings is None:
+            return None, False
+
+        try:
+            return await SessionProfileService(session, self._bus, self.settings).values(vault_id, int(profile_id)), False
+
+        except NotFoundError:
+            return None, True
+
+    async def _expire_profile(self, vault_id: int, profile_id: int, reason: str) -> None:
+        """
+        Mark a session account expired after a scan stopped because the
+        site kept refusing it.
+        """
+
+        try:
+            async with self._session_factory() as session:
+                await SessionProfileService(session, self._bus, self.settings).mark(vault_id, int(profile_id), 'expired', f'A scan was refused: {reason[:200]}')
+
+        except Exception:
+            logger.warning('Could not mark session account %s expired', profile_id, exc_info=True)
 
     async def _abandon(self, scan_id: int, state: RunState) -> None:
         """

@@ -1793,6 +1793,7 @@ export interface HttpOptions {
   follow_redirects?: boolean
   record_history?: boolean
   headers?: Record<string, unknown>
+  session_profile_id?: number | null
 }
 
 export interface ImportPreviewRequest {
@@ -2012,6 +2013,17 @@ export interface InterceptUpdate {
   responses?: boolean | null
   in_scope_only?: boolean | null
   block_out_of_scope?: boolean | null
+}
+
+export interface IntrospectRequest {
+  url: string
+}
+
+export interface IntrospectResult {
+  flow_id: number
+  status_code?: number | null
+  imported?: app__schemas__assets__transfer__ImportResult | null
+  reason?: string | null
 }
 
 export interface IntruderSettings {
@@ -2422,6 +2434,44 @@ export interface ObservationRead {
   exists?: boolean | null
 }
 
+export interface OobInteractionRead {
+  protocol: string
+  method: string
+  path: string
+  headers: string[][]
+  body: string
+  remote: string
+  at: string
+}
+
+export interface OobStatus {
+  available: boolean
+  base_url?: string | null
+}
+
+export interface OobTokenCreate {
+  label?: string
+}
+
+export interface OobTokenDetail {
+  token: string
+  url: string
+  label: string
+  created_at: string
+  interactions: number
+  last_at?: string | null
+  items: OobInteractionRead[]
+}
+
+export interface OobTokenRead {
+  token: string
+  url: string
+  label: string
+  created_at: string
+  interactions: number
+  last_at?: string | null
+}
+
 export interface OverviewRow {
   program_id: number
   program_name: string
@@ -2785,6 +2835,15 @@ export interface ProviderUpdate {
   enabled?: boolean | null
 }
 
+export interface ProxyCaInfo {
+  subject: string
+  fingerprint: string
+  not_before: string
+  not_after: string
+  has_key_identifier: boolean
+  renew?: string | null
+}
+
 export interface ProxyControl {
   vault_id: number
 }
@@ -2933,7 +2992,7 @@ export interface RemediationRead {
   median_days?: number | null
 }
 
-export type RenderFormat = 'markdown' | 'html'
+export type RenderFormat = 'markdown' | 'html' | 'docx'
 
 export interface RenderRead {
   format: RenderFormat
@@ -2941,6 +3000,51 @@ export interface RenderRead {
   content: string
   checksum: string
   size: number
+}
+
+export interface ReplaceRuleRead {
+  id: string
+  enabled: boolean
+  target: 'request' | 'response'
+  part: 'first_line' | 'header' | 'body'
+  match: string
+  replace: string
+  regex: boolean
+  in_scope_only: boolean
+  comment: string
+}
+
+export interface ReplaceRuleSpec {
+  id?: string | null
+  enabled?: boolean
+  target: 'request' | 'response'
+  part: 'first_line' | 'header' | 'body'
+  match?: string
+  replace?: string
+  regex?: boolean
+  in_scope_only?: boolean
+  comment?: string
+}
+
+export interface ReplaceRulesState {
+  rules: ReplaceRuleRead[]
+}
+
+export interface ReplaceRulesTest {
+  rules?: ReplaceRuleSpec[] | null
+  in_scope?: boolean
+  sample: InterceptRuleSample
+}
+
+export interface ReplaceRulesTestResult {
+  changed: boolean
+  first_line: string
+  headers: string[][]
+  body: string
+}
+
+export interface ReplaceRulesUpdate {
+  rules?: ReplaceRuleSpec[]
 }
 
 export interface ReplaceStep {
@@ -3073,6 +3177,17 @@ export interface RequestCollectionRead {
   updated_at?: string | null
 }
 
+export interface ResolveRequest {
+  names?: string[] | null
+}
+
+export interface ResolveResult {
+  resolved: string[]
+  failed: string[]
+  records: string[]
+  imported?: app__schemas__assets__transfer__ImportResult | null
+}
+
 export interface ResultDetail {
   index: number
   payloads: ResultPayload[]
@@ -3183,6 +3298,7 @@ export interface RunOptionsSpec {
   follow_redirects?: boolean
   update_content_length?: boolean
   auth_failures?: number
+  session_profile_id?: number | null
 }
 
 export interface RunStart {
@@ -4189,6 +4305,29 @@ export interface Trigger {
   kind: 'manual' | 'schedule' | 'event'
   every_minutes?: number | null
   event?: string | null
+}
+
+export interface UpstreamProxySettings {
+  enabled: boolean
+  url: string
+  username?: string | null
+  has_password?: boolean
+  bypass: string[]
+  socks?: boolean
+}
+
+export interface UpstreamProxyTestResult {
+  ok: boolean
+  message: string
+  elapsed_ms: number
+}
+
+export interface UpstreamProxyUpdate {
+  enabled?: boolean
+  url?: string
+  username?: string | null
+  password?: string | null
+  bypass?: string[]
 }
 
 export interface UpstreamTLSSettings {

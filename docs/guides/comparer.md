@@ -130,9 +130,12 @@ Proxy → Comparer (`frontend/src/components/proxy/comparer/`, state in
   the `+` lines of B, with both line numbers and the same character
   marks; unchanged stretches fold into "N unchanged lines" with
   `@@ -a,b +c,d @@` hunk headers.
-- **Bytes**: offset, then 16 bytes of A and of B in hex and ASCII, bytes
-  that differ at the same offset highlighted, virtualized up to 1 MiB per
-  side. The message is the start line and kept headers with CRLF line
+- **Bytes**: A and B side by side, each with its own offset, 16 bytes a
+  row in hex and ASCII, virtualized up to 1 MiB per side. The sides are
+  aligned: an inserted or removed byte shows as `--` on the other side and
+  only that byte is highlighted, so the rest stays lined up. Messages too
+  different to align quickly (many scattered changes in large bodies) are
+  compared position by position, and the view says so. The message is the start line and kept headers with CRLF line
   endings, a blank line, then the body bytes as captured (binary bodies
   decoded from base64; text bodies as shown by the viewer).
 - **Masking**: credentials are masked in every view until revealed; in
@@ -154,6 +157,4 @@ order).
 
 ## Not yet
 
-- Byte comparison is positional: an inserted byte shifts every later
-  byte. Use the text views for insertions.
 - No server-side diff; agents compare the two flows themselves.

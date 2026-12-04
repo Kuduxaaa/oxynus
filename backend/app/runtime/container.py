@@ -33,6 +33,7 @@ from app.services.signature_service import SignatureService
 from app.services.notes.backing import backfill_note_files
 from app.services.skills import sync_builtin_skills
 from app.utils.logger import logger
+from app.core.oob import OobStore
 
 
 @dataclass
@@ -56,6 +57,7 @@ class Container:
         safety: The emergency stop of all active work.
         engagement: Engagement rules, daily request counts and decisions.
         browser: The research browsers, one per vault.
+        oob: Out-of-band callback tokens and the interactions they got.
     """
 
     settings:        Settings
@@ -73,6 +75,7 @@ class Container:
     safety:          SafetyRuntime
     engagement:      EngagementRuntime
     browser:         BrowserRuntime
+    oob:             OobStore
 
     @classmethod
     def build(cls, settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> 'Container':
@@ -95,6 +98,7 @@ class Container:
             registry        = engine_registry,
             concurrency     = settings.SCAN_CONCURRENCY,
         )
+        runner.settings = settings
 
         proxy = ProxyRuntime(
             session_factory   = session_factory,
@@ -105,6 +109,7 @@ class Container:
             intercept_timeout = settings.PROXY_INTERCEPT_TIMEOUT,
             ca_cert_url       = f'{settings.API_V1_PREFIX}/proxy/ca.pem',
             require_auth      = settings.PROXY_REQUIRE_AUTH,
+            app_settings      = settings,
             settings          = ProxySettings(
                 host       = settings.PROXY_HOST,
                 port       = settings.PROXY_PORT,
@@ -131,7 +136,11 @@ class Container:
         repeater.safety = safety
         repeater.settings = settings
         runner.engagement = engagement
+
+        oob = OobStore(settings.OOB_URL)
+        runner.oob = oob
         intruder.engagement = engagement
+        intruder.settings = settings
         repeater.engagement = engagement
 
         return cls(
@@ -150,6 +159,7 @@ class Container:
             safety          = safety,
             engagement      = engagement,
             browser         = BrowserRuntime(settings.BROWSER_DIR, settings.BROWSER_EXECUTABLE, settings.BROWSER_HEADLESS, proxy),
+            oob             = oob,
         )
 
     async def start(self) -> None:

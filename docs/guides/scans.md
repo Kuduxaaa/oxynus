@@ -43,6 +43,19 @@ under the same policy as the proxy.
 | `http.follow_redirects` | `false` | Follow redirects |
 | `http.record_history` | `false` | Keep the requests the scan sends in the HTTP history, see below |
 | `http.headers` | none | Extra headers on every request, for example an authorization header. A scan given a session this way (`Authorization` or `Cookie`) stops with the reason after 25 answers in a row of 401, 407, 419 or 440, instead of going on with a session that is no longer accepted |
+| `http.session_profile_id` | none | Sign in as one of the vault's [session accounts](session-profiles.md): every request carries the account's headers and the cookies of its jar that match the request, like a Repeater send; `http.headers` are added on top. If the site keeps refusing it (as above) the scan stops and the account is marked expired. **Sign in as** in the new-scan form. Not available for scans on an execution environment |
+
+### Defaults
+
+**Settings › Scans** sets what a new scan starts from: engines, signature
+severities and tags, crawl depth and page limit, parallel requests,
+timeout, redirects and recording in history. The new-scan form opens with
+these values (with the engines of the scan being run again, for **Run
+again…**), and a scan started through the API or by an agent without a
+`config` uses them as saved. A scan that sends a `config` uses exactly
+that. Session accounts and extra headers are chosen per scan and are never
+part of the defaults. Only you can change them
+(`GET` / `PUT /api/v1/scan-defaults`).
 
 ### Requests in history
 
@@ -142,18 +155,23 @@ waits; within a vault, scans run in the order they were queued. The
 waiting count per vault is in Settings › Diagnostics and in the
 `phantom_scan_waiting` metric.
 
-A scan is `queued`, then `running`, and ends `completed`, `failed` or
-`cancelled`. Only the scan runner moves a scan between states, so the
+A scan is `queued`, then `running` (and `paused` while you pause it), and
+ends `completed`, `failed` or `cancelled`. Only the scan runner moves a scan between states, so the
 stored status always matches what is happening. While a scan runs, the
 interface shows its stages, progress and activity log from the
 `scan.updated`, `scan.progress` and `scan.log` events. A scan can be
 cancelled at any time. When the backend restarts, queued scans are queued
 again and a scan that was running is failed with the reason. Deleting a scan keeps its findings.
 
-Pausing and resuming scans is not available.
+**Pause** on a running scan stops it before its next request: a request
+already sent finishes, nothing new leaves, and the scan keeps its worker
+and its place. **Resume** carries on from there; **Cancel** ends it. A
+pause lasts until Phantom stops: a scan still paused then is failed as
+interrupted, like a running one. Scans that run on an execution
+environment's worker cannot be paused.
 
 Right click a scan in the history (or on a target's Scans tab, or
-Shift+F10 on it) to open it, cancel it while it runs, run it again with the
+Shift+F10 on it) to open it, pause or resume it, cancel it while it is active, run it again with the
 same engines, show its target, copy its link (`[[scan:id]]`), attach it to
 the agent conversation, or delete it once finished (Del), confirmed in the
 row.
@@ -177,9 +195,10 @@ your own) delete it after a confirmation in the row.
 | Engines | `GET /api/v1/engines` | |
 | List, start | `GET`, `POST /api/v1/vaults/{vault_id}/scans` | `scan_list`, `scan_start` |
 | Read | `GET /api/v1/vaults/{vault_id}/scans/{scan_id}` | `scan_get`, `scan_logs` |
+| Pause, resume | `POST .../scans/{scan_id}/pause`, `.../resume` | `scan_pause`, `scan_resume` |
 | Cancel | `POST .../scans/{scan_id}/cancel` | `scan_cancel` |
 | Delete | `DELETE .../scans/{scan_id}` | `scan_delete` |
 
-Starting and cancelling scans needs the `testing` grant; reading them
+Starting, pausing, resuming and cancelling scans needs the `testing` grant; reading them
 needs `vault_meta` ([Agent permissions](../agents/permissions.md)). Headers
 and logs returned to agents are redacted.

@@ -22,7 +22,7 @@ from app.core.proxy.certs import CertManager
 from app.core.proxy.config import ProxySettings
 from app.core.proxy.constants import PLAIN_REQUEST_LIMIT
 from app.core.proxy.handler import ProxyHandler
-from app.core.proxy.handler.base import TLSPolicySource
+from app.core.proxy.handler.base import TLSPolicySource, UpstreamSource
 from app.core.proxy.intercept import Interceptor
 from app.core.tls import DEFAULT_POLICY, UpstreamTLSPolicy
 
@@ -49,8 +49,9 @@ class ProxyServer:
         settings: Listener and timeout configuration.
         certs: CA and per-host certificate manager.
 
-    `tls` returns the upstream TLS policy for each new connection, so the
-    embedding application can change it while the listener runs.
+    `tls` returns the upstream TLS policy and `upstream` the upstream proxy
+    (or None) for each new connection, so the embedding application can
+    change them while the listener runs.
     """
 
     def __init__(
@@ -61,6 +62,7 @@ class ProxyServer:
         verbose:     bool = False,
         interceptor: Optional[Interceptor] = None,
         tls:         Optional[TLSPolicySource] = None,
+        upstream:    Optional[UpstreamSource] = None,
     ):
         self.settings = settings
         self.certs = certs or CertManager()
@@ -72,6 +74,7 @@ class ProxyServer:
             sink        = sink,
             interceptor = interceptor,
             tls         = tls,
+            upstream    = upstream,
         )
         self._runner: Optional[web.ServerRunner] = None
 

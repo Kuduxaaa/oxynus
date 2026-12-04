@@ -124,3 +124,45 @@ export interface FlowDeleteResult {
   deleted: number
   ids:     number[]
 }
+
+/**
+ * The interception CA: fingerprint, validity and whether it should be
+ * regenerated (`renew` says why).
+ */
+export interface ProxyCaInfo {
+  subject:            string
+  fingerprint:        string
+  not_before:         string
+  not_after:          string
+  has_key_identifier: boolean
+  renew:              string | null
+}
+
+/**
+ * Upstream proxy for research traffic; the password is never returned.
+ */
+export interface UpstreamProxySettings {
+  enabled:      boolean
+  url:          string
+  username:     string | null
+  has_password: boolean
+  bypass:       string[]
+  socks:        boolean
+}
+
+/**
+ * Upstream proxy update: `password` null keeps the saved one, '' removes it.
+ */
+export interface UpstreamProxyInput {
+  enabled:  boolean
+  url:      string
+  username: string | null
+  password: string | null
+  bypass:   string[]
+}
+
+export interface UpstreamProxyTest {
+  ok:         boolean
+  message:    string
+  elapsed_ms: number
+}

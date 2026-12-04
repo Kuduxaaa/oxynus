@@ -23,6 +23,7 @@ import PSettingsAppearance from '@/components/settings/PSettingsAppearance.vue'
 import PSettingsDiagnostics from '@/components/settings/PSettingsDiagnostics.vue'
 import PSettingsUsage from '@/components/settings/PSettingsUsage.vue'
 import PSettingsEnvironments from '@/components/settings/PSettingsEnvironments.vue'
+import PSettingsScanDefaults from '@/components/settings/PSettingsScanDefaults.vue'
 import PSettingsPlugins from '@/components/settings/PSettingsPlugins.vue'
 import PPluginPublishers from '@/components/settings/PPluginPublishers.vue'
 import PPluginCatalogs from '@/components/settings/PPluginCatalogs.vue'
@@ -162,6 +163,19 @@ watch(() => route.query, (query) => {
 
       <div class="p-page__body">
         <PSettingsWebhooks />
+      </div>
+    </div>
+
+    <div v-else-if="place.section === 'scans'" class="p-page p-settings-page">
+      <header class="p-page__head p-page__head--rule">
+        <div class="p-settings-head">
+          <h1>{{ t('settings.scans.title') }}</h1>
+          <p>{{ t('settings.scans.lead') }}</p>
+        </div>
+      </header>
+
+      <div class="p-page__body">
+        <PSettingsScanDefaults />
       </div>
     </div>
 

@@ -21,6 +21,8 @@ const settings = {
     pluginsSub:    'Formats, importers, views',
     webhooks:      'Integrations',
     webhooksSub:   'Webhooks, issue trackers',
+    scans:         'Scans',
+    scansSub:      'Defaults for new scans',
     environments:  'Execution environments',
     environmentsSub: 'Scan workers in other networks',
     privacy:       'Privacy',
@@ -242,6 +244,11 @@ const settings = {
     rotated:      'New secret created; the old one no longer works',
     removed:      'Webhook deleted',
     resent:       'Delivery queued again',
+  },
+
+  scans: {
+    title: 'Scan defaults',
+    lead:  'What a new scan starts from: the form opens with these values, and a scan started through the API or by an agent without its own configuration uses them.',
   },
 
   environments: {

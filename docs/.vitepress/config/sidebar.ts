@@ -27,6 +27,8 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Proxy',                   link: '/en/guides/proxy/' },
       { text: 'HTTP history',            link: '/en/guides/proxy/history' },
       { text: 'Protocols and Intercept', link: '/en/guides/proxy/protocols' },
+      { text: 'Match and replace',       link: '/en/guides/proxy/match-replace' },
+      { text: 'Upstream proxy',          link: '/en/guides/proxy/upstream' },
       { text: 'Capture and retention',   link: '/en/guides/proxy/capture' },
       { text: 'HAR import and export',   link: '/en/guides/proxy/har' },
       { text: 'WebSocket sessions',      link: '/en/guides/proxy/websocket' },
@@ -38,6 +40,7 @@ export const sidebar: DefaultTheme.Sidebar = [
     items     : [
       { text: 'Repeater',            link: '/en/guides/repeater' },
       { text: 'Intruder',            link: '/en/guides/intruder' },
+      { text: 'Out-of-band callbacks', link: '/en/guides/oob' },
       { text: 'Payload collections', link: '/en/guides/payloads' },
       { text: 'Comparer',            link: '/en/guides/comparer' },
       { text: 'Decoder',             link: '/en/guides/decoder' },

@@ -1,6 +1,6 @@
 """
 Regression tests for schema-only model defects: Finding.mark_reported,
-the SystemConfig encryption key and the unreachable Scan.PAUSED status.
+the SystemConfig encryption key and the Scan pause transitions.
 (The retired target-scoped `Asset` model and its hash are superseded by
 `ResearchAsset`, docs/guides/assets.md.)
 """
@@ -141,25 +141,30 @@ def test_system_config_values_survive_a_new_process(tmp_path: Path, monkeypatch:
     config_fernet.cache_clear()
 
 
-def test_paused_is_unreachable() -> None:
+def test_pause_transitions() -> None:
     """
-    No status transitions into PAUSED and a paused row cannot resume; it
-    can only be failed or cancelled (startup recovery of legacy rows).
+    Only a running scan pauses; a paused scan resumes, finishes, fails or
+    is cancelled, and cannot be started again from queued rules.
     """
 
-    assert all(ScanStatus.PAUSED not in targets for targets in TRANSITIONS.values())
-    assert TRANSITIONS[ScanStatus.PAUSED] == frozenset({ScanStatus.CANCELLED, ScanStatus.FAILED})
+    assert TRANSITIONS[ScanStatus.PAUSED] == frozenset({ScanStatus.RUNNING, ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED})
 
-    legacy = Scan(status=ScanStatus.PAUSED)
+    queued = Scan(status=ScanStatus.QUEUED)
 
     with pytest.raises(InvalidStateError):
-        legacy.start()
-
-    legacy.fail('Interrupted')
-
-    assert legacy.status == ScanStatus.FAILED
+        queued.pause()
 
     running = Scan(status=ScanStatus.RUNNING)
+    running.pause()
 
-    with pytest.raises(InvalidStateError):
-        running._transition(ScanStatus.PAUSED)
+    assert running.status == ScanStatus.PAUSED
+    assert running.is_active
+
+    running.resume()
+
+    assert running.status == ScanStatus.RUNNING
+
+    running.pause()
+    running.fail('Interrupted')
+
+    assert running.status == ScanStatus.FAILED

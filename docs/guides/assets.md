@@ -235,6 +235,28 @@ Result: `{dry_run, format, rows, valid, assets, created, existing,
 relations, errors, error_count, preview: [{row, type, value, key,
 exists}] (50), api: {value, version, endpoints, operations?}, batch}`.
 
+## GraphQL introspection
+
+In the Import panel, with **GraphQL** chosen and the endpoint's URL in
+the address field, **Ask the endpoint** (`POST /assets/graphql-introspection`
+`{url}`) sends the standard introspection query to it. The request goes
+out as a replay: the URL must be in scope, the vault's engagement rules
+admit it, and it is kept in history. A schema in the answer is imported
+as a GraphQL inventory (`discovered`); a server with introspection
+turned off gives its reason, which is shown. Only you can ask.
+
+## Resolve names
+
+**Resolve names** on the Assets page (`POST /assets/resolve`, optional
+`{names: [...]}`) asks the system resolver what the vault's in-scope
+domains and subdomains resolve to: A and AAAA, and the canonical name
+when it differs. The answers are imported like a DNS zone, so the
+addresses become `discovered` IP assets linked to their names
+(`resolves_to`) and scope-labelled like every other asset; names that did
+not resolve are listed. Only the resolver is asked, never the targets.
+At most 200 names a run; names out of scope or not in the vault are not
+asked. Only you can resolve; agents read the result in the inventory.
+
 ## REST
 
 All under `/api/v1/vaults/{vault_id}/assets`. Filters (list, graph,
@@ -402,7 +424,8 @@ asset's `links.notes`.
 ## Not yet
 
 - Graph: edge details in the canvas.
-- DNS resolution, live certificate collection, monitoring (M3 MONITOR).
+- Record types beyond A, AAAA and the canonical name (MX, TXT, NS), live
+  certificate collection, monitoring (M3 MONITOR).
 - Crawler endpoints are not persisted by the scanner, so scans add only
   their base URL.
 - Registrable domains use a built-in suffix list, not the full PSL.

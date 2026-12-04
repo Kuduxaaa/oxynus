@@ -166,6 +166,7 @@ const menus = {
     markdown:   'Markdown (.md)',
     html:       'HTML page (.html)',
     pdf:        'PDF (print dialog)',
+    docx:       'Word document (.docx)',
   },
 
   repository: {
@@ -182,6 +183,8 @@ const menus = {
   },
 
   scan: {
+    pause:  'Pause',
+    resume: 'Resume',
     cancel: 'Cancel scan',
     rerun:  'Re-run with the same settings',
     again:  'Run again…',
@@ -261,6 +264,21 @@ const menus = {
     moveDown: 'Move down',
     copy:     'Copy request',
     remove:   'Remove',
+  },
+
+  replaceRule: {
+    enable:    'Enable',
+    disable:   'Disable',
+    duplicate: 'Duplicate',
+    moveUp:    'Move up',
+    moveDown:  'Move down',
+    remove:    'Remove',
+  },
+
+  oobToken: {
+    copy:   'Copy URL',
+    open:   'Show requests',
+    forget: 'Forget',
   },
 
   colours: {

@@ -165,6 +165,40 @@ def register(toolkit: Toolkit) -> None:
         async with toolkit.services() as services:
             return disclosure.scan(await services.scans.cancel(vault_id, scan_id))
 
+    @toolkit.tool('scan_pause', requires=(Resource.TESTING, Action.EXECUTE))
+    async def scan_pause(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+        """
+        Pause a running scan before its next request; it keeps its place until scan_resume or scan_cancel.
+
+        A pause lasts until Phantom stops; a scan still paused then is
+        failed as interrupted. Fails with "invalid_state" when the scan is
+        not running in Phantom.
+
+        Returns:
+            The scan as it is now (status "paused").
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            return disclosure.scan(await services.scans.pause(vault_id, scan_id))
+
+    @toolkit.tool('scan_resume', requires=(Resource.TESTING, Action.EXECUTE))
+    async def scan_resume(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
+        """
+        Resume a paused scan.
+
+        Fails with "invalid_state" when the scan is not paused or running.
+
+        Returns:
+            The scan as it is now (status "running").
+        """
+
+        disclosure = await toolkit.disclosure()
+
+        async with toolkit.services() as services:
+            return disclosure.scan(await services.scans.resume(vault_id, scan_id))
+
     @toolkit.tool('scan_delete', requires=(Resource.TESTING, Action.DELETE), destructive=True)
     async def scan_delete(vault_id: VaultId, scan_id: ScanId) -> Dict[str, Any]:
         """

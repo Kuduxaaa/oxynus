@@ -154,23 +154,47 @@ describe('byte masking', () => {
     const hidden = byteRow(a, b, 0, false)
     const shown = byteRow(a, b, 0, true)
 
-    expect(hidden.left.slice(0, 6).every((cell) => cell.hex === '••' && cell.ascii === '•' && cell.masked)).toBe(true)
-    expect(hidden.left[0]!.differs).toBe(true)
-    expect(hidden.left[6]).toMatchObject({ hex: '21', ascii: '!', differs: false })
-    expect(shown.left[0]).toMatchObject({ hex: '73', ascii: 's', masked: false })
+    const masked = hidden.left.filter((cell) => cell.present && cell.masked)
+
+    expect(masked).toHaveLength(6)
+    expect(masked.every((cell) => cell.hex === '••' && cell.ascii === '•')).toBe(true)
+    expect(hidden.left.filter((cell) => cell.present && !cell.masked)).toEqual([expect.objectContaining({ hex: '21', ascii: '!', differs: false })])
+    expect(shown.left.find((cell) => cell.present)).toMatchObject({ hex: '73', ascii: 's', masked: false })
   })
 })
 
 describe('byte rows', () => {
   const encode = (text: string) => ({ bytes: new TextEncoder().encode(text), masked: new Uint8Array(text.length), truncated: false })
 
-  it('compares position by position, 16 bytes a row', () => {
+  it('aligns inserted bytes instead of shifting the rest, 16 slots a row', () => {
     const a = encode('a'.repeat(40))
     const b = encode(`${'a'.repeat(17)}b${'a'.repeat(30)}`)
 
     expect(byteRowCount(a, b)).toBe(3)
-    expect(differingRows(a, b)).toEqual([1, 2])
+    expect(differingRows(a, b)).toEqual([1])
     expect(byteChangeStarts([1, 2, 5])).toEqual([1, 5])
+  })
+
+  it('shows one inserted byte as one gap and keeps each side offset', () => {
+    const a = encode(`${'x'.repeat(20)}abcdef${'y'.repeat(20)}`)
+    const b = encode(`${'x'.repeat(20)}abZcdef${'y'.repeat(20)}`)
+    const row = byteRow(a, b, 1, false)
+    const changed = row.right.filter((cell) => cell.differs)
+
+    expect(changed).toHaveLength(1)
+    expect(changed[0]).toMatchObject({ hex: '5a', present: true })
+    expect(row.left.filter((cell) => !cell.present && cell.differs)).toHaveLength(1)
+    expect(byteRow(a, b, 2, false).differs).toBe(false)
+    expect(byteRow(a, b, 2, false).offset).toBe(31)
+    expect(byteRow(a, b, 2, false).offsetB).toBe(32)
+  })
+
+  it('pairs a changed byte with the byte it replaced', () => {
+    const row = byteRow(encode('abcdef'), encode('abXdef'), 0, false)
+
+    expect(row.left[2]).toMatchObject({ hex: '63', differs: true })
+    expect(row.right[2]).toMatchObject({ hex: '58', differs: true })
+    expect(row.left.filter((cell) => cell.present)).toHaveLength(6)
   })
 
   it('marks bytes beyond the shorter side as differing on the longer side', () => {

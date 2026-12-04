@@ -82,10 +82,11 @@ export const UNVALIDATED_STATUSES: ReadonlySet<string> = new Set(['new', 'triagi
  * Export formats of a report, in menu order, shared by the header's
  * Export menu and the sidebar row menu.
  */
-export const EXPORT_FORMATS: { kind: 'markdown' | 'html' | 'pdf'; label: string }[] = [
+export const EXPORT_FORMATS: { kind: 'markdown' | 'html' | 'pdf' | 'docx'; label: string }[] = [
   { kind: 'markdown', get label() { return t('menus.report.markdown') } },
   { kind: 'html',     get label() { return t('menus.report.html') } },
   { kind: 'pdf',      get label() { return t('menus.report.pdf') } },
+  { kind: 'docx',     get label() { return t('menus.report.docx') } },
 ]
 
 export type PanelTab = 'validation' | 'comments' | 'files' | 'details'

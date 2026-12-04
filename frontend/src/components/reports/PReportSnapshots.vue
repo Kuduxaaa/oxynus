@@ -77,7 +77,7 @@ async function read(item: SnapshotSummary): Promise<void> {
   }
 }
 
-function exportAs(kind: 'markdown' | 'html' | 'pdf', snapshot: SnapshotSummary): void {
+function exportAs(kind: 'markdown' | 'html' | 'pdf' | 'docx', snapshot: SnapshotSummary): void {
   void exporter.run(kind, { report: props.report, view: props.view, snapshot })
 }
 
@@ -129,6 +129,7 @@ function when(value: string | null): string {
               <DropdownMenuContent align="end" :side-offset="4" class="w-48">
                 <DropdownMenuItem @select="exportAs('markdown', item)">Markdown (.md)</DropdownMenuItem>
                 <DropdownMenuItem @select="exportAs('html', item)">HTML page (.html)</DropdownMenuItem>
+                <DropdownMenuItem @select="exportAs('docx', item)">Word document (.docx)</DropdownMenuItem>
                 <DropdownMenuItem @select="exportAs('pdf', item)">PDF (print dialog)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

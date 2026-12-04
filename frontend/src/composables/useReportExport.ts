@@ -22,7 +22,7 @@ import { useVaultsStore } from '@/stores/vaults'
 import { filenameFrom, reportExportUrl, snapshotExportUrl } from '@/utils/reports/exportUrl'
 import { refusalErrors } from '@/utils/reports/validation'
 
-export type ReportExportKind = 'markdown' | 'html' | 'pdf'
+export type ReportExportKind = 'markdown' | 'html' | 'pdf' | 'docx'
 
 export interface ExportRefusal {
   errors: ReportIssue[]
@@ -37,7 +37,7 @@ export interface ExportRequest {
   flush?:    () => Promise<void>
 }
 
-const LABELS: Record<ReportExportKind, string> = { markdown: 'Markdown', html: 'HTML page', pdf: 'PDF' }
+const LABELS: Record<ReportExportKind, string> = { markdown: 'Markdown', html: 'HTML page', pdf: 'PDF', docx: 'Word document' }
 
 export function useReportExport() {
   const redaction = useRedactionStore()
@@ -51,10 +51,22 @@ export function useReportExport() {
   const canReveal = computed<boolean>(() => (redaction.policy?.export.mode ?? 'redact') !== 'redact')
 
   function url(kind: ReportExportKind, request: ExportRequest): string {
-    const options = { format: kind === 'markdown' ? 'markdown' as const : 'html' as const, view: request.view, reveal: reveal.value && canReveal.value, force: request.force }
+    const format = kind === 'markdown' ? 'markdown' as const : kind === 'docx' ? 'docx' as const : 'html' as const
+    const options = { format, view: request.view, reveal: reveal.value && canReveal.value, force: request.force }
     const vault = request.report.vault_id
 
     return request.snapshot ? snapshotExportUrl(vault, request.report.id, request.snapshot.id, options) : reportExportUrl(vault, request.report.id, options)
+  }
+
+  function download(blob: Blob, name: string): void {
+    const href = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = href
+    link.download = name
+    link.rel = 'noopener'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(href), 10_000)
   }
 
   function save(text: string, headers: Headers, kind: ReportExportKind): void {
@@ -100,15 +112,27 @@ export function useReportExport() {
       await request.flush?.()
       await redaction.ensure()
 
-      const { text, headers } = await fetchText(url(kind, request))
+      let headers: Headers
+
+      if (kind === 'docx') {
+        const result = await fetchBlob(url(kind, request))
+
+        headers = result.headers
+        download(result.blob, filenameFrom(headers.get('content-disposition'), 'report.docx'))
+      } else {
+        const result = await fetchText(url(kind, request))
+
+        headers = result.headers
+
+        if (kind === 'pdf') {
+          print(result.text)
+        } else {
+          save(result.text, headers, kind)
+        }
+      }
+
       const masked = headers.get('x-phantom-redacted') === 'true'
       const checksum = (headers.get('x-phantom-checksum') ?? '').slice(0, 8)
-
-      if (kind === 'pdf') {
-        print(text)
-      } else {
-        save(text, headers, kind)
-      }
 
       ui.notify(`${kind === 'pdf' ? 'Printing' : 'Exported'} ${LABELS[kind]}${request.snapshot ? ` of snapshot ${request.snapshot.number}` : ''}${masked ? ', credentials masked' : ''}${checksum ? ` · ${checksum}` : ''}`)
     } catch (failure) {

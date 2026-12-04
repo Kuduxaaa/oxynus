@@ -136,17 +136,26 @@ class FlowContext:
 @dataclass(frozen=True)
 class InterceptPlan:
     """
-    Which sides of one exchange are held.
+    Which sides of one exchange are read whole before they are relayed.
+
+    A side is read whole to be held in the intercept, rewritten by match
+    and replace rules, or both; `hold_requests` and `hold_responses` say
+    whether the intercept may hold it once it is read.
 
     Attributes:
-        requests: Hold the request before it is sent upstream.
-        responses: Hold the response before it is returned to the client.
-        context: Flow context shared by both held items.
+        requests: Read the request whole before it is sent upstream.
+        responses: Read the response whole before it is returned to the
+            client.
+        context: Flow context shared by both sides.
+        hold_requests: The intercept may hold the request.
+        hold_responses: The intercept may hold the response.
     """
 
-    requests:  bool
-    responses: bool
-    context:   FlowContext
+    requests:       bool
+    responses:      bool
+    context:        FlowContext
+    hold_requests:  bool = True
+    hold_responses: bool = True
 
 
 @dataclass(frozen=True)
@@ -285,6 +294,26 @@ class Interceptor(Protocol):
 
         Returns:
             True to hold it, False to forward it without holding.
+        """
+
+    def rewrite(
+        self,
+        direction: Direction,
+        plan:      InterceptPlan,
+        request:   RequestMessage,
+        response:  Optional[ResponseMessage] = None,
+    ) -> Optional[Message]:
+        """
+        Apply the match and replace rules to a read message.
+
+        Args:
+            direction: Which message was read.
+            plan: Plan of the exchange.
+            request: The request.
+            response: The response, for response items.
+
+        Returns:
+            The rewritten message, or None when nothing changed.
         """
 
     async def hold(

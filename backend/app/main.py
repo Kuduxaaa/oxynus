@@ -158,7 +158,7 @@ def create_app(
         token      = settings.ACCESS_TOKEN.get_secret_value() if settings.ACCESS_TOKEN else None,
         prefix     = settings.API_V1_PREFIX,
         open_paths = (f'{settings.API_V1_PREFIX}/access/session', f'{settings.API_V1_PREFIX}/system/health'),
-        open_prefixes = (f'{settings.API_V1_PREFIX}/workers/',),
+        open_prefixes = (f'{settings.API_V1_PREFIX}/workers/', f'{settings.API_V1_PREFIX}/oob/'),
     )
     app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.CORS_ORIGINS)
     app.add_middleware(TrustedHosts, allowed=settings.ALLOWED_HOSTS)

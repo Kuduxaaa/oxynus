@@ -129,6 +129,18 @@ export const useScansStore = defineStore('scans', () => {
     }
   }
 
+  /**
+   * Pause a running scan before its next request, or resume a paused one.
+   */
+  async function setPaused(id: number, paused: boolean): Promise<void> {
+    const vaultId = requireVault()
+    const scan = toScan(await (paused ? scansApi.pause(vaultId, id) : scansApi.resume(vaultId, id)))
+
+    if (vaultId === vaults.activeId) {
+      upsert(scan)
+    }
+  }
+
   async function remove(id: number): Promise<void> {
     const vaultId = requireVault()
 
@@ -216,5 +228,5 @@ export const useScansStore = defineStore('scans', () => {
 
   watch(() => vaults.activeId, load, { immediate: true })
 
-  return { items, engines, activeId, active, running, loading, logs, progress, load, open, create, rerun, cancel, remove }
+  return { items, engines, activeId, active, running, loading, logs, progress, load, open, create, rerun, cancel, setPaused, remove }
 })

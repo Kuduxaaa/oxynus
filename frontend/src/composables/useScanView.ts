@@ -28,7 +28,8 @@ export function useScanView() {
 
   const scan = computed<ScanRecord | undefined>(() => scans.active)
   const isLive = computed<boolean>(() => Boolean(scan.value && LIVE.includes(scan.value.status)))
-  const isFinished = computed<boolean>(() => Boolean(scan.value && !isLive.value && scan.value.status !== 'PAUSED'))
+  const isPaused = computed<boolean>(() => scan.value?.status === 'PAUSED')
+  const isFinished = computed<boolean>(() => Boolean(scan.value && !isLive.value && !isPaused.value))
   const lines = computed<ScanLogLine[]>(() => (scan.value ? (scans.logs[scan.value.id] ?? []) : []))
   const counts = computed(() => findingCounts(lines.value))
 
@@ -89,6 +90,18 @@ export function useScanView() {
     }
   }
 
+  function pause(): void {
+    if (scan.value) {
+      void run(() => scans.setPaused(scan.value!.id, true), 'Scan paused · it waits before its next request')
+    }
+  }
+
+  function resume(): void {
+    if (scan.value) {
+      void run(() => scans.setPaused(scan.value!.id, false), 'Scan resumed')
+    }
+  }
+
   function remove(): void {
     if (scan.value) {
       void run(() => scans.remove(scan.value!.id), 'Scan deleted · its findings were kept')
@@ -120,8 +133,8 @@ export function useScanView() {
   onBeforeUnmount(() => window.clearInterval(ticker))
 
   return {
-    scan, isLive, isFinished, lines, counts, stages, percent, summary, blockedHosts, timing,
-    busy, confirmingDelete, cancel, remove, rerun, newScan,
+    scan, isLive, isPaused, isFinished, lines, counts, stages, percent, summary, blockedHosts, timing,
+    busy, confirmingDelete, cancel, pause, resume, remove, rerun, newScan,
   }
 }
 

@@ -81,6 +81,7 @@ class WebSocketMixin(WsCaptureMixin):
 
         try:
             upstream_ws = await self._session.ws_connect(
+                **self._via_http(host),
                 url       = ws_url,
                 headers   = headers,
                 protocols = protocols,

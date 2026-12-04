@@ -2,6 +2,7 @@
 Proxy control, upstream TLS, intercept, HTTP history and replay endpoints.
 """
 
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, List, Literal, Optional
 
@@ -9,6 +10,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse, Response
 
 from app.api.deps import BodyExports, ContainerDep, Intercept, Proxy
+from app.api.v1.connections.guard import UserOnly
 from app.core.exceptions import InvalidValueError
 from app.core.annotations.limits import MAX_QUERY_HOSTS, MAX_QUERY_METHODS, MAX_QUERY_TAGS, MAX_SEARCH_LENGTH
 from app.repositories import FlowFilter
@@ -31,6 +33,7 @@ from app.schemas.proxy import (
     ProxyControl,
     ProxyListenSettings,
     ProxyListenUpdate,
+    ProxyCaInfo,
     ProxyStatus,
     ReplayRequest,
 )
@@ -207,6 +210,32 @@ async def download_ca(container: ContainerDep) -> FileResponse:
     path = Path(container.proxy.certs.ca_cert_path)
 
     return FileResponse(path, media_type='application/x-pem-file', filename='phantom-ca.pem')
+
+
+@router.get('/proxy/ca', response_model=ProxyCaInfo)
+async def ca_status(container: ContainerDep) -> ProxyCaInfo:
+    """
+    Fingerprint and validity of the interception CA, and whether it should
+    be regenerated.
+    """
+
+    return ProxyCaInfo(**asdict(container.proxy.certs.info()))
+
+
+@router.post('/proxy/ca/regenerate', response_model=ProxyCaInfo, dependencies=UserOnly)
+async def regenerate_ca(container: ContainerDep) -> ProxyCaInfo:
+    """
+    Replace the interception CA with a new one (user only).
+
+    Browsers must trust the new certificate; sites are signed by it from
+    the next connection on.
+    """
+
+    info = container.proxy.certs.regenerate()
+
+    await container.bus.emit('proxy.ca', {'fingerprint': info.fingerprint})
+
+    return ProxyCaInfo(**asdict(info))
 
 
 @router.get('/vaults/{vault_id}/flows', response_model=List[FlowSummary])
