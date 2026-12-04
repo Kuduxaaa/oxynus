@@ -231,5 +231,20 @@ const mix = computed(() =>
   .p-findings-head__search {
     width: 100%;
   }
+
+  .p-findings-head__pulse {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .p-findings-head__figure {
+    min-width: 0;
+  }
+
+  .p-findings-head__pulse > .p-findings-head__search {
+    grid-column: 1 / -1;
+  }
 }
 </style>
