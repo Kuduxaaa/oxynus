@@ -53,7 +53,7 @@ def test_dns_zone_records(client: TestClient, vault: dict) -> None:
     result = client.post(f'{vault_url(vault["id"])}/assets/import', json={'format': 'dns', 'content': ZONE, 'dry_run': False})
 
     assert result.status_code == 200, result.text
-    assert (result.json()['rows'], result.json()['valid']) == (5, 5)
+    assert (result.json()['rows'], result.json()['valid']) == (6, 6)
 
     assert {'api.acme.test', 'www.acme.test', 'mx.acme.test', 'ns1.acme.test'} <= values(client, vault['id'], 'subdomain')
     assert {'10.0.0.5', '2001:db8::5'} <= values(client, vault['id'], 'ip')
