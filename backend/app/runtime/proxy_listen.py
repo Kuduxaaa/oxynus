@@ -202,7 +202,7 @@ class ListenerMixin:
         """
         Require a password from other machines while the user has chosen an
         exposed address, or always when the deployment asks for it
-        (`PROXY_REQUIRE_AUTH`, the server stack); create it once and keep
+        (`PROXY_REQUIRE_AUTH`); create it once and keep
         it. Set on the settings object in place: the capture runtime holds
         the same object.
         """

@@ -4,9 +4,8 @@ Secrets Phantom keeps at rest are encrypted with the configuration key:
 model provider API keys, bug bounty tokens, session accounts, issue
 tracker tokens, webhook secrets, SMTP passwords and Splunk tokens,
 passive provider keys and the upstream proxy password. The key is a
-Fernet key, read from `PHANTOM_CONFIG_KEY` (the server stack sets it in
-`/opt/phantom/.env`) or, without it, from the key file next to the
-database (created once, readable by its owner only). Back it up with the
+Fernet key, read from `PHANTOM_CONFIG_KEY` or, without it, from the key
+file next to the database (the `keys` volume in Docker Compose) (created once, readable by its owner only). Back it up with the
 database: without it those secrets cannot be read.
 
 ## Rotate the key
@@ -34,7 +33,7 @@ Rotate it when it may have been exposed, or on a schedule.
    `--check` lists what would be re-encrypted and writes nothing. The run
    re-encrypts every stored secret with the new key in one transaction.
    If any secret cannot be decrypted with the keys given, it names them
-   and writes nothing. On the server stack, run it in the backend
+   and writes nothing. With Docker Compose, run it in the backend
    container:
    `docker compose exec backend python -m scripts.rotate_config_key`.
 

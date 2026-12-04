@@ -319,13 +319,13 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 - [ ] MCP change notifications reach only 2026-07-28 clients
       (`subscriptions/listen`); 2025-era clients poll resources or tools.
 - [ ] Without `PHANTOM_ACCESS_TOKEN` (the loopback default) the REST API
-      and the realtime WebSocket ask for no sign-in; with it set, as the
-      server stack does, every request needs the sign-in session or the
+      and the realtime WebSocket ask for no sign-in; with it set, every
+      request needs the sign-in session or the
       token (`docs/reference/access.md`). MCP always requires tokens.
       Standard OAuth for remote MCP is planned with Remote Access.
 - [x] Docker images and the PostgreSQL path are covered by CI: the
-      Migrations (PostgreSQL) job and the Server stack job, which builds
-      both images, starts the stack and checks sign-in, backup and restore.
+      Migrations (PostgreSQL) job and the Docker Compose job, which builds
+      both images, starts the local stack and checks the interface and API.
 - [ ] The CA private key is protected by file permissions only (0600 in a
       0700 directory on POSIX; the profile ACL on Windows), not encrypted
       at rest; see `docs/guides/proxy/index.md`.

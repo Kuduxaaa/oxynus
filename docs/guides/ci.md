@@ -1,8 +1,8 @@
 # Pipelines (CI/CD)
 
 A pipeline can send its security results to Phantom and ask whether a
-build may ship. Both use the REST API with the server's access token
-(`phantom token`); on a workstation use `http://127.0.0.1:8000`.
+build may ship. Both use the REST API at `http://127.0.0.1:8000`,
+with the [access token](../reference/access.md) when one is set.
 
 ## Sending results
 

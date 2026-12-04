@@ -47,7 +47,7 @@ class Settings(BaseSettings):
             browser when it differs from the bind address (Docker).
         PROXY_ADVERTISE_PORT: Port users should configure (Docker port map).
         PROXY_REQUIRE_AUTH: Ask other machines for the proxy password even
-            when the deployment fixes the address (a server, where the
+            when the deployment fixes the address (Docker, where the
             port map decides who can reach it).
         PHANTOM_CONFIG_KEY: Fernet key for configuration values encrypted
             at rest. Takes precedence over CONFIG_KEY_FILE.

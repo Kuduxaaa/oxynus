@@ -6,20 +6,20 @@ check Phantom against your own requirements.
 
 ## Where data lives
 
-Everything stays on the machine or server that runs Phantom; nothing is
+Everything stays on the machine that runs Phantom; nothing is
 sent to Phantom's authors. Data leaves only when you send it: an export,
 a webhook, a model provider you configured, or a bug bounty platform you
 connected.
 
-| Data | Workstation | Server |
+| Data | `run.py` | Docker Compose |
 |---|---|---|
-| Database (vaults, traffic, findings, notes, reports, audit) | SQLite file in the data folder | PostgreSQL volume |
-| Vault files, plugins | `~/.phantom/files`, `~/.phantom/plugins` | `/data/files`, `/data/plugins` volumes |
-| Interception CA | `~/.ph-proxy` | `/data/ca` volume |
-| Configuration key | key file next to the database | `PHANTOM_CONFIG_KEY` in `/opt/phantom/.env` |
+| Database (vaults, traffic, findings, notes, reports, audit) | SQLite file in the data folder | `pgdata` volume (PostgreSQL) |
+| Vault files, plugins | `~/.phantom/files`, `~/.phantom/plugins` | `files`, `plugins` volumes |
+| Interception CA | `~/.ph-proxy` | `ca` volume |
+| Configuration key | key file next to the database | `keys` volume, or `PHANTOM_CONFIG_KEY` |
 
-**Residency** is where you run it: choose the region of your server, or
-keep the workstation on the machine in front of you.
+**Residency** is the machine in front of you: Phantom is not deployed to
+a server.
 
 ## Retention
 
@@ -34,7 +34,7 @@ keep the workstation on the machine in front of you.
 
 ## Encryption
 
-- **In transit:** a server serves HTTPS only (Caddy); webhooks to other
+- **In transit:** the interface and API listen on loopback; webhooks to other
   machines must use https; model providers and platforms are reached over
   https unless you configure a local one.
 - **Secrets at rest:** provider keys, platform tokens, webhook secrets and

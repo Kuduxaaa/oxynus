@@ -51,7 +51,7 @@ So treat installing a plugin like installing any program:
 - Pin a plugin you have reviewed, so an update cannot replace it
   unnoticed.
 
-On a server, the backend container runs as an unprivileged user, so a
+In Docker, the backend container runs as an unprivileged user, so a
 plugin there reaches only what that container can.
 
 ## Distribution

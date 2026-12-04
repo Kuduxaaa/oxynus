@@ -1,13 +1,18 @@
 # Changelog
 
-Phantom has no numbered releases yet: the server installs and updates
-from a commit (`phantom version` shows which). This page records what
-changed for people running it, newest work first within each area.
-Each update applies its database migrations by itself; see
-[Upgrades and rollback](../guides/deploy.md#upgrades-and-rollback) and
-the [release process](./releases.md).
+Phantom has no numbered releases yet: a workstation runs a commit of
+`main`. This page records what changed for people running it, newest
+work first within each area. Each update applies its database
+migrations by itself; see the [release process](./releases.md).
 
 ## Unreleased (since `edfb9b9`, 28 November 2026)
+
+### Distribution
+
+- Phantom is local-first and is no longer deployed to a server: the
+  server installer (`deploy/`, the `phantom` command) and the published
+  container images are gone. Run it with Docker Compose or `run.py` on
+  your own machine ([Getting started](../getting-started.md)).
 
 ### Proxy
 

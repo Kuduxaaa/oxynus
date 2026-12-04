@@ -147,7 +147,7 @@ function time(value: string): string {
       <PEmptyTorii
         v-if="status && !status.available"
         title="No public address"
-        hint="Targets must be able to reach Phantom. Set PHANTOM_OOB_URL to its public address (for example https://phantom.example.com, the server stack's domain), then restart. Scans skip signatures that need a callback until then."
+        hint="Targets must be able to reach Phantom. Set PHANTOM_OOB_URL to its public address (for example a tunnel to this machine, https://callbacks.example.com), then restart. Scans skip signatures that need a callback until then."
       />
 
       <template v-else-if="status">

@@ -23,3 +23,34 @@ local paths and the platform, so it is for the user only: a request
 that comes through an agent transport (a bearer token or MCP headers) is
 refused. Agents read `system_info` instead. `GET /api/v1/system/health`
 stays a plain liveness probe for the launcher and Docker.
+
+## Metrics
+
+`GET /api/v1/system/metrics` serves Prometheus metrics: build, uptime,
+scan workers and queue, whether the proxy listens, open findings by
+severity, webhook deliveries by status and audit rows waiting for their
+seal. Totals only, nothing about hosts or content. When an
+[access token](./access.md) is set, the endpoint asks for it like the
+rest of the API:
+
+```yaml
+scrape_configs:
+  - job_name: phantom
+    metrics_path: /api/v1/system/metrics
+    authorization:
+      credentials: <the access token>
+    static_configs:
+      - targets: ['127.0.0.1:8000']
+```
+
+## Tracing
+
+Each API request runs in a W3C Trace Context trace. When a client sends
+a `traceparent` header, Phantom continues that trace with a span of its
+own; otherwise it starts a new one. Every response carries the
+`traceparent` of Phantom's span and a `Server-Timing` header with the
+time it took, and every log line written during the request shows the
+trace ID in brackets, so a request can be followed from the client into
+Phantom's log. Requests slower than `TRACE_SLOW_MS` (2000 by default)
+are logged with their method, path, status and duration. Traffic Phantom
+sends to targets never gets a trace header.

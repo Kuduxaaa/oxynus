@@ -49,8 +49,7 @@
 
 Каждая версия распаковывается в свою папку в каталоге плагинов:
 `~/.phantom/plugins` на рабочей станции (меняется через
-`PHANTOM_PLUGINS_DIR`), `/data/plugins` в серверной установке, где его
-включает `phantom backup`.
+`PHANTOM_PLUGINS_DIR`), `/data/plugins` (том `plugins`) в Docker Compose.
 
 ## Агенты
 

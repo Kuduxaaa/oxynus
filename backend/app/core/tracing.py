@@ -1,5 +1,5 @@
 """
-Request tracing with W3C Trace Context (`docs/guides/deploy.md`,
+Request tracing with W3C Trace Context (`docs/reference/diagnostics.md`,
 Tracing).
 
 Every HTTP request to the API gets a trace: an incoming `traceparent`

@@ -210,8 +210,7 @@ replay and the scan client use it too.
   Authentication Required`. Your own browser on this machine never needs
   it. Agents never see the password. The local Docker setup fixes the
   address and asks for none, since it publishes the port on loopback
-  only; the server stack (`PROXY_REQUIRE_AUTH`, [Self-hosting](../deploy.md))
-  always asks.
+  only; `PROXY_REQUIRE_AUTH=true` makes it ask on every address.
 - **CA private key.** `ca-key.pem` stays in the CA directory. The API
   serves only `ca.pem` and no endpoint exports the key. On Linux and macOS
   the key is written atomically with mode 0600 in a 0700 directory, and

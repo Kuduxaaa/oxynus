@@ -1,6 +1,6 @@
 """
-Prometheus metrics of a running Phantom (`docs/guides/deploy.md`,
-Monitoring).
+Prometheus metrics of a running Phantom (`docs/reference/diagnostics.md`,
+Metrics).
 
 A small set of gauges in the text exposition format: build, uptime, the
 scan workers and queue, the proxy, open findings by severity, webhook

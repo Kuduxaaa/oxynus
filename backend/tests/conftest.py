@@ -7,8 +7,8 @@ directory and proxy port, so tests never touch the developer's data.
 With `PHANTOM_TEST_POSTGRES` set to a PostgreSQL server URL (a role that
 may create databases, e.g. `postgresql+asyncpg://phantom:phantom@127.0.0.1:5432/postgres`),
 each test gets a fresh PostgreSQL database there instead, dropped after
-the test: the same suite then checks the database the server stack runs
-on.
+the test: the same suite then checks the database the Docker Compose
+setup runs on.
 """
 
 import asyncio

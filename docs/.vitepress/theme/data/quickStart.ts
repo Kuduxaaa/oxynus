@@ -22,14 +22,6 @@ export interface ConsoleTab {
  */
 export const quickStart: ConsoleTab[] = [
   {
-    label : 'Server',
-    note  : 'HTTPS for your domain, PostgreSQL, secrets generated',
-    lines : [
-      { kind: 'note', text: '# on a Linux server, as root' },
-      { kind: 'cmd',  text: 'curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash' },
-    ],
-  },
-  {
     label : 'Docker',
     note  : 'Interface on 127.0.0.1:3000, proxy on 127.0.0.1:8080',
     lines : [

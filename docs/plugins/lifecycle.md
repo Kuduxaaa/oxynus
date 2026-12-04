@@ -45,7 +45,7 @@ A successful call resets the count; an update starts it again.
 
 Each version is unpacked into its own folder under the plugins directory:
 `~/.phantom/plugins` on a workstation (`PHANTOM_PLUGINS_DIR` changes it),
-`/data/plugins` in the server stack, where `phantom backup` includes it.
+`/data/plugins` (the `plugins` volume) in Docker Compose.
 
 ## Agents
 

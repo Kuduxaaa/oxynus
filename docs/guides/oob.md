@@ -10,13 +10,9 @@ records every HTTP request that reaches one.
 ## Turn it on
 
 Targets must be able to reach Phantom, so callbacks need a public
-address. Set `PHANTOM_OOB_URL` to it and restart:
-
-- on the server stack, add `PHANTOM_OOB_URL=https://your-domain` to
-  `/opt/phantom/.env`, then `phantom update`;
-- on a workstation, use an address that forwards to it (a tunnel or a
-  small server you control), for example
-  `PHANTOM_OOB_URL=https://callbacks.example.com`.
+address that forwards to your workstation: a tunnel, or a small relay
+you control. Set `PHANTOM_OOB_URL` to it and restart, for example
+`PHANTOM_OOB_URL=https://callbacks.example.com`.
 
 Callbacks arrive at `{PHANTOM_OOB_URL}/api/v1/oob/{token}`. This path
 needs no sign-in: the target's server calls it. Without the variable, the

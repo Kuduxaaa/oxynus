@@ -17,7 +17,7 @@ resume.
 |---|---|
 | An agent token may be exposed | Settings › AI & Agents › Access: revoke the token; its running attacks pause and its scans are cancelled |
 | A model provider key may be exposed | rotate it at the provider, then replace it in Settings › AI & Agents |
-| The server's access token may be exposed | edit `PHANTOM_ACCESS_TOKEN` in `/opt/phantom/.env`, then `phantom update` (every session signs in again) |
+| The access token may be exposed | set a new `PHANTOM_ACCESS_TOKEN` and restart Phantom (every session signs in again) |
 | A webhook secret may be exposed | Settings › Integrations: New secret |
 | A plugin misbehaves | Settings › Plugins: Disable, then Uninstall |
 | The configuration key may be exposed | rotate every stored secret above; the key protects them |
@@ -27,29 +27,29 @@ and **Verify now** to confirm the trail itself was not changed.
 
 ## Back up and verify
 
-- Server: `phantom backup` writes an archive; `phantom verify <archive>`
-  checks that the dump is complete, the files are readable and the
-  encryption key is inside, and prints its SHA-256. CI runs the same
-  backup, verify and restore on every change.
-- Workstation: `python -m scripts.backup create` and
+- `run.py` (SQLite): `python -m scripts.backup create` and
   `python -m scripts.backup verify <archive>` ([Backup](./backup.md)).
+- Docker Compose (PostgreSQL): `pg_dump` of the database, with the
+  `files` and `keys` volumes copied alongside it.
 
-Copy archives off the machine; an archive holds the keys, so store it as
-carefully as the `.env`.
+Copy archives off the machine; an archive holds the configuration key,
+so store it as carefully as the key itself.
 
 ## Recovery drill
 
-Run this every few months, and after changing how you host Phantom:
+Run this every few months, and after changing how you run Phantom:
 
-1. Take a backup and `phantom verify` it.
-2. On a spare server (or a local VM), run the installer.
-3. Copy the archive over and `phantom restore` it.
-4. Sign in with the token from the archive's `.env`.
+1. Take a backup and verify it (`python -m scripts.backup verify`).
+2. On a spare machine (or a local VM), set Phantom up as in
+   [Getting started](../getting-started.md) without starting it.
+3. Copy the archive over, `python -m scripts.backup restore` it, then
+   start Phantom.
+4. Open the interface.
 5. Check: vault count and names, the newest finding, a note, a report
    export, that a stored provider key still works (it needs the restored
    configuration key), and **Verify now** on the audit trail.
 6. Write down how long it took and anything that was missing, then
-   remove the spare server.
+   remove the spare machine's copy.
 
 A drill that cannot complete step 5 is the incident you want to find
 before a real one.

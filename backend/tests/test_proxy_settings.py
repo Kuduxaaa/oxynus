@@ -367,7 +367,7 @@ def test_captured_gzip_body_stays_raw_in_storage(client: TestClient, vault: dict
 
 def test_a_server_deployment_always_asks_for_the_proxy_password(tmp_path) -> None:
     """
-    With PROXY_REQUIRE_AUTH (the server stack) a fixed address still gets
+    With PROXY_REQUIRE_AUTH a fixed address still gets
     a password, so a published proxy never relays for strangers; without
     it a fixed Docker address on loopback needs none.
     """
