@@ -13,15 +13,18 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 30px;
+  min-height: 28px;
   padding-right: 4px;
   border-radius: var(--r-2);
   transition: background-color var(--dur-fast) var(--ease);
 }
 
-.p-folder-row:hover,
-.p-folder-row.is-active {
+.p-folder-row:hover {
   background: var(--hover);
+}
+
+.p-folder-row.is-active {
+  background: var(--selected);
 }
 
 .p-folder-row.is-over {
@@ -57,7 +60,17 @@
   height: 28px;
   text-align: left;
   font-size: 13px;
+  font-weight: 500;
   color: var(--fg-muted);
+}
+
+.p-folder-row__name :deep(svg) {
+  flex-shrink: 0;
+  color: var(--fg-faint);
+}
+
+.p-folder-row.is-active .p-folder-row__name :deep(svg) {
+  color: var(--accent-text);
 }
 
 .p-folder-row.is-active .p-folder-row__name {
@@ -73,7 +86,7 @@
 
 .p-folder-row__name em {
   font-style: normal;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--fg-faint);
 }

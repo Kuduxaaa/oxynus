@@ -122,7 +122,7 @@ function keep(): void {
         <PNavRow
           :active="active"
           :label="template.name"
-          :sub="template.signature_id"
+          :title="template.signature_id"
           :class="{ 'is-off': !template.is_active }"
           @click="emit('select', template.id)"
           @keydown="onKey"

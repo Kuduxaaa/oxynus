@@ -81,7 +81,7 @@ function keep(): void {
         <PNavRow
           :active="active"
           :label="skill.name"
-          :sub="skill.id"
+          :title="skill.id"
           :class="{ 'is-off': !skill.enabled }"
           @click="emit('select', skill.id)"
           @keydown="onKey"

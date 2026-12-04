@@ -16,6 +16,7 @@
 export type IconName =
   | 'vault'
   | 'folder'
+  | 'folder-open'
   | 'file'
   | 'image'
   | 'binary'
@@ -96,6 +97,7 @@ export const ICON_PATHS: Record<IconName, string> = {
   proxy: '<path d="M3 12h6"/><path d="M15 12h6"/><circle cx="12" cy="12" r="3"/><path d="M9 9 6 6"/><path d="M18 18l-3-3"/>',
   workflow: '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6h8"/><path d="M7 8l4 8"/><path d="M17 8l-4 8"/>',
   folder: '<path d="M3.5 6.5a1 1 0 0 1 1-1h4.6l2 2.2h8.4a1 1 0 0 1 1 1v9.8a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>',
+  'folder-open': '<path d="M3.5 17.5v-11a1 1 0 0 1 1-1h4.6l2 2.2h7.4a1 1 0 0 1 1 1v1.3"/><path d="M3.5 17.5l2.4-6.3a1 1 0 0 1 .9-.7h13.4a.8.8 0 0 1 .8 1.1l-2.3 6a1 1 0 0 1-.9.6H4.5a1 1 0 0 1-1-1z"/>',
   file: '<path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>',
   image: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.2-5 3.3 3.1 2.6-2.4L20 18"/>',
   binary: '<path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 12v5"/><rect x="12" y="12" width="3" height="5" rx="1.5"/>',

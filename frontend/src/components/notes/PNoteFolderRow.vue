@@ -119,7 +119,7 @@ function onDrop(event: DragEvent): void {
           @keydown="onKey"
           @dragstart="(event) => event.dataTransfer?.setData('application/x-phantom-note', `folder:${node.folder.id}`)"
         >
-          <PIcon name="layers" :size="13" />
+          <PIcon :name="collapsed || !node.children.length ? 'folder' : 'folder-open'" :size="14" />
           <span>{{ node.folder.name }}</span>
           <em>{{ (count === undefined ? node.folder.note_count : count) || '' }}</em>
         </button>
