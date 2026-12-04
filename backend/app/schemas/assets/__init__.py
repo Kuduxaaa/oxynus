@@ -19,12 +19,14 @@ from app.schemas.assets.asset import (
     RelationRead,
     SourceSummary,
 )
-from app.schemas.assets.transfer import GraphEdge, GraphGroup, GraphNode, GraphRead, ImportPreviewRow, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, ResolveRequest, ResolveResult, CertificateResult, PortScanRequest, PortScanResult, ProbeRequest, ProbeResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult
+from app.schemas.assets.transfer import GraphEdge, GraphGroup, GraphNode, GraphRead, ImportPreviewRow, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, ResolveRequest, ResolveResult, CertificateResult, PortScanRequest, PortScanResult, ProbeRequest, ProbeResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult, WebSocketRead, WebSocketResult
 
 from app.schemas.assets.recheck import RecheckOutcome, RecheckPlan, RecheckRead, RecheckRun
 
 
 __all__ = [
+    'WebSocketRead',
+    'WebSocketResult',
     'RecheckOutcome',
     'RecheckPlan',
     'RecheckRead',

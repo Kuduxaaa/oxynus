@@ -11,7 +11,7 @@ from pydantic import Field
 from app.schemas.common import ReadSchema, Schema
 
 
-RecheckStep = Literal['ports', 'certificates', 'probe']
+RecheckStep = Literal['ports', 'certificates', 'probe', 'websockets']
 
 
 class RecheckPlan(Schema):
@@ -24,7 +24,7 @@ class RecheckPlan(Schema):
     """
 
     every_hours: int = Field(default=0, ge=0, le=720)
-    steps:       List[RecheckStep] = Field(default_factory=lambda: ['ports', 'certificates'], min_length=1, max_length=3)
+    steps:       List[RecheckStep] = Field(default_factory=lambda: ['ports', 'certificates'], min_length=1, max_length=4)
 
 
 class RecheckOutcome(ReadSchema):

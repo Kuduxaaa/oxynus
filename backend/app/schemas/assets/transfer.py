@@ -352,3 +352,25 @@ class CertificateResult(ReadSchema):
     certificates: List[CertificateRead]
     skipped:      List[PortSkip]
     created:      int
+
+
+class WebSocketRead(ReadSchema):
+    """
+    A path that upgraded to a WebSocket.
+    """
+
+    host:     str
+    url:      str
+    protocol: Optional[str] = None
+
+
+class WebSocketResult(ReadSchema):
+    """
+    WebSockets found, hosts skipped and why, handshakes tried, assets
+    created.
+    """
+
+    found:   List[WebSocketRead]
+    skipped: List[PortSkip]
+    tried:   int
+    created: int

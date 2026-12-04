@@ -290,18 +290,35 @@ Nothing is sent on any port. Open ports become `discovered` services
 linked to their host, like an nmap import. Scanning is the user's;
 agents read the services it found.
 
+## Find WebSockets
+
+**Discover › Find WebSockets** (`POST /assets/websockets`, optional
+`{hosts: [...]}`) sends one WebSocket upgrade request to each of a few
+common paths (`/`, `/ws`, `/websocket`, `/socket`, Socket.IO, `/graphql`,
+`/cable`, `/hub`, `/realtime`) of the vault's in-scope web services, at
+their own ports, and of in-scope hosts without one over HTTPS and plain
+HTTP, at most ten hosts a run. Each host is checked like Scan ports: the
+scope, excluded networks and the engagement rules, one request per
+path. A path counts only when it answers `101 Switching Protocols` with
+the `Sec-WebSocket-Accept` its key requires, so a server that answers
+101 to everything is not taken for a WebSocket. The connection is
+closed right after the answer; no frame is sent. Paths that upgrade
+become `discovered` WebSocket assets exposed by their host, with the
+subprotocol the server chose. Finding them is the user's; agents read
+the assets.
+
 ## Re-check on a schedule
 
 **Discover › Re-check on a schedule** keeps the inventory current
 without anyone pressing a button. It is off until you choose how often
 (every 6 or 12 hours, every day, every 3 days or every week) and which
-steps run: Scan ports, Collect certificates and Probe web services, in
-that order. Each run goes through the same code as those menu items, so
-the scope, the excluded networks, the engagement rules and the
-emergency stop are checked again at that moment, host by host; nothing
-approved when the plan was saved carries over. A step that is refused
-or fails is shown with the reason and the next step still runs. **Run
-now** runs the steps once at once.
+steps run: Scan ports, Collect certificates, Probe web services and Find
+WebSockets, in that order. Each run goes through the same code as those
+menu items, so the scope, the excluded networks, the engagement rules
+and the emergency stop are checked again at that moment, host by host;
+nothing approved when the plan was saved carries over. A step that is
+refused or fails is shown with the reason and the next step still runs.
+**Run now** runs the steps once at once.
 
 The panel shows when the next run is due and what the last one did:
 how many hosts each step reached, how many it skipped and how many

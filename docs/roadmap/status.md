@@ -414,10 +414,10 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
       captured JavaScript to the inventory (`test_assets_scripts.py`);
       secrets in responses are found by the credentials signature and
       masked on screen
-- [ ] API discovery (REST, GraphQL, WebSocket) — *Progress:* OpenAPI paths
-      probed by the crawler, OpenAPI and GraphQL imports, passive entry
-      points from traffic, active GraphQL introspection
-      (`test_assets_introspect.py`); WebSocket probing open.
+- [x] API discovery (REST, GraphQL, WebSocket) — OpenAPI paths probed by
+      the crawler, OpenAPI and GraphQL imports, passive entry points from
+      traffic, active GraphQL introspection (`test_assets_introspect.py`)
+      and WebSocket upgrade handshakes (`test_assets_websockets.py`).
 - [x] Asset inventory and change tracking — inventory,
       interface, change history, scheduled passive sync and on-demand
       active discovery (ports, web services, certificates, subdomains,

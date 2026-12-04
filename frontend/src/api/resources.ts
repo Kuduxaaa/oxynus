@@ -168,6 +168,7 @@ export const assetsApi = {
   introspect: (vaultId: number, url: string) => http.post<{ flow_id: number; status_code: number | null; imported: AssetImportResult | null; reason: string | null }>(`/vaults/${vaultId}/assets/graphql-introspection`, { url }),
   subdomains: (vaultId: number) => http.post<{ domains: string[]; tried: number; found: string[]; wildcard: string[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/subdomains`, {}),
   certificates: (vaultId: number) => http.post<{ certificates: { host: string; port: number; subject: string; issuer: string; not_after: string; names: string[] }[]; skipped: { host: string; reason: string }[]; created: number }>(`/vaults/${vaultId}/assets/certificates`, {}),
+  websockets: (vaultId: number) => http.post<{ found: { host: string; url: string; protocol?: string | null }[]; skipped: { host: string; reason: string }[]; tried: number; created: number }>(`/vaults/${vaultId}/assets/websockets`, {}),
   recheck: (vaultId: number) => http.get<RecheckRead>(`/vaults/${vaultId}/assets/recheck`),
   saveRecheck: (vaultId: number, plan: RecheckPlan) => http.put<RecheckRead>(`/vaults/${vaultId}/assets/recheck`, plan),
   runRecheck: (vaultId: number) => http.post<RecheckRead>(`/vaults/${vaultId}/assets/recheck/run`, {}),

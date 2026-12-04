@@ -27,6 +27,9 @@ the [release process](./releases.md).
 
 ### Assets
 
+- Find WebSockets: upgrade handshakes on common paths of in-scope web
+  services add the WebSockets they expose to the inventory; it is also a
+  step of the scheduled re-check.
 - Re-check on a schedule: in-scope hosts are checked again every few
   hours with the Discover steps you choose, under the scope and
   engagement rules at each run

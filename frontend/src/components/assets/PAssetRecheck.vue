@@ -33,6 +33,7 @@ const STEPS: { value: RecheckStep; label: string; hint: string }[] = [
   { value: 'ports', label: 'Scan ports', hint: 'common TCP ports' },
   { value: 'certificates', label: 'Collect certificates', hint: 'TLS names' },
   { value: 'probe', label: 'Probe web services', hint: 'GET / of each host' },
+  { value: 'websockets', label: 'Find WebSockets', hint: 'upgrade handshakes on common paths' },
 ]
 
 const INTERVALS = [

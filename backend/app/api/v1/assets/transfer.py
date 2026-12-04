@@ -15,13 +15,14 @@ from app.api.deps import Assets, ContainerDep, Proxy
 from app.api.v1.assets.params import Filter
 from app.core.assets.limits import DEFAULT_GRAPH_NODES, MAX_GRAPH_DEPTH, MAX_GRAPH_NODES
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, CertificateResult, PortScanRequest, PortScanResult, ProbeRequest, ProbeResult, ResolveRequest, ResolveResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult
+from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, CertificateResult, PortScanRequest, PortScanResult, ProbeRequest, ProbeResult, ResolveRequest, ResolveResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult, WebSocketResult
 from app.services.assets.introspect import introspect
 from app.core.assets.ports import PORTS
 from app.runtime.safety import refuse_if_halted
 from app.services.assets.ports import scan_vault
 from app.services.assets.probe import probe_hosts
 from app.services.assets.certificates import collect as collect_certificates
+from app.services.assets.websockets import find_websockets
 from app.services.assets.scripts import analyze_scripts
 from app.services.assets.resolve import find_subdomains, resolve_vault
 from app.schemas.assets.fields import ExportFormat
@@ -99,6 +100,21 @@ async def collect_vault_certificates(vault_id: int, payload: ProbeRequest, asset
     vault = await assets.inventory.vault(vault_id)
 
     return CertificateResult(**await collect_certificates(assets, vault, container.engagement, payload.hosts))
+
+
+@router.post('/websockets', response_model=WebSocketResult, dependencies=UserOnly)
+async def find_vault_websockets(vault_id: int, payload: ProbeRequest, assets: Assets, container: ContainerDep) -> WebSocketResult:
+    """
+    Try a WebSocket upgrade on common paths of the vault's in-scope web
+    services (scope, excluded networks and engagement rules checked per
+    host) and add the ones that upgrade to the inventory.
+    """
+
+    refuse_if_halted(container.safety, 'scan')
+
+    vault = await assets.inventory.vault(vault_id)
+
+    return WebSocketResult(**await find_websockets(assets, vault, container.engagement, payload.hosts))
 
 
 @router.post('/probe', response_model=ProbeResult, dependencies=UserOnly)

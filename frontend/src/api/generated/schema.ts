@@ -2981,7 +2981,7 @@ export interface RawBody {
 }
 
 export interface RecheckOutcome {
-  step: 'ports' | 'certificates' | 'probe'
+  step: 'ports' | 'certificates' | 'probe' | 'websockets'
   done?: number
   skipped?: string[]
   error?: string | null
@@ -2989,12 +2989,12 @@ export interface RecheckOutcome {
 
 export interface RecheckPlan {
   every_hours?: number
-  steps?: ('ports' | 'certificates' | 'probe')[]
+  steps?: ('ports' | 'certificates' | 'probe' | 'websockets')[]
 }
 
 export interface RecheckRead {
   every_hours?: number
-  steps?: ('ports' | 'certificates' | 'probe')[]
+  steps?: ('ports' | 'certificates' | 'probe' | 'websockets')[]
   next_run_at?: string | null
   last_run?: RecheckRun | null
 }
@@ -4598,6 +4598,19 @@ export interface ViewUpdate {
   query?: Record<string, unknown> | null
   columns?: unknown | null
   pinned?: boolean | null
+}
+
+export interface WebSocketRead {
+  host: string
+  url: string
+  protocol?: string | null
+}
+
+export interface WebSocketResult {
+  found: WebSocketRead[]
+  skipped: PortSkip[]
+  tried: number
+  created: number
 }
 
 export interface WebhookCreate {

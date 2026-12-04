@@ -254,4 +254,4 @@ export interface ProviderLookupResult {
 
 export type { RecheckOutcome, RecheckPlan, RecheckRead, RecheckRun } from './generated/schema'
 
-export type RecheckStep = 'ports' | 'certificates' | 'probe'
+export type RecheckStep = 'ports' | 'certificates' | 'probe' | 'websockets'

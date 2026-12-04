@@ -24,6 +24,7 @@ import PAssetGraph from '@/components/assets/PAssetGraph.vue'
 import PAssetImport from '@/components/assets/PAssetImport.vue'
 import PAssetInspector from '@/components/assets/PAssetInspector.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useAssetDiscovery } from '@/composables/useAssetDiscovery'
 import { useAssetTransfer } from '@/composables/useAssetTransfer'
 import PAssetTable from '@/components/assets/PAssetTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
@@ -33,7 +34,6 @@ import type { AssetQuery, AssetReview, AssetScope, AssetSort, AssetSummary, Asse
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useAssetsStore } from '@/stores/assets'
 import { useUiStore } from '@/stores/ui'
-import { assetsApi } from '@/api/resources'
 import { useVaultsStore } from '@/stores/vaults'
 import { clicked, emptySelection, type SelectionState } from '@/utils/findingSelection'
 import type { AssetAction } from '@/utils/menus/asset'
@@ -63,19 +63,13 @@ const search = ref<string>('')
 const typed = ref<string>('')
 const picked = ref<SelectionState>(emptySelection())
 const syncing = ref<boolean>(false)
-const resolving = ref<boolean>(false)
-const reading = ref<boolean>(false)
-const finding = ref<boolean>(false)
-const scanningPorts = ref<boolean>(false)
-const probing = ref<boolean>(false)
-const collecting = ref<boolean>(false)
-const discovering = computed<boolean>(() => reading.value || resolving.value || finding.value || scanningPorts.value || probing.value || collecting.value)
 const mode = ref<'list' | 'graph'>('list')
 const importing = ref<boolean>(false)
 const looking = ref<boolean>(false)
 const rechecking = ref<boolean>(false)
 
 const transfer = useAssetTransfer(() => query.value)
+const { discovering, resolveNames, collectCertificates, findWebSockets, probeServices, scanPorts, findSubdomains, analyzeScripts } = useAssetDiscovery()
 
 const MODES: { value: 'list' | 'graph'; label: string }[] = [{ value: 'list', label: 'List' }, { value: 'graph', label: 'Graph' }]
 
@@ -121,150 +115,6 @@ async function attempt(action: () => Promise<unknown>): Promise<void> {
   } catch (error) {
     ui.fail(error)
   }
-}
-
-/**
- * Resolve the vault's in-scope names and import their addresses.
- */
-function resolveNames(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) {
-    return Promise.resolve()
-  }
-
-  resolving.value = true
-
-  return attempt(async () => {
-    const result = await assetsApi.resolve(vaultId)
-
-    await assets.load()
-
-    if (!result.resolved.length && !result.failed.length) {
-      ui.notify('No in-scope domain or subdomain to resolve')
-    } else {
-      ui.notify(`Resolved ${result.resolved.length} of ${result.resolved.length + result.failed.length} names · ${result.imported?.assets ?? 0} assets from the answers`)
-    }
-  }).finally(() => (resolving.value = false))
-}
-
-/**
- * Read the TLS certificates of the in-scope HTTPS services.
- */
-function collectCertificates(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) {
-    return Promise.resolve()
-  }
-
-  collecting.value = true
-
-  return attempt(async () => {
-    const result = await assetsApi.certificates(vaultId)
-    const names = new Set(result.certificates.flatMap((item) => item.names))
-
-    await assets.load()
-    ui.notify(result.certificates.length || result.skipped.length
-      ? `${result.certificates.length} ${result.certificates.length === 1 ? 'certificate' : 'certificates'} naming ${names.size} hosts · ${result.created} new assets${result.skipped.length ? ` · ${result.skipped.length} skipped` : ''}`
-      : 'No in-scope host or HTTPS service in the inventory')
-  }).finally(() => (collecting.value = false))
-}
-
-/**
- * Ask each in-scope web service for its front page, then sync.
- */
-function probeServices(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) {
-    return Promise.resolve()
-  }
-
-  probing.value = true
-
-  return attempt(async () => {
-    const result = await assetsApi.probe(vaultId)
-
-    await assets.load()
-    ui.notify(result.answered.length || result.failed.length
-      ? `${result.answered.length} answered · ${result.failed.length} did not · ${result.synced.created} new assets from the answers`
-      : 'No in-scope host or web service in the inventory to probe')
-  }).finally(() => (probing.value = false))
-}
-
-/**
- * Connect-scan common ports of the vault's in-scope hosts.
- */
-function scanPorts(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) {
-    return Promise.resolve()
-  }
-
-  scanningPorts.value = true
-
-  return attempt(async () => {
-    const result = await assetsApi.ports(vaultId)
-
-    await assets.load()
-
-    const skipped = result.skipped.length ? ` · skipped ${result.skipped.map((item) => `${item.host} (${item.reason})`).join(', ')}` : ''
-
-    ui.notify(result.scanned.length || result.skipped.length
-      ? `${result.open} open ${result.open === 1 ? 'port' : 'ports'} on ${result.scanned.length} ${result.scanned.length === 1 ? 'host' : 'hosts'}${skipped}`
-      : 'No in-scope host in the inventory to scan')
-  }).finally(() => (scanningPorts.value = false))
-}
-
-/**
- * Try common names under the vault's in-scope domains.
- */
-function findSubdomains(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) {
-    return Promise.resolve()
-  }
-
-  finding.value = true
-
-  return attempt(async () => {
-    const result = await assetsApi.subdomains(vaultId)
-
-    await assets.load()
-
-    if (!result.domains.length) {
-      ui.notify('No in-scope domain in the inventory to search under')
-    } else {
-      const wild = result.wildcard.length ? ` · skipped ${result.wildcard.join(', ')} (wildcard DNS)` : ''
-
-      ui.notify(`Found ${result.found.length} of ${result.tried} names under ${result.domains.length} ${result.domains.length === 1 ? 'domain' : 'domains'}${wild}`)
-    }
-  }).finally(() => (finding.value = false))
-}
-
-/**
- * Read captured scripts for the endpoints they name.
- */
-function analyzeScripts(): Promise<void> {
-  const vaultId = vaults.activeId
-
-  if (vaultId === null) {
-    return Promise.resolve()
-  }
-
-  reading.value = true
-
-  return attempt(async () => {
-    const result = await assetsApi.scripts(vaultId)
-
-    await assets.load()
-    ui.notify(result.scripts
-      ? `Read ${result.scripts} ${result.scripts === 1 ? 'script' : 'scripts'} · ${result.endpoints} endpoints named · ${result.created} new`
-      : 'No JavaScript in history yet; browse the site through the proxy first')
-  }).finally(() => (reading.value = false))
 }
 
 function sync(): Promise<void> {
@@ -344,6 +194,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
                 <DropdownMenuItem @select="findSubdomains">Find subdomains · common names under in-scope domains</DropdownMenuItem>
                 <DropdownMenuItem @select="collectCertificates">Collect certificates · TLS certificates and the names they cover</DropdownMenuItem>
                 <DropdownMenuItem @select="probeServices">Probe web services · GET / of in-scope hosts, read what they run</DropdownMenuItem>
+                <DropdownMenuItem @select="findWebSockets">Find WebSockets · upgrade handshakes on common paths</DropdownMenuItem>
                 <DropdownMenuItem @select="scanPorts">Scan ports · common TCP ports of in-scope hosts</DropdownMenuItem>
                 <DropdownMenuItem @select="resolveNames">Resolve names · addresses of in-scope names</DropdownMenuItem>
                 <DropdownMenuItem @select="analyzeScripts">Analyze scripts · endpoints named in captured JavaScript</DropdownMenuItem>

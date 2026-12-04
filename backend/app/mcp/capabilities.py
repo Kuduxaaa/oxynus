@@ -1328,10 +1328,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
-        name   = 'Asset discovery: DNS, subdomains, ports, GraphQL introspection, scripts',
-        rest   = ('POST /vaults/{vault_id}/assets/resolve', 'POST /vaults/{vault_id}/assets/graphql-introspection', 'POST /vaults/{vault_id}/assets/scripts', 'POST /vaults/{vault_id}/assets/subdomains', 'POST /vaults/{vault_id}/assets/ports', 'POST /vaults/{vault_id}/assets/probe', 'POST /vaults/{vault_id}/assets/certificates'),
-        gui    = ('assetsApi.resolve', 'assetsApi.introspect', 'assetsApi.scripts', 'assetsApi.subdomains', 'assetsApi.ports', 'assetsApi.probe', 'assetsApi.certificates'),
-        tests  = ('test_assets_resolve.py', 'test_assets_introspect.py', 'test_assets_scripts.py', 'test_assets_ports.py', 'test_assets_probe.py', 'test_assets_certificates.py'),
+        name   = 'Asset discovery: DNS, subdomains, ports, GraphQL introspection, scripts, WebSockets',
+        rest   = ('POST /vaults/{vault_id}/assets/resolve', 'POST /vaults/{vault_id}/assets/graphql-introspection', 'POST /vaults/{vault_id}/assets/scripts', 'POST /vaults/{vault_id}/assets/subdomains', 'POST /vaults/{vault_id}/assets/ports', 'POST /vaults/{vault_id}/assets/probe', 'POST /vaults/{vault_id}/assets/certificates', 'POST /vaults/{vault_id}/assets/websockets'),
+        gui    = ('assetsApi.resolve', 'assetsApi.introspect', 'assetsApi.scripts', 'assetsApi.subdomains', 'assetsApi.ports', 'assetsApi.probe', 'assetsApi.certificates', 'assetsApi.websockets'),
+        tests  = ('test_assets_resolve.py', 'test_assets_introspect.py', 'test_assets_scripts.py', 'test_assets_ports.py', 'test_assets_probe.py', 'test_assets_certificates.py', 'test_assets_websockets.py'),
         policy = 'User only; resolution asks only the system resolver for in-scope names (200 a run); introspection is one scope-checked, engagement-admitted replay kept in history',
         notes  = (
             ('mcp', 'not exposed: agents read the resulting assets'),

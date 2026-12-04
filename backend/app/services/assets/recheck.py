@@ -4,15 +4,15 @@ Scheduled active re-check of a vault's assets (`docs/guides/assets.md`,
 
 A vault can ask for its in-scope hosts to be checked again every few
 hours with the active discovery steps it chooses: Scan ports, Collect
-certificates and Probe web services. Each run goes through exactly the
-same code as the buttons in Assets › Discover, so the scope, the
-excluded networks, the engagement rules and the emergency stop are
-checked at that moment, host by host; nothing authorised when the plan
-was saved carries over. A step that is refused or fails is recorded
-with the reason and the next step still runs. Assets new to the
-inventory after a run raise one notification. The plan and the last run
-are kept per vault as an app setting; turning the re-check on, changing
-it and running it now are the user's.
+certificates, Probe web services and Find WebSockets. Each run goes
+through exactly the same code as the buttons in Assets › Discover, so
+the scope, the excluded networks, the engagement rules and the
+emergency stop are checked at that moment, host by host; nothing
+authorised when the plan was saved carries over. A step that is
+refused or fails is recorded with the reason and the next step still
+runs. Assets new to the inventory after a run raise one notification.
+The plan and the last run are kept per vault as an app setting; turning
+the re-check on, changing it and running it now are the user's.
 """
 
 import asyncio
@@ -32,6 +32,7 @@ from app.services.assets.certificates import collect as collect_certificates
 from app.services.assets.facade import AssetServices
 from app.services.assets.ports import scan_vault
 from app.services.assets.probe import probe_hosts
+from app.services.assets.websockets import find_websockets
 from app.services.notifications import notify
 from app.services.proxy_service import ProxyService
 from app.utils.logger import logger
@@ -139,6 +140,11 @@ async def run_step(step: str, facade: AssetServices, vault: Any, container: Any)
         result = await collect_certificates(facade, vault, container.engagement, None)
 
         return RecheckOutcome(step='certificates', done=len(result['certificates']), skipped=[f'{item["host"]}: {item["reason"]}' for item in result['skipped']])
+
+    if step == 'websockets':
+        result = await find_websockets(facade, vault, container.engagement, None)
+
+        return RecheckOutcome(step='websockets', done=len(result['found']), skipped=[f'{item["host"]}: {item["reason"]}' for item in result['skipped']])
 
     proxy = ProxyService(facade.session, facade.bus, container.safety, container.engagement)
     probe, _synced = await probe_hosts(proxy, facade, vault.id, None)
