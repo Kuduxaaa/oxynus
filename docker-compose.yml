@@ -5,7 +5,9 @@
 # Open http://127.0.0.1:3000. Point your browser's proxy at 127.0.0.1:8080.
 # Only the interface and the intercepting proxy are published, and only on
 # the loopback interface. The database and the API are reachable from the
-# internal network only. Override values in a .env file next to this one.
+# internal network only. The database, vault files, plugins, the proxy's
+# CA and the configuration key live in named volumes, so they survive a
+# rebuild. Override values in a .env file next to this one.
 
 name: phantom
 
@@ -40,8 +42,14 @@ services:
       PROXY_CA_DIR: /data/ca
       PROXY_ADVERTISE_HOST: 127.0.0.1
       PROXY_ADVERTISE_PORT: ${PHANTOM_PROXY_PORT:-8080}
+      FILES_DIR: /data/files
+      PLUGINS_DIR: /data/plugins
+      CONFIG_KEY_FILE: /data/keys/config.key
     volumes:
       - ca:/data/ca
+      - files:/data/files
+      - plugins:/data/plugins
+      - keys:/data/keys
     ports:
       - "127.0.0.1:${PHANTOM_PROXY_PORT:-8080}:8080"
 
@@ -57,3 +65,6 @@ services:
 volumes:
   pgdata:
   ca:
+  files:
+  plugins:
+  keys:

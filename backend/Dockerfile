@@ -16,7 +16,7 @@ RUN pip install -r requirements.lock
 COPY . .
 
 RUN useradd --system --uid 10001 --home /app phantom \
-    && mkdir -p /data/ca /data/files /data/plugins \
+    && mkdir -p /data/ca /data/files /data/plugins /data/keys \
     && chown -R phantom /data /app
 
 USER phantom
