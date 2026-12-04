@@ -44,7 +44,8 @@
 }
 
 .p-tools__total {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--fg-faint);
 }
@@ -169,7 +170,8 @@
 }
 
 .p-step__took {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--fg-faint);
 }

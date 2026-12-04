@@ -160,7 +160,7 @@ class OpenAICompatAdapter(Adapter):
         rows = data.get('data') if isinstance(data, dict) else data
 
         return sorted(
-            (ModelInfo(id=str(row['id']), label=str(row['id']), context_limit=row.get('context_length')) for row in rows or [] if isinstance(row, dict) and row.get('id')),
+            (ModelInfo(id=str(row['id']), label=' '.join(str(row.get('name') or row['id']).split()), context_limit=row.get('context_length')) for row in rows or [] if isinstance(row, dict) and row.get('id')),
             key = lambda model: model.id,
         )
 

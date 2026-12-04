@@ -58,6 +58,10 @@ const composer = {
     listing:      'Listing models…',
     none:         'No models listed',
     couldNotList: 'Could not list models',
+    search:       'Search models',
+    noMatch:      'No model matches',
+    context:      '{size} context',
+    refresh:      'List again',
   },
 
   refs: {

@@ -244,17 +244,19 @@ to save it as a version instead). Frontend: `views/SkillsView.vue`,
 `composables/useSkillActions.ts`, `utils/skills/*`, `utils/menus/skill.ts`;
 `skillsApi` and `vaultSkillsApi` in `api/resources.ts`.
 
-## The composer picker
+## Choosing skills
 
-The composer's Skills menu calls `/vaults/{id}/skills/suggest` with the
-view's module and its open and selected objects (numeric ids, no status),
-then lists the other enabled skills. A pick is a Bridge reference
-`{kind: 'skill', id}` (resource `skills`, read), shown as a chip like any
-attachment. Nothing of the skill is inlined: the Claude Code channel adds
-a line asking the agent to load the attached skills with `skill_get`, and
-a model provider's user turn carries the id and the same request
-(`services/providers/turns/framing.py`). An agent without `skills.read`
-does not see the reference. A skill chip opens `/skills?skill=<id>`.
+The composer has no skill picker. A model provider's system framing asks
+the model to call `skill_suggest` when a task could follow a skill
+(triage, recon, a report, a class of bug), with the vault, the open module
+and what the task is about, then to load the ones that fit with
+`skill_get` (`services/providers/turns/framing.py`). Small talk and quick
+questions skip it. An agent without `skills.read` has neither tool.
+
+A skill can still arrive as a Bridge reference `{kind: 'skill', id}`
+(resource `skills`, read), for instance through the Bridge routes; nothing
+of it is inlined, the turn carries the id and a line
+asking the agent to load it. A skill chip opens `/skills?skill=<id>`.
 
 ## Loaded skills in a conversation
 

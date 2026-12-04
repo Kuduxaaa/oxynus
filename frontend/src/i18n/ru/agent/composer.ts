@@ -57,6 +57,10 @@ const composer: AgentComposerMessages = {
     listing:      'Загружаем список моделей…',
     none:         'Модели не найдены',
     couldNotList: 'Не удалось получить список моделей',
+    search:       'Поиск модели',
+    noMatch:      'Нет подходящих моделей',
+    context:      'контекст {size}',
+    refresh:      'Обновить список',
   },
 
   refs: {

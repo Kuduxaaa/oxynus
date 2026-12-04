@@ -57,7 +57,7 @@ const slow = computed<boolean>(() => props.external && now.value - (Date.parse(p
 }
 
 .p-working__time {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11.5px;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;

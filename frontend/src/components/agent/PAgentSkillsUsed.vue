@@ -173,7 +173,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 
 .p-skills-used__id {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 500;
   color: var(--fg);

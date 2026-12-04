@@ -96,7 +96,8 @@
 
 .p-tturn__time,
 .p-turn__time {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--fg-faint);
   opacity: 0;

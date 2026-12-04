@@ -3,10 +3,11 @@
  * The composer under a conversation: attached references as chips over
  * one rounded field that starts a single line tall and grows with the
  * draft (to 40% of the window), with + on the left (starts a `[[`
- * mention of a request, finding, note or target) and the skills picked
- * for the message, the agent, the
- * model of a provider, Stop (Escape) while work runs and Send (Enter)
- * on the right of the same row. Sharing lives in the header's chips.
+ * mention of a request, finding, note or target) and the agent, the
+ * model of a provider and one round button on the right of the same
+ * row: Send (Enter), which becomes Stop (Escape) while the agent works
+ * and the field is empty. Skills are not picked here: the agent finds
+ * the ones that fit with `skill_suggest`. Sharing lives in the header's chips.
  * On the page (not `compact`) one faint line under it says how to read
  * replies. The draft lives in the composer store, so it follows the
  * conversation between the Agent page and the panel.
@@ -24,7 +25,6 @@ import PAgentComposerEditor from './PAgentComposerEditor.vue'
 import PAgentModelPick from './PAgentModelPick.vue'
 import PAgentPicker from './PAgentPicker.vue'
 import PAgentRefChip from './PAgentRefChip.vue'
-import PAgentSkillPick from './PAgentSkillPick.vue'
 import './agent-composer.css'
 
 interface Props {
@@ -54,6 +54,7 @@ const text = computed<string>({
 const agent = computed(() => roster.byId(conversations.agentId))
 const provider = computed<boolean>(() => isProviderAgent(agent.value))
 const empty = computed<boolean>(() => !text.value.trim() && !composer.draft.refs.length)
+const stoppable = computed<boolean>(() => props.running && empty.value)
 const placeholder = computed<string>(() => (agent.value ? t('agent.composer.placeholder', { name: props.agentName }) : t('agent.composer.placeholderAny')))
 
 function submit(): void {
@@ -102,17 +103,22 @@ defineExpose({ focus: () => editor.value?.focus() })
         <PAgentComposerEditor :key="`${composer.key}-${agentName}-${activeLocale()}`" ref="editor" v-model="text" class="p-composer__editor" :placeholder="placeholder" @submit="submit" @escape="escape" />
 
         <span class="p-composer__tools">
-          <PAgentSkillPick compact />
           <PAgentPicker />
           <PAgentModelPick v-if="provider && agent" :agent="agent" />
 
-          <button v-if="running" type="button" class="p-composer__stop" :title="t('agent.composer.stopTitle')" @click="emit('stop')">
-            <PIcon name="stop" :size="12" />
-            {{ t('agent.composer.stop') }}
+          <button
+            v-if="stoppable"
+            type="button"
+            class="p-composer__send is-stop"
+            :title="t('agent.composer.stopTitle')"
+            :aria-label="t('agent.composer.stop')"
+            @click="emit('stop')"
+          >
+            <span class="p-composer__stop-square" aria-hidden="true" />
           </button>
 
-          <button type="submit" class="p-composer__send" :disabled="empty" :title="t('agent.composer.sendTitle')" :aria-label="t('agent.composer.send')">
-            <PIcon name="send" :size="14" :stroke-width="2" />
+          <button v-else type="submit" class="p-composer__send" :disabled="empty" :title="t('agent.composer.sendTitle')" :aria-label="t('agent.composer.send')">
+            <PIcon name="arrow-up" :size="15" :stroke-width="2.2" />
           </button>
         </span>
       </div>

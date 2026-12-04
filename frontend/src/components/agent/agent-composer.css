@@ -108,37 +108,20 @@
 }
 
 .p-composer__plus:focus-visible,
-.p-composer__stop:focus-visible,
 .p-composer__send:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-.p-composer__stop {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: var(--r-2);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.p-composer__stop:hover {
-  background: var(--hover);
-}
-
 .p-composer__send {
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  margin-left: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-2);
+  border-radius: var(--r-full);
   background: var(--accent-solid);
   color: var(--accent-text);
   transition:
@@ -148,6 +131,40 @@
 
 .p-composer__send:hover:not(:disabled) {
   background: var(--accent-solid-hover);
+}
+
+.p-composer__send:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.p-composer__send.is-stop {
+  background: var(--fg);
+  color: var(--bg);
+  animation: p-composer-stop-in var(--dur) var(--ease-out);
+}
+
+.p-composer__send.is-stop:hover {
+  background: color-mix(in srgb, var(--fg) 85%, transparent);
+}
+
+.p-composer__stop-square {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+@keyframes p-composer-stop-in {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-composer__send.is-stop {
+    animation: none;
+  }
 }
 
 .p-composer__send:disabled {

@@ -58,7 +58,8 @@ const tone = computed<string>(() => (provider.value ? budgetTone(today.value, pr
 
 <style scoped>
 .p-agent-budget {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--fg-faint);
   white-space: nowrap;
