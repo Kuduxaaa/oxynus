@@ -5,7 +5,8 @@ Owned inventory from DNS zones, nmap results and GraphQL introspection
 - DNS: zone-file lines (`name [ttl] [class] type data`, `$ORIGIN`, `@`,
   comments after `;`). A and AAAA give the host and the address it
   `resolves_to`; CNAME, MX and NS give the host they name, linked the
-  same way for CNAME. Other record types are skipped.
+  same way for CNAME. TXT keeps its text (SPF, verification tokens) as
+  the name's `txt` field. Other record types are skipped.
 - nmap: the XML output (`-oX`). Each host's addresses and names, with
   names linked to the address, and each open port as a service the
   address `serves`, with the product and version nmap saw. Documents
@@ -34,7 +35,7 @@ from app.core.assets.values import split_url
 
 Item = Tuple[Optional[int], Evidence, Dict[str, str]]
 
-DNS_TYPES = ('A', 'AAAA', 'CNAME', 'MX', 'NS')
+DNS_TYPES = ('A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT')
 
 CLASSES = ('IN', 'CH', 'HS')
 
@@ -107,6 +108,19 @@ def parse_dns(content: str) -> Tuple[List[Item], ParsedImport]:
         if report.total > MAX_IMPORT_ROWS:
             raise ValueError(f'At most {MAX_IMPORT_ROWS} records per import')
 
+        if kind == 'TXT':
+            source = host(name)
+            text = ' '.join(tokens[1:]).replace('" "', '').strip('"')
+
+            if source is None:
+                report.fail(number, f'Not a host: {name}')
+                continue
+
+            evidence = with_parents(source)
+            evidence.add(source)
+            items.append((number, evidence, {'txt': text[:200]}))
+            continue
+
         source = host(name)
         target = host(data if kind in ('A', 'AAAA') else absolute(data, origin))
 
@@ -123,7 +137,7 @@ def parse_dns(content: str) -> Tuple[List[Item], ParsedImport]:
         items.append((number, evidence, {'dns': f'{kind} {data}'[:200]}))
 
     if not report.total:
-        raise ValueError('No A, AAAA, CNAME, MX or NS record found')
+        raise ValueError('No A, AAAA, CNAME, MX, NS or TXT record found')
 
     return items, report
 

@@ -291,7 +291,10 @@ turned off gives its reason, which is shown. Only you can ask.
 **Discover › Resolve names** on the Assets page (`POST /assets/resolve`, optional
 `{names: [...]}`) asks the system resolver what the vault's in-scope
 domains and subdomains resolve to: A and AAAA, and the canonical name
-when it differs. The answers are imported like a DNS zone, so the
+when it differs; for domains also their mail servers (MX), name servers
+(NS) and TXT records. MX and NS hosts join the inventory as hosts of
+their own; TXT text (SPF, verification tokens) is kept as the domain's
+`txt` field. The answers are imported like a DNS zone, so the
 addresses become `discovered` IP assets linked to their names
 (`resolves_to`) and scope-labelled like every other asset; names that did
 not resolve are listed. Only the resolver is asked, never the targets.
@@ -465,8 +468,7 @@ asset's `links.notes`.
 ## Not yet
 
 - Graph: edge details in the canvas.
-- Record types beyond A, AAAA and the canonical name (MX, TXT, NS), live
-  certificate collection, monitoring (M3 MONITOR).
+- Live certificate collection, monitoring (M3 MONITOR).
 - Crawler endpoints are not persisted by the scanner, so scans add only
   their base URL.
 - Registrable domains use a built-in suffix list, not the full PSL.

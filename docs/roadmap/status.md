@@ -400,10 +400,9 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 - [x] Subdomain enumeration: passive via crt.sh and SecurityTrails, active
       by common names with wildcard detection (Assets › Discover › Find
       subdomains, `test_assets_resolve.py`)
-- [ ] DNS resolution and record enumeration — *Progress:* zone import, and
-      Resolve names: A, AAAA and canonical names of in-scope names through
-      the system resolver (`test_assets_resolve.py`); other record types
-      open.
+- [x] DNS resolution and record enumeration: zone import, and Resolve
+      names (A, AAAA, canonical names, and MX, NS and TXT of domains;
+      `test_assets_resolve.py`)
 - [x] Port scanning and service detection: Assets › Discover › Scan ports
       connect-scans common ports of in-scope hosts under the scope and
       engagement rules and reads greetings for the product

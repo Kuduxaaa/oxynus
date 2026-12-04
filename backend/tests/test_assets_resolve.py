@@ -22,6 +22,11 @@ ANSWERS: Dict[str, Tuple[Optional[str], List[str]]] = {
 }
 
 
+RECORDS: Dict[str, List[str]] = {
+    'example.com': ['example.com. MX 10 mail.example.com.', 'example.com. NS ns1.example.com.', 'example.com. TXT "v=spf1 include:_spf.example.net -all"'],
+}
+
+
 @pytest.fixture(autouse=True)
 def fake_resolver(monkeypatch: pytest.MonkeyPatch) -> List[str]:
     asked: List[str] = []
@@ -32,6 +37,7 @@ def fake_resolver(monkeypatch: pytest.MonkeyPatch) -> List[str]:
         return ANSWERS.get(name, (None, []))
 
     monkeypatch.setattr(resolver, 'lookup', lookup)
+    monkeypatch.setattr(resolver, 'records', lambda name: RECORDS.get(name, []))
 
     return asked
 
@@ -118,3 +124,26 @@ def test_wildcard_domain_is_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert result.wildcard == ['wild.test']
     assert result.found == [] and result.tried == 0
+
+
+def test_domain_records_join_the_inventory(client: TestClient) -> None:
+    """
+    For a domain, MX and NS name hosts that join the inventory and TXT is
+    kept on the domain.
+    """
+
+    vault = client.post('/api/v1/vaults', json={'name': 'Records', 'target_domain': 'example.com'}).json()
+    client.post(f'/api/v1/vaults/{vault["id"]}/assets/import', json={'format': 'csv', 'content': 'type,value' + chr(10) + 'domain,example.com' + chr(10), 'dry_run': False})
+
+    result = client.post(f'/api/v1/vaults/{vault["id"]}/assets/resolve', json={}).json()
+
+    assert 'example.com. MX 10 mail.example.com.' in result['records']
+
+    items = client.get(f'/api/v1/vaults/{vault["id"]}/assets', params={'limit': 100}).json()['items']
+    values = {item['value']: item for item in items}
+
+    assert 'mail.example.com' in values and 'ns1.example.com' in values
+
+    detail = client.get(f'/api/v1/vaults/{vault["id"]}/assets/{values["example.com"]["id"]}').json()
+
+    assert 'v=spf1' in str(detail.get('custom_fields'))

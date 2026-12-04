@@ -4,8 +4,9 @@ names").
 
 Phantom asks the system resolver what each in-scope domain and subdomain
 of the vault resolves to (A and AAAA, and the canonical name when it
-differs), writes the answers as zone records and imports them like a
-DNS zone: the addresses become `discovered` IP assets linked to their
+differs) and, for domains, their mail servers, name servers and TXT
+records (MX, NS, TXT, through `dnspython`), writes the answers as zone
+records and imports them like a DNS zone: the addresses become `discovered` IP assets linked to their
 names (`resolves_to`), scope-labelled like every other asset. Only the
 resolver is asked; nothing is sent to the targets. At most MAX_NAMES
 names per run, LOOKUPS at a time, each bounded by TIMEOUT. Resolving is
@@ -24,6 +25,9 @@ import asyncio
 import ipaddress
 import secrets
 import socket
+
+import dns.exception
+import dns.resolver
 
 from dataclasses import dataclass, field
 from typing import Iterable, List, Optional, Tuple
@@ -75,7 +79,41 @@ def lookup(name: str) -> Tuple[Optional[str], List[str]]:
     return (canonical.rstrip('.').lower() if canonical else None), addresses
 
 
-async def resolve(names: Iterable[str]) -> Resolution:
+RECORD_TYPES = ('MX', 'NS', 'TXT')
+
+
+def records(name: str) -> List[str]:
+    """
+    MX, NS and TXT records of a domain as zone lines; empty when there are
+    none or the resolver fails.
+    """
+
+    resolver = dns.resolver.Resolver()
+    resolver.lifetime = TIMEOUT
+    lines: List[str] = []
+
+    for kind in RECORD_TYPES:
+        try:
+            answer = resolver.resolve(name, kind, raise_on_no_answer=False)
+
+        except (dns.exception.DNSException, OSError):
+            continue
+
+        for item in answer:
+            if kind == 'MX':
+                lines.append(f'{name}. MX {item.preference} {str(item.exchange).rstrip(".")}.')
+
+            elif kind == 'NS':
+                lines.append(f'{name}. NS {str(item.target).rstrip(".")}.')
+
+            else:
+                text = b''.join(item.strings).decode('utf-8', 'replace').replace('"', "'")[:200]
+                lines.append(f'{name}. TXT "{text}"')
+
+    return lines
+
+
+async def resolve(names: Iterable[str], domains: Iterable[str] = ()) -> Resolution:
     """
     Resolve names a few at a time and write their records.
     """
@@ -92,6 +130,17 @@ async def resolve(names: Iterable[str]) -> Resolution:
                 return name, None, []
 
             return name, canonical, addresses
+
+    async def extra(name: str) -> List[str]:
+        async with gate:
+            try:
+                return await asyncio.wait_for(asyncio.to_thread(records, name), timeout=TIMEOUT * len(RECORD_TYPES))
+
+            except TimeoutError:
+                return []
+
+    for lines in await asyncio.gather(*(extra(name) for name in domains)):
+        result.zone.extend(lines)
 
     for name, canonical, addresses in await asyncio.gather(*(one(name) for name in names)):
         if not addresses:
@@ -137,7 +186,8 @@ async def resolve_vault(facade, vault_id: int, wanted: Optional[List[str]]) -> T
     """
 
     names = await in_scope_names(facade.session, vault_id, wanted)
-    resolution = await resolve(names)
+    domains = set(await in_scope_domains(facade.session, vault_id, None))
+    resolution = await resolve(names, [name for name in names if name in domains])
 
     if not resolution.zone:
         return resolution, None
