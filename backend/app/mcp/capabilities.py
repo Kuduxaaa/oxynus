@@ -1339,6 +1339,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'Scheduled active re-check of assets',
+        rest   = ('GET /vaults/{vault_id}/assets/recheck', 'PUT /vaults/{vault_id}/assets/recheck', 'POST /vaults/{vault_id}/assets/recheck/run'),
+        gui    = ('assetsApi.recheck', 'assetsApi.saveRecheck', 'assetsApi.runRecheck'),
+        tests  = ('test_assets_recheck.py',),
+        policy = 'User only to change or run; off until turned on; every run re-checks scope, excluded networks, engagement rules and the emergency stop host by host through the Discover steps',
+        notes  = (
+            ('mcp', 'not exposed: agents read the resulting assets'),
+            ('gui', 'Assets page: Discover › Re-check on a schedule'),
+        ),
+    ),
+    Capability(
         name   = 'Passive data providers',
         rest   = (
             'GET /asset-providers',

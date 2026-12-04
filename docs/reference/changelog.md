@@ -27,6 +27,10 @@ the [release process](./releases.md).
 
 ### Assets
 
+- Re-check on a schedule: in-scope hosts are checked again every few
+  hours with the Discover steps you choose, under the scope and
+  engagement rules at each run
+  ([Re-check on a schedule](../guides/assets.md#re-check-on-a-schedule)).
 - Collect certificates: TLS certificates of in-scope HTTPS services and
   the names they cover join the inventory.
 - Probe web services: GET / of in-scope hosts as recorded replays, so
@@ -75,6 +79,9 @@ the [release process](./releases.md).
 - Works on phones and tablets: below 900 px the vault column and channel
   list open as a drawer from a top bar; below 640 px pages, panels and
   the agent fill the screen.
+- On phones the page head scrolls away with the content, request detail
+  opens full screen, tables turn into two-line rows and the agent's
+  message field holds only what a message needs.
 
 ### Licence
 

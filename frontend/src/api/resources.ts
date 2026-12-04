@@ -19,7 +19,7 @@ import type { HarImportOptions, HarImportResult } from './harTypes'
 import type { LoginRead, LoginRunRead, LoginUpdate, SessionProfile, SessionProfileInput } from './sessionProfileTypes'
 import type { BrowserCapture, BrowserCaptureRead, BrowserPage, BrowserSession, BrowserStatus } from './browserTypes'
 import type { AccountInput, BountyAccount, BountyProgram, BountyProgramDetail, ExternalReport, InboxItem, ProgramQuery, DirectoryQuery, PolicyVersion, ProgramPage, SavedProgramView, ScopeSnapshot, SyncResult, SyncRun, EngagementInput, ProgramDashboard, ResearchOverviewRow, BountyAnalytics, DisclosedReport, AccountEarnings, ReportActivity } from './bountyTypes'
-import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult } from './assetTypes'
+import type { AssetCounts, AssetDetail, AssetGraph, AssetGraphQuery, AssetImportInput, AssetImportResult, AssetPage, AssetQuery, AssetReview, GraphView, GraphViewState, AssetProvider, ProviderLookupResult, RecheckPlan, RecheckRead } from './assetTypes'
 import type { CollectionDetail, CollectionExport, CollectionItem, CollectionItemInput, RequestCollection } from './collectionTypes'
 import type { FlowDeleteResult, ProxyCaInfo, UpstreamProxyInput, UpstreamProxySettings, UpstreamProxyTest } from './proxyTypes'
 import type { ReplaceRule, ReplaceRulesState, ReplaceSample, ReplaceTestResult } from './rewriteTypes'
@@ -168,6 +168,9 @@ export const assetsApi = {
   introspect: (vaultId: number, url: string) => http.post<{ flow_id: number; status_code: number | null; imported: AssetImportResult | null; reason: string | null }>(`/vaults/${vaultId}/assets/graphql-introspection`, { url }),
   subdomains: (vaultId: number) => http.post<{ domains: string[]; tried: number; found: string[]; wildcard: string[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/subdomains`, {}),
   certificates: (vaultId: number) => http.post<{ certificates: { host: string; port: number; subject: string; issuer: string; not_after: string; names: string[] }[]; skipped: { host: string; reason: string }[]; created: number }>(`/vaults/${vaultId}/assets/certificates`, {}),
+  recheck: (vaultId: number) => http.get<RecheckRead>(`/vaults/${vaultId}/assets/recheck`),
+  saveRecheck: (vaultId: number, plan: RecheckPlan) => http.put<RecheckRead>(`/vaults/${vaultId}/assets/recheck`, plan),
+  runRecheck: (vaultId: number) => http.post<RecheckRead>(`/vaults/${vaultId}/assets/recheck/run`, {}),
   probe: (vaultId: number) => http.post<{ answered: { host: string; url: string; status: number }[]; failed: { host: string; reason: string }[]; synced: { created: number } }>(`/vaults/${vaultId}/assets/probe`, {}),
   ports: (vaultId: number) => http.post<{ scanned: string[]; open: number; ports: number; skipped: { host: string; reason: string }[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/ports`, {}),
   scripts: (vaultId: number) => http.post<{ scripts: number; endpoints: number; created: number }>(`/vaults/${vaultId}/assets/scripts`),

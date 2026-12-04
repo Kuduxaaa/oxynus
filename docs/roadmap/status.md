@@ -418,10 +418,11 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
       probed by the crawler, OpenAPI and GraphQL imports, passive entry
       points from traffic, active GraphQL introspection
       (`test_assets_introspect.py`); WebSocket probing open.
-- [ ] Asset inventory and change tracking — *Progress:* inventory,
+- [x] Asset inventory and change tracking — inventory,
       interface, change history, scheduled passive sync and on-demand
       active discovery (ports, web services, certificates, subdomains,
-      DNS) done; scheduled active re-checking open.
+      DNS) and scheduled active re-checking under the scope and
+      engagement rules (`test_assets_recheck.py`) done.
 
 ### Research workflow
 - [ ] Research Object Model: provenance-linked assets, traffic, tests,

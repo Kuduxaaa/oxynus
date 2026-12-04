@@ -290,6 +290,31 @@ Nothing is sent on any port. Open ports become `discovered` services
 linked to their host, like an nmap import. Scanning is the user's;
 agents read the services it found.
 
+## Re-check on a schedule
+
+**Discover › Re-check on a schedule** keeps the inventory current
+without anyone pressing a button. It is off until you choose how often
+(every 6 or 12 hours, every day, every 3 days or every week) and which
+steps run: Scan ports, Collect certificates and Probe web services, in
+that order. Each run goes through the same code as those menu items, so
+the scope, the excluded networks, the engagement rules and the
+emergency stop are checked again at that moment, host by host; nothing
+approved when the plan was saved carries over. A step that is refused
+or fails is shown with the reason and the next step still runs. **Run
+now** runs the steps once at once.
+
+The panel shows when the next run is due and what the last one did:
+how many hosts each step reached, how many it skipped and how many
+assets were new. New assets arrive as `discovered` for you to review
+and raise one notification. Phantom looks for due plans every five
+minutes, so a run can start up to five minutes after it is due.
+Turning the re-check on, changing it and running it now are the
+user's; agents read the assets it finds.
+
+`GET /assets/recheck` returns the plan, `next_run_at` and `last_run`;
+`PUT /assets/recheck` saves `{every_hours, steps}` (`every_hours` 0
+turns it off); `POST /assets/recheck/run` runs it once.
+
 ## Find subdomains
 
 **Discover › Find subdomains** (`POST /assets/subdomains`, optional
@@ -494,7 +519,6 @@ asset's `links.notes`.
 ## Not yet
 
 - Graph: edge details in the canvas.
-- Monitoring that re-checks assets on its own (M3 MONITOR).
 - Crawler endpoints are not persisted by the scanner, so scans add only
   their base URL.
 - Registrable domains use a built-in suffix list, not the full PSL.

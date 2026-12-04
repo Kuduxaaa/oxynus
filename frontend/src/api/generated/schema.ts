@@ -2980,6 +2980,32 @@ export interface RawBody {
   size: number
 }
 
+export interface RecheckOutcome {
+  step: 'ports' | 'certificates' | 'probe'
+  done?: number
+  skipped?: string[]
+  error?: string | null
+}
+
+export interface RecheckPlan {
+  every_hours?: number
+  steps?: ('ports' | 'certificates' | 'probe')[]
+}
+
+export interface RecheckRead {
+  every_hours?: number
+  steps?: ('ports' | 'certificates' | 'probe')[]
+  next_run_at?: string | null
+  last_run?: RecheckRun | null
+}
+
+export interface RecheckRun {
+  started_at: string
+  trigger: 'schedule' | 'manual'
+  created?: number
+  outcomes?: RecheckOutcome[]
+}
+
 export interface RedactedCopyRead {
   file: FileRead
   original_id: number

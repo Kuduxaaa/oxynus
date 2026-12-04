@@ -1,5 +1,6 @@
 .p-asset-table {
   --columns: 96px minmax(0, 1fr) 96px 104px 150px 72px 84px;
+  container-type: inline-size;
 }
 
 .p-asset-table__head,
@@ -132,7 +133,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 639.98px) {
+@container (max-width: 759.98px) {
   .p-asset-table__head {
     display: none;
   }

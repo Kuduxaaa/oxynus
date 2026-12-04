@@ -251,3 +251,7 @@ export interface ProviderLookupResult {
   used_today:  number
   daily_limit: number
 }
+
+export type { RecheckOutcome, RecheckPlan, RecheckRead, RecheckRun } from './generated/schema'
+
+export type RecheckStep = 'ports' | 'certificates' | 'probe'

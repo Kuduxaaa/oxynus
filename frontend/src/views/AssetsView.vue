@@ -19,10 +19,11 @@ import PButton from '@/components/atoms/PButton.vue'
 import PSelect from '@/components/atoms/PSelect.vue'
 import PSegmented from '@/components/atoms/PSegmented.vue'
 import PAssetProviders from '@/components/assets/PAssetProviders.vue'
+import PAssetRecheck from '@/components/assets/PAssetRecheck.vue'
 import PAssetGraph from '@/components/assets/PAssetGraph.vue'
 import PAssetImport from '@/components/assets/PAssetImport.vue'
 import PAssetInspector from '@/components/assets/PAssetInspector.vue'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAssetTransfer } from '@/composables/useAssetTransfer'
 import PAssetTable from '@/components/assets/PAssetTable.vue'
 import PFilterGroup from '@/components/molecules/PFilterGroup.vue'
@@ -72,6 +73,7 @@ const discovering = computed<boolean>(() => reading.value || resolving.value || 
 const mode = ref<'list' | 'graph'>('list')
 const importing = ref<boolean>(false)
 const looking = ref<boolean>(false)
+const rechecking = ref<boolean>(false)
 
 const transfer = useAssetTransfer(() => query.value)
 
@@ -345,6 +347,8 @@ function run(asset: AssetSummary, action: AssetAction): void {
                 <DropdownMenuItem @select="scanPorts">Scan ports · common TCP ports of in-scope hosts</DropdownMenuItem>
                 <DropdownMenuItem @select="resolveNames">Resolve names · addresses of in-scope names</DropdownMenuItem>
                 <DropdownMenuItem @select="analyzeScripts">Analyze scripts · endpoints named in captured JavaScript</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem @select="rechecking = true">Re-check on a schedule…</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <PButton variant="ghost" size="sm" :disabled="syncing || !vaults.active" @click="sync">{{ syncing ? 'Syncing…' : 'Sync' }}</PButton>
@@ -352,6 +356,8 @@ function run(asset: AssetSummary, action: AssetAction): void {
         </header>
 
         <PAssetProviders v-if="looking" @done="() => assets.load()" @cancel="looking = false" />
+
+        <PAssetRecheck v-if="rechecking && vaults.activeId !== null" :vault-id="vaults.activeId" @ran="() => assets.load()" @cancel="rechecking = false" />
 
         <PAssetImport
           v-if="importing"
