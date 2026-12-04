@@ -37,6 +37,15 @@ describe('agent working state', () => {
     expect(workingState([], true)).toBeNull()
   })
 
+  it('stops once the task after the newest message has ended', () => {
+    const task = (state: string) => ({ kind: 'task', key: 'task-1', task: { id: 1, state } }) as unknown as TimelineRow
+    const asked = rows(message(1, 'user', 'text'))
+
+    expect(workingState([...asked, task('cancelled')], true)).toBeNull()
+    expect(workingState([...asked, task('failed')], true)).toBeNull()
+    expect(workingState([...asked, task('running')], true)).not.toBeNull()
+  })
+
   it('formats the elapsed time', () => {
     const start = '2026-11-28T10:00:00Z'
 

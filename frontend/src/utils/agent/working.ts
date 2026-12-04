@@ -5,11 +5,14 @@
  * on the way to an answer (a tool call or result, progress, finished
  * reasoning) rather than the answer. A reply that is streaming shows
  * itself, an approval waits on the user and a queued message has its own
- * note, so none of those counts as working.
+ * note, so none of those counts as working. Neither does a turn whose
+ * task already ended after the newest message (cancelled, failed or
+ * done without a reply): nothing is coming.
  */
 
 import type { Message } from '@/api/bridgeTypes'
 import { shortDuration } from '@/i18n/format'
+import { isOpenTask } from './activity'
 import type { TimelineRow } from './timeline'
 
 export interface Working {
@@ -26,9 +29,21 @@ export function workingState(rows: TimelineRow[], online: boolean): Working | nu
     return null
   }
 
-  const last = [...rows].reverse().find((row) => row.kind === 'message' || row.kind === 'pending')
+  let index = rows.length - 1
+
+  while (index >= 0 && rows[index]!.kind === 'task') {
+    index -= 1
+  }
+
+  const last = rows[index]
 
   if (!last || last.kind !== 'message') {
+    return null
+  }
+
+  const after = rows.slice(index + 1).flatMap((row) => (row.kind === 'task' ? [row.task] : []))
+
+  if (after.length && !after.some(isOpenTask)) {
     return null
   }
 
