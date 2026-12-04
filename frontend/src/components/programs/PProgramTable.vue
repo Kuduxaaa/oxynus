@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * One page of the program directory as a table: the program and its
- * handle, submissions, rewards, when it started, your reports and
- * earnings, scope size, the platform's badges and the linked vault.
+ * One page of the program directory as a table: the program with its
+ * picture and handle, submissions, rewards, when it started, your
+ * reports and earnings, scope size, the platform's badges and the linked vault.
  * Sortable columns say so (`aria-sort`); a click sorts, a second click
  * reverses. Checkboxes pick programs for bulk actions; a row opens the
  * program, and right click (or Shift+F10) gives its menu.
@@ -11,6 +11,7 @@
 import { computed } from 'vue'
 import PIcon from '@/components/atoms/PIcon.vue'
 import PObjectMenu from '@/components/molecules/PObjectMenu.vue'
+import PProgramPicture from '@/components/programs/PProgramPicture.vue'
 import PSortHeader from '@/components/table/PSortHeader.vue'
 import type { SortState } from '@/utils/tableSort'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -99,11 +100,16 @@ function rewards(program: BountyProgram): string {
                 <input type="checkbox" :checked="selected.has(program.id)" :aria-label="`Select ${program.name}`" @change="emit('pick', program, ($event.target as HTMLInputElement).checked)" />
               </td>
               <td class="p-ptable__program">
-                <strong>
-                  <PIcon v-if="program.watched" name="star" :size="11" class="p-ptable__star" />
-                  {{ program.name }}
-                </strong>
-                <small>{{ program.handle }} · {{ VISIBILITY[program.visibility] }}<template v-if="!program.listed"> · no longer listed</template></small>
+                <div class="p-ptable__who">
+                  <PProgramPicture :program="program" :size="24" />
+                  <div class="p-ptable__names">
+                    <strong>
+                      <PIcon v-if="program.watched" name="star" :size="11" class="p-ptable__star" />
+                      {{ program.name }}
+                    </strong>
+                    <small>{{ program.handle }} · {{ VISIBILITY[program.visibility] }}<template v-if="!program.listed"> · no longer listed</template></small>
+                  </div>
+                </div>
               </td>
               <td><span class="p-ptable__state" :class="`is-${program.submissions}`">{{ SUBMISSIONS[program.submissions] }}</span></td>
               <td :class="{ 'is-faint': !program.offers_bounties }">{{ rewards(program) }}</td>

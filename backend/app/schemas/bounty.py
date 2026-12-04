@@ -62,8 +62,9 @@ class SyncResult(BaseModel):
 class ProgramRead(ReadSchema):
     """
     A program as the provider lists it, with the provider's id and link,
-    its states kept apart, whether it is watched, the linked vault and the
-    latest scope snapshot's summary.
+    its states kept apart, whether it is watched, the linked vault, the
+    latest scope snapshot's summary and whether the platform names a
+    picture for it (served at `/bounty/programs/{id}/picture`).
     """
 
     id:               int
@@ -95,6 +96,7 @@ class ProgramRead(ReadSchema):
     my_earned:        Optional[float] = None
     asset_types:      List[str] = Field(default_factory=list)
     scope_changed_at: Optional[UTCDateTime] = None
+    has_picture:      bool = False
 
 
 class ProgramPage(Schema):

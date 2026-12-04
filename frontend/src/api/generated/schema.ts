@@ -2728,6 +2728,7 @@ export interface ProgramDetail {
   my_earned?: number | null
   asset_types?: string[]
   scope_changed_at?: string | null
+  has_picture?: boolean
   policy?: string | null
   raw?: Record<string, unknown>
   notes?: string | null
@@ -2770,6 +2771,7 @@ export interface ProgramRead {
   my_earned?: number | null
   asset_types?: string[]
   scope_changed_at?: string | null
+  has_picture?: boolean
 }
 
 export interface ProgramScopeItem {

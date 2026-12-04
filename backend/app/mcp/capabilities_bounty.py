@@ -56,6 +56,17 @@ BOUNTY = (
         ),
     ),
     Capability(
+        name   = 'Program pictures',
+        rest   = ('GET /bounty/programs/{program_id}/picture',),
+        gui    = ('link:programPicture:/bounty/programs/{}/picture',),
+        tests  = ('test_bounty_pictures.py',),
+        policy = 'User only; downloaded from the platform once over HTTPS only, recognised from their bytes and limited to 256 KB; a failed download is retried after a week',
+        notes  = (
+            ('mcp', 'not exposed: a picture is only how a program looks in the interface'),
+            ('gui', 'Programs page: the picture before each program name and in the program header, initials when there is none'),
+        ),
+    ),
+    Capability(
         name   = 'Platform report drafts',
         rest   = (
             'GET /vaults/{vault_id}/findings/{finding_id}/report-draft',

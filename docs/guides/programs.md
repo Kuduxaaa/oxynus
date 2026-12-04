@@ -127,6 +127,16 @@ snapshot. Programs that already have a vault, or whose scope lists no
 web destination, are skipped and the reason is shown. Right click a row
 (or press Shift+F10) for its own menu.
 
+### Pictures
+
+Each row starts with the program's picture, or its initials when the
+platform gives none. The page never loads it from the platform: the
+first time it is shown, Phantom downloads it over HTTPS, checks that it
+is a PNG, JPEG, WebP or GIF of at most 256 KB, keeps it and serves that
+copy from then on. A download that fails is tried again after a week,
+and a new address from the platform is downloaded again on the next
+sync.
+
 ## Scope snapshots
 
 Open a program for its policy, which is the platform's text shown as
@@ -332,8 +342,9 @@ are refused, and there are no MCP tools for this.
 | `PATCH /bounty/engagements/{id}` | the same fields, all optional; `scope` keeps a new snapshot | `Program` (`409` for a platform program) |
 | `GET /bounty/accounts/{id}/runs` | `limit` (≤ 200) | `[{kind, program_id, trigger, outcome, counts, error_code, error, drift, started_at, finished_at}]` newest first |
 | `GET /bounty/programs` | `search`, `submissions`, `bounties`, `watched`, `account_id` | `[Program]` |
-| `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `asset_type`, `changed_days` (1 to 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; each program has `asset_types` and `scope_changed_at` |
+| `GET /bounty/directory` | the same, plus `visibility`, `listed`, `vault`, `reported`, `flags` (repeatable), `asset_type`, `changed_days` (1 to 365), `review`, `sort` (`name`, `started`, `reports`, `earned`, `scope`, `synced`), `order`, `limit` (≤ 200), `offset` | `{items: [Program], total}`; each program has `asset_types`, `scope_changed_at` and `has_picture` |
 | `GET /bounty/programs/{id}` / `PATCH` | `{watched?, notes?}` (an empty `notes` clears them) | `Program` with `policy`, `raw` and `notes` |
+| `GET /bounty/programs/{id}/picture` | | the stored picture (`404` when there is none or it could not be downloaded) |
 | `GET /bounty/programs/{id}/policy-history` | | `[{id, text, checksum, fetched_at}]` newest first |
 | `GET /bounty/views` / `POST` | `{name, query, pinned?}`; `query` holds the directory parameters above | `[View]` pinned first / `201 View` (`409` for a name in use, at most 50) |
 | `PATCH /bounty/views/{id}` / `DELETE` | `{name?, query?, pinned?}` | `View` / `204` |

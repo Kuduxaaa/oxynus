@@ -46,6 +46,7 @@ from app.repositories.scope_entry import values_of
 from app.schemas.bounty import AccountCreate, AccountRead, AccountUpdate, InboxItem, ProgramDetail, ProgramPage, ProgramRead, ProgramUpdate, SnapshotRead, SyncResult, VaultFromProgram
 from app.schemas.vault import VaultCreate
 from app.services.notifications import notify
+from app.services.pictures import has_picture_column, program_picture
 from app.services.base import BaseService
 from app.services.bounty_access import user_only
 from app.services.bounty_authorization import suspend_testing
@@ -415,10 +416,12 @@ class BountyService(BaseService):
     async def latest(self, program_id: int) -> Optional[BountyScopeSnapshot]:
         return (await self.session.execute(select(BountyScopeSnapshot).where(BountyScopeSnapshot.program_id == program_id).order_by(BountyScopeSnapshot.id.desc()).limit(1))).scalar_one_or_none()
 
-    async def program_read(self, row: BountyProgram, detail: bool = False, snapshot: Any = MISSING) -> ProgramRead:
+    async def program_read(self, row: BountyProgram, detail: bool = False, snapshot: Any = MISSING, picture: Optional[bool] = None) -> ProgramRead:
         """
         A program for the interface; `snapshot` is its latest snapshot
-        when the caller already loaded it (None for none).
+        when the caller already loaded it (None for none), `picture`
+        whether it has a picture when the caller left its raw fields
+        unloaded.
         """
 
         if snapshot is MISSING:
@@ -428,6 +431,7 @@ class BountyService(BaseService):
         values['scope_items'] = row.scope_count or 0
         values['asset_types'] = [kind for kind in (row.asset_types or '').split(',') if kind]
         values['scope_changed_at'] = row.scope_changed_at
+        values['has_picture'] = picture if picture is not None else program_picture(row) is not None
         values['pending_review'] = bool(snapshot is not None and row.vault_id is not None and snapshot.widened and snapshot.adopted_at is None)
 
         if detail:
@@ -520,9 +524,11 @@ class BountyService(BaseService):
         total = (await self.session.execute(select(func.count()).select_from(BountyProgram).where(*conditions))).scalar_one()
         column = SORTS.get(sort, SORTS['name'])()
         ordering = [column.is_(None), column.desc() if descending else column.asc(), BountyProgram.id]
-        rows = (await self.session.execute(
-            select(BountyProgram).options(defer(BountyProgram.raw), defer(BountyProgram.policy)).where(*conditions).order_by(*ordering).limit(limit).offset(offset)
-        )).scalars().all()
+        found = (await self.session.execute(
+            select(BountyProgram, has_picture_column()).options(defer(BountyProgram.raw), defer(BountyProgram.policy)).where(*conditions).order_by(*ordering).limit(limit).offset(offset)
+        )).all()
+        rows = [row for row, _picture in found]
+        pictures = {row.id: bool(picture) for row, picture in found}
 
         linked = [row.id for row in rows if row.vault_id is not None]
         latest: Dict[int, BountyScopeSnapshot] = {}
@@ -531,7 +537,7 @@ class BountyService(BaseService):
             newest = select(func.max(BountyScopeSnapshot.id)).where(BountyScopeSnapshot.program_id.in_(linked)).group_by(BountyScopeSnapshot.program_id)
             latest = {snapshot.program_id: snapshot for snapshot in (await self.session.execute(select(BountyScopeSnapshot).where(BountyScopeSnapshot.id.in_(newest)))).scalars().all()}
 
-        return ProgramPage(items=[await self.program_read(row, snapshot=latest.get(row.id)) for row in rows], total=total)
+        return ProgramPage(items=[await self.program_read(row, snapshot=latest.get(row.id), picture=pictures[row.id]) for row in rows], total=total)
 
     async def programs(self, search: Optional[str] = None, submissions: Optional[str] = None, bounties: Optional[bool] = None, watched: Optional[bool] = None, account_id: Optional[int] = None) -> List[ProgramRead]:
         """

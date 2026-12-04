@@ -53,6 +53,7 @@ from app.models.testing_approval import TestingApproval
 from app.models.tracker import FindingTicket, Tracker
 from app.models.webhook import Webhook, WebhookDelivery
 from app.models.vault_avatar import VaultAvatar
+from app.models.program_picture import ProgramPicture
 from app.models.research_workflow import ResearchWorkflow, WorkflowRun, WorkflowVersion
 
 __all__ = [
@@ -86,6 +87,7 @@ __all__ = [
     'Webhook',
     'WebhookDelivery',
     'VaultAvatar',
+    'ProgramPicture',
     'ResearchWorkflow',
     'WorkflowRun',
     'WorkflowVersion',

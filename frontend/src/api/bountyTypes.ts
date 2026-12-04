@@ -63,6 +63,7 @@ export interface BountyProgram {
   my_reports:       number | null
   my_valid_reports: number | null
   my_earned:        number | null
+  has_picture?:     boolean
 }
 
 export interface ProgramPage {

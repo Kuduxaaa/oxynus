@@ -20,6 +20,7 @@ from app.services.bounty_reports import BountyReportService
 from app.services.bounty_research import BountyResearchService
 from app.services.bounty_service import BountyService
 from app.core.exceptions import PhantomError
+from app.services.bounty_pictures import ProgramPictureService
 from app.services.vault_avatars import VaultAvatarService
 from app.utils.logger import logger
 
@@ -183,6 +184,23 @@ async def get_program(program_id: int, bounty: BountyReportService = Bounty) -> 
     """
 
     return await bounty.program_detail(program_id)
+
+
+@router.get('/programs/{program_id}/picture')
+async def get_program_picture(program_id: int, session: SessionDep, container: ContainerDep) -> Response:
+    """
+    The program's picture, downloaded from its platform once and served
+    by Phantom from then on; `404` when it has none or the download
+    failed.
+    """
+
+    data, mime = await ProgramPictureService(session, container.bus).read(program_id, getattr(container, 'avatar_transport', None))
+
+    return Response(data, media_type=mime, headers={
+        'Cache-Control': 'private, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'",
+    })
 
 
 @router.patch('/programs/{program_id}', response_model=ProgramRead)

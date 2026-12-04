@@ -132,6 +132,15 @@ IP-адрес, URL или домен). Частные проекты храня�
 веб-адреса, пропускаются с указанием причины. Правый клик по строке
 (или Shift+F10) открывает её меню.
 
+### Картинки
+
+Каждая строка начинается с картинки программы, а если платформа её не
+даёт, то с инициалов. Страница никогда не грузит картинку с платформы:
+при первом показе Phantom скачивает её по HTTPS, проверяет, что это
+PNG, JPEG, WebP или GIF не больше 256 КБ, сохраняет и дальше отдаёт
+свою копию. Неудачная загрузка повторяется через неделю, а новый адрес
+от платформы скачивается заново после следующей синхронизации.
+
 ## Снимки скоупа
 
 Откройте программу, чтобы увидеть её политику (текст платформы,
@@ -328,8 +337,9 @@ activity** в меню отчёта читает его историю с пла
 `account_id`), `GET /bounty/directory` (то же, плюс `visibility`,
 `listed`, `vault`, `reported`, `flags`, `sort`, `order`, `limit`,
 `asset_type`, `changed_days`, `review`, `offset`; ответ `{items, total}`,
-у каждой программы `asset_types` и `scope_changed_at`), `GET|PATCH
+у каждой программы `asset_types`, `scope_changed_at` и `has_picture`), `GET|PATCH
 /bounty/programs/{id}` (`{watched?, notes?}`), `GET
+/bounty/programs/{id}/picture` (сохранённая картинка или `404`), `GET
 /bounty/programs/{id}/policy-history`, `GET|POST /bounty/views`,
 `PATCH|DELETE /bounty/views/{id}`, `GET /bounty/programs/{id}/dashboard`, `GET /bounty/programs/{id}/hacktivity`, `GET /bounty/accounts/{id}/earnings`, `GET /bounty/reports/{id}/activity`, `GET /bounty/overview`, `GET /bounty/analytics`, `POST /bounty/engagements`, `PATCH /bounty/engagements/{id}`, `GET /bounty/accounts/{id}/runs`, `GET|PATCH /vaults/{vid}/findings/{fid}/report-draft`, `POST /vaults/{vid}/findings/{fid}/report-draft/hand-off` (`{confirm: true}`, только пользователь),
 `GET /bounty/programs/{id}/snapshots`, `POST
