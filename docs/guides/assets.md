@@ -249,6 +249,18 @@ sites' URLs show as out of scope. Nothing is sent. Running it again adds
 only what new scripts name; a rebuild clears what it added, like other
 evidence from history.
 
+## Probe web services
+
+**Discover › Probe web services** (`POST /assets/probe`, optional
+`{hosts: [...]}`) sends one `GET /` to each in-scope web service of the
+inventory at its own port (such as those Scan ports found), and to each
+in-scope host without one over HTTPS, then plain HTTP; at most 20 a run.
+Each request is a replay: the scope, the engagement rules and the
+emergency stop apply, and it is kept in history. The inventory is then
+synced, so the technologies the answers' headers reveal (`Server`,
+`X-Powered-By` and the like), the services that answered and their
+endpoints join it as with any traffic.
+
 ## Scan ports
 
 **Discover › Scan ports** (`POST /assets/ports`, optional `{hosts: [...]}`)

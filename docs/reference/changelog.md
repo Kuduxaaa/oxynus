@@ -27,6 +27,8 @@ the [release process](./releases.md).
 
 ### Assets
 
+- Probe web services: GET / of in-scope hosts as recorded replays, so
+  their technologies join the inventory.
 - Scan ports: common TCP ports of in-scope hosts, under the scope and
   engagement rules, with the product their greeting names.
 - Find subdomains: common names under in-scope domains, with wildcard

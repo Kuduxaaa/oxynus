@@ -2660,6 +2660,22 @@ export interface PreviewRequest {
   share_context?: boolean
 }
 
+export interface ProbeAnswer {
+  host: string
+  url: string
+  status: number
+}
+
+export interface ProbeRequest {
+  hosts?: string[] | null
+}
+
+export interface ProbeResult {
+  answered: ProbeAnswer[]
+  failed: PortSkip[]
+  synced: app__schemas__assets__transfer__SyncResult
+}
+
 export interface ProfileCheck {
   method?: 'GET' | 'HEAD' | 'POST'
   url: string

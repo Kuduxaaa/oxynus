@@ -66,7 +66,8 @@ const resolving = ref<boolean>(false)
 const reading = ref<boolean>(false)
 const finding = ref<boolean>(false)
 const scanningPorts = ref<boolean>(false)
-const discovering = computed<boolean>(() => reading.value || resolving.value || finding.value || scanningPorts.value)
+const probing = ref<boolean>(false)
+const discovering = computed<boolean>(() => reading.value || resolving.value || finding.value || scanningPorts.value || probing.value)
 const mode = ref<'list' | 'graph'>('list')
 const importing = ref<boolean>(false)
 const looking = ref<boolean>(false)
@@ -142,6 +143,28 @@ function resolveNames(): Promise<void> {
       ui.notify(`Resolved ${result.resolved.length} of ${result.resolved.length + result.failed.length} names · ${result.imported?.assets ?? 0} assets from the answers`)
     }
   }).finally(() => (resolving.value = false))
+}
+
+/**
+ * Ask each in-scope web service for its front page, then sync.
+ */
+function probeServices(): Promise<void> {
+  const vaultId = vaults.activeId
+
+  if (vaultId === null) {
+    return Promise.resolve()
+  }
+
+  probing.value = true
+
+  return attempt(async () => {
+    const result = await assetsApi.probe(vaultId)
+
+    await assets.load()
+    ui.notify(result.answered.length || result.failed.length
+      ? `${result.answered.length} answered · ${result.failed.length} did not · ${result.synced.created} new assets from the answers`
+      : 'No in-scope host or web service in the inventory to probe')
+  }).finally(() => (probing.value = false))
 }
 
 /**
@@ -293,6 +316,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-72">
                 <DropdownMenuItem @select="findSubdomains">Find subdomains · common names under in-scope domains</DropdownMenuItem>
+                <DropdownMenuItem @select="probeServices">Probe web services · GET / of in-scope hosts, read what they run</DropdownMenuItem>
                 <DropdownMenuItem @select="scanPorts">Scan ports · common TCP ports of in-scope hosts</DropdownMenuItem>
                 <DropdownMenuItem @select="resolveNames">Resolve names · addresses of in-scope names</DropdownMenuItem>
                 <DropdownMenuItem @select="analyzeScripts">Analyze scripts · endpoints named in captured JavaScript</DropdownMenuItem>

@@ -309,3 +309,27 @@ class PortScanResult(ReadSchema):
     ports:    int
     skipped:  List[PortSkip]
     imported: Optional[ImportResult] = None
+
+
+class ProbeRequest(Schema):
+    """
+    Hosts to probe; omit to probe the vault's in-scope hosts (at most 20).
+    """
+
+    hosts: Optional[List[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]]] = Field(default=None, max_length=20)
+
+
+class ProbeAnswer(ReadSchema):
+    host:   str
+    url:    str
+    status: int
+
+
+class ProbeResult(ReadSchema):
+    """
+    What probing reached, and the sync that read the answers.
+    """
+
+    answered: List[ProbeAnswer]
+    failed:   List[PortSkip]
+    synced:   SyncResult

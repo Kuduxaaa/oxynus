@@ -408,7 +408,8 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
       engagement rules and reads greetings for the product
       (`test_assets_ports.py`); nmap results can still be imported for
       full scans
-- [ ] Technology fingerprinting (passive header fingerprints from history done, `docs/guides/assets.md`; active probing open)
+- [x] Technology fingerprinting: passive from history, and active by Probe
+      web services (`test_assets_probe.py`, `docs/guides/assets.md`)
 - [x] JavaScript analysis: Analyze scripts adds the endpoints named in
       captured JavaScript to the inventory (`test_assets_scripts.py`);
       secrets in responses are found by the credentials signature and

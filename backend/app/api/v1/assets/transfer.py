@@ -15,11 +15,12 @@ from app.api.deps import Assets, ContainerDep, Proxy
 from app.api.v1.assets.params import Filter
 from app.core.assets.limits import DEFAULT_GRAPH_NODES, MAX_GRAPH_DEPTH, MAX_GRAPH_NODES
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, PortScanRequest, PortScanResult, ResolveRequest, ResolveResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult
+from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, PortScanRequest, PortScanResult, ProbeRequest, ProbeResult, ResolveRequest, ResolveResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult
 from app.services.assets.introspect import introspect
 from app.core.assets.ports import PORTS
 from app.runtime.safety import refuse_if_halted
 from app.services.assets.ports import scan_vault
+from app.services.assets.probe import probe_hosts
 from app.services.assets.scripts import analyze_scripts
 from app.services.assets.resolve import find_subdomains, resolve_vault
 from app.schemas.assets.fields import ExportFormat
@@ -82,6 +83,23 @@ async def introspect_graphql(vault_id: int, payload: IntrospectRequest, assets: 
     outcome = await introspect(proxy, assets, vault_id, payload.url)
 
     return IntrospectResult(flow_id=outcome.flow.id, status_code=outcome.flow.status_code, imported=outcome.imported, reason=outcome.reason)
+
+
+@router.post('/probe', response_model=ProbeResult, dependencies=UserOnly)
+async def probe_web_services(vault_id: int, payload: ProbeRequest, assets: Assets, proxy: Proxy) -> ProbeResult:
+    """
+    GET / of each in-scope host as a recorded replay, then sync the
+    inventory so the answers' technologies and services are read.
+    """
+
+    await assets.inventory.vault(vault_id)
+    result, synced = await probe_hosts(proxy, assets, vault_id, payload.hosts)
+
+    return ProbeResult(
+        answered = [{'host': host, 'url': url, 'status': status} for host, url, status in result.answered],
+        failed   = [{'host': host, 'reason': reason} for host, reason in result.failed],
+        synced   = synced,
+    )
 
 
 @router.post('/ports', response_model=PortScanResult, dependencies=UserOnly)
