@@ -94,4 +94,10 @@ const emit = defineEmits<{
     transform: translateY(-4px);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-slash {
+    width: min(300px, calc(100vw - 24px));
+  }
+}
 </style>

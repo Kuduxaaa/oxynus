@@ -199,4 +199,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   font-weight: 600;
   color: var(--fg);
 }
+
+@media (max-width: 899.98px) {
+  .p-note-editor.has-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

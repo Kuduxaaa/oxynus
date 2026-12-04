@@ -207,4 +207,10 @@ async function act(action: RunAction, run: WorkflowRun): Promise<void> {
 .p-wfr__log [data-level='warning'] span {
   color: var(--warning-text, var(--fg));
 }
+
+@media (max-width: 899.98px) {
+  .p-wfr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

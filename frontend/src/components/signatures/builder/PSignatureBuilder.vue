@@ -198,4 +198,15 @@ const commit = (): void => props.builder.commit()
   padding: 0;
   border: 0;
 }
+
+@media (max-width: 639.98px) {
+  .p-sig-builder__bar {
+    flex-wrap: wrap;
+  }
+
+  .p-sig-builder__state {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+}
 </style>

@@ -196,4 +196,27 @@ function go(target: IssueTarget): void {
     grid-template-columns: 220px minmax(0, 1fr) auto;
   }
 }
+
+@media (max-width: 899.98px) {
+  .p-studio__body,
+  .p-studio__body.has-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .p-studio__body > :first-child {
+    max-height: 168px;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .p-studio__body.has-panel > :last-child {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 46;
+    width: min(380px, 100vw);
+    background: var(--surface);
+    box-shadow: -24px 0 80px var(--shade-6);
+  }
+}
 </style>

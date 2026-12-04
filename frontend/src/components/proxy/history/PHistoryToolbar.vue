@@ -244,4 +244,17 @@ defineExpose({ focusSearch })
     padding: 0 10px 0 12px;
   }
 }
+
+@media (max-width: 899.98px) {
+  .p-history__toolbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 52px;
+    padding: 8px 12px;
+  }
+
+  .p-history__toolbar > * {
+    flex-shrink: 0;
+  }
+}
 </style>

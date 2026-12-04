@@ -20,6 +20,7 @@
 
 .p-assets__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -96,4 +97,38 @@
 .p-assets__more:hover {
   background: var(--hover);
   color: var(--fg);
+}
+
+@media (max-width: 899.98px) {
+  .p-assets.has-inspector {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .p-assets.has-inspector > :not(.p-assets__main) {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 46;
+    width: min(420px, 100vw);
+    background: var(--surface);
+    box-shadow: -24px 0 80px var(--shade-6);
+  }
+}
+
+@media (max-width: 639.98px) {
+  .p-assets__main {
+    padding: 18px 16px 32px;
+  }
+
+  .p-assets__actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .p-assets__toolbar {
+    flex-wrap: wrap;
+  }
+
+  .p-assets__toolbar input {
+    flex: 1 1 100%;
+  }
 }

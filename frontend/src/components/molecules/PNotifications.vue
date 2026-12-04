@@ -242,4 +242,10 @@ async function go(item: AppNotification): Promise<void> {
 .p-notes__row.is-scan_failed :deep(svg) {
   color: var(--err);
 }
+
+@media (max-width: 639.98px) {
+  :global(.p-notes) {
+    width: calc(100vw - 24px);
+  }
+}
 </style>

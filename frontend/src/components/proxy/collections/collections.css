@@ -132,6 +132,7 @@
 
 .p-collections__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -150,4 +151,11 @@
   margin: 0;
   font-size: 13px;
   color: var(--fg-muted);
+}
+
+@media (max-width: 899.98px) {
+  .p-collections {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto minmax(0, 1fr);
+  }
 }

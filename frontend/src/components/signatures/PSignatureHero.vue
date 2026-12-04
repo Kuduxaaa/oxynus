@@ -241,4 +241,11 @@ const figures = computed(() => [
   opacity: 0;
   transform: translateX(6px);
 }
+
+@media (max-width: 639.98px) {
+  .p-sig-hero__figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+}
 </style>

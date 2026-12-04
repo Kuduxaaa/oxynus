@@ -103,6 +103,7 @@
 
 .p-file-inspector__rev-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
   font-size: 12.5px;
@@ -156,5 +157,18 @@
     padding: 20px 0 0;
     border-left: 0;
     border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 899.98px) {
+  .p-file-inspector {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 46;
+    width: min(360px, 100vw);
+    padding: 20px;
+    border-left: 0;
+    background: var(--surface);
+    box-shadow: -24px 0 80px var(--shade-6);
   }
 }

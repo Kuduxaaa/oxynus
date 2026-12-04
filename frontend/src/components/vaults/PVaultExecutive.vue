@@ -234,4 +234,10 @@ const openTotal = computed<number>(() => (summary.value ? Object.values(summary.
   height: 8px;
   border-radius: 2px;
 }
+
+@media (max-width: 639.98px) {
+  .p-exec__facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

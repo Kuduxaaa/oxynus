@@ -102,4 +102,20 @@ const panel = useResizable('proxy-detail', { initial: 520, min: 360, max: 960 })
   opacity: 0;
   transform: translateX(16px);
 }
+
+@media (max-width: 899.98px) {
+  .p-aside {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 46;
+    width: min(560px, 100vw) !important;
+    border-left: 0;
+    background: var(--surface);
+    box-shadow: -24px 0 80px var(--shade-6);
+  }
+
+  .p-aside > .p-resize-handle {
+    display: none;
+  }
+}
 </style>

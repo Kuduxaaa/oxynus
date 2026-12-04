@@ -235,3 +235,10 @@
   font-size: 11.5px;
   color: var(--fg);
 }
+
+@media (max-width: 639.98px) {
+  .p-prov-grid,
+  .p-prov-grid--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

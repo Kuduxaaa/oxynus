@@ -139,6 +139,7 @@ async function save(): Promise<void> {
 
 .p-saveview__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   font-size: 11.5px;

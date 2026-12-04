@@ -185,4 +185,10 @@ const {
   background: var(--sev-critical-bg);
   border-radius: var(--r-2);
 }
+
+@media (max-width: 639.98px) {
+  .p-new-scan__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

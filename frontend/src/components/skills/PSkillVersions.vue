@@ -286,4 +286,10 @@ watch(() => `${props.skill.scope}:${props.skill.id}:${props.skill.number}`, () =
 .p-skill-ver__code .is-file {
   color: var(--fg-faint);
 }
+
+@media (max-width: 899.98px) {
+  .p-skill-ver {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

@@ -99,6 +99,7 @@
 
 .p-ai-editor__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -135,5 +136,11 @@
 
   .p-ai-access__list {
     position: static;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .p-ai-access {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

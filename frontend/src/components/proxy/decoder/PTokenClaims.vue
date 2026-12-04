@@ -123,4 +123,10 @@ const rows = computed<Row[]>(() => {
   font-size: 12.5px;
   color: var(--fg-faint);
 }
+
+@media (max-width: 639.98px) {
+  .p-tclaims > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

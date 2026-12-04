@@ -238,4 +238,11 @@ async function deleteTag(): Promise<void> {
   opacity: 0;
   transform: translateY(-4px);
 }
+
+@media (max-width: 639.98px) {
+  .p-tag-hero__figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+}
 </style>

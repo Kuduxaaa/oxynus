@@ -5,6 +5,7 @@
 
 .p-ai-split-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;

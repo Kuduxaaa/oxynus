@@ -149,4 +149,10 @@ const tone = computed<string>(() => STATUS_TONES[props.target.status] ?? 'var(--
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-target-pulse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 </style>

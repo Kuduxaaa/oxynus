@@ -15,6 +15,8 @@
  * starts, stops or moves capture into this vault when clicked, then the
  * channel list and agent panel toggles. The list is resized from its
  * right edge; Ctrl+B hides it and dragging the edge brings it back.
+ * In a narrow window it sits in the navigation drawer at a fixed width
+ * and its sidebar button closes the drawer.
  */
 
 import { computed, ref } from 'vue'
@@ -29,6 +31,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
 import { useObjectMenu } from '@/composables/useObjectMenu'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
+import { useNavDrawer } from '@/composables/useNavDrawer'
+import { useViewport } from '@/composables/useViewport'
 import { useShellPlace } from '@/composables/useShellPlace'
 import { type MessageKey, t } from '@/i18n'
 import { useProxyStore } from '@/stores/proxy'
@@ -45,6 +49,22 @@ const sidebar = useSidebarPanel()
 const agentPanel = useAgentPanel()
 const menu = useObjectMenu()
 const place = useShellPlace()
+const drawer = useNavDrawer()
+const { narrow } = useViewport()
+
+const listHidden = computed<boolean>(() => !narrow.value && sidebar.collapsed.value)
+
+/**
+ * The footer's sidebar button: hides the list on a wide window, closes
+ * the drawer on a narrow one.
+ */
+function hide(): void {
+  if (narrow.value) {
+    drawer.close()
+  } else {
+    sidebar.toggle()
+  }
+}
 
 const paletteKey = shortcutKeys('palette')
 const sidebarKey = shortcutKeys('sidebar')
@@ -122,9 +142,9 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
 <template>
   <aside
     class="p-channels"
-    :class="{ 'is-collapsed': sidebar.collapsed.value, 'is-dragging': sidebar.dragging.value }"
-    :style="{ width: `${sidebar.width.value}px` }"
-    :inert="sidebar.collapsed.value && !sidebar.dragging.value"
+    :class="{ 'is-collapsed': listHidden, 'is-dragging': sidebar.dragging.value, 'is-drawer': narrow }"
+    :style="narrow ? undefined : { width: `${sidebar.width.value}px` }"
+    :inert="listHidden && !sidebar.dragging.value"
     :aria-label="place.home.value ? t('shell.channels.home') : (vaults.active?.name ?? t('shell.vaults.none'))">
 
     <button type="button" class="p-channels__find" @click="ui.openPalette()">
@@ -178,15 +198,15 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
       <div class="p-channels__tools">
         <Tooltip>
           <TooltipTrigger as-child>
-            <button type="button" class="p-channels__tool" :aria-label="sidebar.collapsed.value ? t('shell.rail.showSidebar') : t('shell.rail.hideSidebar')" @click="sidebar.toggle()">
+            <button type="button" class="p-channels__tool" :aria-label="listHidden ? t('shell.rail.showSidebar') : t('shell.rail.hideSidebar')" @click="hide">
               <PIcon name="sidebar" :size="16" />
             </button>
           </TooltipTrigger>
 
-          <TooltipContent side="top">{{ sidebar.collapsed.value ? t('shell.rail.showSidebar') : t('shell.rail.hideSidebar') }} <kbd>{{ sidebarKey }}</kbd></TooltipContent>
+          <TooltipContent side="top">{{ listHidden ? t('shell.rail.showSidebar') : t('shell.rail.hideSidebar') }} <kbd>{{ sidebarKey }}</kbd></TooltipContent>
         </Tooltip>
 
-        <Tooltip v-if="place.view.value !== 'agent'">
+        <Tooltip v-if="place.view.value !== 'agent' && !narrow">
           <TooltipTrigger as-child>
             <button
               type="button"
@@ -206,6 +226,7 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
     </footer>
 
     <PResizeHandle
+      v-if="!narrow"
       class="p-channels__handle"
       :panel="sidebar"
       edge="end"
@@ -224,6 +245,10 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
   background: var(--bg-elev);
   box-shadow: inset -1px 0 0 var(--line-soft);
   transition: width 320ms var(--ease-out);
+}
+
+.p-channels.is-drawer {
+  width: min(280px, calc(100vw - 120px));
 }
 
 .p-channels.is-dragging {

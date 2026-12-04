@@ -225,6 +225,7 @@ watch(() => files.items, () => void loadStats())
 
 .p-file-side__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 14px 6px 4px;

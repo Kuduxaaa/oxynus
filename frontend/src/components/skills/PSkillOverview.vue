@@ -264,4 +264,10 @@ const sections = computed(() => props.skill.section_bodies.map((section) => ({ .
   font-size: 14px;
   line-height: 1.65;
 }
+
+@media (max-width: 899.98px) {
+  .p-skill-ov {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

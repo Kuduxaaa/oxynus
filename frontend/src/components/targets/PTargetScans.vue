@@ -131,4 +131,15 @@ const emit = defineEmits<{
   text-align: right;
   color: var(--fg-faint);
 }
+
+@media (max-width: 639.98px) {
+  .p-target-scans {
+    overflow-x: auto;
+  }
+
+  .p-target-scans__head,
+  .p-target-scans__row {
+    min-width: 520px;
+  }
+}
 </style>

@@ -184,4 +184,10 @@ const ATTACKS: Record<string, string> = {
   border-radius: var(--r-1);
   background: var(--surface-3);
 }
+
+@media (max-width: 639.98px) {
+  .p-sig-request__sends div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

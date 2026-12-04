@@ -141,6 +141,7 @@ async function run(action: LinkedRequestAction, row: FindingRequestItem): Promis
 <style scoped>
 .p-finding-requests__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
 }

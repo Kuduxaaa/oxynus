@@ -69,6 +69,7 @@ onBeforeUnmount(() => {
 
 .p-intercept__queue-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 14px 16px 8px;
   font-size: 11px;

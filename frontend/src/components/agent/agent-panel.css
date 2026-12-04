@@ -64,6 +64,23 @@
   transition: none;
 }
 
+@media (max-width: 639.98px) {
+  .p-agent-panel.is-overlay {
+    width: 100vw !important;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .p-agent-panel.is-overlay > :not(.p-resize-handle) {
+    min-width: 0;
+  }
+
+  .p-agent-panel.is-overlay > .p-resize-handle {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .p-agent-panel-enter-active,
   .p-agent-panel-leave-active {

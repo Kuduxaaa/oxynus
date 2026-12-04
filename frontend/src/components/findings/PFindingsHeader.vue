@@ -226,4 +226,10 @@ const mix = computed(() =>
 .p-findings-head__search input::placeholder {
   color: var(--fg-faint);
 }
+
+@media (max-width: 639.98px) {
+  .p-findings-head__search {
+    width: 100%;
+  }
+}
 </style>

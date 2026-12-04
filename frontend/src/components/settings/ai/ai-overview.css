@@ -58,6 +58,7 @@
 
 .p-ai-block__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
@@ -202,3 +203,8 @@
   color: var(--fg);
 }
 
+@media (max-width: 639.98px) {
+  .p-ai-kinds__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

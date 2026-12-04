@@ -138,4 +138,11 @@ withDefaults(defineProps<Props>(), {
   align-items: center;
   justify-content: space-between;
 }
+
+@media (max-width: 639.98px) {
+  .p-bcard :deep(.p-bgrid),
+  .p-bcard :deep(.p-bgrid.is-meta) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

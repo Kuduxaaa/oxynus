@@ -94,4 +94,10 @@ const emit = defineEmits<{ copy: [] }>()
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 899.98px) {
+  .p-attack-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

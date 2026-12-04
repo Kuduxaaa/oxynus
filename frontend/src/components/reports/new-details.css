@@ -149,3 +149,9 @@
 .p-new-details__notes input {
   accent-color: var(--accent);
 }
+
+@media (max-width: 639.98px) {
+  .p-new-details__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

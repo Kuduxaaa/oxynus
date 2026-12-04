@@ -84,6 +84,7 @@ async function save(): Promise<void> {
 
 .p-capture-rules__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   font-size: 12px;

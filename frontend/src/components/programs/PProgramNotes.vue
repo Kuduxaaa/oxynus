@@ -68,6 +68,7 @@ function onKey(event: KeyboardEvent): void {
 <style scoped>
 .p-program-notes__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;

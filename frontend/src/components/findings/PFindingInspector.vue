@@ -142,6 +142,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .p-finding-panel__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -235,5 +236,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .p-finding-tab-leave-to {
   opacity: 0;
+}
+
+@media (max-width: 899.98px) {
+  .p-finding-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 46;
+    width: min(480px, 100vw) !important;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: -24px 0 80px var(--shade-6);
+  }
+
+  .p-finding-panel > .p-resize-handle {
+    display: none;
+  }
 }
 </style>

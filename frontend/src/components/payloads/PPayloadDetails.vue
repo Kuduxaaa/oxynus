@@ -226,4 +226,10 @@ function removeTag(value: string): void {
   color: var(--fg);
   background: var(--hover);
 }
+
+@media (max-width: 639.98px) {
+  .p-paydetails {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

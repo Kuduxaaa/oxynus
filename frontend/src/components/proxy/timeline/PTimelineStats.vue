@@ -54,4 +54,10 @@ defineProps<Props>()
 .is-err {
   color: var(--err);
 }
+
+@media (max-width: 639.98px) {
+  .p-timeline-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 </style>

@@ -186,6 +186,7 @@ async function copyCurl(): Promise<void> {
 
 .p-detail__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 

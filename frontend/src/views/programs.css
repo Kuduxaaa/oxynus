@@ -12,6 +12,7 @@
 
 .p-programs__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
@@ -37,6 +38,7 @@
 
 .p-programs__toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -244,4 +246,19 @@
 
 .p-programs__connect {
   margin: 6px 0 14px;
+}
+
+@media (max-width: 639.98px) {
+  .p-programs {
+    padding: 20px 16px 32px;
+  }
+
+  .p-programs__head {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .p-programs__toolbar {
+    flex-wrap: wrap;
+  }
 }

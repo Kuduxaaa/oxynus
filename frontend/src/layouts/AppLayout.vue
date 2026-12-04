@@ -12,10 +12,13 @@
  * every page but the Agent page, which shows the same conversation);
  * it tells the panels which page hosts the agent panel, so the sidebar
  * only yields to a panel that is on screen (`usePanels`).
- * Escape closes the palette or the finding inspector. A "Skip to content"
+ * In a narrow window the vault column and channel list become one
+ * drawer (`useNavDrawer`), opened from the page's top bar or Ctrl/Cmd+B
+ * and closed by its backdrop, Escape or going to another page.
+ * Escape closes the palette, the drawer or the finding inspector. A "Skip to content"
  * link, the first stop of Tab, moves focus to the page (`#main`).
  */
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { MotionConfig } from 'motion-v'
 import { RouterView, useRoute } from 'vue-router'
 import { realtime } from '@/api/realtime'
@@ -46,6 +49,8 @@ import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { useKeybinding } from '@/composables/useKeybinding'
 import { useAgentPanel, useSidebarPanel } from '@/composables/usePanels'
+import { useNavDrawer } from '@/composables/useNavDrawer'
+import { useViewport } from '@/composables/useViewport'
 import { useAgentUiActions } from '@/composables/useAgentUiActions'
 import { t } from '@/i18n'
 import { useWorkspaceContextPublisher } from '@/composables/useWorkspaceContext'
@@ -59,6 +64,11 @@ const sidebar = useSidebarPanel()
 const agentPanel = useAgentPanel()
 const safety = useSafetyStore()
 const route = useRoute()
+const drawer = useNavDrawer()
+const { narrow } = useViewport()
+
+watch(() => route.fullPath, () => drawer.close())
+watch(narrow, (value) => !value && drawer.close())
 
 const onAgentPage = computed<boolean>(() => route.path === '/agent')
 const routed = computed<boolean>(() => route.matched.length > 0)
@@ -92,7 +102,12 @@ useKeybinding(
   'b',
   (event) => {
     event.preventDefault()
-    sidebar.toggle()
+
+    if (narrow.value) {
+      drawer.toggle()
+    } else {
+      sidebar.toggle()
+    }
   },
   { metaOrCtrl: true },
 )
@@ -117,6 +132,12 @@ useKeybinding('Escape', (event) => {
 
   if (ui.paletteOpen) {
     ui.closePalette()
+
+    return
+  }
+
+  if (drawer.open.value) {
+    drawer.close()
 
     return
   }
@@ -172,8 +193,18 @@ function skipToContent(): void {
           </div>
 
           <template v-else>
-            <PVaultRail />
-            <PChannelList />
+            <div
+              id="p-app-nav"
+              class="p-app__nav"
+              :class="{ 'is-drawer': narrow, 'is-open': narrow && drawer.open.value }"
+              :inert="narrow && !drawer.open.value"
+            >
+              <PVaultRail />
+              <PChannelList />
+            </div>
+            <Transition name="p-app-scrim">
+              <div v-if="narrow && drawer.open.value" class="p-app__scrim" aria-hidden="true" @click="drawer.close()" />
+            </Transition>
             <RouterView v-slot="{ Component }">
               <component :is="Component" :key="vaults.activeId ?? 0" />
             </RouterView>
@@ -252,6 +283,58 @@ function skipToContent(): void {
 .p-app__skip:focus {
   transform: none;
   outline: none;
+}
+
+.p-app__nav {
+  display: contents;
+}
+
+.p-app__nav.is-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  max-width: calc(100vw - 48px);
+  background: var(--bg);
+  box-shadow: 24px 0 80px var(--shade-6);
+  transform: translateX(calc(-100% - 24px));
+  visibility: hidden;
+  transition:
+    transform 280ms var(--ease-out),
+    visibility 0s linear 280ms;
+}
+
+.p-app__nav.is-drawer.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform 280ms var(--ease-out);
+}
+
+.p-app__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: var(--shade-5);
+  backdrop-filter: blur(2px);
+}
+
+.p-app-scrim-enter-active,
+.p-app-scrim-leave-active {
+  transition: opacity 240ms var(--ease-out);
+}
+
+.p-app-scrim-enter-from,
+.p-app-scrim-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-app__nav.is-drawer,
+  .p-app__nav.is-drawer.is-open {
+    transition: none;
+  }
 }
 
 .p-app__offline {

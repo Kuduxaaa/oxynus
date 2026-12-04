@@ -146,4 +146,10 @@ const figures = computed<Figure[]>(() => [
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-pulse {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 </style>

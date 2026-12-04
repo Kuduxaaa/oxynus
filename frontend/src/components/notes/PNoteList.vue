@@ -139,6 +139,7 @@ defineExpose({ focusFirst: () => focusAt(0) })
 
 .p-note-list__head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 14px 6px 4px;
   font-size: 11px;

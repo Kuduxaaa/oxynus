@@ -183,4 +183,10 @@ function saveDescription(): void {
   font-size: 12px;
   color: var(--fg-muted);
 }
+
+@media (max-width: 639.98px) {
+  .p-target-details__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

@@ -78,4 +78,19 @@ const model = defineModel<T>({ required: true })
 .p-segmented button:disabled {
   cursor: default;
 }
+
+@media (max-width: 639.98px) {
+  .p-segmented {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .p-segmented button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
 </style>

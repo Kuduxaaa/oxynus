@@ -247,4 +247,10 @@ useKeybinding('Escape', (event) => {
     padding: 0 32px;
   }
 }
+
+@media (max-width: 899.98px) {
+  .p-welcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

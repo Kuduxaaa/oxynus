@@ -151,4 +151,15 @@ const hidden = computed<number>(() => props.findings.length - shown.value.length
 .p-target-row-enter-from {
   opacity: 0;
 }
+
+@media (max-width: 639.98px) {
+  .p-target-findings {
+    overflow-x: auto;
+  }
+
+  .p-target-findings__head,
+  .p-target-findings__row {
+    min-width: 520px;
+  }
+}
 </style>

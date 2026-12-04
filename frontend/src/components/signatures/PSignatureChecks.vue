@@ -87,6 +87,7 @@ function shown(values: string[], key: string): string[] {
 
 .p-sig-checks__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   font-size: 11px;

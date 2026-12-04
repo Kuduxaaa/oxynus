@@ -107,4 +107,10 @@ function set<K extends keyof EntryDetails>(key: K, value: EntryDetails[K]): void
 .p-entry-form :is(select, input, textarea):focus {
   box-shadow: inset 0 0 0 1px var(--focus);
 }
+
+@media (max-width: 639.98px) {
+  .p-entry-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

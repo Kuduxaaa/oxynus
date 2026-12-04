@@ -54,3 +54,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-composer-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

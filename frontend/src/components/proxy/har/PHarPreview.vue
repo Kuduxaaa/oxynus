@@ -203,4 +203,10 @@ const figures = computed(() => [
   font-family: var(--font-mono);
   font-size: 11px;
 }
+
+@media (max-width: 639.98px) {
+  .p-harprev__figures {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 </style>

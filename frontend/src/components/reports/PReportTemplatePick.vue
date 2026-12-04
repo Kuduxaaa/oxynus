@@ -194,4 +194,10 @@ async function move(delta: number): Promise<void> {
   font-size: 11.5px;
   color: var(--fg-faint);
 }
+
+@media (max-width: 639.98px) {
+  .p-template-pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

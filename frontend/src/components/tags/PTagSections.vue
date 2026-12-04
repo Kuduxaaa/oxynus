@@ -134,4 +134,10 @@ function openFinding(id: number): void {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-tag-sections__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

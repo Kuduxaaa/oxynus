@@ -141,6 +141,7 @@ function onUnfiledDrop(event: DragEvent): void {
 
 .p-note-folders__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 10px 6px 4px;
