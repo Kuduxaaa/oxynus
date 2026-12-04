@@ -121,18 +121,18 @@ function run(action: VaultRailAction): void {
 }
 
 .p-vault-avatar.is-active .p-vault-avatar__pill {
-  height: 36px;
+  height: 32px;
 }
 
 .p-vault-avatar__tile {
   position: relative;
   overflow: visible;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 22px;
+  border-radius: var(--r-4);
   background: var(--surface-2);
   color: var(--fg-muted);
   transition:

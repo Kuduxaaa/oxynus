@@ -3,7 +3,8 @@
  * The vault column on the left edge of the window.
  *
  * On top the torii opens Home, the modules shared across vaults
- * (Programs, Signatures, Skills, Payloads, the agent). Below it every
+ * (Programs, Signatures, Skills, Payloads, the agent); clicked again
+ * while Home is open, it shows or hides the channel list. Below it every
  * vault is a tile (`PVaultAvatar`): clicking one makes it the active
  * vault and, from Home, opens the module last used in a vault. "+"
  * creates a vault. At the bottom are notifications and Settings, which
@@ -19,6 +20,7 @@ import PRailButton from '@/components/molecules/PRailButton.vue'
 import PVaultAvatar from '@/components/shell/PVaultAvatar.vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useArrowNavigation } from '@/composables/useArrowNavigation'
+import { useSidebarPanel } from '@/composables/usePanels'
 import { useShellPlace } from '@/composables/useShellPlace'
 import { t } from '@/i18n'
 import { useDiagnosticsStore } from '@/stores/diagnostics'
@@ -32,6 +34,7 @@ const ui = useUiStore()
 const vaults = useVaultsStore()
 const diagnostics = useDiagnosticsStore()
 const place = useShellPlace()
+const sidebar = useSidebarPanel()
 
 const onSettings = computed<boolean>(() => route.path.startsWith(SETTINGS.path))
 
@@ -47,6 +50,20 @@ function select(id: number): void {
   if (place.home.value) {
     void router.push(place.lastVaultPath.value)
   }
+}
+
+/**
+ * Open Home at the shared module used last; when Home is already on
+ * screen, show or hide the channel list instead.
+ */
+function openHome(): void {
+  if (place.home.value && !onSettings.value) {
+    sidebar.toggle()
+
+    return
+  }
+
+  void router.push(place.lastHomePath.value)
 }
 
 /**
@@ -75,7 +92,7 @@ useArrowNavigation(railRoot, 'button')
             class="p-vault-rail__torii"
             :aria-label="t('shell.channels.home')"
             :aria-current="place.home.value && !onSettings ? 'page' : undefined"
-            @click="router.push(place.lastHomePath.value)"
+            @click="openHome"
           >
             <PToriiMark :size="22" />
           </button>
@@ -127,7 +144,7 @@ useArrowNavigation(railRoot, 'button')
 
 <style scoped>
 .p-vault-rail {
-  width: 72px;
+  width: 60px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -161,16 +178,16 @@ useArrowNavigation(railRoot, 'button')
 }
 
 .p-vault-rail__home.is-active .p-vault-rail__pill {
-  height: 36px;
+  height: 32px;
 }
 
 .p-vault-rail__torii {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 22px;
+  border-radius: var(--r-4);
   background: var(--surface-2);
   transition:
     border-radius var(--dur) var(--ease-out),
@@ -205,7 +222,7 @@ useArrowNavigation(railRoot, 'button')
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   padding: 2px 0 8px;
   overflow-y: auto;
   scrollbar-width: none;
@@ -216,7 +233,7 @@ useArrowNavigation(railRoot, 'button')
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .p-vault-rail__list::-webkit-scrollbar {
@@ -230,12 +247,12 @@ useArrowNavigation(railRoot, 'button')
 }
 
 .p-vault-rail__add {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 22px;
+  border-radius: var(--r-4);
   color: var(--fg-faint);
   box-shadow: inset 0 0 0 1px var(--line);
   transition:
