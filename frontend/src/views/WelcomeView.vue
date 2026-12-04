@@ -172,7 +172,7 @@ useKeybinding('Escape', (event) => {
 }
 
 .p-welcome__eyebrow {
-  font-family: var(--font-mono);
+  font-weight: 600;
   font-size: 11px;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;

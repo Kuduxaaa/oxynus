@@ -506,7 +506,7 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--fg-faint);
@@ -604,7 +604,8 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
 }
 
 .p-channels__proxy-sub {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   color: var(--fg-faint);
 }

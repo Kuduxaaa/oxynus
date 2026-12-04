@@ -1,21 +1,18 @@
 <script setup lang="ts">
 /**
- * Vaults: the program list, and the overview of the active vault, which
- * is the hub that connects its scope, targets, findings, captured traffic
- * and payloads. Every figure comes from the backend. Each vault row has a
- * right-click menu (`PVaultNavRow`).
+ * The overview of the active vault, the hub that connects its scope,
+ * targets, findings, captured traffic and payloads. Every figure comes
+ * from the backend. Other vaults are reached from the vault column, not
+ * listed here.
  */
 
 import { computed } from 'vue'
 import PButton from '@/components/atoms/PButton.vue'
 import PEmptyTorii from '@/components/atoms/PEmptyTorii.vue'
 import PIcon from '@/components/atoms/PIcon.vue'
-import PIconButton from '@/components/atoms/PIconButton.vue'
 import PMainPanel from '@/components/organisms/PMainPanel.vue'
-import PSecondaryNav from '@/components/organisms/PSecondaryNav.vue'
 import PVaultActivity from '@/components/vaults/PVaultActivity.vue'
 import PVaultHero from '@/components/vaults/PVaultHero.vue'
-import PVaultNavRow from '@/components/vaults/PVaultNavRow.vue'
 import PVaultPulse from '@/components/vaults/PVaultPulse.vue'
 import PVaultScope from '@/components/vaults/PVaultScope.vue'
 import PVaultEngagement from '@/components/vaults/PVaultEngagement.vue'
@@ -44,28 +41,9 @@ async function sample(): Promise<void> {
   }
 }
 const pulse = useVaultPulse(activeId)
-
-const totalFindings = computed<number>(() => vaults.items.reduce((sum, vault) => sum + vault.stats.findings, 0))
-
-const footer = computed<string>(() => {
-  const count    = vaults.items.length
-  const findings = totalFindings.value
-
-  return `${count} ${count === 1 ? 'vault' : 'vaults'} · ${findings} ${findings === 1 ? 'finding' : 'findings'}`
-})
 </script>
 
 <template>
-  <PSecondaryNav title="Vaults" :footer="footer">
-    <template #action>
-      <PIconButton tooltip="New vault" shortcut="N" @click="ui.open('vault')">
-        <PIcon name="plus" :size="14" />
-      </PIconButton>
-    </template>
-
-    <PVaultNavRow v-for="vault in vaults.items" :key="vault.id" :vault="vault" :active="vault.id === vaults.activeId" />
-  </PSecondaryNav>
-
   <PMainPanel>
     <Transition name="p-vault-swap" mode="out-in">
       <div v-if="vaults.active" :key="vaults.active.id" class="p-vault">

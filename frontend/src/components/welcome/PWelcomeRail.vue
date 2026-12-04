@@ -162,7 +162,8 @@ button.p-welcome-rail__step:hover:not(:disabled) {
   width: 22px;
   height: 22px;
   border-radius: var(--r-full);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
@@ -187,7 +188,8 @@ button.p-welcome-rail__step:hover:not(:disabled) {
 }
 
 .p-welcome-rail__count {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
