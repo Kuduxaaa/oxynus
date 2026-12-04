@@ -40,7 +40,7 @@ const note = computed<string | null>(() => {
       <PToriiMark :size="26" />
       <div>
         <strong>Phantom</strong>
-        <span>{{ t('welcome.tagline') }}</span>
+        <span class="p-welcome-rail__tagline">{{ t('welcome.tagline') }}</span>
       </div>
     </div>
 
@@ -59,13 +59,13 @@ const note = computed<string | null>(() => {
             @click="emit('visit', key)"
           >
             <span class="p-welcome-rail__dot"><PIcon name="check" :size="12" /></span>
-            <span>{{ t(`welcome.steps.${key}`) }}</span>
+            <span class="p-welcome-rail__label">{{ t(`welcome.steps.${key}`) }}</span>
             <span class="sr-only">{{ t('welcome.done') }}</span>
           </button>
 
           <span v-else class="p-welcome-rail__step" :aria-current="index === current ? 'step' : undefined">
             <span class="p-welcome-rail__dot">{{ index + 1 }}</span>
-            <span>{{ t(`welcome.steps.${key}`) }}</span>
+            <span class="p-welcome-rail__label">{{ t(`welcome.steps.${key}`) }}</span>
           </span>
         </li>
       </ol>
@@ -203,5 +203,97 @@ button.p-welcome-rail__step:hover:not(:disabled) {
   font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--fg-muted);
+}
+
+@media (max-width: 899.98px) {
+  .p-welcome-rail {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 16px;
+    padding: 12px 16px;
+    box-shadow: inset 0 -1px 0 var(--line-soft);
+    overflow: visible;
+  }
+
+  .p-welcome-rail__brand {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .p-welcome-rail__brand div {
+    padding-top: 0;
+  }
+
+  .p-welcome-rail__brand strong {
+    font-size: var(--t-md);
+  }
+
+  .p-welcome-rail__tagline {
+    display: none;
+  }
+
+  .p-welcome-rail__nav ol {
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .p-welcome-rail__step {
+    width: auto;
+    height: 30px;
+    padding: 0 4px;
+    gap: 8px;
+  }
+
+  .is-current .p-welcome-rail__step {
+    padding: 0 10px 0 4px;
+    border-radius: var(--r-full);
+  }
+
+  li:not(.is-current) .p-welcome-rail__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .is-current .p-welcome-rail__label {
+    font-size: var(--t-sm);
+    white-space: nowrap;
+  }
+
+  .p-welcome-rail__foot {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .p-welcome-rail__count {
+    display: none;
+  }
+
+  .p-welcome-rail__mode {
+    padding: 8px 10px;
+  }
+
+  .p-welcome-rail__foot:not(:has(.p-welcome-rail__mode)) {
+    display: none;
+  }
+}
+
+@media (max-width: 519.98px) {
+  .is-current .p-welcome-rail__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .is-current .p-welcome-rail__step {
+    padding: 0 4px;
+  }
 }
 </style>

@@ -94,4 +94,20 @@ const quiet = computed<boolean>(() => ['skipVault', 'later'].includes(props.flow
   gap: 8px;
   margin-left: auto;
 }
+
+@media (max-width: 899.98px) {
+  .p-welcome-footer {
+    padding: 12px 0;
+  }
+
+  .p-welcome-footer__keys {
+    display: none;
+  }
+
+  .p-welcome-footer__actions {
+    flex: 1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}
 </style>

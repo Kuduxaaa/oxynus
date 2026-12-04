@@ -129,4 +129,16 @@ const lines = computed<Line[]>(() => {
   font-size: var(--t-sm);
   color: var(--err);
 }
+
+@media (max-width: 639.98px) {
+  .p-welcome-summary__row {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 14px;
+  }
+
+  .p-welcome-summary dd button {
+    white-space: normal;
+  }
+}
 </style>

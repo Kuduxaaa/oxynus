@@ -251,6 +251,25 @@ useKeybinding('Escape', (event) => {
 @media (max-width: 899.98px) {
   .p-welcome {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639.98px) {
+  .p-welcome__body {
+    padding: 28px 16px 24px;
+  }
+
+  .p-welcome__step {
+    gap: 20px;
+  }
+
+  .p-welcome__title {
+    font-size: 22px;
+  }
+
+  .p-welcome__foot {
+    padding: 0 16px;
   }
 }
 </style>
