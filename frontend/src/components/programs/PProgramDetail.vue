@@ -18,7 +18,9 @@ import PProgramDashboard from '@/components/programs/PProgramDashboard.vue'
 import PProgramWeaknesses from '@/components/programs/PProgramWeaknesses.vue'
 import PProgramNotes from '@/components/programs/PProgramNotes.vue'
 import PProgramPolicy from '@/components/programs/PProgramPolicy.vue'
+import PIcon from '@/components/atoms/PIcon.vue'
 import PComposer from '@/components/organisms/PComposer.vue'
+import PProgramPicture from './PProgramPicture.vue'
 import { bountyApi } from '@/api/resources'
 import type { BountyProgramDetail, ScopeSnapshot } from '@/api/bountyTypes'
 import { useBountyStore } from '@/stores/bounty'
@@ -114,7 +116,18 @@ function openVault(): void {
 </script>
 
 <template>
-  <PComposer :open="open" :title="program?.name ?? 'Program'" icon="shield" size="lg" :description="program ? `${program.provider} · ${program.handle}` : ''" @update:open="(value) => emit('update:open', value)">
+  <PComposer :open="open" :title="program?.name ?? 'Program'" icon="shield" size="lg" :description="program ? `${PROVIDER_LABEL[program.provider] ?? program.provider} · ${program.handle}` : ''" @update:open="(value) => emit('update:open', value)">
+    <template v-if="program" #icon>
+      <PProgramPicture :program="program" :size="40" :radius="10" />
+    </template>
+
+    <template v-if="program && (program.provider !== 'manual' || program.raw?.source)" #actions>
+      <a class="p-program__open" :href="program.url" target="_blank" rel="noopener noreferrer">
+        {{ program.provider === 'manual' ? 'Open source' : `Open on ${PROVIDER_LABEL[program.provider] ?? program.provider}` }}
+        <PIcon name="external" :size="13" />
+      </a>
+    </template>
+
     <div v-if="program" class="p-program">
       <dl class="p-program__facts">
         <div><dt>Submissions</dt><dd :class="`is-${program.submissions}`">{{ SUBMISSIONS[program.submissions] }}</dd></div>
@@ -129,9 +142,14 @@ function openVault(): void {
 
       <div class="p-program__actions">
         <PButton v-if="program.provider === 'manual'" variant="secondary" size="sm" @click="editing = true">Edit engagement</PButton>
-        <PButton v-else variant="secondary" size="sm" :disabled="Boolean(working)" @click="refresh">{{ working === 'refresh' ? 'Refreshing…' : 'Refresh scope' }}</PButton>
-        <PButton v-if="program.vault_id" variant="ghost" size="sm" @click="openVault">Open vault</PButton>
-        <a v-if="program.provider !== 'manual' || program.raw?.source" class="p-program__link" :href="program.url" target="_blank" rel="noopener noreferrer">{{ program.provider === 'manual' ? 'Open source' : `Open on ${PROVIDER_LABEL[program.provider] ?? program.provider}` }}</a>
+        <PButton v-else variant="secondary" size="sm" :disabled="Boolean(working)" @click="refresh">
+          <PIcon name="refresh" :size="13" :class="{ 'p-program__spin': working === 'refresh' }" />
+          {{ working === 'refresh' ? 'Refreshing…' : 'Refresh scope' }}
+        </PButton>
+        <PButton v-if="program.vault_id" variant="ghost" size="sm" @click="openVault">
+          <PIcon name="vault" :size="13" />
+          Open vault
+        </PButton>
       </div>
 
       <PEngagementForm v-if="program.provider === 'manual'" v-model:open="editing" :program="program" @saved="() => load()" />
@@ -151,8 +169,6 @@ function openVault(): void {
         </label>
         <PButton variant="accent" size="sm" :disabled="!confirmed || Boolean(working)" @click="createVault">Create vault from this scope</PButton>
       </section>
-
-      <p v-if="!latest" class="p-program__note">No scope fetched yet. Refresh scope to read it from the platform.</p>
 
       <PProgramWeaknesses :program="program" />
 
@@ -182,20 +198,31 @@ function openVault(): void {
 
 .p-program__facts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px;
   margin: 0;
+  overflow: hidden;
+  border-radius: var(--r-3);
+  background: var(--line-soft);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.p-program__facts > div {
+  padding: 12px 14px;
+  background: var(--surface);
 }
 
 .p-program__facts dt {
   font-size: 11px;
+  font-weight: 500;
   color: var(--fg-faint);
 }
 
 .p-program__facts dd {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: 14px;
   font-weight: 600;
+  color: var(--fg);
 }
 
 .p-program__facts dd.is-open {
@@ -212,10 +239,48 @@ function openVault(): void {
   gap: 8px;
 }
 
-.p-program__link {
-  margin-left: auto;
+.p-program__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
-  color: var(--accent);
+  font-weight: 500;
+  color: var(--fg-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.p-program__open:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.p-program__open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.p-program__spin {
+  animation: p-program-spin 0.9s linear infinite;
+}
+
+@keyframes p-program-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-program__spin {
+    animation: none;
+  }
 }
 
 .p-program__note {

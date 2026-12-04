@@ -12,9 +12,10 @@ import { initials } from '@/utils/vaultAvatar'
 interface Props {
   program: { id: number; name: string; has_picture?: boolean }
   size?:   number
+  radius?: number
 }
 
-const props = withDefaults(defineProps<Props>(), { size: 24 })
+const props = withDefaults(defineProps<Props>(), { size: 24, radius: 6 })
 
 const failed = ref<boolean>(false)
 
@@ -26,7 +27,7 @@ const url = computed<string | null>(() => (failed.value ? null : programPictureU
 </script>
 
 <template>
-  <span class="p-program-picture" :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.4)}px` }" aria-hidden="true">
+  <span class="p-program-picture" :style="{ width: `${size}px`, height: `${size}px`, borderRadius: `${radius}px`, fontSize: `${Math.round(size * 0.4)}px` }" aria-hidden="true">
     <img v-if="url" :src="url" alt="" loading="lazy" decoding="async" @error="failed = true" />
     <template v-else>{{ initials(program.name) }}</template>
   </span>

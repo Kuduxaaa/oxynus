@@ -18,8 +18,10 @@
  * `.p-composer-row` (fields side by side, stacked when the panel is
  * narrow) from `composer-content.css`.
  *
- * Two-way bound via `v-model:open`; the default slot is the body and the
- * `footer` slot gets a `close` function.
+ * Two-way bound via `v-model:open`; the default slot is the body, the
+ * `icon` slot replaces the icon (a picture, for instance), the `actions`
+ * slot sits beside the close button and the `footer` slot gets a
+ * `close` function.
  */
 
 import { ref, toRef } from 'vue'
@@ -107,7 +109,11 @@ function backdrop(): void {
         @close-auto-focus="restore"
       >
         <header class="p-composer__head">
-          <span v-if="icon" class="p-composer__icon" aria-hidden="true">
+          <span v-if="$slots.icon" class="p-composer__icon is-custom" aria-hidden="true">
+            <slot name="icon" />
+          </span>
+
+          <span v-else-if="icon" class="p-composer__icon" aria-hidden="true">
             <PIcon :name="icon" :size="18" />
           </span>
 
@@ -117,6 +123,10 @@ function backdrop(): void {
             <DialogDescription v-if="description" class="p-composer__description">
               {{ description }}
             </DialogDescription>
+          </div>
+
+          <div v-if="$slots.actions" class="p-composer__head-actions">
+            <slot name="actions" />
           </div>
 
           <DialogClose class="p-composer__close" :aria-label="t('shell.composer.close')">
