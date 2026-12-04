@@ -1,0 +1,71 @@
+# Images (docs/reference/releases.md).
+#
+# Started by hand (Actions > Images > Run workflow): builds the backend
+# and frontend images from the chosen commit and pushes them to GitHub
+# Container Registry as ghcr.io/<owner>/phantom-<image>, tagged with the
+# commit SHA and `latest`, with SBOM and provenance attestations, and
+# signed keylessly with cosign (the signature names this workflow).
+# Servers installed with deploy/install.sh take them with `phantom update`.
+
+name: Images
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Image ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [backend, frontend]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Registry names
+        run: |
+          echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "SHA=${{ github.sha }}" >> "$GITHUB_ENV"
+
+      - name: Sign in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Build and push ${{ matrix.image }}
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.image }}
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/phantom-${{ matrix.image }}:${{ env.SHA }}
+            ghcr.io/${{ env.OWNER }}/phantom-${{ matrix.image }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.SHA }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          provenance: mode=max
+          sbom: true
+
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Sign ${{ matrix.image }}
+        run: cosign sign --yes "ghcr.io/${{ env.OWNER }}/phantom-${{ matrix.image }}@${{ steps.build.outputs.digest }}"

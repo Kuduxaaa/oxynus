@@ -18,7 +18,7 @@ Caddy для HTTPS с сертификатом для вашего домена.
 На сервере, от root:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/oxynus/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
 ```
 
 Он спросит домен, затем:
@@ -163,37 +163,19 @@ ssh -L 8080:127.0.0.1:8080 root@your-server
 хранилищ), `ca` (центр сертификации прокси) и `caddy_data`
 (сертификаты). Делайте их резервные копии вместе с копией `.env`.
 
-## Развёртывание из GitHub
+## Собственные образы
 
-Форк Phantom или ваша копия может развёртываться при каждом push. После
-успешного CI на `main` workflow Deploy собирает оба образа, публикует их
-в GitHub Container Registry как `ghcr.io/<owner>/phantom-backend` и
-`phantom-frontend` (с тегами коммита и `latest`), копирует файлы compose
-на сервер по SSH и перезапускает Phantom на этом коммите. Сервер входит
-в реестр с краткоживущим токеном запуска и сразу выходит; учётные данные
-GitHub на нём не остаются.
+По умолчанию установщик скачивает опубликованные образы. Форк Phantom
+или ваша копия может публиковать свои: запустите workflow Images
+(Actions, Images, Run workflow). Он собирает оба образа из выбранного
+коммита и публикует их в GitHub Container Registry как
+`ghcr.io/<owner>/phantom-backend` и `phantom-frontend` с тегами коммита
+и `latest`.
 
-Настройка:
-
-1. Установите Phantom на сервер установщиком и задайте
-   `PHANTOM_IMAGE_OWNER` в `/opt/phantom/.env` — ваше имя на GitHub в
-   нижнем регистре.
-2. Создайте пользователя для развёртывания, которому разрешён Docker, и
-   пару SSH-ключей для него; положите открытый ключ в его
-   `~/.ssh/authorized_keys` и дайте ему право записи в `/opt/phantom`.
-3. В настройках репозитория, раздел Secrets and variables, Actions:
-   - переменные `DEPLOY_HOST` (сервер), `DEPLOY_USER` и по желанию
-     `DEPLOY_PATH` (по умолчанию `/opt/phantom`) и `DEPLOY_PORT`
-     (по умолчанию 22);
-   - секреты `DEPLOY_SSH_KEY` (закрытый ключ) и `DEPLOY_KNOWN_HOSTS`
-     (вывод `ssh-keyscan -t ed25519 your-server`, чтобы workflow никогда
-     не доверял неизвестному ключу хоста).
-4. По желанию добавьте правила защиты окружению `production`, например
-   обязательного проверяющего.
-
-Без `DEPLOY_HOST` workflow только публикует образы. Чтобы другие могли
-устанавливать из ваших образов, сделайте оба пакета публичными на GitHub
-(Package settings, Change visibility).
+Чтобы запустить их, задайте `PHANTOM_IMAGE_OWNER` в `/opt/phantom/.env` —
+ваше имя на GitHub в нижнем регистре — и выполните `phantom update`.
+Чтобы другие могли устанавливать из ваших образов, сделайте оба пакета
+публичными на GitHub (Package settings, Change visibility).
 
 CI проверяет тот же набор при каждом изменении: собирает образы,
 запускает PostgreSQL, бэкенд, интерфейс и Caddy из `deploy/` и

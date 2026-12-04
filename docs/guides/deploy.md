@@ -19,7 +19,7 @@ your domain.
 On the server, as root:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/oxynus/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
 ```
 
 It asks for the domain, then:
@@ -162,37 +162,19 @@ files), `ca` (the proxy's certificate authority) and `caddy_data`
 (certificates). Back them up with the database dump of your choice and
 a copy of `.env`.
 
-## Deploying from GitHub
+## Your own images
 
-A fork of Phantom, or your own copy, can deploy itself on every push.
-After CI passes on `main`, the Deploy workflow builds both images,
+The installer pulls the published images by default. A fork of Phantom,
+or your own copy, can publish its own: run the Images workflow (Actions,
+Images, Run workflow). It builds both images from the chosen commit and
 pushes them to GitHub Container Registry as
-`ghcr.io/<owner>/phantom-backend` and `phantom-frontend` (tagged with
-the commit and `latest`), copies the compose files to the server over
-SSH, and restarts Phantom on that commit. The server logs in to the
-registry with the run's short-lived token and logs out again; no GitHub
-credential stays on it.
+`ghcr.io/<owner>/phantom-backend` and `phantom-frontend`, tagged with the
+commit and `latest`.
 
-To set it up:
-
-1. Install Phantom on the server with the installer, and set
-   `PHANTOM_IMAGE_OWNER` in `/opt/phantom/.env` to your GitHub name, in
-   lowercase.
-2. Create a deploy user that may run Docker, and an SSH key pair for it;
-   put the public key in its `~/.ssh/authorized_keys` and give it write
-   access to `/opt/phantom`.
-3. In the repository's settings, under Secrets and variables, Actions:
-   - variables `DEPLOY_HOST` (the server), `DEPLOY_USER`, and optionally
-     `DEPLOY_PATH` (default `/opt/phantom`) and `DEPLOY_PORT` (default 22);
-   - secrets `DEPLOY_SSH_KEY` (the private key) and `DEPLOY_KNOWN_HOSTS`
-     (the output of `ssh-keyscan -t ed25519 your-server`, so the workflow
-     never trusts an unknown host key).
-4. Optionally add protection rules to the `production` environment the
-   workflow uses, for example a required reviewer.
-
-Without `DEPLOY_HOST` the workflow only publishes the images. For other
-people to install from your images, make both packages public on GitHub
-(Package settings, Change visibility).
+To run them, set `PHANTOM_IMAGE_OWNER` in `/opt/phantom/.env` to your
+GitHub name, in lowercase, and run `phantom update`. For other people to
+install from your images, make both packages public on GitHub (Package
+settings, Change visibility).
 
 CI checks the same stack on every change: it builds the images, starts
 PostgreSQL, the backend, the interface and Caddy from `deploy/`, and

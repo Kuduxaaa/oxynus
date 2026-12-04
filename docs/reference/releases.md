@@ -1,13 +1,12 @@
 # Releases and supply chain
 
-Phantom is delivered continuously from `main`: every commit that passes
-CI is built into server images. There are no numbered releases yet; a
+Phantom is delivered from `main`. There are no numbered releases yet; a
 commit is the version.
 
 ## Images
 
-After CI passes, the Deploy workflow builds two images and pushes them to
-GitHub Container Registry:
+The Images workflow, started by hand from a commit that passed CI, builds
+two images and pushes them to GitHub Container Registry:
 
 ```text
 ghcr.io/kuduxaaa/phantom-backend:<commit>   and :latest
@@ -16,18 +15,18 @@ ghcr.io/kuduxaaa/phantom-frontend:<commit>  and :latest
 
 Each carries the commit it was built from
 (`org.opencontainers.image.revision`), an SBOM and build provenance
-attestation, and a keyless **cosign signature** made by the Deploy
+attestation, and a keyless **cosign signature** made by the Images
 workflow itself.
 
 ### Verifying a signature
 
 ```bash
 cosign verify ghcr.io/kuduxaaa/phantom-backend:latest \
-  --certificate-identity-regexp '^https://github.com/Kuduxaaa/oxynus/\.github/workflows/deploy\.yml@' \
+  --certificate-identity-regexp '^https://github.com/Kuduxaaa/phantom-framework/\.github/workflows/images\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-A valid signature proves the image was built by this repository's Deploy
+A valid signature proves the image was built by this repository's Images
 workflow from the commit in its label, not uploaded by anyone else.
 Inspect the SBOM with:
 
@@ -53,7 +52,7 @@ docker buildx imagetools inspect <image> --format '{{ json .SBOM }}'
 1. Report a vulnerability privately (`SECURITY.md`).
 2. The fix lands on `main` with a test that shows the problem is gone;
    an advisory is published once it is fixed.
-3. CI passes, the Deploy workflow publishes signed images.
+3. CI passes, the Images workflow publishes signed images.
 4. A server takes it with `phantom update` (a backup is taken first); a
    workstation pulls `main` and restarts.
 

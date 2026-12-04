@@ -1,13 +1,12 @@
 # Выпуски и цепочка поставки
 
-Phantom поставляется непрерывно из `main`: каждый коммит, прошедший CI,
-собирается в серверные образы. Нумерованных выпусков пока нет; версия —
+Phantom поставляется из `main`. Нумерованных выпусков пока нет; версия —
 это коммит.
 
 ## Образы
 
-После успешного CI рабочий процесс Deploy собирает два образа и
-публикует их в GitHub Container Registry:
+Рабочий процесс Images, запускаемый вручную на коммите, прошедшем CI,
+собирает два образа и публикует их в GitHub Container Registry:
 
 ```text
 ghcr.io/kuduxaaa/phantom-backend:<commit>   и :latest
@@ -17,17 +16,17 @@ ghcr.io/kuduxaaa/phantom-frontend:<commit>  и :latest
 Каждый содержит коммит, из которого собран
 (`org.opencontainers.image.revision`), SBOM и аттестацию происхождения
 сборки, а также бесключевую **подпись cosign**, сделанную самим
-процессом Deploy.
+процессом Images.
 
 ### Проверка подписи
 
 ```bash
 cosign verify ghcr.io/kuduxaaa/phantom-backend:latest \
-  --certificate-identity-regexp '^https://github.com/Kuduxaaa/oxynus/\.github/workflows/deploy\.yml@' \
+  --certificate-identity-regexp '^https://github.com/Kuduxaaa/phantom-framework/\.github/workflows/images\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Действительная подпись доказывает, что образ собран процессом Deploy
+Действительная подпись доказывает, что образ собран процессом Images
 этого репозитория из коммита в его метке, а не загружен кем-то другим.
 SBOM можно посмотреть командой:
 
@@ -53,7 +52,7 @@ docker buildx imagetools inspect <образ> --format '{{ json .SBOM }}'
 1. Сообщите об уязвимости приватно (`SECURITY.md`).
 2. Исправление попадает в `main` вместе с тестом, показывающим, что
    проблема устранена; рекомендация публикуется после исправления.
-3. CI проходит, процесс Deploy публикует подписанные образы.
+3. CI проходит, процесс Images публикует подписанные образы.
 4. Сервер получает их командой `phantom update` (сначала делается
    резервная копия); рабочая станция обновляет `main` и перезапускается.
 
