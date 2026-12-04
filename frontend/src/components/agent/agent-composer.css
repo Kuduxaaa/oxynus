@@ -176,3 +176,30 @@
   white-space: nowrap;
   vertical-align: top;
 }
+
+@media (max-width: 639.98px) {
+  .p-composer-wrap {
+    padding: 0 10px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .p-composer {
+    border-radius: 14px;
+    padding: 8px;
+  }
+
+  .p-composer__hint {
+    display: none;
+  }
+
+  .p-composer__editor {
+    order: -1;
+    flex-basis: 100%;
+    padding: 4px 6px;
+    font-size: 15px;
+  }
+
+  .p-composer-wrap.is-compact .p-composer__editor {
+    order: 0;
+    flex-basis: 160px;
+  }
+}

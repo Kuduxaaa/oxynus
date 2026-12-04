@@ -182,4 +182,11 @@ const scheduleVersion = ref<number>(0)
 .p-scan-swap-leave-to {
   opacity: 0;
 }
+
+@media (max-width: 639.98px) {
+  .p-scan {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
 </style>

@@ -167,4 +167,11 @@ const draft = defineModel<string>({ required: true })
 .p-intercept__loading > * {
   height: 12px;
 }
+
+@media (max-width: 639.98px) {
+  .p-intercept__head {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+}
 </style>

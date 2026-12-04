@@ -94,7 +94,7 @@ const openRow = computed<ProxyEntry | undefined>(() => history.rows.find((row) =
 
 const detailRow = computed<ProxyEntry | undefined>(() => (selection.multi.value ? undefined : openRow.value))
 
-const { state: layout, effective, below, rows } = useDetailGrid('history', pane, () => Boolean(detailRow.value))
+const { state: layout, effective, below, rows } = useDetailGrid('history', pane, () => Boolean(detailRow.value), true)
 
 const total = computed<number>(() => proxy.hosts.reduce((sum, host) => sum + host.count, 0))
 

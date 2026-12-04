@@ -449,4 +449,11 @@ function rowKey(event: KeyboardEvent, workflow: Workflow): void {
   font-size: 12px;
   color: var(--fg);
 }
+
+@media (max-width: 639.98px) {
+  .p-wf {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
 </style>

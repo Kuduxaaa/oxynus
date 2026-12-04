@@ -13,6 +13,7 @@
  * the component that first asked for it is gone.
  */
 
+import { useViewport } from '@/composables/useViewport'
 import { useElementSize, useLocalStorage } from '@vueuse/core'
 import { computed, effectScope, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
 import { useAgentPanel } from './usePanels'
@@ -127,12 +128,16 @@ export function useEffectiveLayout(state: DetailLayoutState, width: Ref<number>)
  *     key: Stable name of the tool, as for `useDetailLayout`.
  *     pane: The pane element, measured for the effective layout.
  *     open: Whether a detail is open.
+ *     overlayWhenNarrow: In a narrow window the detail is never below the
+ *         table: the tool shows it beside, which its own styles turn into
+ *         a full-screen sheet over the table.
  */
-export function useDetailGrid(key: string, pane: Ref<HTMLElement | null>, open: () => boolean): DetailGrid {
+export function useDetailGrid(key: string, pane: Ref<HTMLElement | null>, open: () => boolean, overlayWhenNarrow = false): DetailGrid {
   const state = useDetailLayout(key)
   const { width } = useElementSize(pane)
   const effective = useEffectiveLayout(state, width)
-  const below = computed<boolean>(() => effective.value.layout === 'bottom')
+  const { narrow } = useViewport()
+  const below = computed<boolean>(() => effective.value.layout === 'bottom' && !(overlayWhenNarrow && narrow.value))
 
   const rows = computed<Record<string, string> | undefined>(() => {
     if (!below.value || !open()) {

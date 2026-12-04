@@ -118,3 +118,9 @@
   color: var(--fg-faint);
   text-align: center;
 }
+
+@media (max-width: 639.98px) {
+  .p-turn--user {
+    max-width: 88%;
+  }
+}

@@ -212,4 +212,17 @@ const activeRules = computed<number>(() => intercept.options?.rules?.filter((rul
   align-items: center;
   justify-content: center;
 }
+
+@media (max-width: 639.98px) {
+  .p-intercept__toolbar {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 12px;
+  }
+
+  .p-intercept__toolbar > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
 </style>

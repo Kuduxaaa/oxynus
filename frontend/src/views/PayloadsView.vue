@@ -130,4 +130,11 @@ onMounted(() => {
     transform: translateY(4px);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-payloads__empty {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
 </style>

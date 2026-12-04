@@ -158,4 +158,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .p-decoder-swap-leave-to {
   opacity: 0;
 }
+
+@media (max-width: 639.98px) {
+  .p-decoder__column {
+    padding: 16px 14px 48px;
+  }
+
+  .p-decoder__offline {
+    font-size: 0;
+    gap: 0;
+  }
+}
 </style>

@@ -252,7 +252,7 @@ onUnmounted(stop)
         <PCollectionItems :collection="detail" @changed="attempt(load)" @opened="emit('opened')" />
       </template>
 
-      <p v-else class="p-collections__empty is-main">Collections keep requests you send again and again: a login, the API calls of a feature, a test sequence. Create one on the left.</p>
+      <p v-else class="p-collections__empty is-main">Collections keep requests you send again and again: a login, the API calls of a feature, a test sequence. Name a new one under New collection.</p>
     </section>
   </div>
 </template>

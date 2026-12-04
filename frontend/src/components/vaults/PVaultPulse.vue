@@ -149,7 +149,34 @@ const figures = computed<Figure[]>(() => [
 
 @media (max-width: 639.98px) {
   .p-pulse {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--r-4);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .p-pulse__figure {
+    padding: 10px 10px;
+  }
+
+  .p-pulse__label {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+
+  .p-pulse__value {
+    font-size: 21px;
+  }
+
+  .p-pulse__value.is-text {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .p-pulse__sub {
+    font-size: 11px;
   }
 }
 </style>

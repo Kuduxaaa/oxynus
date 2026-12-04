@@ -240,4 +240,26 @@ function diagnosticsUrl(scanId: number): string {
   background: var(--hover);
   color: var(--fg);
 }
+
+@media (max-width: 639.98px) {
+  .p-scan-hero {
+    gap: 14px;
+  }
+
+  .p-scan-hero h1 {
+    font-size: 24px;
+  }
+
+  .p-scan-hero__actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .p-scan-hero__actions :deep(.p-button) {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+}
 </style>

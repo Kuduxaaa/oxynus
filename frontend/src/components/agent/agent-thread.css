@@ -162,3 +162,15 @@
   outline: 2px solid var(--accent);
   outline-offset: 0;
 }
+
+@media (max-width: 639.98px) {
+  .p-thread {
+    scrollbar-gutter: auto;
+  }
+
+  .p-thread__column {
+    gap: 22px;
+    min-height: 100%;
+    padding: 20px 14px 16px;
+  }
+}

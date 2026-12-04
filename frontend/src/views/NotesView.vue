@@ -176,4 +176,11 @@ watch(() => notes.active?.id, (id, before) => graph.value && id !== before && id
     transform: translateY(6px);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-notes-empty {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
 </style>

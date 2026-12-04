@@ -140,4 +140,17 @@ const rowBackground = computed<string>(() => {
 .p-scan-line__text.is-error {
   color: var(--err);
 }
+
+@media (max-width: 639.98px) {
+  .p-scan-line {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
+    padding: 4px 12px;
+  }
+
+  .p-scan-line__text {
+    flex-basis: 100%;
+  }
+}
 </style>

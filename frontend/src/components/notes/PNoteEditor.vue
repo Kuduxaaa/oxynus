@@ -205,4 +205,12 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-note-editor__page {
+    padding-top: 20px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
 </style>

@@ -75,4 +75,14 @@ defineProps<Props>()
   color: var(--fg-subtle);
   text-wrap: pretty;
 }
+
+@media (max-width: 639.98px) {
+  .p-settings-card {
+    padding: 16px 14px 18px;
+  }
+
+  .p-settings-card__icon {
+    display: none;
+  }
+}
 </style>

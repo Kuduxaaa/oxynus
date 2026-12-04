@@ -150,3 +150,11 @@
   background: var(--hover);
   color: var(--fg);
 }
+
+@media (max-width: 639.98px) {
+  .p-section__page {
+    padding-top: 20px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

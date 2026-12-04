@@ -109,4 +109,20 @@ const reachable = computed<boolean>(() => isOnline(props.agent))
     animation: none;
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-start:not(.is-compact) {
+    margin-top: auto;
+    padding-bottom: 12px;
+  }
+
+  .p-start h2 {
+    font-size: 26px;
+    line-height: 1.15;
+  }
+
+  .p-start p {
+    font-size: 14px;
+  }
+}
 </style>

@@ -152,7 +152,32 @@ const tone = computed<string>(() => STATUS_TONES[props.target.status] ?? 'var(--
 
 @media (max-width: 639.98px) {
   .p-target-pulse {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--r-4);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .p-target-pulse__figure {
+    padding: 10px;
+  }
+
+  .p-target-pulse__label {
+    font-size: 10px;
+  }
+
+  .p-target-pulse__value {
+    font-size: 21px;
+  }
+
+  .p-target-pulse__value.is-text {
+    font-size: 14px;
+  }
+
+  .p-target-pulse__sub {
+    font-size: 11px;
   }
 }
 </style>

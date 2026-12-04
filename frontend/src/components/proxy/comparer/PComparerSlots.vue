@@ -149,4 +149,20 @@ const comparer = useComparerStore()
   color: var(--fg);
   transform: rotate(180deg);
 }
+
+@media (max-width: 639.98px) {
+  .p-compare__slots {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .p-compare__slots > :nth-child(2) {
+    grid-column: 1;
+  }
+
+  .p-compare__slots > :last-child {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
 </style>

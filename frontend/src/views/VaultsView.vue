@@ -208,4 +208,15 @@ const footer = computed<string>(() => {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-vault {
+    gap: 16px;
+    padding: 16px 12px 40px;
+  }
+
+  .p-vault__card {
+    padding: 16px 14px;
+  }
+}
 </style>

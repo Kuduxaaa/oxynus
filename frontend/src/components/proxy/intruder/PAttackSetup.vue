@@ -92,12 +92,18 @@ const emit = defineEmits<{ copy: [] }>()
 @media (max-width: 1100px) {
   .p-attack-setup {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    align-content: start;
+  }
+
+  .p-attack-setup__left {
+    height: clamp(280px, 48vh, 520px);
   }
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 639.98px) {
   .p-attack-setup {
-    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 12px 24px;
   }
 }
 </style>

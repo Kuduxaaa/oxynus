@@ -227,4 +227,21 @@ async function clearHistory(): Promise<void> {
     display: none;
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-proxy-head {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-height: 48px;
+  }
+
+  .p-proxy-head::-webkit-scrollbar {
+    display: none;
+  }
+
+  .p-proxy-head__title {
+    font-size: 17px;
+  }
+}
 </style>

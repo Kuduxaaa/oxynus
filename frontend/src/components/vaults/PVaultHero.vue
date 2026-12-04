@@ -223,4 +223,31 @@ async function remove(): Promise<void> {
   opacity: 0;
   transform: translateX(6px);
 }
+
+@media (max-width: 639.98px) {
+  .p-vault-hero {
+    gap: 14px;
+  }
+
+  .p-vault-hero__identity {
+    gap: 12px;
+  }
+
+  .p-vault-hero__glyph {
+    width: 38px;
+    height: 38px;
+  }
+
+  .p-vault-hero__text h1 {
+    font-size: 24px;
+  }
+
+  .p-vault-hero__buttons {
+    width: 100%;
+  }
+
+  .p-vault-hero__buttons > :last-child {
+    margin-left: auto;
+  }
+}
 </style>

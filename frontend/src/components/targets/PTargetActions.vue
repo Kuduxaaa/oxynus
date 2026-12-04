@@ -117,4 +117,10 @@ async function remove(): Promise<void> {
   opacity: 0;
   transform: translateX(6px);
 }
+
+@media (max-width: 639.98px) {
+  .p-target-hero__actions {
+    flex-wrap: wrap;
+  }
+}
 </style>

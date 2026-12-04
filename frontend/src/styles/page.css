@@ -8,6 +8,10 @@
  * never chains to the sheet. A page sets --page-width to change the
  * column, and a head without section tabs takes the --rule modifier to
  * draw its own divider.
+ *
+ * On a phone the head would take most of the screen, so there the whole
+ * page scrolls instead (the head scrolls away), the body keeps enough
+ * height for editors, and tab bars in the head scroll sideways.
  */
 
 .p-page {
@@ -57,12 +61,31 @@
 }
 
 @media (max-width: 639.98px) {
+  .p-page {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   .p-page__head {
     gap: 16px;
-    padding: 20px 20px 0;
+    padding: 18px 14px 0;
   }
 
   .p-page__body {
-    padding: 16px 12px 48px;
+    flex: none;
+    min-height: 78vh;
+    padding: 16px 14px 48px;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+
+  .p-page__head [role='tablist'] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .p-page__head [role='tablist'] > * {
+    flex-shrink: 0;
   }
 }

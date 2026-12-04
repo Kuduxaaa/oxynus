@@ -102,4 +102,11 @@ watch(() => vaults.activeId, () => void capture.loadStats())
   margin: 0 auto;
   padding: 28px 28px 120px;
 }
+
+@media (max-width: 639.98px) {
+  .p-settings__column {
+    gap: 12px;
+    padding: 12px 10px 96px;
+  }
+}
 </style>

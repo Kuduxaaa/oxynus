@@ -173,4 +173,11 @@ function required(template: ReportTemplate): string {
     transform: translateY(6px);
   }
 }
+
+@media (max-width: 639.98px) {
+  .p-reports-empty {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
 </style>
