@@ -26,7 +26,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import httpx
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken, MultiFernet
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import defer
 
@@ -122,7 +122,7 @@ class BountyService(BaseService):
         self.transport = transport
         self.trigger = 'user'
 
-    def fernet(self) -> Fernet:
+    def fernet(self) -> MultiFernet:
         secret = self.settings.PHANTOM_CONFIG_KEY
 
         return config_fernet(secret.get_secret_value() if secret else None, self.settings.CONFIG_KEY_FILE)

@@ -12,15 +12,22 @@ A key that is present but invalid is an error: it is never replaced
 silently, because values encrypted with the old key could no longer be
 decrypted. Back up the key file (or keep the environment variable) with
 the database.
+
+Rotation: set the new key as the key and list the old ones, comma
+separated, in `PHANTOM_CONFIG_KEY_PREVIOUS`. New values are encrypted
+with the new key and old values still decrypt; `python -m
+scripts.rotate_config_key` then re-encrypts every stored secret with the
+new key, after which the old keys can be dropped.
 """
 
 import logging
+import os
 
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, MultiFernet
 
 from app.core.secure_files import PRIVATE_FILE_MODE, tighten, write_private_file
 
@@ -28,6 +35,8 @@ from app.core.secure_files import PRIVATE_FILE_MODE, tighten, write_private_file
 logger = logging.getLogger('phantom.config_key')
 
 ENV_VAR = 'PHANTOM_CONFIG_KEY'
+
+PREVIOUS_VAR = 'PHANTOM_CONFIG_KEY_PREVIOUS'
 
 
 class ConfigKeyError(RuntimeError):
@@ -103,20 +112,35 @@ def load_key(env_value: Optional[str], key_file: Path) -> bytes:
     return key
 
 
-@lru_cache(maxsize=4)
-def config_fernet(env_value: Optional[str], key_file: Path) -> Fernet:
+def previous_keys() -> list:
     """
-    Fernet instance for a key source, created once per process.
+    The old keys listed in PHANTOM_CONFIG_KEY_PREVIOUS, for decrypting
+    values not yet re-encrypted.
+
+    Raises:
+        ConfigKeyError: An old key is not a valid Fernet key.
+    """
+
+    raw = os.environ.get(PREVIOUS_VAR, '')
+
+    return [_checked(item.strip().encode('ascii', errors='replace'), PREVIOUS_VAR) for item in raw.split(',') if item.strip()]
+
+
+@lru_cache(maxsize=4)
+def config_fernet(env_value: Optional[str], key_file: Path) -> MultiFernet:
+    """
+    Cipher for a key source, created once per process: it encrypts with
+    the current key and decrypts with the current key or any previous one.
 
     Args:
         env_value: Value of PHANTOM_CONFIG_KEY, or None.
         key_file: Persisted key file.
 
     Returns:
-        Fernet bound to the resolved key.
+        MultiFernet with the current key first.
 
     Raises:
-        ConfigKeyError: If the key cannot be resolved.
+        ConfigKeyError: If a key cannot be resolved.
     """
 
-    return Fernet(load_key(env_value, key_file))
+    return MultiFernet([Fernet(load_key(env_value, key_file)), *(Fernet(key) for key in previous_keys())])

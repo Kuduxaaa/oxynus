@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken, MultiFernet
 from sqlalchemy import func, select
 
 from app.config import Settings
@@ -78,7 +78,7 @@ class SessionProfileService(BaseService):
         self.settings = settings
         self.vaults = VaultService(session, bus)
 
-    def fernet(self) -> Fernet:
+    def fernet(self) -> MultiFernet:
         secret = self.settings.PHANTOM_CONFIG_KEY
 
         return config_fernet(secret.get_secret_value() if secret else None, self.settings.CONFIG_KEY_FILE)

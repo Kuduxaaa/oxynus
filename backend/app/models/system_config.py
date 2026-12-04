@@ -7,7 +7,7 @@ is resolved on first use, never at import, and is never regenerated, so a
 value encrypted in one process can be decrypted after a restart.
 """
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import MultiFernet
 from sqlalchemy import (
     Column,
     String,
@@ -22,9 +22,9 @@ from app.core.config_key import config_fernet
 from app.models.base import BaseModel
 
 
-def fernet() -> Fernet:
+def fernet() -> MultiFernet:
     """
-    Fernet instance for the configured key.
+    Cipher for the configured key (and previous keys while rotating).
 
     Returns:
         Fernet bound to the configuration encryption key.

@@ -15,7 +15,7 @@ get `hint` (the last four characters) at most.
 from abc import ABC, abstractmethod
 from typing import Optional
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken, MultiFernet
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -94,7 +94,7 @@ class FernetSecretStore(SecretStore):
 
         return SystemConfigRepository(self.session)
 
-    def fernet(self) -> Fernet:
+    def fernet(self) -> MultiFernet:
         """
         The cipher of the configured key.
 

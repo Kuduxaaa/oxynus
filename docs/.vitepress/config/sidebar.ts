@@ -158,6 +158,7 @@ export const sidebar: DefaultTheme.Sidebar = [
       { text: 'Access token',  link: '/en/reference/access' },
       { text: 'Audit trail',   link: '/en/reference/audit' },
       { text: 'Data handling', link: '/en/reference/data-handling' },
+      { text: 'Configuration key', link: '/en/reference/config-key' },
       { text: 'Incident runbook', link: '/en/reference/incident-runbook' },
       { text: 'Releases and supply chain', link: '/en/reference/releases' },
       { text: 'Changelog',         link: '/en/reference/changelog' },

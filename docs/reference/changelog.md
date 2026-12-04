@@ -15,6 +15,12 @@ the [release process](./releases.md).
   headers and bodies of traffic passing through the proxy, with a tester
   ([Match and replace](../guides/proxy/match-replace.md)).
 
+### Security
+
+- The configuration key can be rotated: old keys keep decrypting while a
+  script re-encrypts every stored secret
+  ([Configuration key](./config-key.md)).
+
 ### Reports
 
 - Export a report as a Word document (.docx), masked like every export.

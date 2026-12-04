@@ -449,9 +449,9 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 - [ ] Plugins for scan engines, interface panels and service adapters —
       *Progress:* service adapters done (`app/core/plugins/adapters.py`);
       scan engine and panel plugins open.
-- [ ] Encrypted secrets storage — *Progress:* every stored secret
-      (provider keys, platform tokens, session accounts, webhooks, trackers,
-      upstream proxy) is encrypted with the configuration key; no OS
-      keychain or key rotation.
+- [x] Encrypted secrets storage: every stored secret is encrypted with the
+      configuration key, which can be rotated without losing them
+      (`PHANTOM_CONFIG_KEY_PREVIOUS`, `scripts/rotate_config_key.py`,
+      `test_config_rotation.py`, `docs/reference/config-key.md`)
 - [ ] Licensing and editions
 - [ ] Desktop packaging

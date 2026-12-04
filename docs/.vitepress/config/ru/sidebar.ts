@@ -168,6 +168,7 @@ export const ruSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Токен доступа',        link: '/ru/reference/access' },
       { text: 'Журнал аудита',        link: '/ru/reference/audit' },
       { text: 'Обращение с данными',  link: '/ru/reference/data-handling' },
+      { text: 'Ключ конфигурации',    link: '/ru/reference/config-key' },
       { text: 'Действия при инцидентах', link: '/ru/reference/incident-runbook' },
       { text: 'Выпуски и цепочка поставки', link: '/ru/reference/releases' },
       { text: 'Журнал изменений',  link: '/ru/reference/changelog' },
