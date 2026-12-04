@@ -265,7 +265,7 @@ Checked against the code: 596 REST routes, 194 MCP tools and resources, 522 inte
 | REST | `OPTIONS /oob/{token}` | The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability. |
 | REST | `OPTIONS /oob/{token}/{rest:path}` | The public out-of-band callback endpoint targets call; it records requests to minted tokens and is not a user capability. |
 | REST | `GET /system/health` | Liveness probe for the launcher and Docker health checks; not a user capability. |
-| REST | `GET /system/metrics` | Prometheus metrics for monitoring by the operator (totals only, behind the access token on a server); not a user capability. |
+| REST | `GET /system/metrics` | Prometheus metrics for monitoring by the operator (totals only, behind the access token when one is set); not a user capability. |
 | REST | `POST /workers/claim` | The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability. |
 | REST | `POST /workers/scans/{scan_id}/log` | The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability. |
 | REST | `POST /workers/scans/{scan_id}/progress` | The scan worker protocol of a private execution environment, authenticated with the token of that environment (scripts/scan_worker.py); not a user capability. |
