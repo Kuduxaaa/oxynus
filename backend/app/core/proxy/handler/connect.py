@@ -7,11 +7,16 @@ established (with Phantom's certificate) so the browser receives a readable
 502 explaining the failure, and the request is recorded with the failure
 message as its error; nothing is sent upstream. Any other connect failure
 is answered with 502 on the CONNECT itself.
+
+With HTTP/2 on, the upstream connection offers `h2` as well, and the
+client is offered `h2` only when the server chose it. When both choose
+it the tunnel is relayed stream by stream (`h2_tunnel`); when the client
+keeps to HTTP/1.1 the upstream connection is opened again for HTTP/1.1.
 """
 
 import asyncio
 
-from typing import Tuple
+from typing import Optional, Tuple
 
 from aiohttp import web
 
@@ -87,7 +92,8 @@ class ConnectMixin(CaptureMixin):
         if not host:
             return web.Response(status=400, text='Invalid CONNECT target')
 
-        upstream = UpstreamConnection(host, port, self._upstream_context(host), self._settings.connect_timeout, via=self._via(host))
+        http2 = bool(getattr(self._settings, 'http2', False))
+        upstream = UpstreamConnection(host, port, self._upstream_context(host, http2), self._settings.connect_timeout, via=self._via(host))
         failure = None
 
         try:
@@ -113,7 +119,8 @@ class ConnectMixin(CaptureMixin):
         transport.write(b'HTTP/1.1 200 Connection Established\r\n\r\n')
         await asyncio.sleep(0)
 
-        mitm_ctx = self._certs.get_context(host)
+        server_h2 = failure is None and upstream.alpn == 'h2'
+        mitm_ctx = self._certs.get_context(host, http2=server_h2)
         loop = asyncio.get_running_loop()
 
         client_reader = asyncio.StreamReader()
@@ -144,11 +151,50 @@ class ConnectMixin(CaptureMixin):
 
             return web.Response()
 
+        client_tls = tls_transport.get_extra_info('ssl_object')
+        client_h2 = client_tls is not None and client_tls.selected_alpn_protocol() == 'h2'
+
+        if server_h2 and client_h2:
+            logger.info('CONNECT %s:%d -> MITM tunnel established (HTTP/2)', host, port)
+            await self._relay_h2(client_reader, client_writer, upstream)
+
+            return web.Response()
+
+        if server_h2:
+            upstream = await self._reopen_http1(upstream)
+
+            if upstream is None:
+                client_writer.close()
+
+                return web.Response()
+
         logger.info('CONNECT %s:%d -> MITM tunnel established', host, port)
 
         await self._relay_tls(client_reader, client_writer, upstream)
 
         return web.Response()
+
+    async def _reopen_http1(self, upstream: UpstreamConnection) -> Optional[UpstreamConnection]:
+        """
+        The upstream connection again, asking for HTTP/1.1 only, for a
+        client that did not choose HTTP/2 although the server did.
+
+        Returns:
+            The new connection, or None when it could not be opened.
+        """
+
+        upstream.close()
+        again = UpstreamConnection(upstream.host, upstream.port, self._upstream_context(upstream.host), self._settings.connect_timeout, via=self._via(upstream.host))
+
+        try:
+            await again.open()
+
+        except (asyncio.TimeoutError, OSError) as error:
+            logger.info('CONNECT %s:%d -> reopening for HTTP/1.1 failed (%s)', upstream.host, upstream.port, error)
+
+            return None
+
+        return again
 
     async def _refuse_tunnel(
         self,

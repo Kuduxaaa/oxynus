@@ -301,7 +301,8 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
 - [ ] The live history keeps at most 5000 rows in memory; older pages load
       on scroll. Filters run on the backend, except "Failed requests",
       which filters the loaded rows (failures have no status code).
-- [ ] HTTP/2 and HTTP/3 are not intercepted; see `docs/guides/proxy/protocols.md`.
+- [ ] HTTP/3 is not intercepted, and HTTP/2 request bodies are read whole
+      before they are sent; see `docs/guides/proxy/protocols.md`.
 - [ ] Comparer byte comparison aligns insertions and removals
       (`utils/byteAlign.ts`), falling back to positions only for messages too
       different to align quickly; Intruder results not saved to history are
@@ -360,9 +361,10 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
       — backend `15ce3c5`, interface `bd08433` (Proxy → Settings, `docs/guides/proxy/capture.md`)
 - [x] CA management: fingerprint, validity and renewal warning, regenerate
       (Proxy › Settings › CA certificate, `test_proxy_ca.py`)
-- [ ] HTTP/2 interception; HTTP/3 (QUIC) evaluation — *Progress:* both are
-      written up in `docs/guides/proxy/protocols.md`; the listener and
-      tunnels speak HTTP/1.x only.
+- [x] HTTP/2 interception; HTTP/3 (QUIC) evaluation — HTTP/2 inside
+      CONNECT tunnels, stream by stream, with capture, intercept and match
+      and replace (`test_proxy_http2.py`); HTTP/3 is evaluated in
+      `docs/guides/proxy/protocols.md` and not supported.
 - [x] Upstream proxy and SOCKS support: HTTP(S) and SOCKS5 with credentials
       and a bypass list for the proxy, replay, Repeater, Intruder and scans
       (`docs/guides/proxy/upstream.md`, `test_upstream_proxy.py`); plain

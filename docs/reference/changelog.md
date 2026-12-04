@@ -11,6 +11,11 @@ the [release process](./releases.md).
 
 ### Proxy
 
+- HTTP/2 inside HTTPS tunnels: when a server speaks HTTP/2 the browser
+  does too, and every stream is captured, intercepted and rewritten as
+  its own request; native gRPC now passes through. On by default, Proxy
+  › Settings › HTTP/2 turns it off
+  ([HTTP/2](../guides/proxy/protocols.md#http-2)).
 - Match and replace: rules that rewrite the request or status line,
   headers and bodies of traffic passing through the proxy, with a tester
   ([Match and replace](../guides/proxy/match-replace.md)).

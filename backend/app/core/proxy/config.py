@@ -37,6 +37,8 @@ class ProxySettings:
             Basic phantom:<credential>`) while the user has chosen an
             exposed address; None when the listener is loopback or the
             deployment controls exposure.
+        http2: Offer HTTP/2 inside CONNECT tunnels whose server speaks
+            it; read for every new tunnel, so it can change at runtime.
     """
 
     host:            str                    = DEFAULT_PROXY_HOST
@@ -47,3 +49,4 @@ class ProxySettings:
     body_limit:      int                    = DEFAULT_BODY_LIMIT
     budget:          Optional[MemoryBudget] = None
     credential:      Optional[str]          = None
+    http2:           bool                   = True

@@ -65,19 +65,20 @@ class HandlerBase:
         self._session: Optional[ClientSession] = None
         self._stopping = asyncio.Event()
 
-    def _upstream_context(self, host: str) -> ssl.SSLContext:
+    def _upstream_context(self, host: str, http2: bool = False) -> ssl.SSLContext:
         """
         Client SSL context for an upstream host under the current policy.
 
         Args:
             host: Upstream host.
+            http2: Offer HTTP/2 as well as HTTP/1.1 by ALPN.
 
         Returns:
             Verifying context, or the insecure one for a host with an
             exception.
         """
 
-        return self._tls().context(host)
+        return self._tls().context(host, http2)
 
     def _via(self, host: str) -> Optional[UpstreamProxy]:
         """

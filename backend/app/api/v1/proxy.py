@@ -25,6 +25,7 @@ from app.schemas.intercept import (
     InterceptState,
     InterceptUpdate,
 )
+from app.schemas.proxy_protocols import ProxyProtocols
 from app.schemas.proxy import (
     BodyPart,
     FlowDetail,
@@ -118,6 +119,24 @@ async def update_upstream_tls(payload: UpstreamTLSUpdate, container: ContainerDe
     """
 
     return await container.proxy.tls.configure(payload)
+
+
+@router.get('/proxy/protocols', response_model=ProxyProtocols)
+async def proxy_protocols(container: ContainerDep) -> ProxyProtocols:
+    """
+    HTTP versions the proxy offers inside CONNECT tunnels.
+    """
+
+    return container.proxy.protocols.current()
+
+
+@router.put('/proxy/protocols', response_model=ProxyProtocols, dependencies=UserOnly)
+async def update_proxy_protocols(payload: ProxyProtocols, container: ContainerDep) -> ProxyProtocols:
+    """
+    Turn HTTP/2 inside tunnels on or off; new tunnels use the choice.
+    """
+
+    return await container.proxy.protocols.configure(payload)
 
 
 @router.get('/proxy/intercept', response_model=InterceptState)

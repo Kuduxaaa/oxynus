@@ -126,23 +126,27 @@ class CertManager:
 
         return self._ca_cert_path
 
-    def get_context(self, hostname: str) -> ssl.SSLContext:
+    def get_context(self, hostname: str, http2: bool = False) -> ssl.SSLContext:
         """
         Server SSL context with a certificate for a host, signed by the CA.
 
         Args:
             hostname: CONNECT host.
+            http2: Offer HTTP/2 to the client as well as HTTP/1.1, for a
+                tunnel whose server speaks HTTP/2.
 
         Returns:
             Cached context (TLS 1.2 minimum).
         """
 
-        if hostname not in self._ctx_cache:
-            self._ctx_cache[hostname] = self._build_context(hostname)
+        key = f'{hostname}|h2' if http2 else hostname
 
-        return self._ctx_cache[hostname]
+        if key not in self._ctx_cache:
+            self._ctx_cache[key] = self._build_context(hostname, http2)
 
-    def _build_context(self, hostname: str) -> ssl.SSLContext:
+        return self._ctx_cache[key]
+
+    def _build_context(self, hostname: str, http2: bool = False) -> ssl.SSLContext:
         """
         Build a server context for a host.
 
@@ -151,6 +155,7 @@ class CertManager:
 
         Args:
             hostname: CONNECT host.
+            http2: Offer HTTP/2 as well as HTTP/1.1 by ALPN.
 
         Returns:
             New server context.
@@ -160,7 +165,7 @@ class CertManager:
 
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-        ctx.set_alpn_protocols(['http/1.1'])
+        ctx.set_alpn_protocols(['h2', 'http/1.1'] if http2 else ['http/1.1'])
 
         cert_file = tempfile.NamedTemporaryFile(delete=False, suffix='.pem')
         key_file  = tempfile.NamedTemporaryFile(delete=False, suffix='.pem')

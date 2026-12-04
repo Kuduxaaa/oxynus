@@ -286,6 +286,17 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        name   = 'HTTP/2 inside tunnels',
+        rest   = ('GET /proxy/protocols', 'PUT /proxy/protocols'),
+        gui    = ('proxyApi.protocols', 'proxyApi.saveProtocols'),
+        tests  = ('test_proxy_http2.py', 'test_proxy_protocols.py'),
+        policy = 'On by default; offered to the client only when the server chose h2; every stream is captured, intercepted and rewritten like an HTTP/1.1 exchange',
+        notes  = (
+            ('mcp', 'not exposed: agents read the captured HTTP/2 exchanges like any flow'),
+            ('gui', 'Proxy settings > HTTP/2'),
+        ),
+    ),
+    Capability(
         name   = 'Capture inspection',
         rest   = (
             'GET /vaults/{vault_id}/flows',

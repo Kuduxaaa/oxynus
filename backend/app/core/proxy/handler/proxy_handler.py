@@ -38,6 +38,7 @@ from aiohttp import web, ClientSession, TCPConnector
 
 from app.core.proxy.handler.access import refusal
 from app.core.proxy.handler.connect import ConnectMixin, parse_connect_target
+from app.core.proxy.handler.h2_tunnel import H2TunnelMixin
 from app.core.proxy.handler.own_page import OWN_NAME, is_own_target, own_response, own_url_target
 from app.core.proxy.handler.plain import PlainHTTPMixin, target_url
 from app.core.proxy.handler.own_tls import OwnTLSMixin
@@ -60,7 +61,7 @@ def scope_refusal(host: str) -> web.Response:
         headers      = {'X-Phantom-Blocked': 'scope'},
     )
 
-class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, WebSocketMixin, OwnTLSMixin):
+class ProxyHandler(PlainHTTPMixin, ConnectMixin, TunnelMixin, H2TunnelMixin, WebSocketMixin, OwnTLSMixin):
     """
     Forward intercepting proxy with MITM TLS support.
 

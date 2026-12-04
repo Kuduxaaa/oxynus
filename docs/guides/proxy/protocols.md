@@ -10,7 +10,7 @@ would take.
 - One TCP listener, `aiohttp.web.Server` (a raw handler, not the aiohttp
   router). It parses HTTP/1.0 and HTTP/1.1 only.
 - No HTTP/2 on the listener itself: no h2c upgrade and no prior-knowledge
-  HTTP/2.
+  HTTP/2. HTTP/2 is spoken inside CONNECT tunnels (see HTTP/2 below).
 - The bind address and port come from `PROXY_HOST`/`PROXY_PORT` or the
   saved `proxy.listen` setting (`PUT /api/v1/proxy/settings`).
 
@@ -58,31 +58,64 @@ would take.
   `Expect: 100-continue` and other 1xx responses are handled. Trailers are
   relayed but not captured.
 
-### ALPN and HTTP/2
+### HTTP/2
 
-- The client-facing MITM context (`CertManager._build_context`) and the
-  upstream contexts (`app/core/tls/policy.py`) offer only `http/1.1` by
-  ALPN. A client that offers `h2` first negotiates HTTP/1.1 inside the
-  tunnel, and a server that prefers HTTP/2 is asked for HTTP/1.1.
-  Services that require HTTP/2 (for example gRPC) do not work through the
-  proxy.
+HTTP/2 is on by default (Proxy › Settings › HTTP/2, `GET`/`PUT
+/api/v1/proxy/protocols` with `{"http2": true}`).
+
+- The upstream connection of a tunnel offers `h2` and `http/1.1` by
+  ALPN. Only when the server chooses `h2` is the client offered `h2` as
+  well (`CertManager.get_context(host, http2=True)`); otherwise the
+  tunnel is HTTP/1.1 exactly as before.
+- When both sides choose `h2`, the tunnel is relayed stream by stream
+  (`app/core/proxy/handler/h2_tunnel.py`, codec from the `h2` package).
+  Each client stream becomes one captured exchange with `HTTP/2` as its
+  version and one stream on the server connection, relayed by its own
+  task, so a held or slow request does not hold up the others.
+- The request is read whole before it is sent, so intercept and match
+  and replace work as for HTTP/1.1. The response is streamed to the
+  client frame by frame as it arrives, unless responses are held; then
+  it is read whole, shown, and sent as released.
+- Pseudo-headers become the method, URL and status of the exchange; the
+  other headers are recorded as they arrived. Headers sent on are
+  lower-cased, connection-specific ones are dropped, and
+  `content-length` follows an edited body.
+- Informational responses (`100`, `103`) and trailers (gRPC's
+  `grpc-status`) are passed on; trailers are not captured. Server push
+  is refused (`ENABLE_PUSH = 0`). A stream reset by either side is reset
+  on the other with the same code.
+- Flow control is end to end: data from the server is acknowledged only
+  once it was passed to the client, so a slow client slows the server
+  instead of filling memory.
+- A client that keeps to HTTP/1.1 although the server chose `h2` gets
+  the upstream connection reopened for HTTP/1.1.
+- With HTTP/2 off, every tunnel offers `http/1.1` only on both sides.
+  The setting applies to new tunnels; open ones keep their version.
+- Replay, Repeater, Intruder and scans send over HTTP/1.1, also when
+  they resend a request captured over HTTP/2.
+- Not supported: request bodies streamed while the server already
+  answers (client-streaming and bidirectional gRPC wait for the whole
+  request), extended CONNECT (RFC 8441, WebSocket over HTTP/2: browsers
+  open a separate HTTP/1.1 connection for WebSockets), and HTTP/2
+  without TLS (h2c).
 
 ### Verified behaviour
 
-Tested in `test_proxy_protocols.py` against local servers:
+Tested in `test_proxy_protocols.py` and `test_proxy_http2.py` against
+local servers:
 
-- A client offering `h2` and `http/1.1` negotiates `http/1.1` with the
-  intercepting certificate, and the upstream contexts ask a server that
-  prefers HTTP/2 for `http/1.1`.
+- Without HTTP/2 on, a client offering `h2` and `http/1.1` negotiates
+  `http/1.1` with the intercepting certificate, and the upstream
+  contexts ask a server that prefers HTTP/2 for `http/1.1`.
+- With an HTTP/2 server, requests and responses travel over HTTP/2 and
+  are stored as `HTTP/2` exchanges with their bodies; a response sent in
+  slow frames with trailers arrives whole; a held request and response
+  are edited; an HTTP/1.1-only client still reaches the HTTP/2 server.
 - A client keeps one keep-alive connection to the proxy for several
   requests in a row. Upstream connections are opened per request
   (`force_close`), as described under Plain HTTP.
 - A chunked response that arrives in slow parts is relayed whole and
   stored exactly as sent.
-- Needed for HTTP/2: offer `h2` and `http/1.1` via ALPN on the MITM
-  context, negotiate ALPN upstream, and add an HTTP/2 frame codec (such as
-  the `h2` package) on both sides that maps each stream to a captured
-  exchange, including HPACK headers, flow control and server push refusal.
 
 ## Upstream TLS verification
 
@@ -165,7 +198,8 @@ has the model, limits, API, MCP tools and HAR mapping.
   event. The capture filter applies to the handshake: a skipped session
   records no frames.
 - Not supported: holding or editing messages in intercept, replaying a
-  session, WebSocket over HTTP/2 (RFC 8441; the tunnel is HTTP/1.1 only).
+  session, WebSocket over HTTP/2 (RFC 8441; extended CONNECT is not
+  offered, so browsers use HTTP/1.1 for WebSockets).
 
 ## HTTP/3 and QUIC
 
@@ -182,13 +216,13 @@ has the model, limits, API, MCP tools and HAR mapping.
 
 | Variant | Transport | Through the proxy |
 |---|---|---|
-| gRPC (native) | HTTP/2 only, trailers carry `grpc-status` | Does not work: no HTTP/2 on either side (see ALPN above). Clients fail the handshake or see a protocol error; nothing is captured. |
+| gRPC (native) | HTTP/2 only, trailers carry `grpc-status` | Works for unary and server-streaming calls with HTTP/2 on: captured as HTTP/2 exchanges, intercepted, trailers passed on. Client-streaming and bidirectional calls wait for the whole request. Bodies are length-prefixed protobuf frames shown as binary. |
 | gRPC-Web | HTTP/1.1 `POST` with `application/grpc-web` or `application/grpc-web-text`; trailers framed in the body | Works as ordinary HTTP: captured, intercepted, replayed and sent from Repeater. Bodies are length-prefixed protobuf frames, shown as binary (or base64 text for `-text`); there is no protobuf decoder. |
 | gRPC transcoded to JSON (gateway) | HTTP/1.1 JSON | Works as ordinary HTTP. |
 
-Native gRPC needs HTTP/2 first; on top of it, a useful view needs the
-service's `.proto` descriptors (or server reflection) to decode messages,
-and Repeater and Intruder would have to re-frame edited messages.
+A useful view of native gRPC needs the service's `.proto` descriptors (or
+server reflection) to decode messages, and resending it needs HTTP/2 in
+Repeater and Intruder, which send HTTP/1.1 today.
 
 ## Capture and storage
 

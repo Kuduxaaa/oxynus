@@ -22,6 +22,7 @@ import PSettingsMatchReplace from './PSettingsMatchReplace.vue'
 import PSettingsUpstreamProxy from './PSettingsUpstreamProxy.vue'
 import PSettingsSaveBar from './PSettingsSaveBar.vue'
 import PSettingsUpstreamTls from './PSettingsUpstreamTls.vue'
+import PSettingsProtocols from './PSettingsProtocols.vue'
 import PSettingsMemory from './capture/PSettingsMemory.vue'
 import PSettingsWebSocket from './capture/PSettingsWebSocket.vue'
 import PSettingsRecording from './capture/PSettingsRecording.vue'
@@ -58,6 +59,8 @@ watch(() => vaults.activeId, () => void capture.loadStats())
       <PSettingsCa />
 
       <PSettingsUpstreamTls />
+
+      <PSettingsProtocols />
 
       <PSettingsUpstreamProxy />
 

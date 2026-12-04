@@ -97,6 +97,19 @@ class UpstreamConnection:
         self.close()
         await self.open()
 
+    @property
+    def alpn(self) -> Optional[str]:
+        """
+        The protocol the server chose by ALPN, if any.
+        """
+
+        if self.writer is None:
+            return None
+
+        tls = self.writer.get_extra_info('ssl_object')
+
+        return tls.selected_alpn_protocol() if tls is not None else None
+
     def close(self) -> None:
         """
         Close the connection, ignoring errors.

@@ -2918,6 +2918,10 @@ export interface ProxyListenUpdate {
   port: number
 }
 
+export interface ProxyProtocols {
+  http2?: boolean
+}
+
 export interface ProxyStatus {
   running: boolean
   host: string

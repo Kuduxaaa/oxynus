@@ -299,6 +299,8 @@ export const proxyApi = {
   saveSettings: (input: ProxySettingsInput) => http.put<ProxySettings>('/proxy/settings', input),
   tls: () => http.get<UpstreamTls>('/proxy/tls'),
   saveTls: (input: UpstreamTlsInput) => http.put<UpstreamTls>('/proxy/tls', input),
+  protocols: () => http.get<{ http2: boolean }>('/proxy/protocols'),
+  saveProtocols: (input: { http2: boolean }) => http.put<{ http2: boolean }>('/proxy/protocols', input),
   flows: (vaultId: number, query: FlowQuery = {}) =>
     http.get<FlowSummary[]>(`/vaults/${vaultId}/flows`, { ...query }),
   flow: (vaultId: number, id: number) => http.get<FlowDetail>(`/vaults/${vaultId}/flows/${id}`),

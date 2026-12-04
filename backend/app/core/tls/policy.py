@@ -32,30 +32,44 @@ MAX_INSECURE_HOSTS = 500
 
 ALPN = ['http/1.1']
 """
-Upstream connections speak HTTP/1.1: a server that prefers HTTP/2 is
-asked for HTTP/1.1 by ALPN.
+Upstream connections speak HTTP/1.1 unless they ask for HTTP/2: a
+server that prefers HTTP/2 is asked for HTTP/1.1 by ALPN.
+"""
+
+ALPN_H2 = ['h2', 'http/1.1']
+"""
+What the proxy offers upstream of a CONNECT tunnel when HTTP/2 is on
+(`docs/guides/proxy/protocols.md`, "HTTP/2").
 """
 
 
-@lru_cache(maxsize=1)
-def insecure_context() -> ssl.SSLContext:
+def insecure_context(http2: bool = False) -> ssl.SSLContext:
     """
     Client context that accepts any certificate.
 
+    Args:
+        http2: Offer HTTP/2 as well as HTTP/1.1 by ALPN.
+
     Returns:
-        Shared context with hostname checking and verification disabled.
+        Shared context with hostname checking and verification disabled;
+        the same object for every call with the same `http2`.
     """
 
+    return _insecure_context(bool(http2))
+
+
+@lru_cache(maxsize=2)
+def _insecure_context(http2: bool) -> ssl.SSLContext:
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
-    context.set_alpn_protocols(ALPN)
+    context.set_alpn_protocols(ALPN_H2 if http2 else ALPN)
 
     return context
 
 
-@lru_cache(maxsize=8)
-def _verified_context(ca_bundle: Optional[str], stamp: Optional[int]) -> ssl.SSLContext:
+@lru_cache(maxsize=16)
+def _verified_context(ca_bundle: Optional[str], stamp: Optional[int], http2: bool = False) -> ssl.SSLContext:
     """
     Build a verifying client context.
 
@@ -63,6 +77,7 @@ def _verified_context(ca_bundle: Optional[str], stamp: Optional[int]) -> ssl.SSL
         ca_bundle: Extra PEM file of trusted CAs, or None.
         stamp: Modification time of the bundle, part of the cache key so an
             edited bundle is reloaded.
+        http2: Offer HTTP/2 as well as HTTP/1.1 by ALPN.
 
     Returns:
         Context verifying certificates and host names.
@@ -73,7 +88,7 @@ def _verified_context(ca_bundle: Optional[str], stamp: Optional[int]) -> ssl.SSL
     """
 
     context = ssl.create_default_context()
-    context.set_alpn_protocols(ALPN)
+    context.set_alpn_protocols(ALPN_H2 if http2 else ALPN)
 
     if context.cert_store_stats().get('x509_ca', 0) == 0:
         _load_certifi(context)
@@ -103,12 +118,13 @@ def _load_certifi(context: ssl.SSLContext) -> None:
     context.load_verify_locations(cafile=certifi.where())
 
 
-def verified_context(ca_bundle: Optional[str] = None) -> ssl.SSLContext:
+def verified_context(ca_bundle: Optional[str] = None, http2: bool = False) -> ssl.SSLContext:
     """
     Shared verifying client context.
 
     Args:
         ca_bundle: Extra PEM file of trusted CAs, or None.
+        http2: Offer HTTP/2 as well as HTTP/1.1 by ALPN.
 
     Returns:
         Context verifying certificates and host names.
@@ -120,7 +136,7 @@ def verified_context(ca_bundle: Optional[str] = None) -> ssl.SSLContext:
 
     stamp = os.stat(ca_bundle).st_mtime_ns if ca_bundle else None
 
-    return _verified_context(ca_bundle, stamp)
+    return _verified_context(ca_bundle, stamp, bool(http2))
 
 
 def check_ca_bundle(path: str) -> None:
@@ -293,12 +309,13 @@ class UpstreamTLSPolicy:
 
         return self.exception_for(host) is None
 
-    def context(self, host: str) -> ssl.SSLContext:
+    def context(self, host: str, http2: bool = False) -> ssl.SSLContext:
         """
         Client SSL context for a connection to a host.
 
         Args:
             host: Upstream host.
+            http2: Offer HTTP/2 as well as HTTP/1.1 by ALPN.
 
         Returns:
             The shared verifying context, or the insecure one for a host
@@ -307,11 +324,11 @@ class UpstreamTLSPolicy:
         """
 
         if not self.verifies(host):
-            return insecure_context()
+            return insecure_context(http2)
 
-        return self.verifying_context()
+        return self.verifying_context(http2)
 
-    def verifying_context(self) -> ssl.SSLContext:
+    def verifying_context(self, http2: bool = False) -> ssl.SSLContext:
         """
         The verifying context of this policy, whatever the host.
 
@@ -321,12 +338,12 @@ class UpstreamTLSPolicy:
         """
 
         try:
-            return verified_context(self.ca_bundle)
+            return verified_context(self.ca_bundle, http2)
 
         except (OSError, ssl.SSLError):
             logger.warning('CA bundle %s cannot be loaded; verifying with the system store only', self.ca_bundle)
 
-            return verified_context(None)
+            return verified_context(None, http2)
 
 
 DEFAULT_POLICY = UpstreamTLSPolicy()

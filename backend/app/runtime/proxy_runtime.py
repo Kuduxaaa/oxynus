@@ -47,6 +47,7 @@ from app.runtime.flow_writer import FlowWriter
 from app.runtime.intercept import InterceptRuntime
 from app.runtime.proxy_listen import ListenerMixin
 from app.runtime.retention import RetentionRuntime
+from app.runtime.proxy_protocols import ProxyProtocolsRuntime
 from app.runtime.upstream_tls import UpstreamTLSRuntime
 from app.runtime.upstream_proxy import UpstreamProxyRuntime
 from app.config import Settings
@@ -92,6 +93,7 @@ class ProxyRuntime(ListenerMixin):
         self.capture = CaptureRuntime(session_factory, bus, settings)
         self.retention = RetentionRuntime(session_factory, bus)
         self.tls = UpstreamTLSRuntime(session_factory, bus)
+        self.protocols = ProxyProtocolsRuntime(session_factory, settings)
         self.upstream = UpstreamProxyRuntime(session_factory, bus, app_settings) if app_settings is not None else None
 
         self._writer = FlowWriter(session_factory, bus, self.capture)
@@ -196,6 +198,7 @@ class ProxyRuntime(ListenerMixin):
         await self._load_listen_setting()
         await self.intercept.load()
         await self.tls.load()
+        await self.protocols.load()
 
         if self.upstream is not None:
             await self.upstream.load()
