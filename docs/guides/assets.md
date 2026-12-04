@@ -235,6 +235,32 @@ Result: `{dry_run, format, rows, valid, assets, created, existing,
 relations, errors, error_count, preview: [{row, type, value, key,
 exists}] (50), api: {value, version, endpoints, operations?}, batch}`.
 
+## Analyze scripts
+
+**Discover › Analyze scripts** on the Assets page (`POST /assets/scripts`) reads the
+JavaScript already in the vault's history (the newest 300 scripts, up to
+2 MiB each once decoded) and adds the endpoints they name: quoted
+root-relative paths (`/api/v1/users`, `/graphql`) belong to the script's
+own origin, absolute URLs to theirs. Template parts (`${id}`, `:id`)
+become `{id}`; static files and fragments of minified code are left out.
+The endpoints are `discovered`, linked to their host, with the script's
+flow as their source, and scope-labelled like every asset, so other
+sites' URLs show as out of scope. Nothing is sent. Running it again adds
+only what new scripts name; a rebuild clears what it added, like other
+evidence from history.
+
+## Find subdomains
+
+**Discover › Find subdomains** (`POST /assets/subdomains`, optional
+`{domains: [...]}`) tries about 300 common labels (`www`, `api`, `dev`,
+`staging`, `vpn`, …) under each in-scope domain of the inventory, at most
+five domains a run. It first asks for a random name: a domain that
+answers has wildcard DNS (every name resolves), so it is reported and
+skipped. Names that resolve are imported like Resolve names, as
+`discovered` subdomains with their addresses. This asks the domains' DNS
+servers about names that may not exist, so it is noisier than resolving
+known names; nothing is sent to the sites themselves.
+
 ## GraphQL introspection
 
 In the Import panel, with **GraphQL** chosen and the endpoint's URL in
@@ -247,7 +273,7 @@ turned off gives its reason, which is shown. Only you can ask.
 
 ## Resolve names
 
-**Resolve names** on the Assets page (`POST /assets/resolve`, optional
+**Discover › Resolve names** on the Assets page (`POST /assets/resolve`, optional
 `{names: [...]}`) asks the system resolver what the vault's in-scope
 domains and subdomains resolve to: A and AAAA, and the canonical name
 when it differs. The answers are imported like a DNS zone, so the

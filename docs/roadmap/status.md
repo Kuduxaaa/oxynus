@@ -397,18 +397,19 @@ What Phantom can do today, its known limitations, and what is planned. Phantom i
       (`test_intruder_accounts.py`)
 
 ### Reconnaissance modules
-- [ ] Subdomain enumeration (passive + active) — *Progress:* passive via
-      crt.sh and SecurityTrails (`app/core/assets/providers.py`); active
-      enumeration open.
+- [x] Subdomain enumeration: passive via crt.sh and SecurityTrails, active
+      by common names with wildcard detection (Assets › Discover › Find
+      subdomains, `test_assets_resolve.py`)
 - [ ] DNS resolution and record enumeration — *Progress:* zone import, and
       Resolve names: A, AAAA and canonical names of in-scope names through
       the system resolver (`test_assets_resolve.py`); other record types
       open.
 - [ ] Port scanning and service detection — *Progress:* nmap import only.
 - [ ] Technology fingerprinting (passive header fingerprints from history done, `docs/guides/assets.md`; active probing open)
-- [ ] JavaScript analysis (endpoints, secrets) — *Progress:* the crawler
-      reads paths from scripts; secrets are caught by the credentials
-      signature; no dedicated module.
+- [x] JavaScript analysis: Analyze scripts adds the endpoints named in
+      captured JavaScript to the inventory (`test_assets_scripts.py`);
+      secrets in responses are found by the credentials signature and
+      masked on screen
 - [ ] API discovery (REST, GraphQL, WebSocket) — *Progress:* OpenAPI paths
       probed by the crawler, OpenAPI and GraphQL imports, passive entry
       points from traffic, active GraphQL introspection

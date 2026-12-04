@@ -19,7 +19,7 @@ from app.schemas.assets.asset import (
     RelationRead,
     SourceSummary,
 )
-from app.schemas.assets.transfer import GraphEdge, GraphGroup, GraphNode, GraphRead, ImportPreviewRow, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, ResolveRequest, ResolveResult, SyncResult
+from app.schemas.assets.transfer import GraphEdge, GraphGroup, GraphNode, GraphRead, ImportPreviewRow, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, ResolveRequest, ResolveResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult
 
 
 __all__ = [
@@ -44,6 +44,9 @@ __all__ = [
     'IntrospectResult',
     'ResolveRequest',
     'ResolveResult',
+    'ScriptAnalysis',
+    'SubdomainRequest',
+    'SubdomainResult',
     'ObservationPage',
     'ObservationRead',
     'PeerRead',

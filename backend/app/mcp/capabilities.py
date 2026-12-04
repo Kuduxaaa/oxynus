@@ -1328,10 +1328,10 @@ CAPABILITIES: Tuple[Capability, ...] = (
         ),
     ),
     Capability(
-        name   = 'DNS resolution and GraphQL introspection of assets',
-        rest   = ('POST /vaults/{vault_id}/assets/resolve', 'POST /vaults/{vault_id}/assets/graphql-introspection'),
-        gui    = ('assetsApi.resolve', 'assetsApi.introspect'),
-        tests  = ('test_assets_resolve.py', 'test_assets_introspect.py'),
+        name   = 'DNS resolution, subdomain discovery, GraphQL introspection and script analysis of assets',
+        rest   = ('POST /vaults/{vault_id}/assets/resolve', 'POST /vaults/{vault_id}/assets/graphql-introspection', 'POST /vaults/{vault_id}/assets/scripts', 'POST /vaults/{vault_id}/assets/subdomains'),
+        gui    = ('assetsApi.resolve', 'assetsApi.introspect', 'assetsApi.scripts', 'assetsApi.subdomains'),
+        tests  = ('test_assets_resolve.py', 'test_assets_introspect.py', 'test_assets_scripts.py'),
         policy = 'User only; resolution asks only the system resolver for in-scope names (200 a run); introspection is one scope-checked, engagement-admitted replay kept in history',
         notes  = (
             ('mcp', 'not exposed: agents read the resulting assets'),

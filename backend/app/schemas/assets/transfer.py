@@ -234,3 +234,46 @@ class IntrospectResult(ReadSchema):
     status_code: Optional[int] = None
     imported:    Optional[ImportResult] = None
     reason:      Optional[str] = None
+
+
+class ScriptAnalysis(ReadSchema):
+    """
+    What reading the captured scripts found.
+
+    Attributes:
+        scripts: Scripts read from history.
+        endpoints: Endpoints they named.
+        created: Assets added.
+    """
+
+    scripts:   int
+    endpoints: int
+    created:   int
+
+
+class SubdomainRequest(Schema):
+    """
+    Domains to search; omit to search every in-scope domain of the vault
+    (at most 5).
+    """
+
+    domains: Optional[List[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]]] = Field(default=None, max_length=5)
+
+
+class SubdomainResult(ReadSchema):
+    """
+    What Find subdomains found.
+
+    Attributes:
+        domains: Domains searched.
+        tried: Names asked.
+        found: Names that resolved.
+        wildcard: Domains skipped because every name resolves.
+        imported: The import of the answers, or None.
+    """
+
+    domains:  List[str]
+    tried:    int
+    found:    List[str]
+    wildcard: List[str]
+    imported: Optional[ImportResult] = None

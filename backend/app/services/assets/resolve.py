@@ -10,10 +10,19 @@ names (`resolves_to`), scope-labelled like every other asset. Only the
 resolver is asked; nothing is sent to the targets. At most MAX_NAMES
 names per run, LOOKUPS at a time, each bounded by TIMEOUT. Resolving is
 the user's: agents read the result in the inventory.
+
+Find subdomains (`find_subdomains`) tries the built-in labels
+(`app/core/assets/subdomain_words.py`) under each in-scope domain of the
+vault. A domain that answers for a random label has wildcard DNS: every
+name would resolve, so it is reported and skipped. What resolves is
+imported the same way. This asks the domains' DNS servers about names
+that may not exist, so it is noisier than resolving known names; at most
+MAX_DOMAINS domains a run.
 """
 
 import asyncio
 import ipaddress
+import secrets
 import socket
 
 from dataclasses import dataclass, field
@@ -21,12 +30,14 @@ from typing import Iterable, List, Optional, Tuple
 
 from sqlalchemy import select
 
+from app.core.assets.subdomain_words import WORDS
 from app.core.assets.types import AssetType
 from app.models.research_asset import ResearchAsset
 from app.schemas.assets import ImportRequest, ImportResult
 
 
 MAX_NAMES = 200
+MAX_DOMAINS = 5
 LOOKUPS = 16
 TIMEOUT = 5.0
 
@@ -134,3 +145,84 @@ async def resolve_vault(facade, vault_id: int, wanted: Optional[List[str]]) -> T
     imported = await facade.imports.run(vault_id, ImportRequest(format='dns', content='\n'.join(resolution.zone), dry_run=False, review='discovered'))
 
     return resolution, imported
+
+
+@dataclass
+class Discovery:
+    """
+    What Find subdomains found.
+
+    Attributes:
+        domains: Domains tried.
+        tried: Names asked.
+        found: Names that resolved.
+        wildcard: Domains skipped for wildcard DNS.
+        zone: Zone records of the answers.
+    """
+
+    domains:  List[str] = field(default_factory=list)
+    tried:    int = 0
+    found:    List[str] = field(default_factory=list)
+    wildcard: List[str] = field(default_factory=list)
+    zone:     List[str] = field(default_factory=list)
+
+
+async def in_scope_domains(session, vault_id: int, wanted: Optional[List[str]]) -> List[str]:
+    """
+    The vault's in-scope registrable domains, those asked for or all, at
+    most MAX_DOMAINS.
+    """
+
+    rows = await session.execute(
+        select(ResearchAsset.value)
+        .where(ResearchAsset.vault_id == vault_id)
+        .where(ResearchAsset.asset_type == AssetType.DOMAIN.value)
+        .where(ResearchAsset.scope == 'in')
+    )
+    domains = sorted({str(value).strip('.').lower() for (value,) in rows.all() if value and not str(value).startswith('*')})
+
+    if wanted is not None:
+        allowed = set(domains)
+        domains = [name for name in dict.fromkeys(item.strip('.').lower() for item in wanted) if name in allowed]
+
+    return domains[:MAX_DOMAINS]
+
+
+async def discover(domains: Iterable[str], words: Iterable[str] = WORDS) -> Discovery:
+    """
+    Try the labels under each domain, skipping wildcard domains.
+    """
+
+    result = Discovery()
+    labels = list(words)
+
+    for domain in domains:
+        result.domains.append(domain)
+        probe = await resolve([f'phantom-{secrets.token_hex(6)}.{domain}'])
+
+        if probe.resolved:
+            result.wildcard.append(domain)
+            continue
+
+        names = [f'{label}.{domain}' for label in labels]
+        result.tried += len(names)
+        found = await resolve(names)
+        result.found.extend(found.resolved)
+        result.zone.extend(found.zone)
+
+    return result
+
+
+async def find_subdomains(facade, vault_id: int, wanted: Optional[List[str]]) -> Tuple[Discovery, Optional[ImportResult]]:
+    """
+    Find a vault's subdomains by name and import what resolves.
+    """
+
+    discovery = await discover(await in_scope_domains(facade.session, vault_id, wanted))
+
+    if not discovery.zone:
+        return discovery, None
+
+    imported = await facade.imports.run(vault_id, ImportRequest(format='dns', content=chr(10).join(discovery.zone), dry_run=False, review='discovered'))
+
+    return discovery, imported

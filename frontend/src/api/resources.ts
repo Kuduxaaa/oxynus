@@ -166,6 +166,8 @@ export const assetsApi = {
   deleteGraphView: (vaultId: number, id: number) => http.delete(`/vaults/${vaultId}/assets/graph/views/${id}`),
   importInventory: (vaultId: number, input: AssetImportInput) => http.post<AssetImportResult>(`/vaults/${vaultId}/assets/import`, input),
   introspect: (vaultId: number, url: string) => http.post<{ flow_id: number; status_code: number | null; imported: AssetImportResult | null; reason: string | null }>(`/vaults/${vaultId}/assets/graphql-introspection`, { url }),
+  subdomains: (vaultId: number) => http.post<{ domains: string[]; tried: number; found: string[]; wildcard: string[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/subdomains`, {}),
+  scripts: (vaultId: number) => http.post<{ scripts: number; endpoints: number; created: number }>(`/vaults/${vaultId}/assets/scripts`),
   resolve: (vaultId: number, names?: string[]) => http.post<{ resolved: string[]; failed: string[]; records: string[]; imported: AssetImportResult | null }>(`/vaults/${vaultId}/assets/resolve`, names ? { names } : {}),
 }
 

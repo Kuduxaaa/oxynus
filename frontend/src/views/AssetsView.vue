@@ -63,6 +63,9 @@ const typed = ref<string>('')
 const picked = ref<SelectionState>(emptySelection())
 const syncing = ref<boolean>(false)
 const resolving = ref<boolean>(false)
+const reading = ref<boolean>(false)
+const finding = ref<boolean>(false)
+const discovering = computed<boolean>(() => reading.value || resolving.value || finding.value)
 const mode = ref<'list' | 'graph'>('list')
 const importing = ref<boolean>(false)
 const looking = ref<boolean>(false)
@@ -140,6 +143,55 @@ function resolveNames(): Promise<void> {
   }).finally(() => (resolving.value = false))
 }
 
+/**
+ * Try common names under the vault's in-scope domains.
+ */
+function findSubdomains(): Promise<void> {
+  const vaultId = vaults.activeId
+
+  if (vaultId === null) {
+    return Promise.resolve()
+  }
+
+  finding.value = true
+
+  return attempt(async () => {
+    const result = await assetsApi.subdomains(vaultId)
+
+    await assets.load()
+
+    if (!result.domains.length) {
+      ui.notify('No in-scope domain in the inventory to search under')
+    } else {
+      const wild = result.wildcard.length ? ` · skipped ${result.wildcard.join(', ')} (wildcard DNS)` : ''
+
+      ui.notify(`Found ${result.found.length} of ${result.tried} names under ${result.domains.length} ${result.domains.length === 1 ? 'domain' : 'domains'}${wild}`)
+    }
+  }).finally(() => (finding.value = false))
+}
+
+/**
+ * Read captured scripts for the endpoints they name.
+ */
+function analyzeScripts(): Promise<void> {
+  const vaultId = vaults.activeId
+
+  if (vaultId === null) {
+    return Promise.resolve()
+  }
+
+  reading.value = true
+
+  return attempt(async () => {
+    const result = await assetsApi.scripts(vaultId)
+
+    await assets.load()
+    ui.notify(result.scripts
+      ? `Read ${result.scripts} ${result.scripts === 1 ? 'script' : 'scripts'} · ${result.endpoints} endpoints named · ${result.created} new`
+      : 'No JavaScript in history yet; browse the site through the proxy first')
+  }).finally(() => (reading.value = false))
+}
+
 function sync(): Promise<void> {
   syncing.value = true
 
@@ -209,7 +261,16 @@ function run(asset: AssetSummary, action: AssetAction): void {
                 <DropdownMenuItem v-if="transfer.canReveal.value" @select="transfer.exportAs('csv', true)">CSV as recorded</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <PButton variant="ghost" size="sm" :disabled="resolving || !vaults.active" title="Ask the system resolver for the addresses of the in-scope names" @click="resolveNames">{{ resolving ? 'Resolving…' : 'Resolve names' }}</PButton>
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <PButton variant="ghost" size="sm" :disabled="discovering || !vaults.active">{{ discovering ? 'Discovering…' : 'Discover' }}</PButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-72">
+                <DropdownMenuItem @select="findSubdomains">Find subdomains · common names under in-scope domains</DropdownMenuItem>
+                <DropdownMenuItem @select="resolveNames">Resolve names · addresses of in-scope names</DropdownMenuItem>
+                <DropdownMenuItem @select="analyzeScripts">Analyze scripts · endpoints named in captured JavaScript</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <PButton variant="ghost" size="sm" :disabled="syncing || !vaults.active" @click="sync">{{ syncing ? 'Syncing…' : 'Sync' }}</PButton>
           </div>
         </header>

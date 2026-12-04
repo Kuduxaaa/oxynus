@@ -15,9 +15,10 @@ from app.api.deps import Assets, Proxy
 from app.api.v1.assets.params import Filter
 from app.core.assets.limits import DEFAULT_GRAPH_NODES, MAX_GRAPH_DEPTH, MAX_GRAPH_NODES
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, ResolveRequest, ResolveResult, SyncResult
+from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, ResolveRequest, ResolveResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult
 from app.services.assets.introspect import introspect
-from app.services.assets.resolve import resolve_vault
+from app.services.assets.scripts import analyze_scripts
+from app.services.assets.resolve import find_subdomains, resolve_vault
 from app.schemas.assets.fields import ExportFormat
 
 
@@ -78,6 +79,32 @@ async def introspect_graphql(vault_id: int, payload: IntrospectRequest, assets: 
     outcome = await introspect(proxy, assets, vault_id, payload.url)
 
     return IntrospectResult(flow_id=outcome.flow.id, status_code=outcome.flow.status_code, imported=outcome.imported, reason=outcome.reason)
+
+
+@router.post('/subdomains', response_model=SubdomainResult, dependencies=UserOnly)
+async def find_vault_subdomains(vault_id: int, payload: SubdomainRequest, assets: Assets) -> SubdomainResult:
+    """
+    Try common names under the vault's in-scope domains and import those
+    that resolve; wildcard domains are reported and skipped.
+    """
+
+    await assets.inventory.vault(vault_id)
+    discovery, imported = await find_subdomains(assets, vault_id, payload.domains)
+
+    return SubdomainResult(domains=discovery.domains, tried=discovery.tried, found=discovery.found, wildcard=discovery.wildcard, imported=imported)
+
+
+@router.post('/scripts', response_model=ScriptAnalysis, dependencies=UserOnly)
+async def analyze_script_endpoints(vault_id: int, assets: Assets) -> ScriptAnalysis:
+    """
+    Read the JavaScript in the vault's history and add the endpoints it
+    names as discovered assets; nothing is sent.
+    """
+
+    vault = await assets.inventory.vault(vault_id)
+    result = await analyze_scripts(assets.session, vault)
+
+    return ScriptAnalysis(**result)
 
 
 @router.get('/export')

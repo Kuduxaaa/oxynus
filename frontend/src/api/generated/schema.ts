@@ -3456,6 +3456,12 @@ export interface ScopeRules {
   out?: string[]
 }
 
+export interface ScriptAnalysis {
+  scripts: number
+  endpoints: number
+  created: number
+}
+
 export interface SecretInput {
   name: string
   value?: string | null
@@ -3921,6 +3927,18 @@ export interface StorageStats {
   quota_left: number
   largest: FileBrief[]
   limits: StorageLimits
+}
+
+export interface SubdomainRequest {
+  domains?: string[] | null
+}
+
+export interface SubdomainResult {
+  domains: string[]
+  tried: number
+  found: string[]
+  wildcard: string[]
+  imported?: app__schemas__assets__transfer__ImportResult | null
 }
 
 export interface SuggestRead {

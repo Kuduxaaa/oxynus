@@ -21,8 +21,12 @@ the [release process](./releases.md).
 
 ### Assets
 
+- Find subdomains: common names under in-scope domains, with wildcard
+  DNS detected and skipped.
 - Resolve names: the vault's in-scope names are resolved through the
   system resolver and their addresses join the inventory.
+- Analyze scripts: endpoints named in captured JavaScript join the
+  inventory.
 - GraphQL introspection: ask an endpoint for its schema (a recorded,
   scope-checked replay) and import it.
 
