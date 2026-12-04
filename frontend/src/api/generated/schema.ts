@@ -638,6 +638,21 @@ export interface CategoryRead {
   count: number
 }
 
+export interface CertificateRead {
+  host: string
+  port: number
+  subject: string
+  issuer: string
+  not_after: string
+  names: string[]
+}
+
+export interface CertificateResult {
+  certificates: CertificateRead[]
+  skipped: PortSkip[]
+  created: number
+}
+
 export interface CheckRead {
   id: string
   ok: boolean

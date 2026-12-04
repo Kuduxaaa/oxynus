@@ -67,7 +67,8 @@ const reading = ref<boolean>(false)
 const finding = ref<boolean>(false)
 const scanningPorts = ref<boolean>(false)
 const probing = ref<boolean>(false)
-const discovering = computed<boolean>(() => reading.value || resolving.value || finding.value || scanningPorts.value || probing.value)
+const collecting = ref<boolean>(false)
+const discovering = computed<boolean>(() => reading.value || resolving.value || finding.value || scanningPorts.value || probing.value || collecting.value)
 const mode = ref<'list' | 'graph'>('list')
 const importing = ref<boolean>(false)
 const looking = ref<boolean>(false)
@@ -143,6 +144,29 @@ function resolveNames(): Promise<void> {
       ui.notify(`Resolved ${result.resolved.length} of ${result.resolved.length + result.failed.length} names · ${result.imported?.assets ?? 0} assets from the answers`)
     }
   }).finally(() => (resolving.value = false))
+}
+
+/**
+ * Read the TLS certificates of the in-scope HTTPS services.
+ */
+function collectCertificates(): Promise<void> {
+  const vaultId = vaults.activeId
+
+  if (vaultId === null) {
+    return Promise.resolve()
+  }
+
+  collecting.value = true
+
+  return attempt(async () => {
+    const result = await assetsApi.certificates(vaultId)
+    const names = new Set(result.certificates.flatMap((item) => item.names))
+
+    await assets.load()
+    ui.notify(result.certificates.length || result.skipped.length
+      ? `${result.certificates.length} ${result.certificates.length === 1 ? 'certificate' : 'certificates'} naming ${names.size} hosts · ${result.created} new assets${result.skipped.length ? ` · ${result.skipped.length} skipped` : ''}`
+      : 'No in-scope host or HTTPS service in the inventory')
+  }).finally(() => (collecting.value = false))
 }
 
 /**
@@ -316,6 +340,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-72">
                 <DropdownMenuItem @select="findSubdomains">Find subdomains · common names under in-scope domains</DropdownMenuItem>
+                <DropdownMenuItem @select="collectCertificates">Collect certificates · TLS certificates and the names they cover</DropdownMenuItem>
                 <DropdownMenuItem @select="probeServices">Probe web services · GET / of in-scope hosts, read what they run</DropdownMenuItem>
                 <DropdownMenuItem @select="scanPorts">Scan ports · common TCP ports of in-scope hosts</DropdownMenuItem>
                 <DropdownMenuItem @select="resolveNames">Resolve names · addresses of in-scope names</DropdownMenuItem>

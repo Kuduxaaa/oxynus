@@ -333,3 +333,22 @@ class ProbeResult(ReadSchema):
     answered: List[ProbeAnswer]
     failed:   List[PortSkip]
     synced:   SyncResult
+
+
+class CertificateRead(ReadSchema):
+    host:      str
+    port:      int
+    subject:   str
+    issuer:    str
+    not_after: str
+    names:     List[str]
+
+
+class CertificateResult(ReadSchema):
+    """
+    Certificates read, hosts skipped and why, assets created.
+    """
+
+    certificates: List[CertificateRead]
+    skipped:      List[PortSkip]
+    created:      int

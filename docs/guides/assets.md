@@ -249,6 +249,20 @@ sites' URLs show as out of scope. Nothing is sent. Running it again adds
 only what new scripts name; a rebuild clears what it added, like other
 evidence from history.
 
+## Collect certificates
+
+**Discover › Collect certificates** (`POST /assets/certificates`, optional
+`{hosts: [...]}`) makes one TLS handshake with each in-scope HTTPS service
+of the inventory at its port, and with each in-scope host without one at
+443, at most 20 a run, under the same checks as Scan ports (scope,
+excluded networks, engagement rules). Verification is off so expired and
+self-signed certificates are read too; nothing is sent after the
+handshake. Each certificate becomes a `certificate` asset keyed by its
+SHA-256, with its subject, issuer, validity, whether it is self-signed
+and the names it covers; the service `uses` it, and the names it covers
+join the inventory as hosts it `describes` (a wildcard name adds its
+domain), which often reveals hosts nothing linked to.
+
 ## Probe web services
 
 **Discover › Probe web services** (`POST /assets/probe`, optional
@@ -480,7 +494,7 @@ asset's `links.notes`.
 ## Not yet
 
 - Graph: edge details in the canvas.
-- Live certificate collection, monitoring (M3 MONITOR).
+- Monitoring that re-checks assets on its own (M3 MONITOR).
 - Crawler endpoints are not persisted by the scanner, so scans add only
   their base URL.
 - Registrable domains use a built-in suffix list, not the full PSL.

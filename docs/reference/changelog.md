@@ -27,6 +27,8 @@ the [release process](./releases.md).
 
 ### Assets
 
+- Collect certificates: TLS certificates of in-scope HTTPS services and
+  the names they cover join the inventory.
 - Probe web services: GET / of in-scope hosts as recorded replays, so
   their technologies join the inventory.
 - Scan ports: common TCP ports of in-scope hosts, under the scope and
