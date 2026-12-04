@@ -40,6 +40,7 @@ import { useUiStore } from '@/stores/ui'
 import { useVaultsStore } from '@/stores/vaults'
 import { HOME_SECTIONS, VAULT_SECTIONS, type NavItem, type NavSection } from '@/utils/navItems'
 import { shortcutKeys } from '@/utils/shortcuts'
+import { channelSignals, shortCount } from '@/utils/channelSignals'
 
 const router = useRouter()
 const ui = useUiStore()
@@ -81,6 +82,8 @@ function fold(key: string): void {
 function label(item: NavItem): string {
   return item.id === 'vaults' ? t('shell.channels.overview') : item.label
 }
+
+const signals = computed(() => (place.home.value ? {} : channelSignals({ stats: vaults.active?.stats, capturing: proxy.capturingHere })))
 
 const proxyState = computed<'off' | 'here' | 'other'>(() => {
   if (!proxy.status?.running) {
@@ -172,6 +175,11 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
         >
           <PIcon :name="item.icon" :size="16" class="p-channels__icon" />
           <span class="p-channels__label">{{ label(item) }}</span>
+          <span v-if="signals[item.id]" class="p-channels__signal" :class="{ 'is-live': signals[item.id]?.live, 'is-hot': signals[item.id]?.hot }">
+            <span v-if="signals[item.id]?.live" class="p-channels__signal-dot" aria-hidden="true" />
+            <span v-if="signals[item.id]?.count !== undefined">{{ shortCount(signals[item.id]?.count ?? 0) }}</span>
+            <span v-else class="sr-only">{{ t('shell.channels.live') }}</span>
+          </span>
           <kbd class="p-channels__kbd">{{ item.shortcut }}</kbd>
         </RouterLink>
       </section>
@@ -491,6 +499,38 @@ useArrowNavigation(listRoot, 'a.p-channels__row')
 
 .p-channels__row:hover .p-channels__kbd {
   opacity: 1;
+}
+
+.p-channels__signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-faint);
+}
+
+.p-channels__signal.is-hot {
+  color: var(--accent-text);
+}
+
+.p-channels__signal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+.p-channels__row:hover .p-channels__signal:not(.is-live) {
+  display: none;
+}
+
+.p-channels__row:not(:hover) .p-channels__kbd {
+  position: absolute;
+  right: 8px;
 }
 
 .p-channels__foot {

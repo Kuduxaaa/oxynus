@@ -102,6 +102,7 @@ const shell: ShellMessages = {
     allVaults: 'Все хранилища',
     manage: 'Переименовать или удалить в Хранилищах',
     proxyOn: 'Перехват здесь',
+    live: 'активно',
     proxyOffShort: 'Прокси остановлен',
     proxyElsewhere: 'Перехват в другое хранилище',
     vaults: 'Хранилища',
@@ -109,7 +110,7 @@ const shell: ShellMessages = {
 
   sidebar: {
     label:      'Боковая панель',
-    find:       'Найти запрос, хост, находку…',
+    find:       'Поиск',
     dragToShow: 'Потяните, чтобы показать панель',
     resize:     'Изменить ширину панели',
   },

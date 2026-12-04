@@ -108,20 +108,20 @@ function run(action: VaultRailAction): void {
   position: absolute;
   left: 0;
   top: 50%;
-  width: 4px;
+  width: 3px;
   height: 0;
-  border-radius: 0 4px 4px 0;
-  background: var(--fg);
+  border-radius: 0 3px 3px 0;
+  background: color-mix(in srgb, var(--fg) 85%, transparent);
   transform: translateY(-50%);
   transition: height var(--dur) var(--ease-out);
 }
 
 .p-vault-avatar:hover .p-vault-avatar__pill {
-  height: 18px;
+  height: 12px;
 }
 
 .p-vault-avatar.is-active .p-vault-avatar__pill {
-  height: 32px;
+  height: 24px;
 }
 
 .p-vault-avatar__tile {
@@ -156,7 +156,9 @@ function run(action: VaultRailAction): void {
   border-radius: var(--r-4);
   background: var(--accent-soft);
   color: var(--fg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow:
+    0 0 0 2px var(--bg-sunken),
+    0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .p-vault-avatar__tile:focus-visible {

@@ -103,6 +103,7 @@ const shell = {
     allVaults: 'All vaults',
     manage: 'Rename or delete in Vaults',
     proxyOn: 'Capturing here',
+    live: 'live',
     proxyOffShort: 'Proxy stopped',
     proxyElsewhere: 'Capturing elsewhere',
     vaults: 'Vaults',
@@ -110,7 +111,7 @@ const shell = {
 
   sidebar: {
     label:      'Sidebar',
-    find:       'Find request, host, finding…',
+    find:       'Search',
     dragToShow: 'Drag to show sidebar',
     resize:     'Resize sidebar',
   },
