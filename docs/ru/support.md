@@ -17,10 +17,10 @@ Phantom бесплатен для независимых исследовате�
 ## Где получить помощь
 
 - **Вопросы, ошибки и идеи.** Откройте issue в
-  [трекере](https://github.com/Kuduxaaa/oxynus/issues). Формы
+  [трекере](https://github.com/Kuduxaaa/phantom-framework/issues). Формы
   спрашивают версию, раздел и шаги.
 - **Уязвимость в самом Phantom.** Сообщите о ней приватно, как описано в
-  [SECURITY.md](https://github.com/Kuduxaaa/oxynus/blob/main/SECURITY.md).
+  [SECURITY.md](https://github.com/Kuduxaaa/phantom-framework/blob/main/SECURITY.md).
   Никогда не открывайте для этого публичный issue.
 - **Диагностика.** Settings > Diagnostics показывает состояние базы
   данных и её миграций, файлового хранилища, диска, воркеров
@@ -65,9 +65,9 @@ TGNZUGsTb5PLCPVyN9Tc22QrFa1M69ZDJ5
 
 ## Чем ещё можно помочь
 
-- Сообщайте о багах и шероховатостях в [трекере задач](https://github.com/Kuduxaaa/oxynus/issues).
+- Сообщайте о багах и шероховатостях в [трекере задач](https://github.com/Kuduxaaa/phantom-framework/issues).
 - Присылайте код, сигнатуры или документацию; см.
-  [CONTRIBUTING.md](https://github.com/Kuduxaaa/oxynus/blob/main/CONTRIBUTING.md).
+  [CONTRIBUTING.md](https://github.com/Kuduxaaa/phantom-framework/blob/main/CONTRIBUTING.md).
 - Расскажите о Phantom другим исследователям.
 
 Спасибо.

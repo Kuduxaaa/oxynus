@@ -2,7 +2,7 @@
 #
 # Phantom installer for a Linux server (docs/guides/deploy.md).
 #
-#   curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/oxynus/main/deploy/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/Kuduxaaa/phantom-framework/main/deploy/install.sh | sudo bash
 #
 # It installs Docker when it is missing, asks for a domain (or uses the
 # server's address), generates every secret, writes the configuration to
@@ -34,7 +34,7 @@
 
 set -euo pipefail
 
-REPO="${PHANTOM_REPO:-Kuduxaaa/oxynus}"
+REPO="${PHANTOM_REPO:-Kuduxaaa/phantom-framework}"
 REF="${PHANTOM_REF:-main}"
 OWNER="${PHANTOM_IMAGE_OWNER:-kuduxaaa}"
 RAW="https://raw.githubusercontent.com/${REPO}/${REF}/deploy"

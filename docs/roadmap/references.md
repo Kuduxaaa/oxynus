@@ -8,6 +8,6 @@ Official documentation reviewed on 2026-11-27:
 - [Bugcrowd Hacker API — getting started](https://docs.bugcrowd.com/hacker-api/getting-started/) — researcher eligibility, engagement scope, submissions and drafts.
 - [Bugcrowd Hacker API — authentication and scopes](https://docs.bugcrowd.com/hacker-api/authentication/) — API access, verified identity and separately enabled draft-write permission.
 - [Bugcrowd Hacker API — reference](https://docs.bugcrowd.com/hacker-api/latest/)
-- [Phantom Framework repository](https://github.com/Kuduxaaa/oxynus)
+- [Phantom Framework repository](https://github.com/Kuduxaaa/phantom-framework)
 
 Provider access, schemas, platform terms and engagement policies may change. Recheck them before implementing each integration; documentation alone does not establish that a particular researcher account is eligible. No live platform credentials were used to validate the integrations in this roadmap.

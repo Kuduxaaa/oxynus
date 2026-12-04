@@ -10,7 +10,7 @@ const milestoneFile = /^m\d+-.+\.md$/
 /**
  * The repository the roadmap links commits to.
  */
-export const repository = 'https://github.com/Kuduxaaa/oxynus'
+export const repository = 'https://github.com/Kuduxaaa/phantom-framework'
 
 /**
  * Build the roadmap data from files in docs/roadmap: every milestone file

@@ -17,10 +17,10 @@ instead; a donation does not replace it.
 ## Getting help
 
 - **Questions, bugs and ideas.** Open an issue in the
-  [issue tracker](https://github.com/Kuduxaaa/oxynus/issues).
+  [issue tracker](https://github.com/Kuduxaaa/phantom-framework/issues).
   The forms ask for the version, the area and the steps.
 - **A vulnerability in Phantom itself.** Report it privately as described
-  in [SECURITY.md](https://github.com/Kuduxaaa/oxynus/blob/main/SECURITY.md).
+  in [SECURITY.md](https://github.com/Kuduxaaa/phantom-framework/blob/main/SECURITY.md).
   Never open a public issue for one.
 - **Diagnostics.** Settings > Diagnostics shows the state of the
   database and its migrations, file storage, disk, scan workers,
@@ -63,9 +63,9 @@ anywhere else, and we never ask for keys, seed phrases or account access.
 
 ## Other ways to help
 
-- Report bugs and rough edges in the [issue tracker](https://github.com/Kuduxaaa/oxynus/issues).
+- Report bugs and rough edges in the [issue tracker](https://github.com/Kuduxaaa/phantom-framework/issues).
 - Contribute code, signatures or documentation; see
-  [CONTRIBUTING.md](https://github.com/Kuduxaaa/oxynus/blob/main/CONTRIBUTING.md).
+  [CONTRIBUTING.md](https://github.com/Kuduxaaa/phantom-framework/blob/main/CONTRIBUTING.md).
 - Tell other researchers about Phantom.
 
 Thank you.

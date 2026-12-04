@@ -6,7 +6,7 @@ Phantom на него не распространяется.
 
 Полный список с текстами лицензий и уведомлениями об авторских правах
 ведётся в файле
-[THIRD_PARTY_NOTICES.md](https://github.com/Kuduxaaa/oxynus/blob/main/THIRD_PARTY_NOTICES.md)
+[THIRD_PARTY_NOTICES.md](https://github.com/Kuduxaaa/phantom-framework/blob/main/THIRD_PARTY_NOTICES.md)
 в репозитории. Тексты лицензий встроенных шрифтов и иконок также
 поставляются вместе с приложением в `/licenses/`.
 

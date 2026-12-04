@@ -19,8 +19,8 @@ import { reportLines, translationReport } from './scripts/translations.mjs'
 
 import type { SiteConfig } from 'vitepress'
 
-const base       = '/'
-const repository = 'https://github.com/Kuduxaaa/oxynus'
+const base       = '/phantom-framework/'
+const repository = 'https://github.com/Kuduxaaa/phantom-framework'
 const srcDir     = fileURLToPath(new URL('..', import.meta.url))
 const themeDir   = fileURLToPath(new URL('./theme', import.meta.url))
 const russian    = translatedPages(srcDir)

@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability in Phantom
-    url: https://github.com/Kuduxaaa/oxynus/blob/main/SECURITY.md
+    url: https://github.com/Kuduxaaa/phantom-framework/blob/main/SECURITY.md
     about: Report privately as described in SECURITY.md, never in a public issue.
   - name: Documentation
-    url: https://github.com/Kuduxaaa/oxynus/tree/main/docs
+    url: https://kuduxaaa.github.io/phantom-framework/
     about: Guides, references and the roadmap.

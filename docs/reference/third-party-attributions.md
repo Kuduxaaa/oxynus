@@ -5,7 +5,7 @@ others. Each keeps its own license, and Phantom's license does not apply
 to it.
 
 The complete list, with license texts and copyright notices, is kept in
-[THIRD_PARTY_NOTICES.md](https://github.com/Kuduxaaa/oxynus/blob/main/THIRD_PARTY_NOTICES.md)
+[THIRD_PARTY_NOTICES.md](https://github.com/Kuduxaaa/phantom-framework/blob/main/THIRD_PARTY_NOTICES.md)
 in the repository. The license texts of the bundled fonts and icons also
 ship with the application under `/licenses/`.
 
