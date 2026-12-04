@@ -249,6 +249,21 @@ sites' URLs show as out of scope. Nothing is sent. Running it again adds
 only what new scripts name; a rebuild clears what it added, like other
 evidence from history.
 
+## Scan ports
+
+**Discover › Scan ports** (`POST /assets/ports`, optional `{hosts: [...]}`)
+tries about 80 common TCP ports on the vault's in-scope hosts in the
+inventory (domains, subdomains and addresses), at most ten hosts a run.
+For each host Phantom checks the scope, resolves a name to its address,
+refuses an address in a network the scope excludes, and asks the
+engagement rules (the emergency stop, windows and budgets, one request
+per port); a host that is refused is listed with the reason. A port is
+open when it accepts a connection; for services that greet first (SSH,
+FTP, mail, MySQL, VNC) the greeting is read and names the product.
+Nothing is sent on any port. Open ports become `discovered` services
+linked to their host, like an nmap import. Scanning is the user's;
+agents read the services it found.
+
 ## Find subdomains
 
 **Discover › Find subdomains** (`POST /assets/subdomains`, optional

@@ -2606,6 +2606,23 @@ export interface PollRead {
   reset?: boolean
 }
 
+export interface PortScanRequest {
+  hosts?: string[] | null
+}
+
+export interface PortScanResult {
+  scanned: string[]
+  open: number
+  ports: number
+  skipped: PortSkip[]
+  imported?: app__schemas__assets__transfer__ImportResult | null
+}
+
+export interface PortSkip {
+  host: string
+  reason: string
+}
+
 export interface PositionsPreview {
   text: string
   positions: app__schemas__intruder__attack__PositionRead[]

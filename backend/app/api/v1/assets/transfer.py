@@ -11,12 +11,15 @@ from typing import Optional
 
 from fastapi import APIRouter, Query, Response
 
-from app.api.deps import Assets, Proxy
+from app.api.deps import Assets, ContainerDep, Proxy
 from app.api.v1.assets.params import Filter
 from app.core.assets.limits import DEFAULT_GRAPH_NODES, MAX_GRAPH_DEPTH, MAX_GRAPH_NODES
 from app.api.v1.connections.guard import UserOnly
-from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, ResolveRequest, ResolveResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult
+from app.schemas.assets import GraphRead, ImportRequest, ImportResult, IntrospectRequest, IntrospectResult, PortScanRequest, PortScanResult, ResolveRequest, ResolveResult, ScriptAnalysis, SubdomainRequest, SubdomainResult, SyncResult
 from app.services.assets.introspect import introspect
+from app.core.assets.ports import PORTS
+from app.runtime.safety import refuse_if_halted
+from app.services.assets.ports import scan_vault
 from app.services.assets.scripts import analyze_scripts
 from app.services.assets.resolve import find_subdomains, resolve_vault
 from app.schemas.assets.fields import ExportFormat
@@ -79,6 +82,28 @@ async def introspect_graphql(vault_id: int, payload: IntrospectRequest, assets: 
     outcome = await introspect(proxy, assets, vault_id, payload.url)
 
     return IntrospectResult(flow_id=outcome.flow.id, status_code=outcome.flow.status_code, imported=outcome.imported, reason=outcome.reason)
+
+
+@router.post('/ports', response_model=PortScanResult, dependencies=UserOnly)
+async def scan_vault_ports(vault_id: int, payload: PortScanRequest, assets: Assets, container: ContainerDep) -> PortScanResult:
+    """
+    Connect-scan common ports of the vault's in-scope hosts (scope,
+    excluded networks and engagement rules checked per host) and import
+    the open ones as services.
+    """
+
+    refuse_if_halted(container.safety, 'scan')
+
+    vault = await assets.inventory.vault(vault_id)
+    result, imported = await scan_vault(assets, vault, container.engagement, payload.hosts)
+
+    return PortScanResult(
+        scanned  = result.scanned,
+        open     = result.open,
+        ports    = len(PORTS),
+        skipped  = [{'host': host, 'reason': reason} for host, reason in result.skipped],
+        imported = imported,
+    )
 
 
 @router.post('/subdomains', response_model=SubdomainResult, dependencies=UserOnly)

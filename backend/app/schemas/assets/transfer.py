@@ -277,3 +277,35 @@ class SubdomainResult(ReadSchema):
     found:    List[str]
     wildcard: List[str]
     imported: Optional[ImportResult] = None
+
+
+class PortScanRequest(Schema):
+    """
+    Hosts to scan; omit to scan the vault's in-scope hosts (at most 10).
+    """
+
+    hosts: Optional[List[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=253)]]] = Field(default=None, max_length=10)
+
+
+class PortSkip(ReadSchema):
+    host:   str
+    reason: str
+
+
+class PortScanResult(ReadSchema):
+    """
+    What a port scan found.
+
+    Attributes:
+        scanned: Hosts scanned.
+        open: Open ports, over all hosts.
+        ports: Ports tried on each host.
+        skipped: Hosts not scanned and why.
+        imported: The import of the open ports, or None.
+    """
+
+    scanned:  List[str]
+    open:     int
+    ports:    int
+    skipped:  List[PortSkip]
+    imported: Optional[ImportResult] = None

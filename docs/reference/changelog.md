@@ -21,6 +21,8 @@ the [release process](./releases.md).
 
 ### Assets
 
+- Scan ports: common TCP ports of in-scope hosts, under the scope and
+  engagement rules, with the product their greeting names.
 - Find subdomains: common names under in-scope domains, with wildcard
   DNS detected and skipped.
 - Resolve names: the vault's in-scope names are resolved through the

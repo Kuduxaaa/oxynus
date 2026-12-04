@@ -65,7 +65,8 @@ const syncing = ref<boolean>(false)
 const resolving = ref<boolean>(false)
 const reading = ref<boolean>(false)
 const finding = ref<boolean>(false)
-const discovering = computed<boolean>(() => reading.value || resolving.value || finding.value)
+const scanningPorts = ref<boolean>(false)
+const discovering = computed<boolean>(() => reading.value || resolving.value || finding.value || scanningPorts.value)
 const mode = ref<'list' | 'graph'>('list')
 const importing = ref<boolean>(false)
 const looking = ref<boolean>(false)
@@ -141,6 +142,31 @@ function resolveNames(): Promise<void> {
       ui.notify(`Resolved ${result.resolved.length} of ${result.resolved.length + result.failed.length} names · ${result.imported?.assets ?? 0} assets from the answers`)
     }
   }).finally(() => (resolving.value = false))
+}
+
+/**
+ * Connect-scan common ports of the vault's in-scope hosts.
+ */
+function scanPorts(): Promise<void> {
+  const vaultId = vaults.activeId
+
+  if (vaultId === null) {
+    return Promise.resolve()
+  }
+
+  scanningPorts.value = true
+
+  return attempt(async () => {
+    const result = await assetsApi.ports(vaultId)
+
+    await assets.load()
+
+    const skipped = result.skipped.length ? ` · skipped ${result.skipped.map((item) => `${item.host} (${item.reason})`).join(', ')}` : ''
+
+    ui.notify(result.scanned.length || result.skipped.length
+      ? `${result.open} open ${result.open === 1 ? 'port' : 'ports'} on ${result.scanned.length} ${result.scanned.length === 1 ? 'host' : 'hosts'}${skipped}`
+      : 'No in-scope host in the inventory to scan')
+  }).finally(() => (scanningPorts.value = false))
 }
 
 /**
@@ -267,6 +293,7 @@ function run(asset: AssetSummary, action: AssetAction): void {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-72">
                 <DropdownMenuItem @select="findSubdomains">Find subdomains · common names under in-scope domains</DropdownMenuItem>
+                <DropdownMenuItem @select="scanPorts">Scan ports · common TCP ports of in-scope hosts</DropdownMenuItem>
                 <DropdownMenuItem @select="resolveNames">Resolve names · addresses of in-scope names</DropdownMenuItem>
                 <DropdownMenuItem @select="analyzeScripts">Analyze scripts · endpoints named in captured JavaScript</DropdownMenuItem>
               </DropdownMenuContent>
